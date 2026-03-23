@@ -41,6 +41,7 @@ class BookingFlowTest(TestCase):
             name_ar='فستان تجريبي',
             slug='test-dress',
             description='Test description',
+            owner=self.user,
             category=self.category,
             price_per_day=1000.00,
             size='M',

@@ -1,15 +1,8 @@
-"""
-Pytest configuration and fixtures for ReadyRent.Gala tests
-"""
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from decimal import Decimal
 from datetime import date, timedelta
-from apps.products.models import Category, Product
-from apps.bookings.models import Booking
-from apps.branches.models import Branch
-from apps.vendors.models import Vendor
 
 User = get_user_model()
 
@@ -75,6 +68,7 @@ def staff_user():
 @pytest.fixture
 def category():
     """Create test category"""
+    from apps.products.models import Category
     return Category.objects.create(
         name='Evening Dresses',
         name_ar='فساتين سهرة',
@@ -85,8 +79,9 @@ def category():
 
 
 @pytest.fixture
-def product(category):
+def product(category, regular_user):
     """Create test product"""
+    from apps.products.models import Product
     return Product.objects.create(
         name='Test Dress',
         name_ar='فستان تجريبي',
@@ -94,6 +89,7 @@ def product(category):
         description='Test description',
         description_ar='وصف تجريبي',
         category=category,
+        owner=regular_user,
         price_per_day=Decimal('2500.00'),
         size='M',
         color='Red',
@@ -106,6 +102,7 @@ def product(category):
 @pytest.fixture
 def branch():
     """Create test branch"""
+    from apps.branches.models import Branch
     admin = User.objects.create_user(
         email='manager@test.com',
         password='testpass123',
@@ -128,6 +125,7 @@ def branch():
 @pytest.fixture
 def vendor(regular_user):
     """Create test vendor"""
+    from apps.vendors.models import Vendor
     return Vendor.objects.create(
         user=regular_user,
         business_name='Test Vendor',
@@ -145,6 +143,7 @@ def vendor(regular_user):
 @pytest.fixture
 def booking(regular_user, product):
     """Create test booking"""
+    from apps.bookings.models import Booking
     start_date = date.today() + timedelta(days=1)
     end_date = start_date + timedelta(days=3)
     total_days = (end_date - start_date).days
