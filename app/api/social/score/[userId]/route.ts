@@ -1,11 +1,12 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Social Trust Score API
+// STANDARD.Rent — Public Trust Score API
 // GET /api/social/score/[userId]
 // ═══════════════════════════════════════════════════════════════
 
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { logger } from '@/lib/logger';
+import { calculateTrustBreakdown } from '@/lib/trust-score';
 
 export async function GET(
   request: NextRequest,
@@ -26,13 +27,10 @@ export async function GET(
       );
     }
 
-    // Fetch user
+    // Fetch user basic info
     const user = await db.user.findUnique({
       where: { id: userId },
-      select: {
-        trustScore: true,
-        isVerified: true,
-      },
+      select: { id: true, isVerified: true },
     });
 
     if (!user) {
@@ -47,65 +45,56 @@ export async function GET(
       );
     }
 
-    // Fetch all breakdown data in parallel
-    const [vouchCount, totalBookings, completedBookings, totalDisputes, favorableDisputes] =
-      await Promise.all([
-        db.socialVouch.count({ where: { receiverId: userId } }),
+    // Fetch data needed for trust calculation in parallel
+    const [vouchCount, userProducts] = await Promise.all([
+      db.socialVouch.count({ where: { receiverId: userId } }),
+      db.product.findMany({
+        where: { vendorId: userId },
+        select: { id: true },
+      }),
+    ]);
 
-        db.booking.count({
-          where: {
-            userId,
-            status: { in: ['confirmed', 'active', 'completed', 'cancelled'] },
-          },
-        }),
+    const productIds = userProducts.map(p => p.id);
 
-        db.booking.count({
-          where: { userId, status: 'completed' },
-        }),
+    let avgRating = 0;
+    let reviewCount = 0;
 
-        db.dispute.count({
-          where: { userId },
-        }),
+    if (productIds.length > 0) {
+      const reviewStats = await db.review.aggregate({
+        where: { productId: { in: productIds } },
+        _avg: { rating: true },
+        _count: true,
+      });
+      avgRating = reviewStats._avg.rating ?? 0;
+      reviewCount = reviewStats._count;
+    }
 
-        db.dispute.count({
-          where: {
-            userId,
-            status: { in: ['resolved', 'closed'] },
-          },
-        }),
-      ]);
-
-    // Build breakdown from real data
-    const breakdown = {
-      // Completed bookings / total meaningful bookings. Base score of 70 for new users.
-      payment_reliability:
-        totalBookings === 0
-          ? 70
-          : Math.round((completedBookings / totalBookings) * 100),
-
-      // Favorable disputes (resolved/closed) / total disputes. No disputes = 95 (good).
-      dispute_history:
-        totalDisputes === 0
-          ? 95
-          : Math.round((favorableDisputes / totalDisputes) * 100),
-
-      verification_level: user.isVerified ? 100 : 30,
-
-      community_vouches: Math.min(vouchCount * 15, 100),
-
-      // More completed rentals = higher score. 10+ completed = 100.
-      rental_history: Math.min(completedBookings * 10, 100),
-    };
+    // Calculate trust score using the MVP algorithm
+    const breakdown = calculateTrustBreakdown({
+      isVerified: user.isVerified,
+      avgRating,
+      reviewCount,
+      vouchCount,
+    });
 
     return NextResponse.json({
       success: true,
       dignity_preserved: true,
       data: {
         user_id: userId,
-        trust_score: user.trustScore,
+        overall_score: breakdown.overall,
         is_verified: user.isVerified,
         vouch_count: vouchCount,
-        breakdown,
+        review_count: reviewCount,
+        avg_rating: Math.round(avgRating * 10) / 10,
+        components: {
+          verification: breakdown.verification,
+          rating: breakdown.rating,
+          vouches: breakdown.vouches,
+        },
+        tier: breakdown.level.tier,
+        tier_label: breakdown.level.label,
+        tier_color: breakdown.level.color,
       },
     });
   } catch (error) {
