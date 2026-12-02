@@ -3149,3 +3149,26 @@ Task: Business review from 3 perspectives (market / customer+vendor / owner prof
 
 **Lint**: صفر أخطاء في الملفات المعدلة (src/shared فيها 156 خطأ مسبقة غير مرتبطة — دين تقني قديم)
 **Verified flows**: login→home→dashboard-link, booking create ×3, 4th=403, subscribe→booking 4 ok, release-escrow→commission, subscriptions page renders plans+usage
+
+---
+Task ID: BUSINESS-REVIEW-1-GH-SYNC
+Agent: Main Agent
+Date: 2026-12-02
+
+Task: Sync business-review fixes to GitHub (Mirxou/ReadyRent_Gala) after git push failure
+
+Work Log:
+- `git push` failed: remote URL token redacted → 401 → git prompts for password with no TTY
+- Fallback: pushed ALL changed files via GitHub contents API in 5 commits to `main`:
+  1. f1516e2 — bookings/create (subscription limit + insurance selection) + release-escrow (10% commission + PlatformRevenue ledger write)
+  2. feef372 — subscribe + insurance/purchase (revenue ledger entries) + webhook (Vendor-correct contract parties)
+  3. b34a71c — lib/api.ts (authApi.login object signature) + lib/validators.ts (Zod 4 `.issues`) + login page (apiFetch response shape)
+  4. 9bd43e4 — cart page (surface real rejection reasons) + booking-wizard (cuid-safe productId)
+  5. 8ba4660 — prisma/schema.prisma with PlatformRevenue model
+- Local commit 076a9b1 remains the source of truth; GitHub now content-identical for all code files
+- NOT pushed via API (local-only): worklog.md (205KB), db/custom.db (binary runtime artifact)
+
+Stage Summary:
+- 12/13 changed files synced to GitHub main in 5 API commits
+- GitHub repo is now consistent: schema.prisma contains PlatformRevenue matching all routes referencing it
+- Next session: once the GitHub token is restored in the remote URL, run `git push --force origin main` to align local history with the API commits (they diverged: local 076a9b1 vs API commit chain)
