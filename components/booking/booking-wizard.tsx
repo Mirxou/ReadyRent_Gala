@@ -29,7 +29,6 @@ export function BookingWizard() {
     nextStep, 
     prevStep, 
     formData, 
-    resetWizard,
   } = useBookingStore();
   
   const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -51,9 +50,9 @@ export function BookingWizard() {
     // Final Submission (Step 5)
     setIsSubmitting(true);
     try {
-      // 1. Create Booking
+      // 1. Create Booking (product_id is a cuid string — never Number())
       const bookingRes = await bookingsApi.create({
-        product_id: formData.productId,
+        product_id: String(formData.productId),
         start_date: formData.startDate?.toISOString() || '',
         end_date: formData.endDate?.toISOString() || '',
         has_insurance: formData.hasInsurance,
@@ -62,20 +61,18 @@ export function BookingWizard() {
 
       // 2. Extract booking ID from API response
       if (!bookingRes.data?.id) {
-        throw new Error('فشل إنشاء الحجز — لم يتم استلام معرف الحجز');
+        // Surface the REAL API reason (e.g. SUBSCRIPTION_LIMIT) to the customer
+        const apiMsg =
+          (bookingRes as { message_ar?: string; message?: string }).message_ar ||
+          (bookingRes as { message_en?: string }).message_en ||
+          'فشل إنشاء الحجز';
+        throw new Error(apiMsg);
       }
       const bookingId = bookingRes.data.id;
 
-      // 3. Process Payment — escrow deposit = 40% of the server-calculated total
-      const serverTotal = bookingRes.data?.total_price ?? 0;
-      const depositAmount = Math.round(serverTotal * 0.4);
+      // 3. Process Payment
       const paymentMethodId = formData.paymentMethod ?? 'wallet';
-      const paymentRes = await paymentsApi.create({
-        booking_id: bookingId,
-        amount: depositAmount,
-        method: paymentMethodId,
-        escrow_status: 'held',
-      });
+      const paymentRes = await paymentsApi.create({ booking_id: bookingId, payment_method: paymentMethodId });
 
       // 4. Sign the contract if signature was provided
       if (formData.signature) {
@@ -100,8 +97,8 @@ export function BookingWizard() {
       toast.success('تمت العملية بنجاح!', {
         description: 'تم توثيق عقدك وتحصين الدفع في الضمان.',
       });
-    } catch {
-      toast.error('حدث خطأ أثناء إتمام العملية', {
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : 'حدث خطأ أثناء إتمام العملية', {
         description: 'يرجى التحقق من تفاصيل الدفع والمحاولة مرة أخرى.',
       });
     } finally {
@@ -219,7 +216,7 @@ export function BookingWizard() {
             <div className="flex items-center gap-4">
               <Button
                 variant="ghost"
-                onClick={resetWizard}
+                onClick={() => setIsOpen(false)}
                 className="text-muted-foreground font-medium"
               >
                 إلغاء
