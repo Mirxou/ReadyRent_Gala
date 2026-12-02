@@ -37,6 +37,7 @@ export const createBookingSchema = z.object({
   product_name: z.string().max(255).optional(),
   product_image: z.string().max(500).optional(),
   has_insurance: z.boolean().optional(),
+  insurance_plan_id: z.string().min(1).optional(), // chosen plan; if absent → cheapest active plan
   extra_services: z.array(z.any()).optional(),
   escrow_status: z.string().optional(),
 }).refine(d => new Date(d.start_date) < new Date(d.end_date), {
@@ -118,7 +119,10 @@ export function validateBody<T>(schema: z.ZodType<T>, body: unknown): {
 } {
   const result = schema.safeParse(body);
   if (!result.success) {
-    const firstError = result.error.errors[0];
+    // BUG-FIX: Zod v3+ exposes `issues`, not `errors` — accessing `errors` threw
+    // a TypeError (undefined) inside this helper, turning every validation failure
+    // into a 500 "internal error" instead of a 400 with an Arabic message.
+    const firstError = result.error.issues[0];
     return {
       success: false,
       error: result.error,

@@ -37,9 +37,12 @@ export default function LoginPage() {
     try {
       const response = await authApi.login({ email: data.email, password: data.password });
 
-      if (response.httpStatus === 429) {
+      // apiFetch returns { data, status, meta } — NOT the raw sovereign envelope.
+      // Success envelopes are unwrapped (data = { user }); error envelopes arrive
+      // whole inside `data` (with message_ar). Handle both correctly.
+      if (response.status === 429) {
         // Rate limited
-        const retryMs = (response as Record<string, unknown>).retry_after_ms as number || 60000;
+        const retryMs = (response.data as Record<string, unknown> | null)?.retry_after_ms as number || 60000;
         const retrySec = Math.ceil(retryMs / 1000);
         setRateLimitCountdown(retrySec);
         const interval = setInterval(() => {
@@ -52,15 +55,27 @@ export default function LoginPage() {
         return;
       }
 
-      if (!response.success || (response.httpStatus && response.httpStatus >= 400)) {
-        const msg = response.message_ar || 'بيانات الدخول غير صحيحة';
-        toast.error(msg);
+      if (response.meta?.failed || response.status === 0) {
+        toast.error('خطأ في الاتصال بالخادم');
+        return;
+      }
+
+      if (response.status >= 400) {
+        // Error envelope arrived whole inside `data`
+        const errEnvelope = (response.data as { message_ar?: string; message?: string } | null);
+        toast.error(errEnvelope?.message_ar || errEnvelope?.message || 'بيانات الدخول غير صحيحة');
+        return;
+      }
+
+      const user = (response.data as { user?: unknown } | null)?.user;
+      if (!user) {
+        toast.error('بيانات الدخول غير صحيحة');
         return;
       }
 
       // Auth stored in HttpOnly cookie by server — NO localStorage token.
       // Client only stores user metadata for UI state.
-      setAuth(response.data.user);
+      setAuth(user as never);
       toast.success('تم الدخول بنجاح');
       router.push(callbackUrl);
     } catch (_error) {

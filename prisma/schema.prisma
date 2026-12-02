@@ -495,6 +495,23 @@ model PayoutRecord {
   @@map("payout_records")
 }
 
+// ──── Platform Revenue Ledger (أرباح المنصة — دفتر الإيرادات) ────
+// Single source of truth for everything the platform earns.
+// Written by: release-escrow (commission), subscribe (subscription), insurance purchase.
+model PlatformRevenue {
+  id        String   @id @default(cuid())
+  source    String // commission, subscription, insurance
+  amount    Int // DZD
+  bookingId String?  @map("booking_id") // null for subscription/insurance
+  rate      Float?   // percentage used at time of charge (commission only)
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([source])
+  @@index([createdAt])
+  @@map("platform_revenue")
+}
+
 // ──── Subscription Plan ────
 model SubscriptionPlan {
   id            String   @id @default(cuid())

@@ -114,8 +114,12 @@ export const api = {
 // ═══════════════════════════════════════════════════════════════════
 
 export const authApi = {
-  login: (email: string, password: string) =>
-    apiFetch('auth/login', { method: 'POST', body: { email, password } }),
+  // BUG-FIX: the login page calls authApi.login({ email, password }) with ONE object.
+  // The old two-parameter signature (email, password) received the whole object as
+  // the first argument, producing { email: {email, password} } — a 400 on every login.
+  // Signature now matches lib/api/auth.ts (object form).
+  login: (data: { email: string; password: string }) =>
+    apiFetch('auth/login', { method: 'POST', body: data }),
   register: (data: any) =>
     apiFetch('auth/register', { method: 'POST', body: data }),
   logout: () =>
