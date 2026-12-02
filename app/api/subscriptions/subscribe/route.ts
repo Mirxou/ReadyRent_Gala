@@ -150,6 +150,15 @@ export async function POST(request: Request) {
       );
     }
 
+    // ── Record platform revenue (دفتر أرباح المنصة) ──
+    await db.platformRevenue.create({
+      data: {
+        source: 'subscription',
+        amount: plan.price,
+        note: `اشتراك ${planName} — مستخدم ${session.userId.slice(-6)}`,
+      },
+    }).catch((e: unknown) => logger.error('Subscription Subscribe API', 'Revenue ledger write failed', e));
+
     // Create notification (outside transaction — non-critical)
     await db.notification.create({
       data: {
