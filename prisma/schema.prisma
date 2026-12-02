@@ -41,10 +41,6 @@ model User {
   isActive            Boolean   @default(true) @map("is_active")
   failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
   lockedUntil         DateTime? @map("locked_until")
-  // P1 fix: persist user preferences (was missing — settings page PUT silently dropped these)
-  notificationPrefs   String?   @default("{}") @map("notification_prefs") // JSON object
-  theme               String?   @default("system")
-  language            String?   @default("ar")
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 
@@ -67,7 +63,6 @@ model User {
   verificationVotes    VerificationVote[]    @relation("VerificationVoter")
   sessions             Session[]
   vendors              Vendor[]
-  payoutRequests       PayoutRequest[]
 
   @@index([role])
   @@index([isActive])
@@ -115,10 +110,8 @@ model Product {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  // P2-29 fix: Restrict on category — prevent deleting a category that has products.
-  // Vendor uses SetNull (vendor relation is optional; orphaned products keep existing).
-  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  vendor        Vendor?        @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  category      Category       @relation(fields: [categoryId], references: [id])
+  vendor        Vendor?        @relation(fields: [vendorId], references: [id])
   reviews       Review[]
   bookings      Booking[]
   wishlistItems Wishlist[]
@@ -158,13 +151,8 @@ model Vendor {
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   products Product[]
-  // P2-29 fix: deleting the linked User nullifies vendor.userId (keep audit trail)
-  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
-  // GRAFT PHASE 3: merchant withdrawal ledger
-  payoutRequests PayoutRequest[]
+  user     User?     @relation(fields: [userId], references: [id])
 
-  // P2-27 fix: index on userId FK
-  @@index([userId])
   @@map("vendors")
 }
 
@@ -217,9 +205,6 @@ model BundleItem {
   bundle  Bundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
   product Product @relation(fields: [productId], references: [id])
 
-  // P2-27 fix: indexes on FKs
-  @@index([bundleId])
-  @@index([productId])
   @@map("bundle_items")
 }
 
@@ -236,48 +221,27 @@ model Review {
   status       String   @default("pending") // pending, approved, rejected
   createdAt    DateTime @default(now()) @map("created_at")
 
-  // P2-29 fix: onDelete Cascade — when a user is deleted, their reviews go with them.
-  // Booking is optional (nullable) so we use NoAction (default) to allow deleting bookings
-  // without requiring a review first; reviews can also exist without a booking.
-  // Product uses Cascade so reviews vanish if the product is deleted.
-  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
-  product Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+  product Product  @relation(fields: [productId], references: [id])
 
-  // GRAFT: escrow-trust-engine — a booking may carry at most ONE review.
-  // Nullable column + SQLite semantics ⇒ legacy bookingless reviews (NULL) stay legal.
-  @@unique([bookingId])
   @@index([productId])
   @@index([status])
-  @@index([userId])
   @@map("reviews")
 }
 
 // ──── Booking ────
-// P0-8 fix: userId and productId are now REQUIRED (were optional → allowed
-// creation of bookings with no user or product, breaking escrow logic).
-// If your DB has existing null rows, run a migration to backfill or delete them.
 model Booking {
   id            String   @id @default(cuid())
-  userId        String   @map("user_id")
-  productId     String   @map("product_id")
+  userId        String?  @map("user_id")
+  productId     String?  @map("product_id")
   productName   String?  @map("product_name")
   productImage  String?  @map("product_image")
   startDate     String?  @map("start_date")
   endDate       String?  @map("end_date")
   totalPrice    Int      @default(0) @map("total_price")
-  status        String   @default("pending") // pending, confirmed, active, overdue, completed, cancelled
+  status        String   @default("pending") // pending, confirmed, active, completed, cancelled
   escrowStatus  String   @default("none") @map("escrow_status") // none, held, released, refunded
-
-  // ── GRAFT: escrow-trust-engine (كراء بلا همّ P0) ──
-  // Money accounting behind the escrowStatus flag. escrowStatus says WHERE the
-  // money is; these fields say HOW MUCH. Without them the flag is unauditable.
-  depositHeld     Int       @default(0) @map("deposit_held")       // DZD actually captured at payment time
-  depositReturned Int       @default(0) @map("deposit_returned")   // DZD handed back on release
-  lateFeePerDay   Int       @default(0) @map("late_fee_per_day")   // frozen 30% of daily rate at overdue time
-  lateFee         Int       @default(0) @map("late_fee")           // accrued, capped at depositHeld
-  lateWarningSent Boolean   @default(false) @map("late_warning_sent") // one-shot overdue email guard
-  overdueAt       DateTime? @map("overdue_at")
   hasInsurance  Boolean  @default(false) @map("has_insurance")
   extraServices String   @default("[]") @map("extra_services") // JSON
   quantity      Int      @default(1)
@@ -287,12 +251,8 @@ model Booking {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  // P2-29 fix: Booking's userId is now required (P0-8), so the relation
-  // is non-nullable. onDelete Cascade means deleting a User deletes their
-  // bookings. Product uses Restrict — admin must cancel/complete bookings
-  // before deleting the product (prevents orphaned escrow money).
-  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product        Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  user           User?           @relation(fields: [userId], references: [id])
+  product        Product?        @relation(fields: [productId], references: [id])
   reviews        Review[]
   contracts      Contract[]
   returnRequests ReturnRequest[]
@@ -319,13 +279,10 @@ model CartItem {
   color        String?
   addedAt      DateTime @default(now()) @map("added_at")
 
-  // P2-29 fix: cart belongs to user+product; deleting either cleans the cart
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
 
-  // P2-27 fix: index on productId FK
   @@index([userId])
-  @@index([productId])
   @@map("cart_items")
 }
 
@@ -357,13 +314,9 @@ model WaitlistItem {
   status         String   @default("waiting") // waiting, notified, fulfilled, expired
   createdAt      DateTime @default(now()) @map("created_at")
 
-  // P2-29 fix: waitlist belongs to user+product; deleting either cleans waitlist
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
 
-  // P2-27 fix: indexes on FKs
-  @@index([userId])
-  @@index([productId])
   @@map("waitlist_items")
 }
 
@@ -399,15 +352,12 @@ model Dispute {
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
-  // P2-29 fix: nullable relations use SetNull so deleting user/booking
-  // keeps the dispute record for audit trail (status becomes "closed").
-  user     User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
-  booking  Booking?         @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  user     User?            @relation(fields: [userId], references: [id])
+  booking  Booking?         @relation(fields: [bookingId], references: [id])
   messages DisputeMessage[]
 
   @@index([bookingId])
   @@index([status])
-  @@index([userId])
   @@map("disputes")
 }
 
@@ -421,9 +371,6 @@ model DisputeMessage {
 
   dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
 
-  // P2-27 fix: index on disputeId FK + createdAt for ordered message queries
-  @@index([disputeId])
-  @@index([createdAt])
   @@map("dispute_messages")
 }
 
@@ -442,11 +389,8 @@ model Contract {
   createdAt       DateTime  @default(now()) @map("created_at")
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
-  // P2-29 fix: deleting a booking deletes its contract automatically
-  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  booking Booking @relation(fields: [bookingId], references: [id])
 
-  // P2 fix: index on bookingId for dispute lookup
-  @@index([bookingId])
   @@map("contracts")
 }
 
@@ -462,25 +406,16 @@ model ReturnRequest {
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
-  // P2-29 fix: SetNull keeps audit trail when user/booking is deleted
-  user    User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
-  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  user    User?    @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
 
-  // P2-27 fix: indexes on FKs
-  @@index([userId])
-  @@index([bookingId])
-  @@index([status])
   @@map("return_requests")
 }
 
 // ──── Payment ────
-// P0-8 fix: userId is now REQUIRED (was optional → allowed payments with
-// no user, breaking wallet reconciliation). bookingId remains optional
-// because wallet-only deposits (when implemented via Chargily) won't have
-// a booking — but they will always have a user.
 model Payment {
   id                String   @id @default(cuid())
-  userId            String   @map("user_id")
+  userId            String?  @map("user_id")
   bookingId         String?  @map("booking_id")
   amount            Int      @default(0)
   method            String? // baridimob, card
@@ -495,8 +430,6 @@ model Payment {
   @@index([userId])
   @@index([bookingId])
   @@index([status])
-  // P2 fix: index providerPaymentId for webhook lookup
-  @@index([providerPaymentId])
   @@map("payments")
 }
 
@@ -540,11 +473,6 @@ model RefundRecord {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  // P2-27 fix: indexes on FKs + status
-  @@index([bookingId])
-  @@index([paymentId])
-  @@index([userId])
-  @@index([status])
   @@map("refund_records")
 }
 
@@ -564,12 +492,24 @@ model PayoutRecord {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  // P2-27 fix: indexes on FKs + status
-  @@index([bookingId])
-  @@index([vendorId])
-  @@index([userId])
-  @@index([status])
   @@map("payout_records")
+}
+
+// ──── Platform Revenue Ledger (أرباح المنصة — دفتر الإيرادات) ────
+// Single source of truth for everything the platform earns.
+// Written by: release-escrow (commission), subscribe (subscription), insurance purchase.
+model PlatformRevenue {
+  id        String   @id @default(cuid())
+  source    String // commission, subscription, insurance
+  amount    Int // DZD
+  bookingId String?  @map("booking_id") // null for subscription/insurance
+  rate      Float?   // percentage used at time of charge (commission only)
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([source])
+  @@index([createdAt])
+  @@map("platform_revenue")
 }
 
 // ──── Subscription Plan ────
@@ -602,10 +542,6 @@ model UserSubscription {
   user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan SubscriptionPlan @relation(fields: [planId], references: [id])
 
-  // P2-27 fix: indexes on FKs + status for subscription queries
-  @@index([userId])
-  @@index([planId])
-  @@index([status])
   @@map("user_subscriptions")
 }
 
@@ -630,13 +566,23 @@ model Address {
   address        String
   city           String?
   isDefault      Boolean  @default(false) @map("is_default")
+  deliveryZoneId String?  @map("delivery_zone_id")
   createdAt      DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // P2-27 fix: index on userId FK
-  @@index([userId])
   @@map("addresses")
+}
+
+// ──── Delivery Zone ────
+model DeliveryZone {
+  id               String   @id @default(cuid())
+  name             String
+  sameDayAvailable Boolean  @default(false) @map("same_day_available")
+  deliveryFee      Int      @default(0) @map("delivery_fee")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@map("delivery_zones")
 }
 
 // ──── Local Guide Category ────
@@ -674,9 +620,6 @@ model LocalGuideService {
 
   category LocalGuideCategory @relation(fields: [categoryId], references: [id])
 
-  // P2-27 fix: index on categoryId FK + featured for common query
-  @@index([categoryId])
-  @@index([featured])
   @@map("local_guide_services")
 }
 
@@ -722,10 +665,6 @@ model ActivityLog {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // P2-27 fix: index on userId + createdAt + action for admin audit log queries
-  @@index([userId])
-  @@index([createdAt])
-  @@index([action])
   @@map("activity_logs")
 }
 
@@ -768,8 +707,6 @@ model ChatSession {
   language  String   @default("ar")
   createdAt DateTime @default(now()) @map("created_at")
 
-  // P2-27 fix: index on optional userId FK
-  @@index([userId])
   @@map("chat_sessions")
 }
 
@@ -825,80 +762,4 @@ model Session {
   @@index([token])
   @@index([userId])
   @@map("sessions")
-}
-
-// ──── Processed Webhook Event (P1 fix: idempotency for Chargily webhooks) ────
-// Without this, a duplicate `checkout.paid` delivery could double-credit
-// escrow + transactions. The webhook handler now checks this table BEFORE
-// running any side-effect, and inserts a row in the same $transaction.
-model ProcessedWebhookEvent {
-  id        String   @id @default(cuid())
-  eventId   String   @unique @map("event_id") // Chargily event.id
-  eventType String   @map("event_type")      // checkout.paid, checkout.failed
-  processedAt DateTime @default(now()) @map("processed_at")
-  // Optional reference to the payment that was affected (for audit)
-  paymentId String?  @map("payment_id")
-
-  @@index([eventId])
-  @@index([processedAt])
-  @@map("processed_webhook_events")
-}
-
-// ──── GRAFT: Email Outbox (كراء بلا همّ P2) ────
-// Durable audit trail for every notification the platform owes its humans.
-// lib/email-outbox.ts writes here BEFORE attempting delivery, then marks
-// sent/failed — so a Resend outage can never swallow a receipt silently.
-model EmailLog {
-  id        String   @id @default(cuid())
-  to        String
-  subject   String
-  kind      String // PAYMENT_RECEIPT | MERCHANT_ORDER_ALERT | LATE_WARNING | ESCROW_RELEASED | REVIEW_INVITE | PAYOUT_REQUESTED | PAYOUT_APPROVED | PAYOUT_PAID | PAYOUT_REJECTED
-  bookingId String?  @map("booking_id")
-  userId    String?  @map("user_id")
-  status    String   @default("queued") // queued, sent, failed
-  error     String?
-  createdAt DateTime @default(now()) @map("created_at")
-
-  @@index([status])
-  @@index([createdAt])
-  @@index([bookingId])
-  @@map("email_logs")
-}
-
-// ──── GRAFT PHASE 3: Payout Request (كراء بلا همّ) ────
-// Merchant withdrawal demand — the money-out valve of the escrow engine.
-// Chargily Pay has NO payout API ("Yassir model" per their own code), so the
-// 360° money path is completed manually: vendor asks → admin verifies →
-// human transfers via CCP / BaridiMob / RIB → reference recorded here.
-//
-// Accounting invariant (lib/payouts.ts):
-//   available = Σ PayoutRecord.amount (status != 'failed')
-//             − Σ PayoutRequest.amount (status != 'rejected')
-// PayoutRequest is the ONLY ledger of committed money — no double-spend.
-// NOTE: amounts are whole DZD integers (same unit as booking.totalPrice).
-model PayoutRequest {
-  id            String    @id @default(cuid())
-  vendorId      String    @map("vendor_id")
-  userId        String    @map("user_id") // the vendor's user account
-  amount        Int // DZD (whole dinars) — must be ≤ available balance at creation
-  method        String // ccp | baridimob | rib
-  accountName   String    @map("account_name")
-  accountNumber String    @map("account_number") // CCP number / RIP (BaridiMob) / RIB — normalized digits
-  status        String    @default("pending") // pending, approved, paid, rejected
-  adminNote     String?   @map("admin_note") // rejection reason / processing note
-  transferRef   String?   @map("transfer_ref") // transfer receipt reference (required when paid)
-  processedBy   String?   @map("processed_by") // admin/staff user id
-  processedAt   DateTime? @map("processed_at")
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime  @updatedAt @map("updated_at")
-
-  // Financial audit rows must never cascade-delete with their owner.
-  vendor Vendor @relation(fields: [vendorId], references: [id])
-  user   User   @relation(fields: [userId], references: [id])
-
-  @@index([vendorId])
-  @@index([userId])
-  @@index([status])
-  @@index([createdAt])
-  @@map("payout_requests")
 }
