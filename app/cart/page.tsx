@@ -122,6 +122,12 @@ export default function CartPage() {
         });
         if (res.data && 'id' in (res.data as Record<string, unknown>)) {
           bookings.push(res.data as { id: string });
+        } else {
+          // Surface the REAL API rejection reason (e.g. SUBSCRIPTION_LIMIT)
+          const apiMsg = (res as { message_ar?: string; message_en?: string }).message_ar
+            || (res as { message_en?: string }).message_en
+            || 'فشل إنشاء الحجز';
+          throw new Error(apiMsg);
         }
       }
 

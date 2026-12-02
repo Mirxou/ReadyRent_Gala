@@ -184,6 +184,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ── Record platform revenue (دفتر أرباح المنصة) ──
+    await db.platformRevenue.create({
+      data: {
+        source: 'insurance',
+        amount: plan.price,
+        bookingId,
+        note: `تأمين ${planName} — حجز ${bookingId.slice(-6)}`,
+      },
+    }).catch((e: unknown) => logger.error('Insurance Purchase', 'Revenue ledger write failed', e));
+
     return NextResponse.json({
       success: true,
       dignity_preserved: true,

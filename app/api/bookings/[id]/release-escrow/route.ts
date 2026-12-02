@@ -133,6 +133,16 @@ export async function POST(
 
     const vendorId = booking.product?.vendorId ?? null;
 
+    // ── Platform commission (revenue model — was: 0%) ──
+    // Rate per vendor (Vendor.commissionRate), fallback 10%.
+    // Money flow: customer pays full amount via Chargily → platform keeps fee → pays out net to vendor.
+    const vendorProfile = vendorId
+      ? await db.vendor.findUnique({ where: { id: vendorId }, select: { commissionRate: true, name: true } })
+      : null;
+    const commissionRate = vendorProfile?.commissionRate ?? 10; // % default
+    const platformFeeRounded = Math.round((booking.totalPrice * commissionRate) / 100);
+    const vendorNetAmount = booking.totalPrice - platformFeeRounded;
+
     // ── Single transaction: all-or-nothing ──
     const result = await db.$transaction(async (tx) => {
       // (a) Update booking escrow + status
@@ -194,6 +204,7 @@ export async function POST(
       //     Skipping user-level notification for vendor.
 
       // (g) Create PayoutRecord (Yassir model: manual money-out)
+      //     amount = vendor NET after platform commission (was: 100% of booking total)
       let payoutRecord: { id: string } | null = null;
       if (vendorId) {
         const created = await tx.payoutRecord.create({
@@ -201,13 +212,26 @@ export async function POST(
             bookingId: booking.id,
             vendorId,
             userId: booking.userId!,
-            amount: booking.totalPrice,
+            amount: vendorNetAmount,
             status: 'pending_payout',
-            notes: `تحرير ضمان حجز #${booking.id} — المادة 17 (وصل استلام)`,
+            notes: `تحرير ضمان حجز #${booking.id} — المادة 17 (وصل استلام) | إجمالي: ${booking.totalPrice} دج — عمولة المنصة (${commissionRate}%): ${platformFeeRounded} دج — صافي المؤجر: ${vendorNetAmount} دج`,
           },
           select: { id: true },
         });
         payoutRecord = created;
+      }
+
+      // (h) Record platform revenue in the ledger (أرباح المنصة)
+      if (platformFeeRounded > 0) {
+        await tx.platformRevenue.create({
+          data: {
+            source: 'commission',
+            amount: platformFeeRounded,
+            bookingId: booking.id,
+            rate: commissionRate,
+            note: `عمولة حجز #${booking.id} (${commissionRate}%) — إجمالي ${booking.totalPrice} دج`,
+          },
+        });
       }
 
       return { updatedBooking, txRecord, payoutRecord };
@@ -223,6 +247,8 @@ export async function POST(
         contractId: contract?.id ?? null,
         vendorId,
         payoutRecordId: result.payoutRecord?.id ?? null,
+        platformFee: platformFeeRounded,
+        vendorNetAmount,
       }
     );
 
@@ -234,6 +260,9 @@ export async function POST(
         status: result.updatedBooking.status,
         escrow_status: result.updatedBooking.escrowStatus,
         payout_record_id: result.payoutRecord?.id ?? null,
+        platform_fee: platformFeeRounded,
+        vendor_net_amount: vendorNetAmount,
+        commission_rate: commissionRate,
       },
     });
   } catch (error) {

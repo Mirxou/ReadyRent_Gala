@@ -187,13 +187,26 @@ async function ensureContractForBooking(bookingId: string, userId: string) {
     return;
   }
 
-  // Get vendor info
-  const vendor = booking.product.vendorId
-    ? await db.user.findUnique({ where: { id: booking.product.vendorId }, select: { id: true, username: true, firstName: true, lastName: true, email: true } })
+  // Get vendor info (vendorId is a VENDOR id, not a user id — fixed)
+  const vendorRow = booking.product.vendorId
+    ? await db.vendor.findUnique({
+        where: { id: booking.product.vendorId },
+        select: { name: true, nameAr: true, userId: true },
+      })
+    : null;
+
+  // Vendor's linked account (for email) — only if the vendor profile links to a user
+  const vendorUser = vendorRow?.userId
+    ? await db.user.findUnique({
+        where: { id: vendorRow.userId },
+        select: { email: true, username: true, firstName: true, lastName: true },
+      })
     : null;
 
   const renterName = `${booking.user.firstName || ''} ${booking.user.lastName || ''}`.trim() || booking.user.username || 'مستأجر';
-  const vendorName = vendor ? `${vendor.firstName || ''} ${vendor.lastName || ''}`.trim() || vendor.username || 'مؤجر' : 'مؤجر';
+  const vendorName = (vendorRow?.nameAr || vendorRow?.name || '').trim() ||
+    (vendorUser ? `${vendorUser.firstName || ''} ${vendorUser.lastName || ''}`.trim() || vendorUser.username : '') ||
+    'مؤجر';
 
   // Generate terms (9-section Arabic contract)
   const terms = generateContractTerms({
@@ -201,7 +214,7 @@ async function ensureContractForBooking(bookingId: string, userId: string) {
     renterEmail: booking.user.email || '',
     renterPhone: booking.user.phone || null,
     vendorName,
-    vendorEmail: vendor?.email || '',
+    vendorEmail: vendorUser?.email || '',
     productName: booking.product.nameAr || booking.product.name || booking.productName || 'منتج',
     productDescription: booking.product.description || null,
     startDate: booking.startDate?.toISOString().split('T')[0] || '',
@@ -216,7 +229,7 @@ async function ensureContractForBooking(bookingId: string, userId: string) {
   // Build parties JSON
   const parties = JSON.stringify([
     { id: booking.userId, name: renterName, role: 'renter', signed: false },
-    ...(vendor ? [{ id: vendor.id, name: vendorName, role: 'vendor', signed: false }] : []),
+    ...(vendorRow ? [{ id: vendorRow.userId ?? booking.product.vendorId, name: vendorName, role: 'vendor', signed: false }] : []),
   ]);
 
   // Build snapshot JSON (consistent with generate route)

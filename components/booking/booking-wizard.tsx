@@ -50,9 +50,9 @@ export function BookingWizard() {
     // Final Submission (Step 5)
     setIsSubmitting(true);
     try {
-      // 1. Create Booking
+      // 1. Create Booking (product_id is a cuid string — never Number())
       const bookingRes = await bookingsApi.create({
-        product_id: Number(formData.productId),
+        product_id: String(formData.productId),
         start_date: formData.startDate?.toISOString() || '',
         end_date: formData.endDate?.toISOString() || '',
         has_insurance: formData.hasInsurance,
@@ -61,7 +61,12 @@ export function BookingWizard() {
 
       // 2. Extract booking ID from API response
       if (!bookingRes.data?.id) {
-        throw new Error('فشل إنشاء الحجز — لم يتم استلام معرف الحجز');
+        // Surface the REAL API reason (e.g. SUBSCRIPTION_LIMIT) to the customer
+        const apiMsg =
+          (bookingRes as { message_ar?: string; message?: string }).message_ar ||
+          (bookingRes as { message_en?: string }).message_en ||
+          'فشل إنشاء الحجز';
+        throw new Error(apiMsg);
       }
       const bookingId = bookingRes.data.id;
 
@@ -92,8 +97,8 @@ export function BookingWizard() {
       toast.success('تمت العملية بنجاح!', {
         description: 'تم توثيق عقدك وتحصين الدفع في الضمان.',
       });
-    } catch {
-      toast.error('حدث خطأ أثناء إتمام العملية', {
+    } catch (err) {
+      toast.error(err instanceof Error && err.message ? err.message : 'حدث خطأ أثناء إتمام العملية', {
         description: 'يرجى التحقق من تفاصيل الدفع والمحاولة مرة أخرى.',
       });
     } finally {

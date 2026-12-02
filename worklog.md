@@ -3102,3 +3102,50 @@ Task: Business review from 3 perspectives (market / customer+vendor / owner prof
 - Chargily Pay = correct gateway (CIB/Edahabia acceptance)
 - Wedding market: seasonal (May-Sept peak), trust gap = real differentiator
 
+
+---
+## BUSINESS REVIEW 1 — السوق / الزبون والبائع / الأرباح
+**Date**: 2026-12-02 | **Scope**: Business-model audit + revenue fixes + customer journey fixes
+
+### CRITICAL DISCOVERIES (from code, verified live)
+1. **المنصة كانت تعمل بـ 0% ربح**: `Vendor.commissionRate` موجود في المخطط لكن لم يُستخدم أبداً — كل حجز = 100% للبائع، 0% للمنصة
+2. **حد الاشتراكات (3 حجوزات/شهر) معروض في الواجهة فقط** — `bookings/create` لا يفحصه: المستخدم المجاني يحجز بلا حدود → لا سبب لدفع 1,500-9,900 دج
+3. **التأمين يختار تلقائياً أغلى خطة (2,500 دج VIP)** عند `has_insurance=true` دون علم الزبون
+4. **الدخول كان معطّلاً بالكامل** (اكتُشف بالاختبار الحي):
+   - `lib/api.ts` authApi.login توقيعه `(email, password)` بينما الصفحة تمرر كائناً واحداً → الجسم يُرسل `{email:{email,password}}` → 400 دائماً
+   - الصفحة تفحص `response.success`/`response.httpStatus` غير الموجودين في شكل apiFetch `{data,status,meta}` → حتى الدخول الناجح يُعتبر فشلاً
+5. **validateBody ينهار مع Zod 4**: `result.error.errors` (اسم قديم) بدل `.issues` → كل فشل تحقق في التطبيق كله = 500 "خطأ داخلي" بدل 400 برسالة عربية
+6. **booking-wizard يرسل `Number(productId)` على cuid** → NaN → فشل الحجز من معالج الحجز
+7. **عقد الـ webhook يقرأ البائع من جدول User بدل Vendor** → اسم بائع خاطئ/مفقود في وثيقة قانونية
+
+### FIXES EXECUTED (9 fixes, verified end-to-end in browser + curl)
+| # | Fix | File | Verified |
+|---|-----|------|----------|
+| B1 | `PlatformRevenue` ledger (مصدر الحقيقة لكل أرباح المنصة) | prisma/schema.prisma + db push | سجّل 1500 اشتراك + 600 عمولة |
+| B2 | فرض حد الاشتراك في bookings/create (مجاني=3/30يوم، خطة=حد الخطة، -1=بلا حدود) | app/api/bookings/create/route.ts | الحجز 4 → 403 SUBSCRIPTION_LIMIT برسالة ترقية |
+| B3 | تأمين: خطة صريحة `insurance_plan_id` أو الأرخص تلقائياً (كان VIP الأغلى) | bookings/create + lib/validators.ts | 6500×2+500=13500 بدل 15500 |
+| B4 | عمولة المنصة 10% (أو commissionRate للبائع) عند تحرير الضمان: PayoutRecord=صافي البائع + قيد إيراد | app/api/bookings/[id]/release-escrow/route.ts | 6000→عمولة 600+صافي 5400 |
+| B5 | تسجيل اشتراك/تأمين في دفتر PlatformRevenue | subscribe + insurance/purchase routes | قيود صحيحة |
+| B6 | عقد الـ webhook يقرأ Vendor الصحيح (+حساب المستخدم المرتبط) | app/api/payments/webhook/route.ts | منطق سليم |
+| B7 | validateBody: `.issues` (Zod 4) — كل 400 رسائل التحقق عادت للعمل | lib/validators.ts | 400 برسالة عربية بدل 500 |
+| B8 | الدخول: توقيع login(data) + معالجة شكل apiFetch الصحيح (status/meta/message_ar داخل data) | lib/api.ts + app/(auth)/login/page.tsx | دخول→توجيه→رئيسية→لوحة التحكم |
+| B9 | booking-wizard: String(productId) + إظهار رسالة الفشل الحقيقية (SUBSCRIPTION_LIMIT...) | components/booking/booking-wizard.tsx + app/cart/page.tsx | lint نظيف |
+
+### MARKET BENCHMARKS (web research)
+- **Airbnb**: ~3% مضيف + ~14% ضيف | **Fat Llama/Hygglo**: 15-25% بائع + 10-25% مستأجر | عمولتنا 10% = تح conservativ محفّز للانضمام
+- **Ouedkniss**: فساتين 1,900-60,000 دج، هاتف فقط، لا ضمان/حجز/تقويم → فجوة السوق التي نملؤها
+- مدفوعات الجزائر: 145 مليار دج/سنة، +179% سنوياً، 81% الذهبية/19% CIB — Chargily اختيار صحيح
+
+### UNIT ECONOMICS (after fixes)
+- حجز متوسط 8,000 دج × 10% عمولة = 800 دج/حجز للمنصة
+- اشتراك أساسي 1,500 دج/شهر + تأمين 500-2,500 دج/حجز
+- 100 حجز/شهر ≈ 80,000 دج عمولات + اشتراكات وتأمين → سوق قابل للتوسع رأسياً (مستوى VIP 9,900)
+
+### REMAINING BUSINESS RISKS
+- الدفع اليدوي للبائعين (Chargily لا يوفر Payout API) — نموذج Yassir: PayoutRecords لكل بائع، يجب معالجتها يدوياً الآن
+- `bookingsLimit` المجاني = 3 قد يحبط المستخدمين العرضيين — مراقبة معدل التحويل
+- بذرة الخطة المجانية يجب أن تبقى bookingsLimit=3 (قيمة افتراضية عند غيابها)
+- i18n مزدوج (عربي/فرنسي) للرسائل المالية لاحقاً
+
+**Lint**: صفر أخطاء في الملفات المعدلة (src/shared فيها 156 خطأ مسبقة غير مرتبطة — دين تقني قديم)
+**Verified flows**: login→home→dashboard-link, booking create ×3, 4th=403, subscribe→booking 4 ok, release-escrow→commission, subscriptions page renders plans+usage
