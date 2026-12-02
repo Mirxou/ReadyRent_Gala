@@ -3081,3 +3081,24 @@ Task: Comprehensive project audit + all critical bug fixes
 36. app/admin/dashboard/page.tsx
 
 **Lint Result**: 0 errors, 2 warnings (pre-existing)
+
+---
+Task ID: BUSINESS-REVIEW-0
+Agent: Main Agent
+
+Task: Business review from 3 perspectives (market / customer+vendor / owner profits)
+
+## CRITICAL BUSINESS FINDINGS (from code, not opinion)
+
+1. NO COMMISSION: commissionRate field exists on Vendor (schema line 147) but NEVER used in booking/payment/escrow flows. Platform takes 0% of GMV.
+2. SUBSCRIPTION LIMITS NOT ENFORCED: bookingsLimit (free=3/mo) only DISPLAYED in UI progress bar; bookings/create route never checks it. Free users can book unlimited → zero incentive to pay 1,500-9,900 DZD.
+3. INSURANCE AUTO-SELECTS MOST EXPENSIVE PLAN: bookings/create silently adds 2,500 DZD VIP plan when has_insurance=true, without user choosing.
+4. MANUAL PAYOUTS: Chargily has no payout API → vendor payments are manual bank transfers (Yassir model) — doesn't scale.
+5. Revenue streams that exist in code: subscriptions (wallet-deducted) + insurance fees. Both effectively non-functional as revenue.
+
+## MARKET FACTS (web research)
+- Ouedkniss dominates dress rental: 3,000-50,000 DZD listings, but phone-call only, no calendar/escrow/booking
+- Algeria online payments: 145 billion DZD/year, +179% YoY, 81% Edahabia / 19% CIB
+- Chargily Pay = correct gateway (CIB/Edahabia acceptance)
+- Wedding market: seasonal (May-Sept peak), trust gap = real differentiator
+
