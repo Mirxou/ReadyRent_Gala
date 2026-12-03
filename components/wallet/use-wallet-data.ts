@@ -3,21 +3,22 @@
 import { useQuery } from '@tanstack/react-query';
 import { paymentsApi } from '@/lib/api';
 import type { WalletTransaction, WalletBooking, WalletUserProfile, WalletBarChart } from './types';
+import { authFetch } from "@/lib/token-store";
 
 async function fetchProfile(): Promise<WalletUserProfile | null> {
-  const res = await fetch('/api/auth/profile');
+  const res = await authFetch('/api/auth/profile');
   const json = await res.json();
   return json.data?.user || null;
 }
 
 async function fetchWallet(): Promise<{ balance: number; transactions: WalletTransaction[] } | null> {
-  const res = await fetch('/api/wallet');
+  const res = await authFetch('/api/wallet');
   const json = await res.json();
   return json.data || null;
 }
 
 async function fetchBookings(): Promise<WalletBooking[]> {
-  const res = await fetch('/api/bookings');
+  const res = await authFetch('/api/bookings');
   const json = await res.json();
   return json.data || [];
 }

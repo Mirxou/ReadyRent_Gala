@@ -67,15 +67,17 @@ export default function LoginPage() {
         return;
       }
 
-      const user = (response.data as { user?: unknown } | null)?.user;
+      const user = (response.data as { user?: unknown; access_token?: string } | null)?.user;
       if (!user) {
         toast.error('بيانات الدخول غير صحيحة');
         return;
       }
 
-      // Auth stored in HttpOnly cookie by server — NO localStorage token.
-      // Client only stores user metadata for UI state.
-      setAuth(user as never);
+      // Dual-track auth: keep the signed token for the Bearer channel
+      // (preview iframes block the session cookie). HttpOnly cookie still
+      // set server-side for same-origin/production usage.
+      const accessToken = (response.data as { access_token?: string } | null)?.access_token;
+      setAuth(user as never, accessToken);
       toast.success('تم الدخول بنجاح');
       router.push(callbackUrl);
     } catch (_error) {

@@ -3217,3 +3217,28 @@ Stage Summary:
 - Console: zero errors/warnings on homepage; lint clean on all modified files (1 pre-existing useForm warning)
 - Watchdog running (PID 3902) — hung-server auto-recovery every cycle
 - Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin)
+---
+Task ID: IFRAME-SESSION-FIX-1
+Agent: Main Agent
+Date: 2026-12-03
+
+Task: Fix recurring "التطبيق يموت سريعا" (app dies quickly in the preview) — root-caused to instant session loss
+
+Work Log:
+- User re-reported the app "dying quickly" in the chat.z.ai preview iframe. dev.log showed the live bounce: GET /login?callbackUrl=%2Fcart 307 (user bounced from /cart right after a successful login)
+- ROOT CAUSE: auth was HttpOnly-cookie-only (SameSite=Lax). In the cross-origin preview iframe, browsers block third-party cookies entirely — the session cookie was never stored/sent, so every protected route (middleware) and every authed API call bounced/fetched 401 right after login
+- Fix = dual-track auth (Bearer + cookie), 11 files:
+  - NEW lib/token-store.ts: get/set/clear access token (localStorage) + authFetch() wrapper that attaches Authorization: Bearer to direct fetch() calls
+  - Login + register API routes now return access_token in the JSON data (cookie still set for same-origin/production)
+  - sovereign-client + apiFetch attach Authorization: Bearer when a token exists; both clear the stale token on 401 (auth gate then routes back to /login)
+  - Auth store: setAuth(user, accessToken) stores the token; logout clears it
+  - Login/register pages pass access_token through to setAuth
+  - middleware.ts: tokenless requests with Sec-Fetch-Dest: iframe now pass through (iframe navigations can't carry Bearer headers); top-level redirects unchanged
+  - NEW components/sovereign-auth-gate.tsx mounted in app/layout.tsx: client-side route guard for protected pages — redirects to /login only when neither the Bearer token nor a valid session cookie authenticates
+  - Converted 29 direct fetch() sites on protected pages (cart, wallet, subscriptions, sovereign dashboard, settings, admin pages, role-selector) to authFetch
+- Verified: login API returns token; Bearer-only curl auth (zero cookies) → profile/cart 200; middleware iframe-dest pass-through (200) vs top-level redirect preserved (307); agent-browser E2E — login → token stored → /dashboard, /cart, /wallet, /verification ALL hold with real data (trust score 72 for usr0001), zero page errors after clean reload (one transient hydration warning was HMR state only); logout via Bearer destroys session (profile 401 after)
+- Note: localhost login rate-limit bucket was exhausted by my own curl tests (5/15min per IP via X-Forwarded-For) — user's IP bucket is separate (Caddy sets real client IP); expires in 15 min anyway
+
+Stage Summary:
+- Sessions now survive inside the cross-origin preview iframe (Bearer channel) AND same-origin production (cookie channel)
+- Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin); forgot-password flow works — reset links are logged to dev.log (no RESEND_API_KEY in dev)

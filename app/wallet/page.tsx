@@ -10,6 +10,7 @@ import { type TabKey, type Transaction } from './_components/types';
 import { BalanceTab } from './_components/balance-tab';
 import { DepositTab } from './_components/deposit-tab';
 import { TransferTab } from './_components/transfer-tab';
+import { authFetch } from "@/lib/token-store";
 
 const TABS: { key: TabKey; label: string; icon: React.ElementType }[] = [
   { key: 'balance', label: 'الرصيد', icon: Wallet },
@@ -39,7 +40,7 @@ export default function SovereignWallet() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    fetch('/api/wallet', { credentials: 'include' })
+    authFetch('/api/wallet', { credentials: 'include' })
       .then((r) => r.json())
       .then((d) => {
         if (d?.data?.balance !== undefined) setBalance(d.data.balance);

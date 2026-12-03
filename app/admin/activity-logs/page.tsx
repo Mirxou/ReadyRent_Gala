@@ -1,4 +1,5 @@
 'use client';
+import { authFetch } from '@/lib/token-store';
 
 import { useState, useEffect } from 'react';
 import { Input } from '@/components/ui/input';
@@ -72,7 +73,7 @@ export default function AdminActivityLogsPage() {
           url += `?${params.toString()}`;
         }
 
-        const response = await fetch(url, {
+        const response = await authFetch(url, {
           headers: {
             ...getAuthHeaders(),
           },

@@ -73,12 +73,18 @@ export async function POST(request: NextRequest) {
     const token = await createSession(user.id);
 
     // Build response with Set-Cookie
+    // access_token: dual-track auth — the HttpOnly cookie is blocked in
+    // cross-origin preview iframes (third-party cookie rules), so the
+    // client stores this signed token and sends it as Authorization: Bearer.
+    // getSessionFromRequest() validates the Bearer header FIRST, so this is
+    // the same server-side-validated session, just over a second channel.
     const response = NextResponse.json(
       {
         success: true,
         dignity_preserved: true,
         data: {
           user: formatUserResponse(user),
+          access_token: token,
         },
       },
       { status: 200 }

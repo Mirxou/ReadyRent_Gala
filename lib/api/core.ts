@@ -1,8 +1,12 @@
 // ═══════════════════════════════════════════════════════════════════
 // STANDARD.Rent — Sovereign Unified API Client
-// Auth: HttpOnly cookie sent automatically via credentials: 'include'.
-// No localStorage tokens — cookie-only for XSS prevention.
+// Auth (dual-track): HttpOnly cookie via credentials:'include' AND
+// Authorization: Bearer from token-store. The Bearer channel is what keeps
+// sessions alive inside cross-origin preview iframes, where browsers block
+// third-party SameSite=Lax cookies.
 // ═══════════════════════════════════════════════════════════════════
+
+import { getAccessToken, clearAccessToken } from '@/lib/token-store';
 
 // ──── CSRF Token (Double Submit Cookie pattern) ────
 // Generated per session, sent as header on mutations.
@@ -58,6 +62,13 @@ export async function apiFetch(
     headers['X-CSRF-Token'] = getCsrfToken();
   }
 
+  // Dual-track auth: Bearer token (works when cookies are blocked in
+  // cross-origin preview iframes; server validates this header FIRST).
+  const accessToken = getAccessToken();
+  if (accessToken) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
+  }
+
   try {
     const res = await fetch(url, {
       method: options.method || 'GET',
@@ -69,6 +80,12 @@ export async function apiFetch(
     // Handle 204 No Content
     if (res.status === 204) {
       return { data: { success: true }, status: 204 };
+    }
+
+    // Session expired/invalid → drop the stale token so the auth gate
+    // routes back to /login instead of looping 401s.
+    if (res.status === 401) {
+      clearAccessToken();
     }
 
     const json = await res.json();

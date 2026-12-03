@@ -10,6 +10,7 @@ import { HistorySection } from './_components/history-section';
 import { ConfirmationDialog } from './_components/confirmation-dialog';
 import { ActiveSubscriptionSkeleton, PlansSkeleton, HistorySkeleton } from './_components/skeletons';
 import { type Plan, type SubscriptionHistory, type ActivePlanData, mapApiPlan } from './_components/types';
+import { authFetch } from "@/lib/token-store";
 
 export default function SubscriptionsPage() {
   const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
@@ -20,7 +21,7 @@ export default function SubscriptionsPage() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['subscriptions'],
     queryFn: () =>
-      fetch('/api/subscriptions')
+      authFetch('/api/subscriptions')
         .then((r) => r.json())
         .then((d) => d.data || d),
   });
@@ -48,7 +49,7 @@ export default function SubscriptionsPage() {
     setIsSubscribing(true);
     setDialogOpen(false);
     try {
-      const res = await fetch('/api/subscriptions/subscribe', {
+      const res = await authFetch('/api/subscriptions/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ planId: selectedPlan.id }),
@@ -74,7 +75,7 @@ export default function SubscriptionsPage() {
   const handleCancel = async () => {
     if (currentPlanId === 'free') return;
     try {
-      const res = await fetch('/api/subscriptions/cancel', {
+      const res = await authFetch('/api/subscriptions/cancel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ planId: currentPlanId }),

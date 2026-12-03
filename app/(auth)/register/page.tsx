@@ -69,8 +69,10 @@ export default function RegisterPage() {
         return;
       }
 
-      // Auth stored in HttpOnly cookie by server — NO localStorage token.
-      setAuth(user as never);
+      // Dual-track auth: keep the signed token for the Bearer channel
+      // (preview iframes block the session cookie).
+      const accessToken = (response.data as { access_token?: string } | null)?.access_token;
+      setAuth(user as never, accessToken);
       toast.success('تم إنشاء الهوية السيادية بنجاح');
       router.push('/');
     } catch (_error) {

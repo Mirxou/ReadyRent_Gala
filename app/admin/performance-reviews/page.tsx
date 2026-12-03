@@ -30,6 +30,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { getAuthHeaders } from '@/lib/auth-helpers';
 import { useAuthStore } from '@/lib/store';
+import { authFetch } from "@/lib/token-store";
 
 interface PerformanceReview {
   id: number;
@@ -92,7 +93,7 @@ export default function AdminPerformanceReviewsPage() {
 
   const fetchReviews = useCallback(async () => {
     try {
-      const response = await fetch('/api/users/staff/performance-reviews/', {
+      const response = await authFetch('/api/users/staff/performance-reviews/', {
         headers: {
           ...getAuthHeaders(),
         },
@@ -114,7 +115,7 @@ export default function AdminPerformanceReviewsPage() {
 
     const doFetchStaff = async () => {
       try {
-        const response = await fetch('/api/users/staff/list/');
+        const response = await authFetch('/api/users/staff/list/');
         if (response.ok && !cancelled) {
           const data = await response.json();
           setStaff(data.results || data);
@@ -176,7 +177,7 @@ export default function AdminPerformanceReviewsPage() {
         : '/api/users/staff/performance-reviews/';
       const method = selectedReview ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
