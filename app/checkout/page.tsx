@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 
 import { paymentsApi, bookingsApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 
 import { ArrowLeft, CreditCard, Smartphone, Loader2, MapPin, ShieldCheck, ExternalLink } from 'lucide-react';
 import { ParticleField } from '@/components/ui/particle-field';
@@ -37,7 +38,9 @@ export default function CheckoutPage() {
 
   // Redirect if not authenticated
   useEffect(() => {
-    if (!isAuthenticated) {
+    // Bearer token or persisted session may exist before the Zustand
+    // persist hydration completes — don't bounce authed users (preview iframe).
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.push('/login?redirect=/checkout');
     }
   }, [isAuthenticated, router]);

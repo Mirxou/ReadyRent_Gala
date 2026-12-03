@@ -25,6 +25,7 @@ import { AIDisputeAssistant } from '@/components/disputes/AIDisputeAssistant';
 import { AlertCircle, Scale } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 
 // Map backend status names to Arabic labels
 const STATUS_LABELS: Record<string, string> = {
@@ -68,7 +69,7 @@ export default function DisputeDetailPage() {
   const isResolved = dispute?.status === 'resolved' || dispute?.status === 'closed';
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.replace(`/login?redirect=/disputes/${id}`);
       return;
     }

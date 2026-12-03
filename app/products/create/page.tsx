@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { adminApi, productsApi } from '@/lib/api';
 import { toast } from 'sonner';
 import Link from 'next/link';
@@ -139,8 +140,8 @@ export default function CreateProductPage() {
     }
   };
 
-  // Not authenticated
-  if (!isAuthenticated) {
+  // Not authenticated (sync signal check avoids the Zustand hydration race)
+  if (!isAuthenticated && !hasAnyAuthSignal()) {
     return (
       <div className="min-h-screen bg-sovereign-obsidian pt-24 pb-16">
         <div className="max-w-4xl mx-auto px-6">

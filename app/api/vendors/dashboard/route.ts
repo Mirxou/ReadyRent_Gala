@@ -21,15 +21,34 @@ export async function GET(request: NextRequest) {
   }
 
   let vendorIds: string[] = [];
+  let primaryVendor: { id: string; business_name_ar: string; status: string } | null = null;
 
   if (user.role === 'admin') {
-    const allVendors = await db.vendor.findMany({ select: { id: true } });
+    const allVendors = await db.vendor.findMany({ select: { id: true, name: true, nameAr: true, isActive: true } });
     vendorIds = allVendors.map(v => v.id);
+    const first = allVendors[0];
+    if (first) {
+      primaryVendor = { id: first.id, business_name_ar: first.nameAr || first.name || 'مورد', status: first.isActive ? 'active' : 'inactive' };
+    }
   } else {
-    const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ');
-    const possibleVendors = await db.vendor.findMany({ select: { id: true, name: true, nameAr: true } });
-    const matched = possibleVendors.find(v => fullName && (v.name === fullName || v.nameAr === fullName));
-    if (matched) vendorIds = [matched.id];
+    // Match the user's vendor profile: by linked userId first (reliable),
+    // then fall back to name matching (legacy rows without userId).
+    const linked = await db.vendor.findFirst({
+      where: { userId: user.id },
+      select: { id: true, name: true, nameAr: true, isActive: true },
+    });
+    if (linked) {
+      vendorIds = [linked.id];
+      primaryVendor = { id: linked.id, business_name_ar: linked.nameAr || linked.name || 'مورد', status: linked.isActive ? 'active' : 'inactive' };
+    } else {
+      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ');
+      const possibleVendors = await db.vendor.findMany({ select: { id: true, name: true, nameAr: true, isActive: true } });
+      const matched = possibleVendors.find(v => fullName && (v.name === fullName || v.nameAr === fullName));
+      if (matched) {
+        vendorIds = [matched.id];
+        primaryVendor = { id: matched.id, business_name_ar: matched.nameAr || matched.name || 'مورد', status: matched.isActive ? 'active' : 'inactive' };
+      }
+    }
   }
 
   const vendorProducts = vendorIds.length > 0
@@ -57,6 +76,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     success: true, dignity_preserved: true,
     data: {
+      vendor: primaryVendor,
       stats: {
         totalProducts: vendorProducts.length,
         activeProducts: vendorProducts.filter(p => p.isAvailable).length,

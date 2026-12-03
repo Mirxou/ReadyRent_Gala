@@ -20,6 +20,7 @@ import Link from 'next/link';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { useRouter } from 'next/navigation';
 import { trackAppealFiled } from '@/lib/analytics';
 
@@ -39,7 +40,7 @@ export default function AppealFilingPage() {
   const { isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.replace(`/login?redirect=/disputes/${disputeId}/appeal`);
     }
   }, [isAuthenticated, router, disputeId]);

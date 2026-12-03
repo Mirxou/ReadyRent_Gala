@@ -18,6 +18,7 @@ import { SovereignAuditTrail } from '@/shared/components/sovereign/sovereign-aud
 import { DignifiedLoader } from '@/shared/components/sovereign/dignified-loader';
 import { Badge } from '@/components/ui/badge';
 import { useAuthStore } from '@/lib/store';
+import { getStoredUser, hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { authFetch } from "@/lib/token-store";
 
 
@@ -42,7 +43,9 @@ interface EvidenceEntry {
 export default function SovereignDashboard() {
   const router = useRouter();
   const { isAuthenticated, user } = useAuthStore();
-  const isAdmin = isAuthenticated && (user?.role === 'admin' || user?.role === 'staff');
+  // Sync role from persisted storage — immune to the Zustand hydration race
+  const effectiveRole = user?.role ?? getStoredUser()?.role;
+  const isAdmin = (isAuthenticated || hasAnyAuthSignal()) && (effectiveRole === 'admin' || effectiveRole === 'staff');
   const [stats, setStats] = useState<EyeStats | null>(null);
   const [, setTicker] = useState<EvidenceEntry[]>([]);
   const [isLoading, setIsLoading] = useState(true);

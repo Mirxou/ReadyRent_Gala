@@ -144,15 +144,24 @@ function FeaturedVendors() {
                   >
                     <div className="relative z-10 space-y-5">
                       <div className="flex items-start gap-4">
-                        {/* Avatar */}
+                        {/* Avatar — fallback to a gold initial when the vendor
+                            has no avatar (empty src crashes next/image) */}
                         <div className="w-16 h-16 rounded-2xl overflow-hidden border border-white/10 group-hover:border-emerald-400/30 transition-colors flex-shrink-0 relative">
-                          <Image
-                            src={vendor.avatar}
-                            alt={vendor.name_ar}
-                            className="w-full h-full object-cover"
-                            fill
-                            unoptimized
-                          />
+                          {vendor.avatar ? (
+                            <Image
+                              src={vendor.avatar}
+                              alt={vendor.name_ar}
+                              className="w-full h-full object-cover"
+                              fill
+                              unoptimized
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-emerald-400/10 flex items-center justify-center">
+                              <span className="text-xl font-black text-emerald-400">
+                                {(vendor.name_ar || 'م').charAt(0)}
+                              </span>
+                            </div>
+                          )}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">

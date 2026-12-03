@@ -2,6 +2,7 @@
 
 import { ShieldAlert } from 'lucide-react';
 import { useAuthStore } from '@/lib/store';
+import { getStoredUser, hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 
@@ -10,8 +11,9 @@ export default function AdminInventoryPage() {
   const { user, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (!isAuthenticated) { router.push('/login'); return; }
-    if (user?.role !== 'admin' && user?.role !== 'staff') { router.push('/dashboard'); }
+    if (!isAuthenticated && !hasAnyAuthSignal()) { router.push('/login'); return; }
+    const effectiveRole = user?.role ?? getStoredUser()?.role;
+    if (effectiveRole !== 'admin' && effectiveRole !== 'staff') { router.push('/dashboard'); }
   }, [isAuthenticated, user, router]);
 
   if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'staff')) return null;

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { adminApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
+import { getStoredUser, hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
@@ -19,11 +20,12 @@ export default function ReportsPage() {
   const [days, setDays] = useState(30);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.push('/login');
       return;
     }
-    if (user?.role !== 'admin' && user?.role !== 'staff') {
+    const effectiveRole = user?.role ?? getStoredUser()?.role;
+    if (effectiveRole !== 'admin' && effectiveRole !== 'staff') {
       router.push('/dashboard');
     }
   }, [isAuthenticated, user, router]);

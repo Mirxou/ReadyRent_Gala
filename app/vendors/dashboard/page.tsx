@@ -6,27 +6,41 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { formatNumber } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Package, TrendingUp, DollarSign, Clock } from 'lucide-react';
 
 interface VendorDashboard {
   vendor: {
-    id: number;
+    id: string;
     business_name_ar: string;
     status: string;
-    commission_rate: number;
+  } | null;
+  stats: {
+    totalProducts: number;
+    activeProducts: number;
+    totalBookings: number;
+    activeBookings: number;
+    completedBookings: number;
+    totalRevenue: number;
+    avgRating: number;
   };
-  total_products: number;
-  active_bookings: number;
-  total_revenue: number;
-  commission: number;
-  recent_bookings: Array<{
+  recentBookings: Array<{
     id: string;
-    product_name: string;
-    amount: number;
     status: string;
-    date: string;
+    total_price: number;
+    product_name: string | null;
+    created_at: string;
+  }>;
+  products: Array<{
+    id: string;
+    name: string;
+    name_ar: string | null;
+    price_per_day: number;
+    is_available: boolean;
+    rating: number;
+    created_at: string;
   }>;
 }
 
@@ -39,7 +53,15 @@ export default function VendorDashboardPage() {
   const loadDashboard = useCallback(async () => {
     try {
       const response = await api.get('/vendors/dashboard/');
-      setDashboard(response.data);
+      const payload = response.data as Partial<VendorDashboard> | null;
+      // Accept only the real dashboard payload ({ stats, ... }); error
+      // envelopes (success:false / FORBIDDEN for non-vendor users) mean
+      // "no vendor profile" — render the empty state instead of crashing.
+      if (payload && payload.stats) {
+        setDashboard(payload as VendorDashboard);
+      } else {
+        setDashboard(null);
+      }
     } catch (error: unknown) {
       toast({
         title: 'خطأ',
@@ -104,8 +126,8 @@ export default function VendorDashboardPage() {
     );
   }
 
-  // ── Auth guard ──
-  if (!isAuthenticated) {
+  // ── Auth guard (sync signal check avoids the Zustand hydration flash) ──
+  if (!isAuthenticated && !hasAnyAuthSignal()) {
     return (
       <div className="p-6 flex items-center justify-center min-h-[60vh]" dir="rtl">
         <div className="text-center space-y-4">
@@ -154,9 +176,9 @@ export default function VendorDashboardPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">لوحة تحكم المورد</h1>
-          <p className="text-muted-foreground">{dashboard.vendor.business_name_ar}</p>
+          <p className="text-muted-foreground">{dashboard.vendor?.business_name_ar ?? 'ملف المورد'}</p>
         </div>
-        {getStatusBadge(dashboard.vendor.status)}
+        {dashboard.vendor && getStatusBadge(dashboard.vendor.status)}
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -166,7 +188,7 @@ export default function VendorDashboardPage() {
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatNumber(dashboard.total_products)}</div>
+            <div className="text-2xl font-bold">{formatNumber(dashboard.stats.totalProducts)}</div>
             <p className="text-xs text-muted-foreground">إجمالي المنتجات</p>
           </CardContent>
         </Card>
@@ -177,7 +199,7 @@ export default function VendorDashboardPage() {
             <Clock className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatNumber(dashboard.active_bookings)}</div>
+            <div className="text-2xl font-bold">{formatNumber(dashboard.stats.activeBookings)}</div>
             <p className="text-xs text-muted-foreground">حجوزات نشطة حالياً</p>
           </CardContent>
         </Card>
@@ -188,19 +210,19 @@ export default function VendorDashboardPage() {
             <TrendingUp className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatNumber(dashboard.total_revenue)} دج</div>
+            <div className="text-2xl font-bold">{formatNumber(dashboard.stats.totalRevenue)} دج</div>
             <p className="text-xs text-muted-foreground">إجمالي الإيرادات</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">العمولات</CardTitle>
+            <CardTitle className="text-sm font-medium">التقييم</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatNumber(dashboard.commission)} دج</div>
-            <p className="text-xs text-muted-foreground">إجمالي العمولات المستحقة</p>
+            <div className="text-2xl font-bold">{dashboard.stats.avgRating.toFixed(1)}</div>
+            <p className="text-xs text-muted-foreground">متوسط تقييم المنتجات</p>
           </CardContent>
         </Card>
       </div>
@@ -212,16 +234,16 @@ export default function VendorDashboardPage() {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {dashboard.recent_bookings.map((booking) => (
+            {(dashboard.recentBookings || []).map((booking) => (
               <div key={booking.id} className="flex items-center justify-between border-b pb-4">
                 <div>
-                  <p className="font-medium">{booking.product_name}</p>
+                  <p className="font-medium">{booking.product_name || 'حجز'}</p>
                   <p className="text-sm text-muted-foreground">
-                    {new Date(booking.date).toLocaleDateString('ar-DZ')}
+                    {new Date(booking.created_at).toLocaleDateString('ar-DZ')}
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="font-medium">{formatNumber(booking.amount)} دج</p>
+                  <p className="font-medium">{formatNumber(booking.total_price)} دج</p>
                   <div className="mt-1">
                     {getBookingStatusBadge(booking.status)}
                   </div>

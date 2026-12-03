@@ -46,6 +46,26 @@ export function isUserAuthenticated(): boolean {
 }
 
 /**
+ * Synchronous "any auth signal" check used by page-level guards.
+ *
+ * Why: page guards that read `isAuthenticated` from the Zustand store race
+ * the persist hydration on first mount (store default = false) and bounce
+ * the user to /login even when a Bearer token (preview iframe channel) or
+ * a persisted session exists. This reads both channels synchronously from
+ * localStorage so the guard decision is correct on the very first effect.
+ *
+ * - persisted zustand auth (auth-storage-v2) → same-origin/cookie channel
+ * - st-access-token → Bearer channel (preview iframe)
+ *
+ * Real verification still happens in the API routes (getSessionFromRequest)
+ * and in SovereignAuthGate's async fallback probe.
+ */
+export function hasAnyAuthSignal(): boolean {
+  if (typeof window === 'undefined') return false;
+  return isUserAuthenticated() || !!localStorage.getItem('st-access-token');
+}
+
+/**
  * Get CSRF token from sessionStorage.
  * Generated per session, matches the Double Submit Cookie pattern
  * used by apiFetch in lib/api/core.ts.
