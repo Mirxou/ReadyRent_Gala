@@ -1,5 +1,6 @@
 // Sovereign API Client - connects to Next.js /api/ gateway
 import { SovereignResponse } from '@/types/sovereign';
+import { getAccessToken, clearAccessToken } from '@/lib/token-store';
 
 // Extended options type that supports query params (compatible with fetch RequestInit)
 interface SovereignRequestOptions extends Omit<RequestInit, 'body'> {
@@ -27,15 +28,31 @@ export class SovereignClient {
     // Strip params from RequestInit before passing to fetch
     const { params: _params, ...fetchOptions } = options ?? {};
 
+    // Dual-track auth: attach Bearer token (iframe preview has no cookies).
+    // getSessionFromRequest() validates the Authorization header FIRST,
+    // so this token is the primary auth channel when cookies are blocked.
+    const accessToken = getAccessToken();
+    const authHeaders: Record<string, string> = {};
+    if (accessToken) {
+      authHeaders['Authorization'] = `Bearer ${accessToken}`;
+    }
+
     try {
       const response = await fetch(path, {
         ...fetchOptions,
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders,
           ...fetchOptions.headers,
         },
-        credentials: 'include', // for cookies/JWT
+        credentials: 'include', // for cookies/JWT (same-origin fallback)
       });
+
+      // Session expired/invalid → drop the stale token so the auth gate
+      // can route the user back to /login instead of looping 401s.
+      if (response.status === 401) {
+        clearAccessToken();
+      }
 
       // Check if system is halted (503 Service Unavailable)
       if (response.status === 503) {

@@ -113,12 +113,15 @@ export async function POST(request: NextRequest) {
     const token = await createSession(user.id);
 
     // Build response with Set-Cookie
+    // access_token: dual-track auth (see login route for rationale) —
+    // required because cross-origin preview iframes block the session cookie.
     const response = NextResponse.json(
       {
         success: true,
         dignity_preserved: true,
         data: {
           user: formatUserResponse(user),
+          access_token: token,
         },
       },
       { status: 201 }

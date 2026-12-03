@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { defaultProfileData, defaultNotifSettings, defaultSecurityData, defaultAppearanceData } from './data';
+import { authFetch } from "@/lib/token-store";
 
 interface ProfileApiResponse {
   user: {
@@ -35,7 +36,7 @@ export function useSettingsForm() {
   const { data: profileResponse, isLoading: isProfileLoading, isError } = useQuery<ProfileApiResponse>({
     queryKey: ['auth', 'profile'],
     queryFn: async () => {
-      const res = await fetch('/api/auth/profile');
+      const res = await authFetch('/api/auth/profile');
       if (!res.ok) throw new Error('فشل في تحميل الملف الشخصي');
       return res.json();
     },
@@ -86,7 +87,7 @@ export function useSettingsForm() {
 
   const saveProfileMutation = useMutation({
     mutationFn: async (data: typeof defaultProfileData) => {
-      const res = await fetch('/api/auth/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.name, email: data.email, phone: data.phone, city: data.city, bio: data.bio }) });
+      const res = await authFetch('/api/auth/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.name, email: data.email, phone: data.phone, city: data.city, bio: data.bio }) });
       if (!res.ok) throw new Error('فشل');
       return res.json();
     },
@@ -96,7 +97,7 @@ export function useSettingsForm() {
 
   const saveNotifsMutation = useMutation({
     mutationFn: async (prefs: typeof defaultNotifSettings) => {
-      const res = await fetch('/api/auth/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notification_preferences: prefs }) });
+      const res = await authFetch('/api/auth/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notification_preferences: prefs }) });
       if (!res.ok) throw new Error('فشل');
       return res.json();
     },
@@ -106,7 +107,7 @@ export function useSettingsForm() {
 
   const changePasswordMutation = useMutation({
     mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
-      const res = await fetch('/api/auth/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current_password: data.currentPassword, new_password: data.newPassword }) });
+      const res = await authFetch('/api/auth/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ current_password: data.currentPassword, new_password: data.newPassword }) });
       if (!res.ok) throw new Error('فشل');
       return res.json();
     },
@@ -116,7 +117,7 @@ export function useSettingsForm() {
 
   const saveAppearanceMutation = useMutation({
     mutationFn: async (data: typeof defaultAppearanceData) => {
-      const res = await fetch('/api/auth/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: data.theme, language: data.language }) });
+      const res = await authFetch('/api/auth/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: data.theme, language: data.language }) });
       if (!res.ok) throw new Error('فشل');
       return res.json();
     },

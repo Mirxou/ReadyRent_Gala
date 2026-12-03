@@ -53,6 +53,7 @@ import { SystemHaltBanner } from "@/shared/components/sovereign/system-halt-bann
 import { SovereignConcierge } from "@/shared/components/sovereign/sovereign-concierge";
 import { RealtimeNotifications } from "@/components/notifications/realtime-notifications";
 import { WhatsAppButton } from "@/components/whatsapp-button";
+import { SovereignAuthGate } from "@/components/sovereign-auth-gate";
 
 export default function RootLayout({
   children,
@@ -76,6 +77,8 @@ export default function RootLayout({
         <div className="hidden dark:block"><GrainOverlay /></div>
 
         <Analytics />
+        {/* Client-side route guard — iframe preview auth (Bearer channel) */}
+        <SovereignAuthGate />
         <SovereignProvider>
           <SystemHaltBanner />
           <Providers>

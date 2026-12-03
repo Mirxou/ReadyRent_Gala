@@ -1,4 +1,5 @@
 'use client';
+import { authFetch } from '@/lib/token-store';
 
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
@@ -67,7 +68,7 @@ export default function AdminStaffPage() {
         url += `?role=${roleFilter}`;
       }
 
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         headers: {
           ...getAuthHeaders(),
         },

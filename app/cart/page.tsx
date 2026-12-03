@@ -29,6 +29,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MagneticButton } from '@/components/ui/magnetic-button';
 import { BranchSelector } from '@/components/branch-selector';
 import { BundleSelector } from '@/components/bundle-selector';
+import { authFetch } from "@/lib/token-store";
 
 class SafeWrapper extends React.Component<{ children: React.ReactNode }, { hasError: boolean }> {
   constructor(props: { children: React.ReactNode }) {
@@ -60,12 +61,12 @@ export default function CartPage() {
 
   const { data: cart, isLoading } = useQuery({
     queryKey: ['cart'],
-    queryFn: () => fetch('/api/bookings/cart', { credentials: 'include' }).then(r => r.json()).then(d => d.data || d),
+    queryFn: () => authFetch('/api/bookings/cart', { credentials: 'include' }).then(r => r.json()).then(d => d.data || d),
     enabled: isAuthenticated,
   });
 
   const removeFromCartMutation = useMutation({
-    mutationFn: (itemId: string) => fetch('/api/bookings/cart/items/' + itemId, { method: 'DELETE', credentials: 'include' }).then(r => r.json()),
+    mutationFn: (itemId: string) => authFetch('/api/bookings/cart/items/' + itemId, { method: 'DELETE', credentials: 'include' }).then(r => r.json()),
     onMutate: async (itemId) => {
       // Cancel any outgoing refetchs (so they don't overwrite our optimistic update)
       await queryClient.cancelQueries({ queryKey: ['cart'] });
@@ -133,7 +134,7 @@ export default function CartPage() {
 
       // Clear the cart by deleting each item
       for (const item of items as Record<string, unknown>[]) {
-        await fetch('/api/bookings/cart/items/' + item.id, {
+        await authFetch('/api/bookings/cart/items/' + item.id, {
           method: 'DELETE',
           credentials: 'include',
         });

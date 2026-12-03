@@ -15,7 +15,10 @@
 //
 // آلية العمل:
 // 1. التحقق من وجود session_token (cookie أو Authorization header)
-// 2. إذا غائب → إعادة توجيه لصفحة الدخول
+// 2. إذا غائب → إعادة توجيه لصفحة الدخول — إستثناء: تنقلات iframe
+//    (Sec-Fetch-Dest: iframe داخل معاينة chat.z.ai) لا تحمل Bearer
+//    header ولا cookie (حجب الطرف الثالث)، فتُمرَّر للمكوّن
+//    SovereignAuthGate الذي يتحقق من التوكن في localStorage.
 // 3. التحقق الكامل (HMAC + دور المستخدم) يتم في كل API route
 //    عبر getSessionFromRequest() من auth-server.ts
 // ═══════════════════════════════════════════════════════════════
@@ -58,6 +61,15 @@ function extractToken(request: NextRequest): string | null {
   return cookie?.value || null;
 }
 
+// Cross-origin preview iframes (chat.z.ai → *.space-z.ai) can neither set
+// nor send the SameSite=Lax session cookie, and document navigations can't
+// attach an Authorization header. For those requests the token lives in
+// localStorage and SovereignAuthGate (client component in app/layout.tsx)
+// performs the redirect instead of this middleware.
+function isIframeNavigation(request: NextRequest): boolean {
+  return request.headers.get('sec-fetch-dest') === 'iframe';
+}
+
 function isPublicPath(pathname: string): boolean {
   // Protected overrides take precedence over public prefixes
   if (PROTECTED_OVERRIDES.some(r => pathname.startsWith(r))) {
@@ -91,6 +103,11 @@ export function middleware(request: NextRequest) {
   // ──── Admin Routes: require session ────
   if (ADMIN_ROUTES.some(route => pathname.startsWith(route))) {
     if (!token) {
+      if (isIframeNavigation(request)) {
+        // Token may live in localStorage (Bearer channel) — the client-side
+        // SovereignAuthGate will redirect if it isn't actually there.
+        return NextResponse.next();
+      }
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('callbackUrl', pathname);
       return NextResponse.redirect(loginUrl);
@@ -102,6 +119,11 @@ export function middleware(request: NextRequest) {
   // ──── Protected Routes: require session ────
   if (PROTECTED_ROUTES.some(route => pathname.startsWith(route))) {
     if (!token) {
+      if (isIframeNavigation(request)) {
+        // Token may live in localStorage (Bearer channel) — the client-side
+        // SovereignAuthGate will redirect if it isn't actually there.
+        return NextResponse.next();
+      }
       const loginUrl = new URL('/login', request.url);
       loginUrl.searchParams.set('callbackUrl', pathname);
       return NextResponse.redirect(loginUrl);

@@ -1,4 +1,5 @@
 'use client';
+import { authFetch } from '@/lib/token-store';
 
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -60,7 +61,7 @@ export default function RoleSelector({ userId, onRoleAssigned }: RoleSelectorPro
   const { data: branchesData } = useQuery({
     queryKey: ['branches'],
     queryFn: async () => {
-      const response = await fetch('/api/branches/');
+      const response = await authFetch('/api/branches/');
       if (response.ok) {
         const data = await response.json();
         return (data.results || data) as Branch[];
@@ -73,7 +74,7 @@ export default function RoleSelector({ userId, onRoleAssigned }: RoleSelectorPro
   const { data: existingRolesData } = useQuery({
     queryKey: ['staff-roles', userId],
     queryFn: async () => {
-      const response = await fetch(`/api/users/staff/roles/?user=${userId}`);
+      const response = await authFetch(`/api/users/staff/roles/?user=${userId}`);
       if (response.ok) {
         const data = await response.json();
         return (data.results || data) as StaffRole[];
@@ -91,7 +92,7 @@ export default function RoleSelector({ userId, onRoleAssigned }: RoleSelectorPro
 
     setLoading(true);
     try {
-      const response = await fetch('/api/users/staff/roles/', {
+      const response = await authFetch('/api/users/staff/roles/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -131,7 +132,7 @@ export default function RoleSelector({ userId, onRoleAssigned }: RoleSelectorPro
     }
 
     try {
-      const response = await fetch(`/api/users/staff/roles/${roleId}/`, {
+      const response = await authFetch(`/api/users/staff/roles/${roleId}/`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

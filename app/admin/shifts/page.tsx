@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/dialog';
 import { getAuthHeaders } from '@/lib/auth-helpers';
 import { useAuthStore } from '@/lib/store';
+import { authFetch } from "@/lib/token-store";
 
 interface Shift {
   id: number;
@@ -79,7 +80,7 @@ export default function AdminShiftsPage() {
     try {
       // NOTE: /api/users/staff/shifts/ is handled by a mock API handler.
       // If this endpoint doesn't exist yet, the shifts will be empty.
-      const response = await fetch('/api/users/staff/shifts/', {
+      const response = await authFetch('/api/users/staff/shifts/', {
         headers: {
           ...getAuthHeaders(),
         },
@@ -101,7 +102,7 @@ export default function AdminShiftsPage() {
 
     const doFetchBranches = async () => {
       try {
-        const response = await fetch('/api/branches/');
+        const response = await authFetch('/api/branches/');
         if (response.ok && !cancelled) {
           const data = await response.json();
           setBranches(data.results || data);
@@ -113,7 +114,7 @@ export default function AdminShiftsPage() {
 
     const doFetchStaff = async () => {
       try {
-        const response = await fetch('/api/users/staff/list/');
+        const response = await authFetch('/api/users/staff/list/');
         if (response.ok && !cancelled) {
           const data = await response.json();
           setStaff(data.results || data);
@@ -165,7 +166,7 @@ export default function AdminShiftsPage() {
         : '/api/users/staff/shifts/';
       const method = selectedShift ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      const response = await authFetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json',
@@ -193,7 +194,7 @@ export default function AdminShiftsPage() {
 
   const handleToggleComplete = async (shift: Shift) => {
     try {
-      const response = await fetch(`/api/users/staff/shifts/${shift.id}/`, {
+      const response = await authFetch(`/api/users/staff/shifts/${shift.id}/`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',

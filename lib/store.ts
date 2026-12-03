@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { languages } from './i18n';
 import { authApi } from './api';
+import { setAccessToken, clearAccessToken } from './token-store';
 
 interface User {
   id: string;
@@ -19,7 +20,7 @@ interface User {
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
-  setAuth: (user: User | null) => void;
+  setAuth: (user: User | null, accessToken?: string) => void;
   logout: () => Promise<void>;
   checkAuth: () => Promise<void>;
 }
@@ -29,7 +30,13 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       user: null,
       isAuthenticated: false,
-      setAuth: (user) => {
+      setAuth: (user, accessToken) => {
+        // Dual-track auth: persist the signed token for the Bearer channel
+        // (preview iframes block the HttpOnly session cookie). Production
+        // same-origin keeps working through the cookie regardless.
+        if (accessToken) {
+          setAccessToken(accessToken);
+        }
         set({
           user,
           isAuthenticated: !!user,
@@ -41,12 +48,13 @@ export const useAuthStore = create<AuthState>()(
         } catch (error) {
           console.warn('Logout failed', error);
         }
+        // Clear the Bearer token — the HttpOnly cookie is cleared by the
+        // server on logout; this covers the iframe (token-only) channel.
+        clearAccessToken();
         set({
           user: null,
           isAuthenticated: false,
         });
-        // Token is HttpOnly cookie — cleared by server on logout.
-        // No localStorage cleanup needed.
         if (typeof window !== 'undefined') {
           window.location.href = '/';
         }

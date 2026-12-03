@@ -18,6 +18,7 @@ import { SovereignAuditTrail } from '@/shared/components/sovereign/sovereign-aud
 import { DignifiedLoader } from '@/shared/components/sovereign/dignified-loader';
 import { Badge } from '@/components/ui/badge';
 import { useAuthStore } from '@/lib/store';
+import { authFetch } from "@/lib/token-store";
 
 
 // Types for Dashboard
@@ -56,8 +57,8 @@ export default function SovereignDashboard() {
     const fetchData = async () => {
       try {
         const [statsRes, tickerRes] = await Promise.all([
-          fetch('/api/disputes/admin/disputes/stats/', { credentials: 'include' }),
-          fetch('/api/disputes/admin/vault/integrity/', { credentials: 'include' }),
+          authFetch('/api/disputes/admin/disputes/stats/', { credentials: 'include' }),
+          authFetch('/api/disputes/admin/vault/integrity/', { credentials: 'include' }),
         ]);
 
         if (statsRes.status === 501 || tickerRes.status === 501) {
