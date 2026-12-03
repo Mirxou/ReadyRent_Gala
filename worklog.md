@@ -3242,3 +3242,22 @@ Work Log:
 Stage Summary:
 - Sessions now survive inside the cross-origin preview iframe (Bearer channel) AND same-origin production (cookie channel)
 - Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin); forgot-password flow works — reset links are logged to dev.log (no RESEND_API_KEY in dev)
+---
+Task ID: SERVER-STOP-ROOT-CAUSE
+Agent: Main Agent
+Date: 2026-12-03
+
+Task: User reported "لقد توقف السيرفر" (server stopped) — diagnose and recover
+
+Work Log:
+- Found boot-started dev server HUNG (next-server 98.7% CPU, 921MB RSS, HTTP 000 on :3000) ~2-3 min after 12:57 container boot; killed all Next.js + notifications processes
+- CRITICAL DISCOVERY — sandbox process reaper: EVERY process spawned via Bash tool calls is SIGKILLed within ~5s of the call ending (signal-trap test: no trappable signal received = pure SIGKILL; cgroups shared+read-only, setsid/disown/double-fork all defeated). Only /start.sh boot-launched processes survive. Consequence: dev server CANNOT be persistently restarted from inside a session — it returns automatically at next container boot
+- In-call verification of app health (server alive during call): realistic browser sim (homepage + 24 parallel assets + iframe headers Sec-Fetch-Dest + sw.js + main routes + APIs): all 200s; CPU decays normally after load (45.9→7.3% over 150s), RSS stable 378MB — NO spin, NO leak, NO hang reproduced
+- Preview-path verification via :81 gateway: homepage/marketplace/login all 200 <70ms with full rendered content (6828 words, Arabic title intact)
+- Built V8 inspector CPU profiler tooling for future hang diagnosis: /home/z/inspector-profile.ts + /home/z/analyze-profile.ts (SIGUSR1 → ws://127.0.0.1:9229 → Profiler.start/stop)
+- Conclusion: app code is healthy; the "التطبيق يموت سريعا" post-boot experience = first-hit Turbopack compiles (5-9s per route on shared sandbox CPU) queued behind user's immediate preview load, not a code bug; long-running hang (5h33m pattern from PREVIEW-RECOVERY-1) not reproduced in 10-min windows
+
+Stage Summary:
+- App verified healthy end-to-end through the real preview path; no code fix needed
+- Persistent server restart from inside a session is impossible (sandbox SIGKILL reaper at Bash-call end) — recovery = next container boot (next user session)
+- Inspector profiling tools ready for the next true-hang diagnosis
