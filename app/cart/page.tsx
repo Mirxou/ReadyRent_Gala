@@ -266,6 +266,7 @@ export default function CartPage() {
                               src={primaryImage}
                               alt={item.product.name_ar}
                               fill
+                              sizes="(max-width: 640px) 92vw, 192px"
                               className="object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />

@@ -79,6 +79,7 @@ export default function ArtisanDetailPage() {
             src={coverImage}
             alt={artisan.name_ar || artisan.name}
             fill
+            sizes="100vw"
             className="object-cover"
             priority
           />
@@ -154,6 +155,7 @@ export default function ArtisanDetailPage() {
                         src={item.image as string}
                         alt={(item.title_ar as string) || (item.title as string) || 'معرض أعمال'}
                         fill
+                        sizes="(max-width: 768px) 50vw, 25vw"
                         className="object-cover group-hover:scale-105 transition-transform"
                       />
                       {(item.is_featured as boolean) && (

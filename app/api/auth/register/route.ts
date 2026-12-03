@@ -42,6 +42,14 @@ export async function POST(request: NextRequest) {
     }
     const body = JSON.parse(bodyText);
 
+    // ── Field-name normalization ──
+    // The register page (react-hook-form) sends `password_confirm` while the
+    // schema expects `confirmPassword`. Accept both so registration never
+    // breaks on either client shape.
+    if (body && body.confirmPassword === undefined && typeof body.password_confirm === 'string') {
+      body.confirmPassword = body.password_confirm;
+    }
+
     // ── Zod validation ──
     const vResult = validateBody(registerSchema, body);
     if (!vResult.success) {

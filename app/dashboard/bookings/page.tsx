@@ -134,6 +134,7 @@ export default function BookingsPage() {
                       src={primaryImage}
                       alt={booking.product?.name_ar || booking.product_name || 'منتج'}
                       fill
+                      sizes="(max-width: 768px) 92vw, 128px"
                       className="object-cover"
                     />
                   </div>

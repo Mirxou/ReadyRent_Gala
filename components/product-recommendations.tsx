@@ -48,6 +48,7 @@ function RecommendationCard({ product }: { product: RecommendationProduct }) {
             src={primaryImage}
             alt={product.name_ar || 'صورة المنتج'}
             fill
+            sizes="(max-width: 640px) 45vw, (max-width: 1024px) 30vw, 22vw"
             className="object-cover transition-transform duration-700 group-hover:scale-110"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />

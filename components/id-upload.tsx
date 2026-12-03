@@ -140,6 +140,7 @@ export function IDUpload({ onComplete }: IDUploadProps) {
                     src={URL.createObjectURL(formData.id_front_image)}
                     alt="Front ID"
                     fill
+                    sizes="(max-width: 640px) 92vw, 480px"
                     className="object-cover rounded"
                   />
                 </div>
@@ -171,6 +172,7 @@ export function IDUpload({ onComplete }: IDUploadProps) {
                     src={URL.createObjectURL(formData.id_back_image)}
                     alt="Back ID"
                     fill
+                    sizes="(max-width: 640px) 92vw, 480px"
                     className="object-cover rounded"
                   />
                 </div>

@@ -40,19 +40,39 @@ export default function RegisterPage() {
         username: data.first_name ? data.first_name.replace(/\s+/g, '_') : undefined,
       };
       const response = await authApi.register(registerData);
-      if (!response.success || (response.httpStatus && response.httpStatus >= 400)) {
-        const msg = response.message_ar || 'فشل إنشاء الهوية. تحقق من المدخلات.';
-        toast.error(msg);
+
+      // apiFetch returns { data, status, meta } — NOT the raw sovereign envelope.
+      // Success envelopes are unwrapped (data = { user }); error envelopes arrive
+      // whole inside `data` (with message_ar). Handle both correctly.
+      if (response.status === 429) {
+        // Rate limited
+        const msg = (response.data as Record<string, unknown> | null)?.message_ar as string || 'محاولات تسجيل كثيرة. حاول بعد ساعة.';
+        toast.error(String(msg));
         return;
       }
-      if (response.data?.user) {
-        // Auth stored in HttpOnly cookie by server — NO localStorage token.
-        setAuth(response.data.user);
-        toast.success('تم إنشاء الهوية السيادية بنجاح');
-        router.push('/');
-      } else {
-        router.push('/login');
+
+      if (response.meta?.failed || response.status === 0) {
+        toast.error('خطأ في الاتصال بالخادم');
+        return;
       }
+
+      if (response.status >= 400) {
+        // Error envelope arrived whole inside `data`
+        const errEnvelope = (response.data as { message_ar?: string; message?: string } | null);
+        toast.error(errEnvelope?.message_ar || errEnvelope?.message || 'فشل إنشاء الهوية. تحقق من المدخلات.');
+        return;
+      }
+
+      const user = (response.data as { user?: unknown } | null)?.user;
+      if (!user) {
+        router.push('/login');
+        return;
+      }
+
+      // Auth stored in HttpOnly cookie by server — NO localStorage token.
+      setAuth(user as never);
+      toast.success('تم إنشاء الهوية السيادية بنجاح');
+      router.push('/');
     } catch (_error) {
       toast.error('خطأ في الاتصال بالخادم');
     } finally {

@@ -181,6 +181,7 @@ export default function ArtisansPage() {
                           src={artisan.cover_image || artisan.profile_image || '/placeholder-artisan.jpg'}
                           alt={artisan.name_ar || artisan.name || ''}
                           fill
+                          sizes="(max-width: 768px) 92vw, (max-width: 1024px) 45vw, 30vw"
                           className="object-cover group-hover:scale-110 transition-transform duration-700"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
@@ -207,6 +208,7 @@ export default function ArtisansPage() {
                                 src={artisan.profile_image}
                                 alt={artisan.name_ar || ''}
                                 fill
+                                sizes="96px"
                                 className="object-cover"
                               />
                             </div>

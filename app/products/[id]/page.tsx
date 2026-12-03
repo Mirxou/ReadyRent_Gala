@@ -169,7 +169,7 @@ export default function ProductDetailsPage() {
                 className="aspect-[3/4] rounded-[4rem] overflow-hidden bg-white/5 border border-white/10 shadow-3xl shadow-sovereign-gold/10 relative group cursor-zoom-in"
                 onClick={() => setLightboxOpen(true)}
               >
-                <Image src={safeImage} alt={product.name_ar || 'صورة المنتج'} fill className="object-cover transition-transform duration-1000 group-hover:scale-110" priority />
+                <Image src={safeImage} alt={product.name_ar || 'صورة المنتج'} fill sizes="(max-width: 1024px) 92vw, 48vw" className="object-cover transition-transform duration-1000 group-hover:scale-110" priority />
                 
                 {/* Elite Overlay */}
                 <div className="absolute top-10 right-10">
@@ -197,7 +197,7 @@ export default function ProductDetailsPage() {
                     className="flex-shrink-0 w-32 aspect-square rounded-[1.5rem] overflow-hidden cursor-pointer border-2 border-white/5 active:border-sovereign-gold transition-all" 
                     onClick={() => { setLightboxIndex(idx); setLightboxOpen(true); }}
                   >
-                    <Image src={img.image || img.url} alt="" fill className="object-cover" />
+                    <Image src={img.image || img.url} alt="" fill sizes="128px" className="object-cover" />
                   </motion.div>
                 ))}
               </div>

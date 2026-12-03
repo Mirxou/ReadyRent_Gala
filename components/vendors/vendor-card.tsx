@@ -44,6 +44,7 @@ export function VendorCard({ vendor }: VendorCardProps) {
                   src={vendor.logo}
                   alt={displayName}
                   fill
+                  sizes="64px"
                   className="object-cover"
                 />
               </div>

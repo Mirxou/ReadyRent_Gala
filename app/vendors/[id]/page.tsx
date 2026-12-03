@@ -231,6 +231,7 @@ export default function VendorProfilePage() {
                   src={vendorLogo}
                   alt={displayName}
                   fill
+                  sizes="144px"
                   className="object-cover"
                 />
               ) : (
