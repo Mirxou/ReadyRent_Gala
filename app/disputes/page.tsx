@@ -15,6 +15,7 @@ import { disputesApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { useRouter } from 'next/navigation';
 
 export default function DisputesPage() {
@@ -22,7 +23,7 @@ export default function DisputesPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.replace('/login?redirect=/disputes');
     }
   }, [isAuthenticated, router]);

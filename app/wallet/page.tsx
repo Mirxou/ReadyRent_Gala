@@ -6,6 +6,7 @@ import { Wallet, ArrowLeftRight, Send, ShieldCheck, Database } from 'lucide-reac
 import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';
 import { Badge } from '@/components/ui/badge';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { type TabKey, type Transaction } from './_components/types';
 import { BalanceTab } from './_components/balance-tab';
 import { DepositTab } from './_components/deposit-tab';
@@ -29,7 +30,7 @@ export default function SovereignWallet() {
 
   // Auth guard
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.push('/login?redirect=/wallet');
     }
   }, [isAuthenticated, router]);

@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Package, Plus, ChevronDown, ChevronUp, Clock, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { returnsApi } from '@/lib/api';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { SovereignGlow } from '@/shared/components/sovereign/sovereign-sparkle';
@@ -78,12 +79,12 @@ export default function ReturnsPage() {
 
   // Auth guard
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.push('/login?redirect=/returns');
     }
   }, [isAuthenticated, router]);
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !hasAnyAuthSignal()) {
     return null;
   }
 

@@ -10,6 +10,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { ParticleField } from '@/components/ui/particle-field';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import Image from 'next/image';
@@ -63,7 +64,7 @@ export default function BundleDetailPage() {
   });
 
   const handleBook = () => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       toast.error('يجب تسجيل الدخول أولاً');
       router.push('/login');
       return;

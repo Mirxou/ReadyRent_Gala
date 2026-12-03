@@ -19,6 +19,16 @@ const nextConfig: NextConfig = {
         serverActions: {
             bodySizeLimit: '256kb',
         },
+        // Sandbox OOM protection: the dev Turbopack process was ballooning
+        // to ~2.5GB RSS during normal multi-route browsing until the kernel
+        // OOM-killed it ("التطبيق يموت سريعا" — three kills measured at
+        // 2.25–2.55GB anon-rss, container total RAM is 4GB).
+        // - turbopackMemoryEviction 'full': drop as much memory as possible
+        //   after every dev snapshot instead of 'auto' (default).
+        // - workerThreads runtime: plugin evaluation in worker threads uses
+        //   less memory/CPU than the default childProcesses pool.
+        turbopackMemoryEviction: 'full',
+        turbopackPluginRuntimeStrategy: 'workerThreads',
     },
     images: {
         formats: ['image/avif', 'image/webp'],

@@ -3281,3 +3281,29 @@ Stage Summary:
 - All remaining framer-motion pages covered by the html:not(.js) safety net
 - Server healthy throughout (200s, no errors in dev.log)
 ---
+Task ID: PAGES-VERIFY-ALL-FIX
+Agent: Main Agent
+Date: 2026-12-03
+
+Task: User reported "مازالت بعض الصفحات تحقق من الكل" (some pages still run the auth check on everyone) — logged-in users kept getting bounced to /login on several protected pages; plus the recurring dev-server death during the sweep
+
+Work Log:
+- E2E sweep (login as customer → visit every protected route) reproduced the bounce: dev.log showed GET /login?redirect=%2Fwallet, %2Fcart, %2Freturns, %2Fdisputes right AFTER successful Bearer-authed page loads
+- ROOT CAUSE 1 (bounces): ~25 pages carry their own inline auth guards reading `isAuthenticated` from the Zustand store — on a fresh document load the store default (false) beats the persist hydration, so the guard fires `router.push('/login?redirect=…')` even with a valid Bearer token in localStorage and a persisted session. SovereignAuthGate (layout) already knew the right answer; the per-page guards did not
+- Fix: lib/auth-helpers.ts gained `hasAnyAuthSignal()` — a SYNCHRONOUS localStorage check of both auth channels (auth-storage-v2 persisted session + st-access-token Bearer). All inline guards now only redirect when `!isAuthenticated && !hasAnyAuthSignal()`. Files fixed: checkout, cart, wallet, returns, disputes (+[id], +appeal), contracts/[id], bookings/[id] (+tracking, +cancel), bundles/[id] (book action), products/create (render gate), sovereign/dashboard (isAdmin), vendors/dashboard (render gate), and 11 admin pages (role from getStoredUser() sync fallback: bookings, dashboard, products, reports, users, damage-assessment, forecasting, hygiene, inventory, maintenance, packaging)
+- ROOT CAUSE 2 (server keeps dying): dmesg captured the definitive evidence the earlier "التطبيق يموت سريعا" sessions were chasing — THREE kernel OOM kills of next-server at 2.25–2.55GB anon-rss (container RAM 4GB; Turbopack dev grows ~150MB per newly compiled route across this app's ~70 routes; kernel OOM fired mid-browsing and nothing restarted the server)
+- Fix A — memory options in next.config.ts: `experimental.turbopackMemoryEviction: 'full'` + `turbopackPluginRuntimeStrategy: 'workerThreads'` (first attempt webMemoryCacheSize was rejected by Next 16.3 — unrecognized key, removed)
+- Fix B — NEW .zscripts/dev-supervisor.sh: restarts `bun run dev` within 5s of any death AND recycles preemptively (5s polling) when any next-server RSS > 2600MB or system MemAvailable < 700MB — before the kernel OOM killer picks a victim (caddy/notifications never die now); adaptive: recycles earlier when an in-sandbox browser is also running, later in real user sessions
+- Fix C — .zscripts/dev.sh (boot script) now launches the dev server under the supervisor instead of bare `bun run dev` → future container boots get auto-restart-on-OOM built in (previously a single OOM = dead app until next boot = the user's "server stopped/invisible page" experience)
+- New page app/bookings/page.tsx: /bookings was 404 (only /bookings/[id] existed); now a full sovereign-styled bookings list (stats cards, status/escrow badges, per-booking details links) using authFetch + the sync auth guard
+- Fixed /vendors/dashboard crash: page type/render expected {vendor, total_products, recent_bookings...} while the API returns {stats, recentBookings, products} with NO vendor key → TypeError on business_name_ar for every visitor (customer error-envelope responses made `data` truthy-but-wrong too). API now also matches vendor by userId (name-matching fallback), returns vendor {business_name_ar, status}; page re-typed to the real API shape with null-vendor empty state, and error envelopes no longer poison the dashboard state
+- Fixed next/image crash logs: marketplace vendor avatar, featured-services image, artisans/[id] portfolio items rendered <Image src=""> when the field was empty — each now falls back to a gold initial-letter tile
+- Verified: agent-browser E2E — login → ALL protected pages (dashboard, wallet, cart, verification, bookings, returns, disputes, social, trust-score, subscriptions, checkout, bundles, vendors/dashboard, products/create) STAY on their URLs with ZERO /login?redirect requests in dev.log (was 4+ before); home/marketplace/bookings/vendors-dashboard load with zero page errors and zero console errors; /bookings renders full list UI + footer; supervisor events confirm death→restart in 5s; eslint clean on all 21 modified files
+- Note: with ~4GB shared RAM, a long multi-route browsing burst still triggers a supervisor recycle (by design) — the app now recovers in ~10-20s instead of dying until reboot
+
+Stage Summary:
+- Logged-in users no longer bounced to /login by racing page guards on any of the protected pages
+- Dev server survives its own OOM pressure: supervisor restarts on death, recycles preemptively at RSS/MemAvailable ceilings, and now does so from container boot (.zscripts/dev.sh)
+- /bookings 404 and /vendors/dashboard hard crash fixed; empty-image crashes fixed
+- Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin)
+---

@@ -5,6 +5,7 @@ import { bookingsApi } from '@/lib/api';
 import { useParams } from 'next/navigation';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -17,7 +18,7 @@ export default function TrackingPage() {
   const { isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.replace(`/login?redirect=/bookings/${bookingId}/tracking`);
     }
   }, [isAuthenticated, router, bookingId]);

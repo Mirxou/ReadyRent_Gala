@@ -106,13 +106,21 @@ export function FeaturedServices({ selectedCategory, onBookService }: FeaturedSe
                   className="overflow-hidden rounded-[2rem] hover:border-sovereign-gold/20 transition-all duration-500 h-full flex flex-col"
                 >
                   <div className="relative h-48 overflow-hidden">
-                    <Image
-                      src={service.image}
-                      alt={service.name_ar}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
-                      fill
-                      unoptimized
-                    />
+                    {service.image ? (
+                      <Image
+                        src={service.image}
+                        alt={service.name_ar}
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
+                        fill
+                        unoptimized
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-sovereign-gold/10 flex items-center justify-center">
+                        <span className="text-4xl font-black text-sovereign-gold/60">
+                          {(service.name_ar || 'خ').charAt(0)}
+                        </span>
+                      </div>
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-sovereign-obsidian via-transparent to-transparent" />
                     {service.is_verified && (
                       <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-sovereign-gold/90 backdrop-blur-sm text-[10px] font-bold text-white">

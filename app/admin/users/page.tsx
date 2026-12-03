@@ -3,6 +3,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
+import { getStoredUser, hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,11 +36,12 @@ export default function AdminUsersPage() {
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.push('/login');
       return;
     }
-    if (user?.role !== 'admin' && user?.role !== 'staff') {
+    const effectiveRole = user?.role ?? getStoredUser()?.role;
+    if (effectiveRole !== 'admin' && effectiveRole !== 'staff') {
       router.push('/dashboard');
     }
   }, [isAuthenticated, user, router]);

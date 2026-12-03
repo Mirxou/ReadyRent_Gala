@@ -22,6 +22,7 @@ import {
 import { toast } from 'sonner';
 import { formatNumber } from '@/lib/utils';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { bookingsApi } from '@/lib/api';
 
 import { ParticleField } from '@/components/ui/particle-field';
@@ -54,7 +55,7 @@ export default function CartPage() {
 
   // Redirect if not authenticated
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.push('/login?redirect=/cart');
     }
   }, [isAuthenticated, router]);

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { adminApi } from '@/lib/api';
 import { StatsCards } from '@/components/admin/stats-cards';
 import { useAuthStore } from '@/lib/store';
+import { getStoredUser, hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import Link from 'next/link';
@@ -23,11 +24,12 @@ export default function AdminDashboardPage() {
   const { user, isAuthenticated } = useAuthStore();
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.push('/login');
       return;
     }
-    if (user?.role !== 'admin' && user?.role !== 'staff') {
+    const effectiveRole = user?.role ?? getStoredUser()?.role;
+    if (effectiveRole !== 'admin' && effectiveRole !== 'staff') {
       router.push('/dashboard');
     }
   }, [isAuthenticated, user, router]);

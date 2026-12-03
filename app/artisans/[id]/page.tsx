@@ -151,13 +151,21 @@ export default function ArtisanDetailPage() {
                         setLightboxOpen(true);
                       }}
                     >
-                      <Image
-                        src={item.image as string}
-                        alt={(item.title_ar as string) || (item.title as string) || 'معرض أعمال'}
-                        fill
-                        sizes="(max-width: 768px) 50vw, 25vw"
-                        className="object-cover group-hover:scale-105 transition-transform"
-                      />
+                      {item.image ? (
+                        <Image
+                          src={item.image as string}
+                          alt={(item.title_ar as string) || (item.title as string) || 'معرض أعمال'}
+                          fill
+                          sizes="(max-width: 768px) 50vw, 25vw"
+                          className="object-cover group-hover:scale-105 transition-transform"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-sovereign-gold/10 flex items-center justify-center">
+                          <span className="text-3xl font-black text-sovereign-gold/60">
+                            {((item.title_ar as string) || (item.title as string) || 'ع').charAt(0)}
+                          </span>
+                        </div>
+                      )}
                       {(item.is_featured as boolean) && (
                         <Badge className="absolute top-2 left-2">مميز</Badge>
                       )}

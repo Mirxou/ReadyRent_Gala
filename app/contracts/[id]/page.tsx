@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/lib/store';
+import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 
 function isErrorResponse(res: { status?: string; httpStatus?: number; success?: boolean }): boolean {
   return (
@@ -33,7 +34,7 @@ export default function ContractPage() {
   const error = result?.error ?? null;
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !hasAnyAuthSignal()) {
       router.replace(`/login?redirect=/contracts/${id}`);
       return;
     }
