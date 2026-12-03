@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { motion } from "framer-motion";
 import { ShieldAlert, BadgeCheck, Loader2 } from "lucide-react";
 
 /**
@@ -74,12 +73,9 @@ export function IdentityShield({
     const Icon = current.icon;
 
     return (
-        <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1] }}
+        <div
             className={cn(
-                "inline-flex items-center gap-3 px-4 py-2 rounded-full border backdrop-blur-md",
+                "animate-fade-up inline-flex items-center gap-3 px-4 py-2 rounded-full border backdrop-blur-md",
                 current.bg,
                 current.glow,
                 className
@@ -99,6 +95,6 @@ export function IdentityShield({
                     {trustScore}
                 </div>
             )}
-        </motion.div>
+        </div>
     );
 }

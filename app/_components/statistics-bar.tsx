@@ -1,11 +1,13 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import { Package, Users, Briefcase, Smile } from 'lucide-react';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { useAnimatedCounter } from './animated-counter';
 import { formatNumber } from '@/lib/utils';
 import type { HomepageStats } from '@/lib/homepage-data';
+
+// حركات الدخول CSS خالصة (animate-fade-up) — تعمل فور تحميل CSS
+// دون جافاسكريبت، فلا تختفي المحتويات عند بطء الشبكة/iframe.
 
 interface StatItem {
   value: number;
@@ -18,13 +20,10 @@ function StatItem({ stat, index }: { stat: StatItem; index: number }) {
   const { count, ref } = useAnimatedCounter(stat.value);
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.3 }}
-      transition={{ duration: 0.6, delay: index * 0.12, ease: [0.32, 0.72, 0, 1] }}
-      className="text-center space-y-2"
+      className="animate-fade-up text-center space-y-2"
+      style={{ animationDelay: `${index * 0.12}s` }}
     >
       <div className="w-10 h-10 mx-auto rounded-xl bg-sovereign-gold/10 flex items-center justify-center text-sovereign-gold mb-2">
         <stat.icon className="w-5 h-5" />
@@ -33,7 +32,7 @@ function StatItem({ stat, index }: { stat: StatItem; index: number }) {
         {formatNumber(count)}<span className="text-xl">{stat.suffix}</span>
       </p>
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-muted-foreground">{stat.label}</p>
-    </motion.div>
+    </div>
   );
 }
 
@@ -48,12 +47,7 @@ export function StatisticsBar({ stats }: { stats: HomepageStats }) {
   return (
     <section className="py-16 md:py-20 px-4">
       <div className="max-w-7xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.7, ease: [0.32, 0.72, 0, 1] }}
-        >
+        <div className="animate-fade-up-section">
           <GlassPanel variant="gold" className="rounded-[2.5rem] p-8 md:p-10">
             <div className="relative z-10 grid grid-cols-2 md:grid-cols-4 gap-8 md:gap-4">
               {statItems.map((stat, i) => (
@@ -61,7 +55,7 @@ export function StatisticsBar({ stats }: { stats: HomepageStats }) {
               ))}
             </div>
           </GlassPanel>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
