@@ -3261,3 +3261,23 @@ Stage Summary:
 - App verified healthy end-to-end through the real preview path; no code fix needed
 - Persistent server restart from inside a session is impossible (sandbox SIGKILL reaper at Bash-call end) — recovery = next container boot (next user session)
 - Inspector profiling tools ready for the next true-hang diagnosis
+---
+Task ID: PAGE-INVISIBLE-FIX
+Agent: Main Agent
+Date: 2026-12-03
+
+Task: User reported "الصفحة اصبحة غير مرأية" (page became invisible) with a mobile screenshot showing the app preview inside chat.z.ai: header + floating buttons render, but the whole content area is black/empty
+
+Work Log:
+- Analyzed user's screenshot (VLM): app in dark theme inside the chat.z.ai preview iframe — only the navbar + gold STANDARD wordmark + floating chat button rendered; hero, cards, products, ALL sections missing; phone status bar showed 23.6 KB/s download speed (extremely slow connection)
+- ROOT CAUSE: framer-motion entrance animations SSR every animated element with inline style="opacity:0;transform:translateY(...)" — content only becomes visible after JS loads + hydrates + animates. On a slow connection (or blocked/slow JS in the iframe) the entire page body below the navbar stays invisible indefinitely. Affected: PageTransition (layout.tsx — wraps EVERY page's children!), hero-ecosystem, artisans-grid, customer-reviews, statistics-bar, cta-section, featured-products, ProductCard, GlassPanel (20+ usages), IdentityShield
+- Fix 1 — CSS-only entrance animations: added animate-fade-up / animate-fade-up-section utilities + stagger delays + prefers-reduced-motion guard to app/globals.css (keyframes run the moment CSS loads — zero JS dependency); rewrote hero-ecosystem, artisans-grid, customer-reviews, statistics-bar, cta-section, featured-products, page-transition, glass-panel, identity-shield, product-card to use them (framer-motion removed from all these — smaller JS payload too)
+- Fix 2 — global NO-JS safety net for all remaining pages (marketplace/rentals/products/login/verification/etc. still use framer-motion): tiny inline <script> in layout <head> adds html.js immediately when JS runs; CSS rule html:not(.js) [style*="opacity:0"] force-reveals any SSR-hidden element when JS never ran. html has suppressHydrationWarning so no hydration mismatch
+- INCIDENT: one Write tool call corrupted hero-ecosystem.tsx with a runaway 121KB garbage line — detected via esbuild parse check, fully rewritten clean (232 lines, 0 errors)
+- Verified: SSR HTML 123KB full content (tagline, 33 animate-fade-up classes, 0 content opacity:0); agent-browser E2E light+dark+mobile(iPhone 14)+dark-theme-toggle: full hero/cards/stats visible, zero page errors, zero console errors; DEFINITIVE TEST — network-route blocked ALL _next JS chunks, reloaded: page content still fully visible via pure SSR+CSS (previously would have been the user's blank black page); lint clean on all 10 modified files; homepage 200 in ~60-140ms
+
+Stage Summary:
+- Page content is now visible WITHOUT JavaScript (pure SSR + CSS) — immune to slow connections and iframe JS failures; entrance animations preserved via CSS
+- All remaining framer-motion pages covered by the html:not(.js) safety net
+- Server healthy throughout (200s, no errors in dev.log)
+---

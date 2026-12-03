@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { productsApi } from '@/lib/api';
 import { ProductCard } from '@/components/product/product-card';
 import { Loader2 } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 type Product = {
   id: string;
@@ -81,15 +80,13 @@ export function FeaturedProducts({ products: ssrProducts }: FeaturedProductsProp
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {products.map((p, i) => (
-            <motion.div
+            <div
               key={p.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.6 }}
+              className="animate-fade-up"
+              style={{ animationDelay: `${Math.min(i, 6) * 0.1}s` }}
             >
               <ProductCard product={p as Record<string, unknown>} />
-            </motion.div>
+            </div>
           ))}
         </div>
       </div>

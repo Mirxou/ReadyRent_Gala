@@ -265,6 +265,69 @@ body.mode-verdict {
   to { transform: rotateX(360deg); }
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   JS-Free Entrance Animations (CSS-only reveal)
+   الخلفية: المحتوى كان يُرسَل من الخادم بحالة opacity:0 (framer-motion
+   initial="hidden") — فيظهر فارغاً/أسود إذا تأخر تحميل الجافاسكريبت
+   (اتصال بطيء أو iframe المعاينة). هذه الحركات تعمل بمجرد تحميل CSS
+   دون أي جافاسكريبت، ويُحترم فيها prefers-reduced-motion.
+   ═══════════════════════════════════════════════════════════════ */
+@utility animate-fade-up {
+  animation: css-fade-up 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+@keyframes css-fade-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Section-level entrance (slightly larger travel) */
+@utility animate-fade-up-section {
+  animation: css-fade-up-section 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+@keyframes css-fade-up-section {
+  from { opacity: 0; transform: translateY(40px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Staggered children: CSS-based entrance delays (replace JS stagger) */
+@utility stagger-child {
+  animation: css-fade-up 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+.stagger-child:nth-child(1) { animation-delay: 0s; }
+.stagger-child:nth-child(2) { animation-delay: 0.08s; }
+.stagger-child:nth-child(3) { animation-delay: 0.16s; }
+.stagger-child:nth-child(4) { animation-delay: 0.24s; }
+.stagger-child:nth-child(5) { animation-delay: 0.32s; }
+.stagger-child:nth-child(6) { animation-delay: 0.40s; }
+.stagger-child:nth-child(7) { animation-delay: 0.48s; }
+.stagger-child:nth-child(8) { animation-delay: 0.56s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-up-section,
+  .stagger-child {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NO-JS SAFETY NET — صمام أمان لكل صفحات التطبيق
+   صفحات أخرى لا تزال تستخدم framer-motion بحالة initial opacity:0.
+   إن لم يعمل الجافاسكريبت (شبكة بطيئة جداً/iframe)، يبقى المحتوى مخفياً.
+   الحل: سكربت صغير في <head> يضيف class="js" فور تشغيل الجافاسكريبت.
+   فإن غاب class (أي لم يعمل JS بعد)، نجبر ظهور كل عنصر مخفي inline.
+   ═══════════════════════════════════════════════════════════════ */
+html:not(.js) [style*="opacity:0"],
+html:not(.js) [style*="opacity: 0"] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 /* Airy Spacing Overrides for Dashboard (Phase 10) */
 .airy-dashboard {
   --section-spacing: 12rem;

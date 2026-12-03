@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { Star, Heart, MapPin } from 'lucide-react';
 import { cn, formatNumber } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -48,13 +47,8 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
 
   return (
     <SovereignGlow color={'gold'}>
-        <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            whileHover={{ y: -10 }}
-            transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
-            className="group relative flex flex-col bg-card rounded-[2.5rem] border border-border overflow-hidden shadow-2xl transition-all duration-500 hover:border-sovereign-gold/20"
+        <div
+            className="animate-fade-up group relative flex flex-col bg-card rounded-[2.5rem] border border-border overflow-hidden shadow-2xl transition-all duration-500 hover:border-sovereign-gold/20 hover:-translate-y-2"
         >
             {/* Image AUTHORITY */}
             <Link href={`/products/${product.id || product.slug}`} className="block relative aspect-[3/4] overflow-hidden">
@@ -134,7 +128,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                     </button>
                 </div>
             </div>
-        </motion.div>
+        </div>
     </SovereignGlow>
   );
 }

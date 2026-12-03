@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import { motion, type Variants } from 'framer-motion';
 import {
   Repeat,
   Wrench,
@@ -13,27 +12,9 @@ import {
 } from 'lucide-react';
 import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';
 
-/* ─── Animation Tokens ─── */
-
-const fadeUp: Variants = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (i: number = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.5,
-      delay: i * 0.08,
-      ease: [0.25, 0.46, 0.45, 0.94],
-    },
-  }),
-};
-
-const staggerContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08 } },
-};
-
-/* ─── Feature Data ─── */
+// ملاحظة: حركات الدخول هنا CSS خالصة (animate-fade-up) وليست framer-motion —
+// framer-motion كان يُرسِل المحتوى من الخادم بحالة opacity:0، فإذا تأخر
+// الجافاسكريبت (اتصال بطيء أو iframe) بقي المحتوى مخفياً وظهرت الصفحة فارغة.
 
 const features = [
   {
@@ -56,8 +37,6 @@ const features = [
   },
 ];
 
-/* ─── Trust Stats ─── */
-
 const stats = [
   { value: '10,000+', label: 'منتج', icon: null as React.ComponentType<{ className?: string }> | null },
   { value: '48', label: 'ولاية', icon: MapPin },
@@ -65,7 +44,7 @@ const stats = [
   { value: '24/7', label: 'دعم', icon: Clock },
 ];
 
-/* ─── Component ─── */
+const NOISE_BG = "data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";
 
 export function HeroEcosystem() {
   return (
@@ -74,7 +53,7 @@ export function HeroEcosystem() {
       <div
         className="pointer-events-none absolute inset-0 z-0 opacity-[0.03]"
         style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+          backgroundImage: `url("${NOISE_BG}")`,
           backgroundRepeat: 'repeat',
           backgroundSize: '128px 128px',
         }}
@@ -92,15 +71,10 @@ export function HeroEcosystem() {
       />
 
       <div className="max-w-5xl mx-auto relative z-10">
-        {/* Hero Content */}
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={staggerContainer}
-          className="text-center"
-        >
+        {/* Hero Content — CSS staggered entrance (JS-free) */}
+        <div className="text-center">
           {/* Badge */}
-          <motion.div custom={0} variants={fadeUp} className="mb-6 sm:mb-8">
+          <div className="animate-fade-up mb-6 sm:mb-8">
             <div className="inline-flex items-center gap-2.5 rounded-full border border-sovereign-gold/20 bg-sovereign-gold/[0.06] px-4 py-1.5 sm:px-6 sm:py-2">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
               <span className="text-[11px] sm:text-xs font-bold tracking-[0.12em] text-sovereign-gold/90 whitespace-nowrap">
@@ -111,43 +85,39 @@ export function HeroEcosystem() {
                 كراء · خدمات · سوق محلي
               </span>
             </div>
-          </motion.div>
+          </div>
 
           {/* STANDARD Logo */}
-          <motion.h1
-            custom={1}
-            variants={fadeUp}
-            className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-black tracking-tighter leading-[0.9] not-italic"
+          <h1
+            className="animate-fade-up text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-black tracking-tighter leading-[0.9] not-italic"
+            style={{ animationDelay: '0.08s' }}
           >
             <span className="inline-block text-transparent bg-clip-text bg-gradient-to-b from-sovereign-gold-light via-sovereign-gold to-sovereign-gold/70">
               STANDARD
             </span>
-          </motion.h1>
+          </h1>
 
           {/* Subtitle */}
-          <motion.p
-            custom={2}
-            variants={fadeUp}
-            className="mt-3 sm:mt-4 text-[11px] sm:text-xs md:text-sm font-bold tracking-[0.2em] uppercase text-sovereign-gold/50 not-italic"
+          <p
+            className="animate-fade-up mt-3 sm:mt-4 text-[11px] sm:text-xs md:text-sm font-bold tracking-[0.2em] uppercase text-sovereign-gold/50 not-italic"
+            style={{ animationDelay: '0.16s' }}
           >
             حيث تبدأ الجزائر المستقبل.
-          </motion.p>
+          </p>
 
           {/* Description */}
-          <motion.p
-            custom={3}
-            variants={fadeUp}
-            className="mt-6 sm:mt-8 max-w-2xl mx-auto text-sm sm:text-base md:text-lg text-foreground/80 leading-relaxed not-italic"
+          <p
+            className="animate-fade-up mt-6 sm:mt-8 max-w-2xl mx-auto text-sm sm:text-base md:text-lg text-foreground/80 leading-relaxed not-italic"
+            style={{ animationDelay: '0.24s' }}
           >
             STANDARD ليست مجرد منصة، بل نظام حياة رقمي شامل يجمع الكراء والخدمات
             والتجارة المحلية في تجربة واحدة آمنة.
-          </motion.p>
+          </p>
 
           {/* CTA Row */}
-          <motion.div
-            custom={4}
-            variants={fadeUp}
-            className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4"
+          <div
+            className="animate-fade-up mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4"
+            style={{ animationDelay: '0.32s' }}
           >
             <SovereignButton variant="primary" size="md" href="/register" className="!h-12 !px-8 !text-sm !tracking-[0.08em]">
               ابدأ الآن
@@ -156,19 +126,14 @@ export function HeroEcosystem() {
               <span>اكتشف المنتجات</span>
               <ArrowLeft className="w-4 h-4" />
             </SovereignButton>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
 
-        {/* Bento Feature Grid */}
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={staggerContainer}
-          className="mt-16 sm:mt-20 md:mt-28"
-        >
+        {/* Bento Feature Grid — CSS staggered entrance (JS-free) */}
+        <div className="mt-16 sm:mt-20 md:mt-28">
           <div className="grid grid-cols-1 md:grid-cols-2 md:grid-rows-2 gap-4 sm:gap-5">
-            {/* Card 1: الكراء (tall — spans 2 rows on desktop) */}
-            <motion.div custom={0} variants={fadeUp} className="md:row-span-2">
+            {/* Card 1: الكراء */}
+            <div className="animate-fade-up md:row-span-2" style={{ animationDelay: '0.08s' }}>
               <Link href={features[0].href} className="block group h-full">
                 <div className="relative h-full rounded-2xl p-6 sm:p-8 md:p-10 border border-border bg-muted/50 transition-all duration-300 hover:border-foreground/10 hover:bg-muted">
                   <div className="flex flex-col h-full">
@@ -188,10 +153,10 @@ export function HeroEcosystem() {
                   </div>
                 </div>
               </Link>
-            </motion.div>
+            </div>
 
             {/* Card 2: الخدمات */}
-            <motion.div custom={1} variants={fadeUp}>
+            <div className="animate-fade-up" style={{ animationDelay: '0.16s' }}>
               <Link href={features[1].href} className="block group h-full">
                 <div className="relative h-full rounded-2xl p-6 sm:p-8 border border-border bg-muted/50 transition-all duration-300 hover:border-foreground/10 hover:bg-muted">
                   <div className="flex flex-col h-full">
@@ -211,10 +176,10 @@ export function HeroEcosystem() {
                   </div>
                 </div>
               </Link>
-            </motion.div>
+            </div>
 
             {/* Card 3: السوق المفتوح */}
-            <motion.div custom={2} variants={fadeUp}>
+            <div className="animate-fade-up" style={{ animationDelay: '0.24s' }}>
               <Link href={features[2].href} className="block group h-full">
                 <div className="relative h-full rounded-2xl p-6 sm:p-8 border border-border bg-muted/50 transition-all duration-300 hover:border-foreground/10 hover:bg-muted">
                   <div className="flex flex-col h-full">
@@ -234,24 +199,18 @@ export function HeroEcosystem() {
                   </div>
                 </div>
               </Link>
-            </motion.div>
+            </div>
           </div>
-        </motion.div>
+        </div>
 
-        {/* Trust Stats Bar */}
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={staggerContainer}
-          className="mt-12 sm:mt-16"
-        >
+        {/* Trust Stats Bar — CSS staggered entrance (JS-free) */}
+        <div className="mt-12 sm:mt-16">
           <div className="flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-3 sm:gap-y-4">
             {stats.map((stat, i) => (
-              <motion.div
+              <div
                 key={stat.label}
-                custom={i}
-                variants={fadeUp}
-                className="flex items-center gap-2.5"
+                className="animate-fade-up flex items-center gap-2.5"
+                style={{ animationDelay: `${i * 0.08}s` }}
               >
                 {stat.icon && <stat.icon className="w-3.5 h-3.5 text-sovereign-gold/40" />}
                 <span className="text-sm sm:text-base font-black text-sovereign-gold/90 tracking-tight">
@@ -263,10 +222,10 @@ export function HeroEcosystem() {
                 {i < stats.length - 1 && (
                   <span className="hidden sm:block w-px h-4 bg-border mr-6 sm:mr-8" />
                 )}
-              </motion.div>
+              </div>
             ))}
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

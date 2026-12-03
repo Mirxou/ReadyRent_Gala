@@ -1,20 +1,14 @@
 'use client';
 
-import { motion } from 'framer-motion';
+// ملاحظة: كان هذا المكوّن motion.div بحالة initial opacity:0 — أي أن كل صفحة
+// في التطبيق كانت تُرسَل من الخادم مخفية تماماً! إذا تأخر الجافاسكريبت
+// (شبكة بطيئة أو iframe المعاينة) بقي محتوى الصفحة كله غير مرئي.
+// الآن الحركة CSS خالصة تعمل فور تحميل الورقة الأنيقة دون جافاسكريبت.
 
 export function PageTransition({ children }: { children: React.ReactNode }) {
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{
-                type: 'spring',
-                stiffness: 260,
-                damping: 20,
-            }}
-        >
+        <div className="animate-fade-up">
             {children}
-        </motion.div>
+        </div>
     );
 }

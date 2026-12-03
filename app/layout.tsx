@@ -63,6 +63,17 @@ export default function RootLayout({
   // Language will be set by client-side store on mount
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        {/* NO-JS safety net: mark JS availability instantly.
+            If this never runs (very slow JS load / blocked), globals.css
+            force-reveals any content SSR'd with inline opacity:0
+            (framer-motion initial states) instead of a blank page. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "try{document.documentElement.classList.add('js')}catch(e){}",
+          }}
+        />
+      </head>
       <body
         suppressHydrationWarning
         className="antialiased relative overflow-x-hidden bg-background text-foreground"
