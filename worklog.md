@@ -3172,3 +3172,25 @@ Stage Summary:
 - 12/13 changed files synced to GitHub main in 5 API commits
 - GitHub repo is now consistent: schema.prisma contains PlatformRevenue matching all routes referencing it
 - Next session: once the GitHub token is restored in the remote URL, run `git push --force origin main` to align local history with the API commits (they diverged: local 076a9b1 vs API commit chain)
+
+---
+Task ID: PREVIEW-RECOVERY-1
+Agent: Main Agent
+Date: 2026-12-03
+
+Task: Fix broken chat preview (user screenshot: "preview-chat-*.space-z.ai refused to connect" on mobile) + dev-server recovery
+
+Work Log:
+- User reported the Z.ai preview iframe failing to load (screenshot @ 11:19). Diagnosed TWO root causes:
+- Root cause 1 — Next.js dev server hung: processes alive on :3000 but every request timed out (curl HTTP 000), next-server at ~40% CPU for 5h33m. Killed PIDs 1136/1139/1155/1185 and restarted `bun run dev` → Ready in 287ms, HTTP 200 in ~70ms on :3000 and via Caddy gateway :81
+- Root cause 2 — iframe blocked by security headers in next.config.ts: `X-Frame-Options: SAMEORIGIN` + CSP `frame-ancestors 'self'` forbid cross-origin embedding (chat.z.ai parent). Browsers render this as "refused to connect"
+- Fix (environment-conditional in next.config.ts headers()): in dev, X-Frame-Options omitted entirely and CSP `frame-ancestors 'self' https://chat.z.ai https://*.space-z.ai`; in production the hardened policy is unchanged (SAMEORIGIN + 'self' only)
+- Collateral fix: notifications-service (:3004, socket.io) was caught by the pkill — restarted via its `bun --hot index.ts`, restored to original runtime state (NEXTAUTH_SECRET warning pre-existing: main .env only defines DATABASE_URL)
+- Note: live Caddy (/app/Caddyfile, root PID 2) adds no X-Frame-Options itself — all frame headers originate from next.config.ts; project's Caddyfile copy is stale (says DENY) but the live one governs
+- Browser-verified (agent-browser): homepage renders fully (hero, products, artisans, testimonials, footer); mega-menu dropdowns work; navigation / → /marketplace renders (السوق المفتوح) with /api/artisans + /api/vendors returning 200; footer pushes down naturally on all content pages; zero console/page errors (only pre-existing motion-deprecation + image "sizes" warnings); eslint clean on next.config.ts
+
+Stage Summary:
+- Preview restored: server responsive + frame headers now permit chat.z.ai/*.space-z.ai embedding in dev only
+- Production security posture unchanged (hardened 'self'-only framing on build)
+- dev.log clean (all routes 200); notifications-service healthy on :3004
+- Carry-over from context-compressed handoff: prior session's specific work details were lost; this entry documents this session's verified work only

@@ -47,31 +47,42 @@ const nextConfig: NextConfig = {
     turbopack: {
         root: '.',
     },
+    // Dev preview fix: chat.z.ai embeds this app in an iframe via
+    // preview-chat-*.space-z.ai. In dev we must allow that parent origin
+    // (and drop X-Frame-Options, which has no allow-list value and
+    // overrides CSP frame-ancestors in the browser's strictest check).
+    // Production keeps the hardened 'self'-only policy.
     async headers() {
+        const isDev = process.env.NODE_ENV !== 'production';
+
+        const csp = [
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://images.unsplash.com blob:",
+            "font-src 'self' data:",
+            "connect-src 'self' ws: wss:",
+            isDev
+                ? "frame-ancestors 'self' https://chat.z.ai https://*.space-z.ai"
+                : "frame-ancestors 'self'",
+            "base-uri 'self'",
+        ].join('; ');
+
+        const securityHeaders = [
+            { key: 'X-Content-Type-Options', value: 'nosniff' },
+            // X-Frame-Options omitted in dev: it blocks the Z.ai preview iframe.
+            ...(isDev ? [] : [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }]),
+            { key: 'X-XSS-Protection', value: '1; mode=block' },
+            { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+            { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=(self)' },
+            { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
+            { key: 'Content-Security-Policy', value: csp },
+        ];
+
         return [
             {
                 source: '/(.*)',
-                headers: [
-                    { key: 'X-Content-Type-Options', value: 'nosniff' },
-                    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
-                    { key: 'X-XSS-Protection', value: '1; mode=block' },
-                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-                    { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=(self)' },
-                    { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
-                    {
-                        key: 'Content-Security-Policy',
-                        value: [
-                            "default-src 'self'",
-                            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
-                            "style-src 'self' 'unsafe-inline'",
-                            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://images.unsplash.com blob:",
-                            "font-src 'self' data:",
-                            "connect-src 'self' ws: wss:",
-                            "frame-ancestors 'self'",
-                            "base-uri 'self'",
-                        ].join('; '),
-                    },
-                ],
+                headers: securityHeaders,
             },
         ];
     },
