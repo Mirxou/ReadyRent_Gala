@@ -54,9 +54,13 @@ export default function ResetPasswordPage() {
 
     setIsLoading(true);
     try {
-      const response = await authApi.passwordResetConfirm({ token, new_password: password, new_password_confirm: passwordConfirm });
-      if (!response.success || (response.httpStatus && response.httpStatus >= 400)) {
-        toast.error(response.message_ar || 'فشل إعادة تعيين كلمة المرور');
+      const response = await authApi.passwordResetConfirm({ token, password, confirmPassword: passwordConfirm });
+
+      // apiFetch returns { data, status, meta } — NOT the raw sovereign envelope.
+      // Success envelopes are unwrapped; error envelopes arrive whole inside `data`.
+      if (response.status >= 400 || response.meta?.failed || response.status === 0) {
+        const errEnvelope = (response.data as { message_ar?: string; message?: string } | null);
+        toast.error(errEnvelope?.message_ar || errEnvelope?.message || 'فشل إعادة تعيين كلمة المرور');
         return;
       }
       setSuccess(true);

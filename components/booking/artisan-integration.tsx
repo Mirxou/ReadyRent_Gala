@@ -62,6 +62,7 @@ export function ArtisanIntegration({ onSelect, selectedId }: ArtisanIntegrationP
                     src={artisan.profile_image || '/placeholder-artisan.jpg'}
                     alt={artisan.name_ar}
                     fill
+                    sizes="48px"
                     className="object-cover"
                   />
                 </div>

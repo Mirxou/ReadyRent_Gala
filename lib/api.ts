@@ -126,10 +126,10 @@ export const authApi = {
     apiFetch('auth/logout', { method: 'POST' }),
   me: () =>
     apiFetch('auth/profile'),
-  passwordResetRequest: (email: string) =>
-    apiFetch('auth/forgot-password', { method: 'POST', body: { email } }),
-  passwordResetConfirm: (token: string, password: string, confirmPassword: string) =>
-    apiFetch('auth/reset-password', { method: 'POST', body: { token, password, confirmPassword } }),
+  passwordResetRequest: (data: { email: string }) =>
+    apiFetch('auth/forgot-password', { method: 'POST', body: data }),
+  passwordResetConfirm: (data: { token: string; password: string; confirmPassword: string }) =>
+    apiFetch('auth/reset-password', { method: 'POST', body: data }),
 };
 
 export const productsApi = {

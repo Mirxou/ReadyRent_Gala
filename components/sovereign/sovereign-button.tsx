@@ -45,7 +45,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
             xl: "h-24 px-16 text-lg font-black uppercase tracking-[0.4em] rounded-full",
         };
 
-        const Component = href ? motion(Link) : motion.button;
+        const Component = href ? motion.create(Link) : motion.button;
 
         return (
             <Component

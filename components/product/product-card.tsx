@@ -62,6 +62,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                     src={primaryImage}
                     alt={product.name_ar || 'صورة المنتج'}
                     fill
+                    sizes="(max-width: 640px) 92vw, (max-width: 1024px) 45vw, 30vw"
                     className="object-cover transition-transform duration-1000 group-hover:scale-110"
                     priority={priority}
                 />

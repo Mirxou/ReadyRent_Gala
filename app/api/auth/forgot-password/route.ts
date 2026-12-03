@@ -64,8 +64,15 @@ export async function POST(request: Request) {
       });
 
       // Send password reset email (fire-and-forget)
-      const resetLink = `${process.env.NEXT_PUBLIC_APP_URL || ''}/reset-password?token=${token}`;
+      const resetLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/reset-password?token=${token}`;
       const displayName = user.firstName || user.username || user.email;
+
+      // Dev convenience: no real email can be sent without RESEND_API_KEY,
+      // so surface the reset link in dev.log for password recovery.
+      if (!process.env.RESEND_API_KEY) {
+        logger.info('auth', `[DEV RESET LINK] for ${user.email}: ${resetLink}`);
+      }
+
       sendEmail({
         to: user.email,
         subject: 'إعادة تعيين كلمة المرور — STANDARD.Rent 🔐',

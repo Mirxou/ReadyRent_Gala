@@ -46,7 +46,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
         };
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const Component: any = href ? motion(Link) : motion.button;
+        const Component: any = href ? motion.create(Link) : motion.button;
 
         return (
             <Component

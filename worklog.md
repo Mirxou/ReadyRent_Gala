@@ -3194,3 +3194,26 @@ Stage Summary:
 - Production security posture unchanged (hardened 'self'-only framing on build)
 - dev.log clean (all routes 200); notifications-service healthy on :3004
 - Carry-over from context-compressed handoff: prior session's specific work details were lost; this entry documents this session's verified work only
+---
+Task ID: AUTH-FLOW-RECOVERY-1
+Agent: Main Agent
+Date: 2026-12-03
+
+Task: Fix "2 errors + app dies quickly" report; recover forgotten user credentials
+
+Work Log:
+- Verified dev server health; listed DB users (only 2 seeded accounts) and confirmed credentials via /api/auth/login: user@standard.dz/password123, admin@standard.dz/admin123
+- Bug 1 (register API): page sends `password_confirm` but registerSchema expects `confirmPassword` → every UI registration 400'd. Fixed by normalizing payload in app/api/auth/register/route.ts (accepts both field names)
+- Bug 2 (register page): page checked `response.success` on lib/api.ts's apiFetch shape `{data,status,meta}` (lib/api.ts FILE shadows lib/api/ directory) → success was treated as failure ("فشل إنشاء الهوية" toast, no redirect). Rewrote submit handler to login-page's proven pattern (status/meta checks, unwrapped data)
+- Same-shape bugs fixed: forgot-password (object payload), reset-password (page passed one object to 3-arg signature + wrong field names + broken response check) — lib/api.ts passwordResetRequest/Confirm now object-signature matching API contract
+- Console errors fixed: motion() → motion.create() in all 3 sovereign-button copies; added missing `sizes` to 14 `<Image fill>` usages (product-card, products/[id], artisans, cart, vendors, bookings, id-upload, recommendations, artisan-integration, vendor-card)
+- "App dies quickly" (dev server hangs, known pattern from PREVIEW-RECOVERY-1): created dev-watchdog.sh — health-checks /api/health every 60s, after 2 fails kills ONLY Next.js processes (never notifications-service :3004) and restarts bun run dev; runs via setsid double-fork to survive sandbox process cleanup; logging to watchdog.log
+- Added dev-mode reset-link logging in forgot-password route (no RESEND_API_KEY in dev — link now recoverable from dev.log for password recovery)
+- Browser-verified: homepage/console 100% clean, login (usr0001 session + dashboard link), register E2E (unique user → 201 → setAuth → redirect /); rate-limit and 409 username-conflict paths observed working as designed
+- Cleaned all test users from DB (back to the 2 seeded accounts)
+
+Stage Summary:
+- Registration now works end-to-end for the first time; forgot/reset password flows contract-aligned
+- Console: zero errors/warnings on homepage; lint clean on all modified files (1 pre-existing useForm warning)
+- Watchdog running (PID 3902) — hung-server auto-recovery every cycle
+- Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin)

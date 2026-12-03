@@ -47,7 +47,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
         };
 
          
-        const MotionLink = React.useMemo(() => motion(Link), []);
+        const MotionLink = React.useMemo(() => motion.create(Link), []);
 
         const sharedProps = {
             ref,
