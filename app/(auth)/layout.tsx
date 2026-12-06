@@ -1,5 +1,3 @@
-"use client";
-
 import { ParticleField } from '@/components/ui/particle-field';
 
 // ملاحظة: كان هذا التخطيط motion.div بحالة initial opacity:0 — أي أن كل صفحات
@@ -7,6 +5,14 @@ import { ParticleField } from '@/components/ui/particle-field';
 // على اتصال بطيء (شبكة الجوال المعروضة في لقطات المستخدم ~6-24 KB/s) يستغرق
 // تحميل حزمة الجافاسكريبت دقائق، فتبقى صفحة الدخول فارغة تماماً (الشكوى الحالية).
 // الآن الحركة CSS خالصة تعمل فور تحميل الورقة الأنيقة دون أي جافاسكريبت.
+
+// ⚠️ هذا التخطيط الآن مُكوِّن خادم (Server Component) — إجباري:
+// React 19 يرفض وسوم <script> داخل مكوّنات العميل ("Scripts inside React
+// components are never executed when rendering on the client") — الخطأ الذي
+// ظهر في وحدة تحكم المستخدم عند الترطيق فقتل الترطيق كاملاً وبقي النموذج بلا
+// معالج → إرسال أصلي GET → «لا يحدث شيء، تُعاد تحميل الصفحة فقط».
+// بجعله خادماً يُسلسَل السكربت في HTML الأولي وينفَّذ عند التحليل قبل أي حزمة،
+// ولا يمر أبداً في شجرة العميل فلا خطأ ولا فشل ترطيق.
 
 // ═══════════════════════════════════════════════════════════════
 // جسر حجز الإرسال — Submit Hold Bridge (للنماذج غير نموذج الدخول)
@@ -69,6 +75,7 @@ export default function AuthLayout({
 }) {
   return (
     <div className="relative min-h-screen flex items-center justify-center bg-background overflow-hidden p-4">
+      {/* ParticleField مكوّن عميل — استيراده من مكوّن خادم هو النمط القياسي */}
       <ParticleField />
 
       {/* Central Glow */}
@@ -78,7 +85,8 @@ export default function AuthLayout({
         {children}
       </div>
 
-      {/* جسر حجز الإرسال — يعمل فور تحليل HTML قبل أي حزمة جافاسكريبت */}
+      {/* جسر حجز الإرسال — يُسلسَل من الخادم في HTML الأولي وينفَّذ عند التحليل
+          قبل أي حزمة جافاسكريبت، ولا يُرسم على العميل إطلاقاً */}
       <script dangerouslySetInnerHTML={{ __html: AUTH_HOLD_SCRIPT }} />
     </div>
   );

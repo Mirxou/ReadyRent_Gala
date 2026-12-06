@@ -3377,3 +3377,47 @@ Stage Summary:
 - Login now works on ANY connection speed — including zero-JS: the inline bridge completes the whole login (API POST + token + auth store + redirect) before the JS bundle ever arrives
 - No auth form (login/register/forgot/reset) can ever leak credentials into the URL or lose a submit to a native page reload again
 - Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin), seller@standard.dz / seller123 (vendor)
+
+## 2026-12-06 — Session D (trace 1a24d4b416e35fad): LOGIN DEAD-LOCK ROOT CAUSE FOUND + FIXED
+
+### User's console error (the smoking gun)
+```
+Encountered a script tag while rendering React component. Scripts inside React
+components are never executed when rendering on the client.
+  at LoginPage (app/(auth)/login/page.tsx:322:7)
+```
+
+### Root cause (confirmed, complete failure chain)
+Both `app/(auth)/layout.tsx` and `app/(auth)/login/page.tsx` were `"use client"`
+components rendering `<script dangerouslySetInnerHTML>`. React 19 raises the
+error above when the client render passes over a script tag → **hydration
+aborts** → react-hook-form never binds → submit falls through to native form
+GET → page reloads with creds in URL → middleware bounces back to /login →
+login-page dead loop ("عند تسجيل الدخول لا يحدث شيء انما تحدث الصفحة فقط").
+Aggravator: dev.log also showed `POST /api/auth/login 429` — the in-memory
+login rate limiter (5/15min) was exhausted by the broken retry loop, locking
+the user out even when a submit got through.
+
+### Fix
+1. `app/(auth)/layout.tsx` → converted to **server component** (no "use
+   client"). AUTH_HOLD_SCRIPT now serialized into initial HTML, executes at
+   parse, never passes through client render → no React error, hydration clean.
+2. `app/(auth)/login/page.tsx` split: server `page.tsx` (renders client
+   `LoginForm` in Suspense + server-rendered LOGIN_NOJS_SCRIPT) + new client
+   `login-form.tsx` (all interactive logic, zero script tags). Same pattern the
+   root layout already uses successfully.
+3. Dev server restarted to clear the in-memory 429 lockout (supervisor
+   auto-restarted it; notifications mini-service untouched).
+
+### Browser E2E verification (agent-browser, localhost:3000)
+- `/login`: renders fully; **zero console/page errors** (script error gone);
+  `__stdHydrated=true` (hydration completes), `__stdLoginNoJS=true`,
+  `__stdAuthHold=true` (both bridges execute at parse).
+- Login submit (user@standard.dz): `POST /api/auth/login 200` via fetch —
+  **no page reload, no creds in URL**; `st-access-token` +
+  `auth-storage-v2` (zustand shape, usr0001) written; redirect to `/`.
+- Protected route `/bundles` → 200 directly (previous "all pages become
+  login" loop resolved).
+- `/register`: zero errors (hold bridge layout now server-rendered).
+- Mobile viewport 390×844 renders correctly.
+
