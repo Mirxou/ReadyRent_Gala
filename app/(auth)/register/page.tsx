@@ -11,19 +11,24 @@ interface RegisterForm {
   phone_number: string;
   password: string;
   password_confirm: string;
+  business_name?: string;
+  city?: string;
 }
 import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
 import { toast } from 'sonner';
-import { LockKeyhole, Mail, User, Phone } from 'lucide-react';
+import { LockKeyhole, Mail, User, Phone, Store, Building2, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
+
+type AccountType = 'customer' | 'vendor';
 
 export default function RegisterPage() {
   const router = useRouter();
   const { setAuth } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
+  const [accountType, setAccountType] = useState<AccountType>('customer');
 
   const { register, handleSubmit, watch } = useForm<RegisterForm>();
   const passwordValue = watch('password');
@@ -31,7 +36,7 @@ export default function RegisterPage() {
   const onSubmit = async (data: RegisterForm) => {
     setIsLoading(true);
     try {
-      const registerData = {
+      const registerData: Record<string, string | undefined> = {
         email: data.email,
         password: data.password,
         password_confirm: data.password_confirm,
@@ -39,6 +44,11 @@ export default function RegisterPage() {
         phone: data.phone_number,
         username: data.first_name ? data.first_name.replace(/\s+/g, '_') : undefined,
       };
+      if (accountType === 'vendor') {
+        registerData.role = 'vendor';
+        registerData.business_name = data.business_name || data.first_name;
+        registerData.city = data.city || undefined;
+      }
       const response = await authApi.register(registerData);
 
       // apiFetch returns { data, status, meta } — NOT the raw sovereign envelope.
@@ -73,8 +83,8 @@ export default function RegisterPage() {
       // (preview iframes block the session cookie).
       const accessToken = (response.data as { access_token?: string } | null)?.access_token;
       setAuth(user as never, accessToken);
-      toast.success('تم إنشاء الهوية السيادية بنجاح');
-      router.push('/');
+      toast.success(accountType === 'vendor' ? 'تم إنشاء حساب المورد بنجاح' : 'تم إنشاء الهوية السيادية بنجاح');
+      router.push(accountType === 'vendor' ? '/vendors/dashboard' : '/');
     } catch (_error) {
       toast.error('خطأ في الاتصال بالخادم');
     } finally {
@@ -107,6 +117,70 @@ export default function RegisterPage() {
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+
+            {/* Account type: customer / vendor */}
+            <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="نوع الحساب">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={accountType === 'customer'}
+                onClick={() => setAccountType('customer')}
+                className={`flex items-center gap-2.5 h-12 px-4 rounded-xl border transition-all text-sm font-medium ${
+                  accountType === 'customer'
+                    ? 'border-sovereign-gold/60 bg-sovereign-gold/10 text-sovereign-gold shadow-[0_0_18px_-6px_rgba(212,175,55,0.45)]'
+                    : 'border-white/10 bg-background/50 text-muted-foreground hover:border-sovereign-gold/30'
+                }`}
+              >
+                <User className="w-4 h-4 shrink-0" />
+                <span>عميل</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={accountType === 'vendor'}
+                onClick={() => setAccountType('vendor')}
+                className={`flex items-center gap-2.5 h-12 px-4 rounded-xl border transition-all text-sm font-medium ${
+                  accountType === 'vendor'
+                    ? 'border-sovereign-gold/60 bg-sovereign-gold/10 text-sovereign-gold shadow-[0_0_18px_-6px_rgba(212,175,55,0.45)]'
+                    : 'border-white/10 bg-background/50 text-muted-foreground hover:border-sovereign-gold/30'
+                }`}
+              >
+                <Store className="w-4 h-4 shrink-0" />
+                <span>بائع / مقدم خدمة</span>
+              </button>
+            </div>
+
+            {/* Vendor business fields */}
+            {accountType === 'vendor' && (
+              <motion.div
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                transition={{ duration: 0.3, ease: 'easeOut' }}
+                className="space-y-4 overflow-hidden"
+              >
+                <div className="relative group">
+                  <Building2 className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-sovereign-gold transition-colors" />
+                  <input
+                    {...register('business_name')}
+                    type="text"
+                    placeholder="اسم النشاط التجاري"
+                    className="w-full h-12 pr-12 pl-4 bg-background/50 border border-white/10 rounded-xl focus:border-sovereign-gold/50 focus:ring-1 focus:ring-sovereign-gold/50 outline-none transition-all text-right"
+                  />
+                </div>
+                <div className="relative group">
+                  <MapPin className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-sovereign-gold transition-colors" />
+                  <input
+                    {...register('city')}
+                    type="text"
+                    placeholder="المدينة (الجزائر، وهران، قسنطينة…)"
+                    className="w-full h-12 pr-12 pl-4 bg-background/50 border border-white/10 rounded-xl focus:border-sovereign-gold/50 focus:ring-1 focus:ring-sovereign-gold/50 outline-none transition-all text-right"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground text-right leading-relaxed">
+                  سيتم إنشاء ملف مورد خاص بك فوراً مع لوحة تحكم لإدارة منتجاتك وحجوزاتك.
+                </p>
+              </motion.div>
+            )}
 
             {/* Name */}
             <div className="relative group">

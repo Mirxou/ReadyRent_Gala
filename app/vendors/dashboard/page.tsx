@@ -10,6 +10,7 @@ import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { formatNumber } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Package, TrendingUp, DollarSign, Clock } from 'lucide-react';
+import Link from 'next/link';
 
 interface VendorDashboard {
   vendor: {
@@ -142,8 +143,16 @@ export default function VendorDashboardPage() {
     return (
       <div className="p-6" dir="rtl">
         <Card>
-          <CardContent className="py-12 text-center">
+          <CardContent className="py-12 text-center space-y-4">
+            <Package className="h-10 w-10 mx-auto text-muted-foreground" />
             <p className="text-muted-foreground">لا يوجد ملف مورد</p>
+            <Link
+              href="/products/create"
+              className="inline-flex items-center gap-2 h-10 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+            >
+              <Package className="h-4 w-4" />
+              إضافة منتج
+            </Link>
           </CardContent>
         </Card>
       </div>
@@ -178,7 +187,16 @@ export default function VendorDashboardPage() {
           <h1 className="text-3xl font-bold">لوحة تحكم المورد</h1>
           <p className="text-muted-foreground">{dashboard.vendor?.business_name_ar ?? 'ملف المورد'}</p>
         </div>
-        {dashboard.vendor && getStatusBadge(dashboard.vendor.status)}
+        <div className="flex items-center gap-3">
+          <Link
+            href="/products/create"
+            className="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 transition-opacity"
+          >
+            <Package className="h-4 w-4" />
+            إضافة منتج
+          </Link>
+          {dashboard.vendor && getStatusBadge(dashboard.vendor.status)}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">

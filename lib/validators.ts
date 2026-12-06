@@ -15,6 +15,8 @@ export const registerSchema = z.object({
   last_name: z.string().max(100).optional(),
   phone: z.string().max(20).optional(),
   role: z.enum(['customer', 'vendor']).optional(),
+  business_name: z.string().max(120).optional(),
+  city: z.string().max(60).optional(),
 }).refine(d => d.password === d.confirmPassword, {
   message: 'كلمة المرور وتأكيدها غير متطابقتين',
   path: ['confirmPassword'],

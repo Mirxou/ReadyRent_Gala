@@ -103,7 +103,7 @@ export default function CreateProductPage() {
   }, []);
 
   // Form validation
-  const isValid = nameAr.trim().length > 0 && Number(dailyRate) > 0;
+  const isValid = nameAr.trim().length > 0 && Number(dailyRate) > 0 && categoryId.trim().length > 0;
 
   // Submit handler
   const handleSubmit = async (e: React.FormEvent) => {
