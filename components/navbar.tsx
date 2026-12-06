@@ -83,6 +83,16 @@ export function Navbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  // AUTH-BEACON sync: the parse-time inline script (app/layout.tsx) sets
+  // .authed on <html> from localStorage the moment HTML parses — so the
+  // logged-in navbar (auth-ui) is visible on even a 6–24 KB/s network
+  // before/without hydration. Once React hydrates, the zustand store is the
+  // source of truth and this effect aligns the class with it (removes it
+  // if the token was stale, restores it if the store rehydrated authed).
+  useEffect(() => {
+    document.documentElement.classList.toggle('authed', isAuthenticated);
+  }, [isAuthenticated]);
+
   useEffect(() => {
     if (!openDropdown) return;
     const close = () => setOpenDropdown(null);
@@ -147,11 +157,10 @@ export function Navbar() {
               </Link>
             ))}
 
-            {isAuthenticated && (
-              <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-sovereign-gold transition-colors px-3 py-1.5 rounded-lg hover:bg-muted">
-                لوحة التحكم
-              </Link>
-            )}
+            {/* لوحة التحكم — ترسم دائماً وتُكشف بفئة authed (منارة الدخول) */}
+            <Link href="/dashboard" className="auth-ui text-sm text-muted-foreground hover:text-sovereign-gold transition-colors px-3 py-1.5 rounded-lg hover:bg-muted">
+              لوحة التحكم
+            </Link>
           </div>
 
           {/* Actions */}
@@ -166,34 +175,36 @@ export function Navbar() {
               </button>
             )}
 
-            {isAuthenticated ? (
-              <>
-                <Link href="/cart" className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
-                  <ShoppingCart className="w-4 h-4" />
-                </Link>
-                <Link href="/dashboard" className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
-                  <User className="w-4 h-4" />
-                </Link>
-                <button
-                  onClick={() => setLogoutDialogOpen(true)}
-                  className="hidden lg:flex h-8 px-4 items-center rounded-full text-xs font-semibold bg-sovereign-gold text-sovereign-black hover:bg-sovereign-gold-light transition-colors"
-                >
-                  خروج
-                </button>
-              </>
-            ) : (
-              <>
-                <Link href="/login" className="hidden lg:block text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5">
-                  دخول
-                </Link>
-                <Link href="/register" className="hidden lg:flex h-8 px-5 items-center rounded-full text-xs font-semibold bg-sovereign-gold text-sovereign-black hover:bg-sovereign-gold-light transition-colors">
-                  التسجيل
-                </Link>
-                <Link href="/login" className="lg:hidden w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
-                  <User className="w-4 h-4" />
-                </Link>
-              </>
-            )}
+            {/* صفا الأزرار للحالتين معاً — الاختيار لحظة تحليل HTML عبر
+                html.authed (سكربت المنارة المضمّن) لا عبر ترطيب React،
+                لأن شبكة المستخدم البطيئة قد لا ترطّب أبداً (js-stalled).
+                contents: الغلاف شفاف للـ flex فلا يكسر التنسيق. */}
+            <div className="auth-ui contents">
+              <Link href="/cart" className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
+                <ShoppingCart className="w-4 h-4" />
+              </Link>
+              <Link href="/dashboard" className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
+                <User className="w-4 h-4" />
+              </Link>
+              <button
+                data-nojs-logout
+                onClick={() => setLogoutDialogOpen(true)}
+                className="hidden lg:flex h-8 px-4 items-center rounded-full text-xs font-semibold bg-sovereign-gold text-sovereign-black hover:bg-sovereign-gold-light transition-colors"
+              >
+                خروج
+              </button>
+            </div>
+            <div className="guest-ui contents">
+              <Link href="/login" className="hidden lg:block text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5">
+                دخول
+              </Link>
+              <Link href="/register" className="hidden lg:flex h-8 px-5 items-center rounded-full text-xs font-semibold bg-sovereign-gold text-sovereign-black hover:bg-sovereign-gold-light transition-colors">
+                التسجيل
+              </Link>
+              <Link href="/login" className="lg:hidden w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
+                <User className="w-4 h-4" />
+              </Link>
+            </div>
 
             {/* Mobile Menu Toggle */}
             <button

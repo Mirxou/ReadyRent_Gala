@@ -342,6 +342,25 @@ html.js-stalled [style*="opacity: 0"] {
   transform: none !important;
 }
 
+/* AUTH-BEACON — حالة الدخول مرئية قبل/بدون جافاسكريبت.
+   المشكلة (dev.log أثبتها): شريط التنقّل يُرسم «دخول/التسجيل» من الخادم
+   لأن الخادم لا يرى الجلسة (iframe يحجب الكوكي)، وحالة «لوحة التحكم/
+   السلة/خروج» تظهر فقط بعد اكتمال ترطيب React + إعادة ترطيب zustand —
+   وعلى شبكة المستخدم البطيئة جداً (6-24 KB/s) لا يصل الترطيب أبداً
+   (js-stalled) فيرى المستخدم نفسه «غير داخل» رغم نجاح الدخول فعلياً
+   → «لا يظهر شيء عند تسجيل الدخول» → يعود لصفحة الدخول → حلقة مفرغة.
+   الحل: السكربت المضمّن في <head> يقرأ st-access-token من localStorage
+   لحظة تحليل HTML ويضيف authed إلى <html>؛ شريط التنقّل يرسم الحالتين
+   دائماً (auth-ui/guest-ui) وهذه القواعد تختار المرئية فوراً — بصفر
+   انتظار لأي حزمة. بعد الترطيب يزامن مكوّن الـ navbar الفئة مع متجر
+   zustand الحقيقي فيصبح المتجر مصدر الحقيقة. */
+html:not(.authed) .auth-ui {
+  display: none !important;
+}
+html.authed .guest-ui {
+  display: none !important;
+}
+
 /* Airy Spacing Overrides for Dashboard (Phase 10) */
 .airy-dashboard {
   --section-spacing: 12rem;
