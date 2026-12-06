@@ -41,13 +41,20 @@ export async function GET(request: NextRequest) {
       vendorIds = [linked.id];
       primaryVendor = { id: linked.id, business_name_ar: linked.nameAr || linked.name || 'مورد', status: linked.isActive ? 'active' : 'inactive' };
     } else {
-      const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ');
-      const possibleVendors = await db.vendor.findMany({ select: { id: true, name: true, nameAr: true, isActive: true } });
-      const matched = possibleVendors.find(v => fullName && (v.name === fullName || v.nameAr === fullName));
-      if (matched) {
-        vendorIds = [matched.id];
-        primaryVendor = { id: matched.id, business_name_ar: matched.nameAr || matched.name || 'مورد', status: matched.isActive ? 'active' : 'inactive' };
-      }
+      // Self-heal legacy vendor accounts (role=vendor, profile never created):
+      // create the missing Vendor profile on first dashboard visit so the
+      // seller journey works end-to-end regardless of account age.
+      const createdVendor = await db.vendor.create({
+        data: {
+          name: [user.firstName, user.lastName].filter(Boolean).join(' ') || 'مورد',
+          nameAr: [user.firstName, user.lastName].filter(Boolean).join(' ') || 'مورد',
+          userId: user.id,
+          isActive: true,
+          joinedDate: new Date().toISOString().slice(0, 10),
+        },
+      });
+      vendorIds = [createdVendor.id];
+      primaryVendor = { id: createdVendor.id, business_name_ar: createdVendor.nameAr, status: 'active' };
     }
   }
 

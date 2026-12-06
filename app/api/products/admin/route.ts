@@ -119,6 +119,42 @@ export async function POST(request: NextRequest) {
 
     const slug = body.slug || body.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || `product-${Date.now()}`;
 
+    // ── Vendor resolution ──
+    // A vendor-role user MUST be linked to a Vendor record (products.vendorId
+    // references vendors.id, NOT users.id). Resolve the linked profile; if the
+    // account predates onboarding (legacy vendor with no profile), self-heal
+    // by creating the missing profile now.
+    let resolvedVendorId: string | null = null;
+    if (user.role === 'vendor') {
+      const linked = await db.vendor.findFirst({
+        where: { userId: session.userId },
+        select: { id: true },
+      });
+      if (linked) {
+        resolvedVendorId = linked.id;
+      } else {
+        const vendorUser = await db.user.findUnique({
+          where: { id: session.userId },
+          select: { firstName: true, lastName: true, username: true, email: true },
+        });
+        const fallbackName =
+          vendorUser && [vendorUser.firstName, vendorUser.lastName].filter(Boolean).join(' ') ||
+          vendorUser?.username || vendorUser?.email || 'مورد';
+        const created = await db.vendor.create({
+          data: {
+            name: fallbackName,
+            nameAr: fallbackName,
+            userId: session.userId,
+            isActive: true,
+            joinedDate: new Date().toISOString().slice(0, 10),
+          },
+        });
+        resolvedVendorId = created.id;
+      }
+    } else {
+      resolvedVendorId = body.vendor_id || null;
+    }
+
     const product = await db.product.create({
       data: {
         name: body.name || body.name_ar,
@@ -132,7 +168,7 @@ export async function POST(request: NextRequest) {
         isAvailable: body.is_available !== false,
         slug,
         categoryId: body.category_id,
-        vendorId: user.role === 'vendor' ? session.userId : (body.vendor_id || null),
+        vendorId: resolvedVendorId,
       },
     });
 

@@ -3307,3 +3307,27 @@ Stage Summary:
 - /bookings 404 and /vendors/dashboard hard crash fixed; empty-image crashes fixed
 - Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin)
 ---
+Task ID: SELLER-READINESS-1
+Agent: Main Agent
+Date: 2026-12-06
+
+Task: "جاهزية استخدام التطبيق من منظور البائع أو مقدم الخدمة" — full seller/service-provider journey audit + gap fixes
+
+Work Log:
+- Audited the entire seller journey: register → vendor profile → dashboard → product creation → receiving bookings → marketplace presence. Found 4 gaps:
+  1. Register page had NO account-type selector (API accepted role=vendor but UI never sent it) — sellers literally could not sign up as sellers
+  2. Registering with role=vendor created no Vendor profile → dashboard rendered empty "لا يوجد ملف مورد" forever
+  3. Product-creation API bug: vendorId was set to session.userId (User ID) where a Vendor ID is required — every product created by a vendor was orphaned from its vendor (invisible in dashboard stats, product detail, marketplace)
+  4. No CTA path from vendor dashboard to product creation
+- Fix 1 — register page: account-type selector (عميل / بائع مع مقدم خدمة) + vendor-conditional business fields (اسم النشاط التجاري, المدينة); vendor registrants auto-redirect to /vendors/dashboard
+- Fix 2 — register API: role=vendor now creates the linked Vendor profile (business name/city/userId/joinedDate) at signup; schema gained optional business_name + city
+- Fix 3 — products/admin POST: vendor-role users now resolve their actual Vendor record ID (findBy userId; legacy accounts self-heal via auto-created profile)
+- Fix 4 — vendors/dashboard API self-heals legacy vendor accounts (creates missing profile on first visit); dashboard page gained "إضافة منتج" CTA (header + empty state); products/create now requires category before submit
+- E2E browser-verified (agent-browser, zero page errors): register as vendor via UI → redirected to dashboard with business name + active badge → click إضافة منتج → created product (دراجة جبلية فاخرة) → product detail page renders name/price/desc → dashboard stats totalProducts=1 → public /vendors page lists the new seller with city + product count → customer booked the product via API → seller dashboard shows the booking (name, 3600 دج, قيد الانتظار badge)
+- Cleanup: removed ad-hoc test accounts (seller-test, vendor-ui-test + their vendors/products/bookings with FK-safe delete order); created permanent demo seller account: seller@standard.dz / seller123 (vendor role + profile متجر البائع الذهبي + 1 demo product) matching the seeded-credentials pattern
+- Lint clean on all 7 modified files
+
+Stage Summary:
+- Seller journey complete end-to-end for the first time: signup → profile → dashboard → product creation → receiving customer bookings → public marketplace presence
+- Credentials: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin), seller@standard.dz / seller123 (vendor/seller)
+---

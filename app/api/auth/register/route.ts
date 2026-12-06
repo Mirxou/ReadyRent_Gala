@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { email, password, username, first_name, last_name, phone, role } = vResult.data;
+    const { email, password, username, first_name, last_name, phone, role, business_name, city } = vResult.data;
 
     // Check if email already exists
     const existingUser = await db.user.findUnique({ where: { email } });
@@ -108,6 +108,26 @@ export async function POST(request: NextRequest) {
         role: role ?? 'customer',
       },
     });
+
+    // ── Vendor onboarding ──
+    // Sellers/service providers register with role=vendor: create the linked
+    // Vendor profile immediately so the vendor dashboard, product creation
+    // and marketplace presence all work from the very first login.
+    if (role === 'vendor') {
+      const displayName = business_name || [first_name, last_name].filter(Boolean).join(' ') || username || email;
+      await db.vendor.create({
+        data: {
+          name: displayName,
+          nameAr: business_name || displayName,
+          descriptionAr: null,
+          city: city || null,
+          location: city || null,
+          userId: user.id,
+          isActive: true,
+          joinedDate: new Date().toISOString().slice(0, 10),
+        },
+      });
+    }
 
     // Create session
     const token = await createSession(user.id);
