@@ -64,13 +64,23 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>
-        {/* NO-JS safety net: mark JS availability instantly.
-            If this never runs (very slow JS load / blocked), globals.css
-            force-reveals any content SSR'd with inline opacity:0
-            (framer-motion initial states) instead of a blank page. */}
+        {/* NO-JS + STALLED-JS safety net.
+            1) Mark JS availability instantly — if scripts never run,
+               globals.css force-reveals SSR content hidden with inline opacity:0.
+            2) Slow-JS case (the user's 6–24 KB/s mobile network): the inline
+               script ALWAYS runs during HTML parse, so .js alone can't detect
+               bundles still loading. We arm a 4s timer — if React never
+               hydrated by then (__stdHydrated stays false), .js-stalled is
+               added and CSS force-reveals every hidden element so the page
+               is never a blank screen while bundles crawl in. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "try{document.documentElement.classList.add('js')}catch(e){}",
+            __html:
+              "try{document.documentElement.classList.add('js');" +
+              "window.__stdHydrated=false;" +
+              "setTimeout(function(){" +
+              "if(!window.__stdHydrated)document.documentElement.classList.add('js-stalled');" +
+              "},4000);}catch(e){}",
           }}
         />
       </head>

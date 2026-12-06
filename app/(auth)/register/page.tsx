@@ -20,7 +20,6 @@ import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
 import { toast } from 'sonner';
 import { LockKeyhole, Mail, User, Phone, Store, Building2, MapPin } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 type AccountType = 'customer' | 'vendor';
 
@@ -99,12 +98,9 @@ export default function RegisterPage() {
         <div className="absolute inset-0 bg-gradient-to-tl from-sovereign-charcoal via-background to-sovereign-gold opacity-90" />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-        className="w-full max-w-md p-6 relative z-10"
-      >
+      {/* CSS-only entrance (كان motion.div بحالة opacity:0 يُرسَل من الخادم
+          فتبقى صفحة التسجيل فارغة على الشبكات البطيئة) */}
+      <div className="w-full max-w-md p-6 relative z-10 animate-fade-up">
         <GlassPanel gradientBorder className="p-10 border-sovereign-gold/20 shadow-2xl shadow-sovereign-black/50">
 
           <div className="text-center mb-10">
@@ -152,12 +148,7 @@ export default function RegisterPage() {
 
             {/* Vendor business fields */}
             {accountType === 'vendor' && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                transition={{ duration: 0.3, ease: 'easeOut' }}
-                className="space-y-4 overflow-hidden"
-              >
+              <div className="space-y-4 animate-fade-up">
                 <div className="relative group">
                   <Building2 className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground group-focus-within:text-sovereign-gold transition-colors" />
                   <input
@@ -179,7 +170,7 @@ export default function RegisterPage() {
                 <p className="text-xs text-muted-foreground text-right leading-relaxed">
                   سيتم إنشاء ملف مورد خاص بك فوراً مع لوحة تحكم لإدارة منتجاتك وحجوزاتك.
                 </p>
-              </motion.div>
+              </div>
             )}
 
             {/* Name */}
@@ -273,7 +264,7 @@ export default function RegisterPage() {
           </div>
 
         </GlassPanel>
-      </motion.div>
+      </div>
     </div>
   );
 }

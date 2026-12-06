@@ -3331,3 +3331,25 @@ Stage Summary:
 - Seller journey complete end-to-end for the first time: signup → profile → dashboard → product creation → receiving customer bookings → public marketplace presence
 - Credentials: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin), seller@standard.dz / seller123 (vendor/seller)
 ---
+---
+Task ID: AUTH-PAGE-EMPTY-FIX
+Agent: Main Agent
+Date: 2026-12-06
+
+Task: User reported (with mobile screenshots): "الصفحة الأولى تظهر عاديا لكن عند محاولة تسجيل الدخول بحيث تم الظغط على الأيقونة في الناف-بار الصفحات تظهر فارغة وكل الصفحات ليست إلا صفحة تسجيل الدخول بل الكل" — homepage renders fine, but tapping the navbar profile icon leads to an EMPTY page (screenshot: only navbar + floating chat button, no login form); every protected page just ends up at the (blank) login page
+
+Work Log:
+- Screenshots (VLM): 191642 = landing page fully rendered; 191646 = post-click empty dark page, only navbar + green concierge FAB visible. Phone status bar: 6.72-24.4 KB/s — EXTREMELY slow mobile connection
+- ROOT CAUSE: all auth pages ((auth)/layout + login + register + forgot-password + reset-password) still wrapped their content in framer-motion motion.div initial={{opacity:0}} — SSR ships the form with inline style="opacity:0" and it only becomes visible after the (large) JS bundle loads + hydrates + animates. On a 6-24 KB/s connection the bundle takes minutes → login page = blank. The PAGE-INVISIBLE-FIX session fixed the homepage this way but never touched the auth pages; its html:not(.js) safety net also can't fire here because the inline head script always adds .js during HTML parse (before bundles finish loading)
+- Fix 1 — CSS-only entrances for the 5 auth files (animate-fade-up, zero JS): (auth)/layout.tsx, (auth)/login/page.tsx, (auth)/register/page.tsx (outer card + vendor-conditional fields), forgot-password/page.tsx, reset-password/page.tsx (both states) — framer-motion imports removed
+- Fix 2 — STALLED-JS safety net (generic, covers the other ~46 pages still using framer-motion): head script now arms a 4s timer; lib/providers.tsx sets window.__stdHydrated=true at module scope when hydration actually runs; if React hasn't hydrated within 4s (bundles still crawling on slow networks), html gets .js-stalled and globals.css force-reveals every SSR-hidden inline opacity:0 element. Rule stops matching automatically after normal animations settle (inline opacity:1), so regular motion is untouched
+- Collateral: public/placeholder-product.jpg was referenced (cart + products/[id] fallback) but missing → 404 "not a valid image" in dev.log; created a gold placeholder image (now 200)
+- Verified (curl): /login /register /forgot-password /reset-password SSR = 200, 48-55KB, full form content server-rendered, zero form-level opacity:0 remaining (only decorative concierge icon + 0.6-opacity canvas); head script present in HTML
+- Verified (agent-browser, iPhone 14 viewport): home renders → click navbar user icon → /login fully visible (email + password + فتح البوابة + links) → submit user@standard.dz/password123 → redirect to / with authenticated navbar (cart + dashboard icons), zero page errors
+- DEFINITIVE TEST (user's exact scenario): network-route blocked ALL _next JS chunks, loaded /login, waited past the timer → js-stalled=true, hydrated=false, email + submit button computed-visible=true, h1 "STANDARD." rendered — form visible with ZERO JavaScript. Same test on /marketplace (still framer-motion): js-stalled=true, main opacity 1, all headings visible
+- Normal mode unaffected: hydrated=true, js-stalled=false; lint clean on all 7 modified files (1 pre-existing useForm warning)
+
+Stage Summary:
+- Login/register/forgot/reset pages are visible immediately via pure SSR+CSS on any connection speed — the reported "empty page after clicking the navbar icon" is resolved
+- The 4s stalled-JS safety net guarantees no page in the app can stay blank while bundles load on very slow networks (covers all remaining framer-motion pages)
+- Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin), seller@standard.dz / seller123 (vendor)
