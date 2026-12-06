@@ -16,6 +16,19 @@ interface LoginForm {
   password: string;
 }
 
+// sovereignClient.post يعيد الغلاف السيادي الخام مع httpStatus مرفقاً:
+// { success, code?, message_ar?, data?{user, access_token}, httpStatus }
+interface LoginEnvelope {
+  success?: boolean;
+  code?: string;
+  message_ar?: string;
+  message?: string;
+  retry_after_ms?: number;
+  status?: string;
+  httpStatus?: number;
+  data?: { user?: unknown; access_token?: string } | null;
+}
+
 // ⚠️ هذا هو الجزء العميل فقط (بدون أي وسوم <script>):
 // كان وضع السكربت المضمّن داخل مكوّن العميل يطلق خطأ React 19
 // «Scripts inside React components are never executed when rendering on the
@@ -40,14 +53,15 @@ export default function LoginForm() {
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      const response = await authApi.login({ email: data.email, password: data.password });
+      const response = await authApi.login({ email: data.email, password: data.password }) as unknown as LoginEnvelope;
 
-      // apiFetch returns { data, status, meta } — NOT the raw sovereign envelope.
-      // Success envelopes are unwrapped (data = { user }); error envelopes arrive
-      // whole inside `data` (with message_ar). Handle both correctly.
-      if (response.status === 429) {
+      // sovereignClient يرفق httpStatus بالغلاف الخام (وليس axios-shape)،
+      // والفشل الشبكي يعيد { status: 'sovereign_halt', code: 'SYSTEM_HALT' }.
+      const httpStatus: number = response.httpStatus ?? 200;
+
+      if (httpStatus === 429 || response.code === 'RATE_LIMITED') {
         // Rate limited
-        const retryMs = (response.data as Record<string, unknown> | null)?.retry_after_ms as number || 60000;
+        const retryMs = response.retry_after_ms || 60000;
         const retrySec = Math.ceil(retryMs / 1000);
         setRateLimitCountdown(retrySec);
         const interval = setInterval(() => {
@@ -60,19 +74,17 @@ export default function LoginForm() {
         return;
       }
 
-      if (response.meta?.failed || response.status === 0) {
-        toast.error('خطأ في الاتصال بالخادم');
+      if (response.code === 'SYSTEM_HALT' || response.status === 'sovereign_halt' || httpStatus === 0) {
+        toast.error(response.message_ar || 'خطأ في الاتصال بالخادم');
         return;
       }
 
-      if (response.status >= 400) {
-        // Error envelope arrived whole inside `data`
-        const errEnvelope = (response.data as { message_ar?: string; message?: string } | null);
-        toast.error(errEnvelope?.message_ar || errEnvelope?.message || 'بيانات الدخول غير صحيحة');
+      if (httpStatus >= 400 || response.success === false) {
+        toast.error(response.message_ar || response.message || 'بيانات الدخول غير صحيحة');
         return;
       }
 
-      const user = (response.data as { user?: unknown; access_token?: string } | null)?.user;
+      const user = response.data?.user;
       if (!user) {
         toast.error('بيانات الدخول غير صحيحة');
         return;
@@ -81,7 +93,7 @@ export default function LoginForm() {
       // Dual-track auth: keep the signed token for the Bearer channel
       // (preview iframes block the session cookie). HttpOnly cookie still
       // set server-side for same-origin/production usage.
-      const accessToken = (response.data as { access_token?: string } | null)?.access_token;
+      const accessToken = response.data?.access_token;
       setAuth(user as never, accessToken);
       toast.success('تم الدخول بنجاح');
       router.push(callbackUrl);

@@ -3421,3 +3421,52 @@ the user out even when a submit got through.
 - `/register`: zero errors (hold bridge layout now server-rendered).
 - Mobile viewport 390×844 renders correctly.
 
+
+## 2026-12-06 — Session E (trace 1a24d562ff0380e1): "لا يظهر شيء عند تسجيل الدخول" — AUTH-VISIBILITY BEACON (تم الحل)
+
+### User report
+"نفس الخطأ لا يظهر شيء عند تسجيل الدخول" — same error, nothing appears on login.
+
+### Diagnosis (dev.log + agent-browser E2E)
+dev.log pattern: `POST /api/auth/login 200 → GET / 200 → GET /login 200 → (retry)`.
+The login API SUCCEEDS (200, token returned, bridge stores it) and navigation to /
+happens — yet the user returns to /login repeatedly. Root cause found by blocking ALL
+JS (real user scenario = 6–24 KB/s, bundles never finish; `**/_next/**` also blocks
+CSS in Turbopack dev since CSS is served from /_next/static/chunks/ — block `**/*.js`
+instead): after landing on `/` the navbar still showed «دخول/التسجيل» —
+`isAuthenticated` navbar state renders ONLY after React hydration + zustand persist
+rehydration, which never completes on that network (js-stalled). Login succeeds but
+NOTHING visually changes → user concludes it failed → loops back to /login.
+
+### Fix — AUTH-BEACON (CSS-first authenticated navbar, zero-bundle visible)
+1. app/layout.tsx head inline script (parse-time): reads `st-access-token` from
+   localStorage at HTML parse → adds `authed` class to <html> instantly. Same script
+   registers a capture-phase click listener: `[data-nojs-logout]` clicked pre-
+   hydration → fire POST /api/auth/logout (Bearer) keepalive → wipe
+   st-access-token + auth-storage-v2 → remove authed → location.replace('/').
+2. app/globals.css: `html:not(.authed) .auth-ui {display:none!important}` /
+   `html.authed .guest-ui {display:none!important}`.
+3. components/navbar.tsx: desktop actions + dashboard quick-link now render BOTH
+   states always (auth-ui / guest-ui wrappers with `contents` display), visibility
+   chosen by the html.authed beacon at parse — before/without any bundle. New effect
+   syncs `authed` class with the zustand store once hydrated (store = post-
+   hydration source of truth). Logout button got data-nojs-logout. Hydration-safe:
+   server and client render identical trees (no isAuthenticated conditionals in the
+   desktop bar) → zero hydration mismatches.
+4. app/(auth)/login/login-form.tsx: fixed response-envelope handling —
+   sovereignClient returns the RAW envelope with httpStatus attached (not an axios
+   shape); previous code checked response.status===429 (undefined!) and
+   status>=400 (undefined) so 429/SYSTEM_HALT showed the wrong toast. Now checks
+   httpStatus/code/retry_after_ms fields properly.
+
+### E2E verification (agent-browser)
+- NO-JS login (all .js blocked, hydrated=false): fill → submit → bridge POST 200 →
+  token+store persisted → redirect / → **navbar shows لوحة التحكم/السلة/أيقونة
+  المستخدم/خروج immediately (guest=none, auth=block, html=authed)** — the user's
+  exact complaint resolved with zero JavaScript.
+- NO-JS logout: خروج click (pre-hydration handler) → storage wiped → POST logout
+  200 → guest navbar restored.
+- React path regression: login → authed navbar, class synced by effect, ZERO
+  console/page errors, no hydration mismatch. Logout dialog → confirm → store
+  cleared, authed removed, guest navbar. dev.log clean (no 429, no creds in URL).
+- Files touched pass eslint clean (project-wide 156 pre-existing errors untouched).

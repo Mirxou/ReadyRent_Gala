@@ -72,12 +72,39 @@ export default function RootLayout({
                bundles still loading. We arm a 4s timer — if React never
                hydrated by then (__stdHydrated stays false), .js-stalled is
                added and CSS force-reveals every hidden element so the page
-               is never a blank screen while bundles crawl in. */}
+               is never a blank screen while bundles crawl in.
+            3) AUTH-BEACON: same parse-time script reads the session token
+               from localStorage and adds .authed to <html> instantly — so
+               the navbar shows the logged-in state (لوحة التحكم/السلة/خروج)
+               BEFORE any bundle loads, and even if bundles never arrive.
+               Previously the logged-in navbar only appeared after React
+               hydration + zustand rehydration — which on a 6–24 KB/s
+               network never completes → the user logs in successfully,
+               lands on / and still sees «دخول/التسجيل» → "nothing happened"
+               → back to /login → dead loop (dev.log: POST login 200 → GET /
+               → GET /login repeating). */}
         <script
           dangerouslySetInnerHTML={{
             __html:
               "try{document.documentElement.classList.add('js');" +
               "window.__stdHydrated=false;" +
+              "try{if(localStorage.getItem('st-access-token')){document.documentElement.classList.add('authed');}}catch(e2){}" +
+              // No-JS logout: the «خروج» button (data-nojs-logout) in the
+              // authed navbar must work pre/no-hydration: notify the server
+              // (Bearer), wipe local session, drop .authed, reload as guest.
+              "document.addEventListener('click',function(e){" +
+              "try{" +
+              "if(window.__stdHydrated)return;" + // React owns it once hydrated
+              "var t=e.target&&e.target.closest?e.target.closest('[data-nojs-logout]'):null;" +
+              "if(!t)return;" +
+              "e.preventDefault();" +
+              "var tok=null;try{tok=localStorage.getItem('st-access-token');}catch(e3){}" +
+              "if(tok){fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+tok},keepalive:true}).catch(function(){});}" +
+              "try{localStorage.removeItem('st-access-token');localStorage.removeItem('auth-storage-v2');}catch(e4){}" +
+              "document.documentElement.classList.remove('authed');" +
+              "window.location.replace('/');" +
+              "}catch(e5){}" +
+              "},true);" +
               "setTimeout(function(){" +
               "if(!window.__stdHydrated)document.documentElement.classList.add('js-stalled');" +
               "},4000);}catch(e){}",
