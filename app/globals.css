@@ -328,6 +328,20 @@ html:not(.js) [style*="opacity: 0"] {
   transform: none !important;
 }
 
+/* STALLED-JS safety net — صمام أمان الشبكات البطيئة جداً.
+   المشكلة: السكربت المضمّن يضيف class="js" فور تحليل الـHTML، أي أن القاعدة
+   أعلاه لا تنطبق أبداً بينما حزم JS الضخمة لا تزال تُحمَّل ببطء شديد
+   (شبكة جوال 6-24 KB/s). فيبقى محتوى framer-motion المخفي (opacity:0)
+   غير مرئي ل minutos. الحل: مؤقّت 4 ثوانٍ — إن لم تُرطِّب React خلالها
+   (__stdHydrated=false) يُضاف js-stalled ونجبر ظهور كل عنصر مخفي inline.
+   بعد اكتمال الترطيب عاديّاً تتوقف مطابقة هذه القاعدة تلقائياً لأن
+   framer-motion يكتب opacity:1 inline فلا تتضارب الحركات العادية. */
+html.js-stalled [style*="opacity:0"],
+html.js-stalled [style*="opacity: 0"] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
 /* Airy Spacing Overrides for Dashboard (Phase 10) */
 .airy-dashboard {
   --section-spacing: 12rem;

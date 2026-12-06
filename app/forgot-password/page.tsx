@@ -9,7 +9,6 @@ import { authApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { Mail, ArrowLeft } from 'lucide-react';
 import { ParticleField } from '@/components/ui/particle-field';
-import { motion } from 'framer-motion';
 import Link from 'next/link';
 
 export default function ForgotPasswordPage() {
@@ -42,11 +41,9 @@ export default function ForgotPasswordPage() {
     <div className="min-h-screen relative flex items-center justify-center">
       <ParticleField />
       <div className="container mx-auto px-4 py-12 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-md mx-auto"
-        >
+        {/* CSS-only entrance (كان motion.div بحالة opacity:0 يُرسَل من الخادم
+            فتبقى الصفحة فارغة على الشبكات البطيئة) */}
+        <div className="max-w-md mx-auto animate-fade-up">
           <Link href="/login" className="inline-flex items-center gap-2 mb-6 text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-4 w-4" />
             العودة إلى تسجيل الدخول
@@ -109,7 +106,7 @@ export default function ForgotPasswordPage() {
               )}
             </CardContent>
           </Card>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

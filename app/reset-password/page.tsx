@@ -10,7 +10,6 @@ import { authApi } from '@/lib/api';
 import { toast } from 'sonner';
 import { Lock, CheckCircle2 } from 'lucide-react';
 import { ParticleField } from '@/components/ui/particle-field';
-import { motion } from 'framer-motion';
 import Link from 'next/link';
 
 export default function ResetPasswordPage() {
@@ -81,11 +80,8 @@ export default function ResetPasswordPage() {
     return (
       <div className="min-h-screen relative flex items-center justify-center">
         <ParticleField />
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="text-center z-10"
-        >
+        {/* CSS-only entrance — كان motion.div بحالة opacity:0 يُرسَل من الخادم */}
+        <div className="text-center z-10 animate-fade-up">
           <div className="mb-4">
             <div className="w-16 h-16 bg-sovereign-gold rounded-full flex items-center justify-center mx-auto mb-4">
               <CheckCircle2 className="h-8 w-8 text-background" />
@@ -93,7 +89,7 @@ export default function ResetPasswordPage() {
             <h2 className="text-2xl font-bold mb-2">تم إعادة تعيين كلمة المرور بنجاح!</h2>
             <p className="text-muted-foreground">سيتم تحويلك إلى صفحة تسجيل الدخول...</p>
           </div>
-        </motion.div>
+        </div>
       </div>
     );
   }
@@ -102,11 +98,9 @@ export default function ResetPasswordPage() {
     <div className="min-h-screen relative flex items-center justify-center">
       <ParticleField />
       <div className="container mx-auto px-4 py-12 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="max-w-md mx-auto"
-        >
+        {/* CSS-only entrance — كان motion.div بحالة opacity:0 يُرسَل من الخادم
+            فتبقى الصفحة فارغة على الشبكات البطيئة) */}
+        <div className="max-w-md mx-auto animate-fade-up">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -157,7 +151,7 @@ export default function ResetPasswordPage() {
               </form>
             </CardContent>
           </Card>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

@@ -10,7 +10,6 @@ import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
 import { toast } from 'sonner';
 import { Eye, EyeOff, LockKeyhole, Mail, ArrowLeft } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 interface LoginForm {
   email: string;
@@ -94,12 +93,9 @@ export default function LoginPage() {
         <div className="absolute inset-0 bg-gradient-to-br from-sovereign-gold via-background to-sovereign-charcoal opacity-90" />
       </div>
 
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-        className="w-full max-w-md p-6 relative z-10"
-      >
+      {/* CSS-only entrance (كان motion.div بحالة opacity:0 يُرسَل من الخادم
+          فتبقى صفحة الدخول فارغة على الشبكات البطيئة حتى تحميل JS) */}
+      <div className="w-full max-w-md p-6 relative z-10 animate-fade-up">
         <GlassPanel gradientBorder className="p-10 border-sovereign-gold/20 shadow-2xl shadow-sovereign-black/50">
 
           <div className="text-center mb-10">
@@ -203,7 +199,7 @@ export default function LoginPage() {
           </div>
 
         </GlassPanel>
-      </motion.div>
+      </div>
     </div>
   );
 }
