@@ -3353,3 +3353,27 @@ Stage Summary:
 - Login/register/forgot/reset pages are visible immediately via pure SSR+CSS on any connection speed — the reported "empty page after clicking the navbar icon" is resolved
 - The 4s stalled-JS safety net guarantees no page in the app can stay blank while bundles load on very slow networks (covers all remaining framer-motion pages)
 - Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin), seller@standard.dz / seller123 (vendor)
+
+Task ID: LOGIN-NOTHING-HAPPENS-FIX
+Agent: Main Agent
+Date: 2026-12-06
+
+Task: User reported "عند تسجيل الدخول لا يحدث شيء انما تحدث الصفحة فقط" (on login submit nothing happens, the page just reloads)
+
+Work Log:
+- dev.log SMOKING GUN: user's login attempts appeared as native form GET submissions — GET /login?email=user@standard.dz&password=password123 and GET /login?email=admin%40standard.dz&password=admin123 — with ZERO POST /api/auth/login ever fired
+- ROOT CAUSE: on the user's 6–24 KB/s mobile connection the login form is now visible via pure SSR+CSS (AUTH-PAGE-EMPTY-FIX), but react-hook-form's onSubmit is only attached AFTER hydration; when the user clicks «فتح البوابة» before the bundle loads, the browser performs the form's NATIVE submission (GET, no method/action) → full page reload with credentials exposed in the URL → no login occurs. Visible-but-dead form = "nothing happens, the page just changes"
+- Fix 1 — No-JS login bridge (app/(auth)/login/page.tsx): inline script (runs at HTML parse, zero bundle dependency) intercepts the form submit pre-hydration, preventDefaults it, reads email/password from the named inputs, performs fetch POST /api/auth/login directly (browser API — no bundle needed), stores st-access-token + auth-storage-v2 in the EXACT zustand-persist shape (state.user{id,username,role,is_verified,trust_score},isAuthenticated:true,version:0), then location.replace(redirect||callbackUrl||'/'). Error envelopes (401/429/5xx) render their Arabic message_ar in a hydration-safe status div (style-only mutations — React never diffs inline styles during hydration); button text shows «جارٍ فتح البوابة» during flight; busy-flag blocks double submits. The bridge stands down the moment window.__stdHydrated flips true (React owns submits again)
+- Fix 2 — Submit-hold bridge (app/(auth)/layout.tsx): inline script for register/forgot/reset forms — intercepts ANY native submit while un-hydrated (login form excluded — it has the full no-JS path), prevents the credentials-in-URL GET leak, shows «جارٍ تجهيز النموذج», then polls for hydration and auto re-fires form.requestSubmit() (+700ms settle) so React takes over with the field values still intact; 30s courtesy message if the network keeps crawling
+- E2E verified (agent-browser):
+  - USER'S EXACT SCENARIO: ALL _next JS bundles blocked → /login visible → filled user@standard.dz/password123 → submit → bridge fired POST /api/auth/login 200 → token+store persisted → location.replace('/') → homepage fully rendered — login completed with ZERO JavaScript loaded
+  - Error path (JS blocked, wrong password): Arabic error «بيانات الدخول غير صحيحة» in status div, stays on /login, URL clean (no creds leak)
+  - Register bridge (JS blocked): submit held at «جارٍ تجهيز النموذج», no native GET, values preserved; release chain proven on hydrated page: form.requestSubmit() → React handler → react-hook-form validation gate → valid form → POST /api/auth/register fired (endpoint mock-blocked to avoid junk users)
+  - Normal React path regression: full JS + clean storage → login → setAuth → redirect / → authenticated navbar (لوحة التحكم/المحفظة/السلة), zero console errors
+  - dev.log after fix: zero GET /login?email=... credential-leak submissions (was 2+ before)
+- Lint clean on both modified files
+
+Stage Summary:
+- Login now works on ANY connection speed — including zero-JS: the inline bridge completes the whole login (API POST + token + auth store + redirect) before the JS bundle ever arrives
+- No auth form (login/register/forgot/reset) can ever leak credentials into the URL or lose a submit to a native page reload again
+- Credentials reminder: user@standard.dz / password123 (customer), admin@standard.dz / admin123 (admin), seller@standard.dz / seller123 (vendor)
