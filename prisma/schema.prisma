@@ -1,17 +1,15 @@
 // =============================================================================
 // STANDARD.Rent — Full Database Schema
-// SQLite + Prisma ORM
+// PostgreSQL + Prisma ORM
 // =============================================================================
 //
-// HOW TO SWITCH TO POSTGRESQL (for production):
-// 1. Change the datasource provider below from "sqlite" to "postgresql".
-// 2. Set DATABASE_URL in your .env to a PostgreSQL connection string, e.g.:
-//    DATABASE_URL="postgresql://user:password@localhost:5432/standard_rent?schema=public"
-// 3. Run `bunx prisma db push` (or `bunx prisma migrate dev` for migration files).
-// 4. Run `bunx prisma generate` to regenerate the Prisma Client.
+// Datasource provider is PostgreSQL.
+// Set DATABASE_URL in your .env to a PostgreSQL connection string, e.g.:
+//   DATABASE_URL="postgresql://user:password@localhost:5432/standard_rent?schema=public"
+// Run `bunx prisma generate` to regenerate the Prisma Client after changing the provider.
 //
 // No schema changes are required — Prisma abstracts the SQL dialect.
-// SQLite is recommended for local development; PostgreSQL for production.
+// PostgreSQL is used for both local development and production.
 // =============================================================================
 
 generator client {
@@ -19,7 +17,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

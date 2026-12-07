@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { authApi, sovereignClient } from '@/lib/api';
@@ -48,22 +48,18 @@ export function useSettingsForm() {
   });
 
   const apiUser = profileResponse?.user;
-  const [formState, setFormState] = useState<FormState>({
-    profile: defaultProfileData,
-    notifs: defaultNotifSettings,
-    security: defaultSecurityData,
-    appearance: defaultAppearanceData,
-  });
-  const initialisedRef = useRef(false);
+  const [userEdits, setUserEdits] = useState<Partial<FormState>>({});
 
-  useEffect(() => {
-    if (!apiUser || initialisedRef.current) return;
-    initialisedRef.current = true;
+  // P2 LOW-01 fix: derive the API-sourced form values during render via useMemo
+  // instead of calling setFormState inside a useEffect
+  // (react-hooks/set-state-in-effect). `userEdits` is the editable store;
+  // `formState` is derived below by merging defaults ← apiUser ← userEdits.
+  const apiDefaults = useMemo(() => {
+    if (!apiUser) return undefined;
     const userName = apiUser.first_name && apiUser.last_name
       ? `${apiUser.first_name} ${apiUser.last_name}`
       : apiUser.username || defaultProfileData.name;
-
-    setFormState({
+    return {
       profile: {
         name: userName,
         email: apiUser.email || defaultProfileData.email,
@@ -79,20 +75,35 @@ export function useSettingsForm() {
         theme: (apiUser.theme as string) || defaultAppearanceData.theme,
         language: (apiUser.language as string) || defaultAppearanceData.language,
       },
-    });
+    };
   }, [apiUser]);
 
+  const formState: FormState = useMemo(() => {
+    const base = apiDefaults ?? {
+      profile: defaultProfileData,
+      notifs: defaultNotifSettings,
+      security: defaultSecurityData,
+      appearance: defaultAppearanceData,
+    };
+    return {
+      profile: { ...base.profile, ...(userEdits.profile ?? {}) },
+      notifs: { ...base.notifs, ...(userEdits.notifs ?? {}) },
+      security: { ...base.security, ...(userEdits.security ?? {}) },
+      appearance: { ...base.appearance, ...(userEdits.appearance ?? {}) },
+    };
+  }, [apiDefaults, userEdits]);
+
   const setProfileData = (next: typeof defaultProfileData | ((prev: typeof defaultProfileData) => typeof defaultProfileData)) =>
-    setFormState((prev) => ({ ...prev, profile: typeof next === 'function' ? (next as (p: typeof defaultProfileData) => typeof defaultProfileData)(prev.profile) : next }));
+    setUserEdits((prev) => ({ ...prev, profile: typeof next === 'function' ? (next as (p: typeof defaultProfileData) => typeof defaultProfileData)(prev.profile ?? defaultProfileData) : next }));
 
   const setNotifSettings = (next: typeof defaultNotifSettings | ((prev: typeof defaultNotifSettings) => typeof defaultNotifSettings)) =>
-    setFormState((prev) => ({ ...prev, notifs: typeof next === 'function' ? (next as (p: typeof defaultNotifSettings) => typeof defaultNotifSettings)(prev.notifs) : next }));
+    setUserEdits((prev) => ({ ...prev, notifs: typeof next === 'function' ? (next as (p: typeof defaultNotifSettings) => typeof defaultNotifSettings)(prev.notifs ?? defaultNotifSettings) : next }));
 
   const setSecurityData = (next: typeof defaultSecurityData | ((prev: typeof defaultSecurityData) => typeof defaultSecurityData)) =>
-    setFormState((prev) => ({ ...prev, security: typeof next === 'function' ? (next as (p: typeof defaultSecurityData) => typeof defaultSecurityData)(prev.security) : next }));
+    setUserEdits((prev) => ({ ...prev, security: typeof next === 'function' ? (next as (p: typeof defaultSecurityData) => typeof defaultSecurityData)(prev.security ?? defaultSecurityData) : next }));
 
   const setAppearanceData = (next: typeof defaultAppearanceData | ((prev: typeof defaultAppearanceData) => typeof defaultAppearanceData)) =>
-    setFormState((prev) => ({ ...prev, appearance: typeof next === 'function' ? (next as (p: typeof defaultAppearanceData) => typeof defaultAppearanceData)(prev.appearance) : next }));
+    setUserEdits((prev) => ({ ...prev, appearance: typeof next === 'function' ? (next as (p: typeof defaultAppearanceData) => typeof defaultAppearanceData)(prev.appearance ?? defaultAppearanceData) : next }));
 
   // P0-7 fix: use PUT (the only method /api/auth/profile supports besides GET).
   // Previously used PATCH (→ 405 Method Not Allowed → silent failure with success toast).

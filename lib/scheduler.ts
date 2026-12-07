@@ -29,7 +29,6 @@ export function startScheduler(): void {
         );
       }
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error('[late-sweep] failed:', err);
     }
   }, SWEEP_INTERVAL_MS);

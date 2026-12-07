@@ -1,4 +1,14 @@
-'use client';
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "سياسة الخصوصية | STANDARD.Rent",
+  description: "سياسة خصوصية STANDARD.Rent — كيفية جمع واستخدام وحماية بياناتك الشخصية وفقاً للقوانين الجزائرية.",
+  openGraph: {
+    title: "سياسة الخصوصية | STANDARD.Rent",
+    description: "تصف سياسة الخصوصية كيفية جمع واستخدام وحماية المعلومات الشخصية على منصة STANDARD.Rent.",
+    type: "website",
+  },
+};
 
 import { motion } from 'framer-motion';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';

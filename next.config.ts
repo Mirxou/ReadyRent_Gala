@@ -14,6 +14,10 @@ const withSerwist = withSerwistInit({
 const nextConfig: NextConfig = {
     output: 'standalone',
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
+    // P2 LOW-04: Next.js 16 security upgrade — agentUpgrade hardening.
+    experimental: {
+        agentUpgrade: 'security',
+    },
     // NOTE: typescript.ignoreBuildErrors was previously `true` to mask unknown→string JSX casts
     // in cart/bundles/artisans pages. P0 fix: re-enable type checking so type errors
     // surface at build time instead of silently shipping to production.

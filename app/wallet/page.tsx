@@ -64,7 +64,6 @@ export default function SovereignWallet() {
       })
       .catch((e: unknown) => {
         toast.error('فشل تحميل المحفظة. تحقق من اتصالك وحاول مرة أخرى.');
-        // eslint-disable-next-line no-console
         console.error('Wallet load failed:', e);
       })
       .finally(() => setIsLoading(false));
