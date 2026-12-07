@@ -76,13 +76,13 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
             };
             return (
                 <Link href={href}>
-                    <motion.a {...linkMotionProps}>
+                    <motion.span {...linkMotionProps} style={{ display: "inline-flex" }}>
                         {variant === "primary" && withShimmer && !isLoading && (
                             <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
                         )}
                         {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
                         <span className="relative z-20 flex items-center gap-3">{children}</span>
-                    </motion.a>
+                    </motion.span>
                 </Link>
             );
         }
