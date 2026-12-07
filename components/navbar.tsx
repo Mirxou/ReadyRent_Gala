@@ -158,7 +158,7 @@ export function Navbar() {
             ))}
 
             {/* لوحة التحكم — ترسم دائماً وتُكشف بفئة authed (منارة الدخول) */}
-            <Link href="/dashboard" className="auth-ui text-sm text-muted-foreground hover:text-sovereign-gold transition-colors px-3 py-1.5 rounded-lg hover:bg-muted">
+            <Link href="/panel" className="auth-ui text-sm text-muted-foreground hover:text-sovereign-gold transition-colors px-3 py-1.5 rounded-lg hover:bg-muted">
               لوحة التحكم
             </Link>
           </div>
@@ -183,7 +183,7 @@ export function Navbar() {
               <Link href="/cart" className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
                 <ShoppingCart className="w-4 h-4" />
               </Link>
-              <Link href="/dashboard" className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
+              <Link href="/panel" className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-sovereign-gold hover:bg-muted transition-colors">
                 <User className="w-4 h-4" />
               </Link>
               <button
@@ -264,7 +264,7 @@ export function Navbar() {
             {isAuthenticated ? (
               <>
                 <div className="border-t border-border my-4" />
-                <Link href="/dashboard" className="block text-base font-bold text-foreground hover:text-sovereign-gold transition-colors py-2.5 px-2" onClick={() => setMobileMenuOpen(false)}>لوحة التحكم</Link>
+                <Link href="/panel" className="block text-base font-bold text-foreground hover:text-sovereign-gold transition-colors py-2.5 px-2" onClick={() => setMobileMenuOpen(false)}>لوحة التحكم</Link>
                 <Link href="/cart" className="block text-sm text-muted-foreground hover:text-foreground transition-colors py-2 px-2" onClick={() => setMobileMenuOpen(false)}>السلة</Link>
                 <button onClick={() => { setMobileMenuOpen(false); setLogoutDialogOpen(true); }} className="w-full mt-6 py-3 rounded-xl bg-red-500/10 text-red-500 text-sm font-semibold hover:bg-red-500/20 transition-colors">
                   تسجيل الخروج

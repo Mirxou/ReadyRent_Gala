@@ -2,9 +2,16 @@
 
 // ═══════════════════════════════════════════════════════════════════
 // STANDARD.Rent — Sovereign Unified API Client
-// Auth: HttpOnly cookie sent automatically via credentials: 'include'.
-// No localStorage tokens — cookie-only for XSS prevention.
+// Auth (dual-track):
+//   1. HttpOnly cookie sent automatically via credentials: 'include'
+//      (same-origin / production channel).
+//   2. Authorization: Bearer <token> from localStorage — the channel that
+//      keeps working inside cross-origin preview iframes (chat.z.ai →
+//      *.space-z.ai) where third-party cookies are blocked. The server
+//      validates this header FIRST via getSessionFromRequest().
 // ═══════════════════════════════════════════════════════════════════
+
+import { getAccessToken } from '@/lib/token-store';
 
 // ──── CSRF Token (Double Submit Cookie pattern) ────
 // Generated per session, sent as header on mutations.
@@ -58,6 +65,14 @@ async function apiFetch(
   };
   if (isMutating) {
     headers['X-CSRF-Token'] = getCsrfToken();
+  }
+
+  // Dual-track auth: Bearer token — keeps API calls authorized inside
+  // cross-origin preview iframes where the SameSite=Lax session cookie
+  // is blocked. Ignored harmlessly when the cookie channel is alive.
+  const accessToken = getAccessToken();
+  if (accessToken) {
+    headers['Authorization'] = `Bearer ${accessToken}`;
   }
 
   try {

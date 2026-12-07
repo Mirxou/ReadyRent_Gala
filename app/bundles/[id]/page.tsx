@@ -56,7 +56,7 @@ export default function BundleDetailPage() {
     },
     onSuccess: () => {
       toast.success('تم حجز الباقة بنجاح!');
-      router.push('/dashboard/orders');
+      router.push('/panel/orders');
     },
     onError: (err: unknown) => {
       toast.error((err as Error)?.message || 'حدث خطأ أثناء الحجز');

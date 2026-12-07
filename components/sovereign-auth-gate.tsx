@@ -20,7 +20,7 @@ import { getAccessToken } from '@/lib/token-store';
 import { authApi } from '@/lib/api';
 
 const PROTECTED_ROUTES = [
-  '/dashboard', '/wallet', '/bookings', '/returns',
+  '/panel', '/wallet', '/bookings', '/returns',
   '/verification', '/cart', '/checkout', '/disputes',
   '/social', '/trust-score', '/bundles', '/contracts',
   '/vendors/dashboard', '/products/create',

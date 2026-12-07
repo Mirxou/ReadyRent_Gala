@@ -122,7 +122,7 @@ export function bookingConfirmationEmail(
         <td style="color:#d4a853;font-size:16px;font-weight:700;padding:8px 12px;">${totalPrice} د.ج</td>
       </tr>
     </table>
-    ${button('عرض التفاصيل', `${BASE_URL}/dashboard/bookings`)}
+    ${button('عرض التفاصيل', `${BASE_URL}/panel/bookings`)}
     <p style="margin:0;color:#a1a1aa;font-size:13px;">تأكد من الوصول في الموعد المحدد لاستلام السيارة.</p>
   `);
 }
@@ -168,7 +168,7 @@ export function verificationApprovedEmail(name: string): string {
         <li>شارة التوثيق على ملفك الشخصي</li>
       </ul>
     </div>
-    ${button('اذهب إلى ملفي الشخصي', `${BASE_URL}/dashboard/settings`)}
+    ${button('اذهب إلى ملفي الشخصي', `${BASE_URL}/panel/settings`)}
     <p style="margin:0;color:#a1a1aa;font-size:13px;">شكراً لثقتك في STANDARD.Rent.</p>
   `);
 }

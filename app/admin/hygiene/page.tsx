@@ -13,7 +13,7 @@ export default function AdminHygienePage() {
   useEffect(() => {
     if (!isAuthenticated && !hasAnyAuthSignal()) { router.push('/login'); return; }
     const effectiveRole = user?.role ?? getStoredUser()?.role;
-    if (effectiveRole !== 'admin' && effectiveRole !== 'staff') { router.push('/dashboard'); }
+    if (effectiveRole !== 'admin' && effectiveRole !== 'staff') { router.push('/panel'); }
   }, [isAuthenticated, user, router]);
 
   if (!isAuthenticated || (user?.role !== 'admin' && user?.role !== 'staff')) return null;

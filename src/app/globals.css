@@ -41,6 +41,12 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --color-sovereign-gold: #C5A059;
+  --color-sovereign-gold-light: #DCC08A;
+  --color-sovereign-black: #0A0A0C;
+  --color-sovereign-obsidian: #15151B;
+  --shadow-gold-pulse: 0 0 45px rgba(197, 160, 89, 0.18);
+  --animate-gold-pulse: gold-pulse 3s ease-in-out infinite;
 }
 
 :root {
@@ -118,5 +124,16 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-family: var(--font-cairo), var(--font-geist-sans), system-ui, sans-serif;
   }
+}
+
+@keyframes gold-pulse {
+  0%, 100% { box-shadow: 0 0 20px rgba(197, 160, 89, 0.12); }
+  50% { box-shadow: 0 0 50px rgba(197, 160, 89, 0.35); }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }

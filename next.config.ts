@@ -57,6 +57,16 @@ const nextConfig: NextConfig = {
     turbopack: {
         root: '.',
     },
+    // Old /dashboard → /panel migration: the preview platform's edge layer
+    // hijacks the exact /dashboard path with a 301 → /dashboard/ (which Next
+    // then 308-redirects back — an infinite ping-pong that broke the app's
+    // panel). The panel now lives at /panel; keep old links working.
+    async redirects() {
+        return [
+            { source: '/dashboard', destination: '/panel', permanent: false },
+            { source: '/dashboard/:path*', destination: '/panel/:path*', permanent: false },
+        ];
+    },
     // Dev preview fix: chat.z.ai embeds this app in an iframe via
     // preview-chat-*.space-z.ai. In dev we must allow that parent origin
     // (and drop X-Frame-Options, which has no allow-list value and

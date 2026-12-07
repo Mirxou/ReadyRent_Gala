@@ -68,7 +68,9 @@ export default function DashboardPage() {
 
   const { data: bookings = [], isLoading: isBookingsLoading } = useQuery({
     queryKey: ['bookings'],
-    queryFn: () => bookingsApi.getAll().then(res => res.data ?? []),
+    // Defensive normalization: API error envelopes ({ success:false, ... })
+    // must never reach Array method calls — «bookings.filter is not a function».
+    queryFn: () => bookingsApi.getAll().then(res => (Array.isArray(res.data) ? res.data : [])),
     enabled: isAuthenticated
   });
 
@@ -254,7 +256,7 @@ export default function DashboardPage() {
 
             {/* Quick Actions Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-6">
-                <Link href="/dashboard/wallet">
+                <Link href="/panel/wallet">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">الخزانة المالية</p>
@@ -265,7 +267,7 @@ export default function DashboardPage() {
                         <CreditCard className="w-6 h-6 text-sovereign-gold group-hover:scale-110 transition-transform opacity-40 group-hover:opacity-100" />
                     </GlassPanel>
                 </Link>
-                <Link href="/dashboard/social">
+                <Link href="/panel/social">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5 bg-gradient-to-br from-emerald-500/5 to-transparent">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">قائد التواصل</p>
@@ -276,7 +278,7 @@ export default function DashboardPage() {
                         <Smartphone className="w-6 h-6 text-emerald-400 group-hover:scale-110 transition-transform opacity-40 group-hover:opacity-100" />
                     </GlassPanel>
                 </Link>
-                <Link href="/dashboard/analytics">
+                <Link href="/panel/analytics">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">نبض النظام</p>
@@ -287,7 +289,7 @@ export default function DashboardPage() {
                         <BrainCircuit className="w-6 h-6 text-sovereign-gold group-hover:scale-110 transition-transform opacity-40 group-hover:opacity-100" />
                     </GlassPanel>
                 </Link>
-                <Link href="/dashboard/orders">
+                <Link href="/panel/orders">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">أرشيف العقود</p>
@@ -331,7 +333,7 @@ export default function DashboardPage() {
             </SovereignGlow>
 
             {/* 🔥 Symmetrical Mastery Action (Become a Provider) */}
-            <Link href="/dashboard/standardize">
+            <Link href="/panel/standardize">
                 <GlassPanel className="p-10 bg-gradient-to-l from-white/5 to-transparent border-white/10 flex flex-col md:flex-row items-center justify-between group overflow-hidden">
                      <div className="space-y-4 text-center md:text-right">
                          <div className="flex items-center gap-3 justify-center md:justify-start">
@@ -422,7 +424,7 @@ export default function DashboardPage() {
                             <span className="text-2xl font-black text-sovereign-gold">{formatNumber(booking.total_price)} <span className="text-xs font-normal">DA</span></span>
                         </div>
 
-                        <Link href={`/dashboard/orders/${booking.id}`} className="w-full">
+                        <Link href={`/panel/orders/${booking.id}`} className="w-full">
                             <SovereignButton size="lg" variant="secondary" className="w-full font-black tracking-widest text-[10px] uppercase h-14" withShimmer>
                                 تفاصيل العقد السيادي
                             </SovereignButton>

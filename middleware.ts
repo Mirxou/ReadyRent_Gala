@@ -7,7 +7,7 @@
 // STANDARD.Rent — Middleware (Auth Gate + Security Headers)
 // ═══════════════════════════════════════════════════════════════
 //
-// المسارات المحمية: /dashboard, /wallet, /bookings, /returns,
+// المسارات المحمية: /panel, /wallet, /bookings, /returns,
 //                   /verification, /cart, /checkout, /disputes,
 //                   /social, /trust-score, /bundles, /contracts,
 //                   /vendors/dashboard, /products/create
@@ -27,7 +27,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 // ──── Route Definitions ────
 const PROTECTED_ROUTES = [
-  '/dashboard', '/wallet', '/bookings', '/returns',
+  '/panel', '/wallet', '/bookings', '/returns',
   '/verification', '/cart', '/checkout', '/disputes',
   '/social', '/trust-score', '/bundles', '/contracts',
   '/vendors/dashboard', '/products/create',
@@ -66,8 +66,20 @@ function extractToken(request: NextRequest): string | null {
 // attach an Authorization header. For those requests the token lives in
 // localStorage and SovereignAuthGate (client component in app/layout.tsx)
 // performs the redirect instead of this middleware.
+//
+// RSC client-router fetches (header RSC:1 / Next-Router-Prefetch) suffer the
+// same cookie-less fate inside those iframes — a 307 to /login here would
+// bounce the client router right back to the login page even with a valid
+// localStorage Bearer token. Pass them through; SovereignAuthGate gates them
+// client-side. (Verified failure mode: middleware 307 on RSC fetch → router
+// renders /login → «نفس الخطأ لا يظهر شيء عند تسجيل الدخول».)
 function isIframeNavigation(request: NextRequest): boolean {
-  return request.headers.get('sec-fetch-dest') === 'iframe';
+  // Hard navigation issued from inside the preview iframe
+  if (request.headers.get('sec-fetch-dest') === 'iframe') return true;
+  // Client-side router fetches (RSC payload / prefetch)
+  if (request.headers.get('rsc') === '1') return true;
+  if (request.headers.get('next-router-prefetch') === '1') return true;
+  return false;
 }
 
 function isPublicPath(pathname: string): boolean {
@@ -90,6 +102,20 @@ function isPublicPath(pathname: string): boolean {
   return false;
 }
 
+// Client-router (RSC) fetch detection: Next 16 hides the internal 'RSC'
+// header and the '?_rsc' query from the middleware view entirely (verified
+// empirically — request.headers.get('rsc') is always null, even when the
+// browser sends it). The one reliable discriminator left is Sec-Fetch-Dest:
+//   - hard navigation  → 'document' (top-level) / 'iframe' (preview embed)
+//   - client router fetch()/prefetch → 'empty'
+// dest='empty' requests are the exact window where a cookie-less preview
+// iframe does client-side navigation to a protected route — a 307 here
+// bounces the router straight back to /login even with a valid localStorage
+// Bearer token. Pass them through; SovereignAuthGate gates client-side.
+function isClientRouterFetch(request: NextRequest): boolean {
+  return request.headers.get('sec-fetch-dest') === 'empty';
+}
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -103,7 +129,7 @@ export function middleware(request: NextRequest) {
   // ──── Admin Routes: require session ────
   if (ADMIN_ROUTES.some(route => pathname.startsWith(route))) {
     if (!token) {
-      if (isIframeNavigation(request)) {
+      if (isIframeNavigation(request) || isClientRouterFetch(request)) {
         // Token may live in localStorage (Bearer channel) — the client-side
         // SovereignAuthGate will redirect if it isn't actually there.
         return NextResponse.next();
@@ -119,7 +145,7 @@ export function middleware(request: NextRequest) {
   // ──── Protected Routes: require session ────
   if (PROTECTED_ROUTES.some(route => pathname.startsWith(route))) {
     if (!token) {
-      if (isIframeNavigation(request)) {
+      if (isIframeNavigation(request) || isClientRouterFetch(request)) {
         // Token may live in localStorage (Bearer channel) — the client-side
         // SovereignAuthGate will redirect if it isn't actually there.
         return NextResponse.next();

@@ -30,41 +30,41 @@ const sidebarSections = [
     {
         title: null,
         items: [
-            { title: 'نظرة عامة', href: '/dashboard', icon: LayoutDashboard },
+            { title: 'نظرة عامة', href: '/panel', icon: LayoutDashboard },
         ]
     },
     {
         title: 'إدارة',
         items: [
-            { title: 'الحجوزات', href: '/dashboard/bookings', icon: CalendarCheck },
-            { title: 'الخزانة', href: '/dashboard/wallet', icon: Wallet },
-            { title: 'الإشعارات', href: '/dashboard/notifications', icon: Bell },
-            { title: 'سجل الرغبات', href: '/dashboard/wishlist', icon: Sparkles },
-            { title: 'الأصول الملكية', href: '/dashboard/products', icon: Package },
-            { title: 'العقود والطلبات', href: '/dashboard/orders', icon: FileSignature },
-            { title: 'قائمة الانتظار', href: '/dashboard/waitlist', icon: ListChecks },
+            { title: 'الحجوزات', href: '/panel/bookings', icon: CalendarCheck },
+            { title: 'الخزانة', href: '/panel/wallet', icon: Wallet },
+            { title: 'الإشعارات', href: '/panel/notifications', icon: Bell },
+            { title: 'سجل الرغبات', href: '/panel/wishlist', icon: Sparkles },
+            { title: 'الأصول الملكية', href: '/panel/products', icon: Package },
+            { title: 'العقود والطلبات', href: '/panel/orders', icon: FileSignature },
+            { title: 'قائمة الانتظار', href: '/panel/waitlist', icon: ListChecks },
         ]
     },
     {
         title: 'تحليلات',
         items: [
-            { title: 'نبض النظام', href: '/dashboard/analytics', icon: BrainCircuit },
-            { title: 'التقارير الاستخباراتية', href: '/dashboard/reports', icon: BarChart3 },
+            { title: 'نبض النظام', href: '/panel/analytics', icon: BrainCircuit },
+            { title: 'التقارير الاستخباراتية', href: '/panel/reports', icon: BarChart3 },
         ]
     },
     {
         title: 'مجتمع',
         items: [
-            { title: 'شبكة الحرفيين', href: '/dashboard/artisans', icon: Scissors },
-            { title: 'الفيد الاجتماعي', href: '/dashboard/social', icon: Users },
+            { title: 'شبكة الحرفيين', href: '/panel/artisans', icon: Scissors },
+            { title: 'الفيد الاجتماعي', href: '/panel/social', icon: Users },
         ]
     },
     {
         title: 'أخرى',
         items: [
-            { title: 'التحكيم والنزاعات', href: '/dashboard/disputes', icon: Scale },
-            { title: 'توحيد الأصول', href: '/dashboard/standardize', icon: ClipboardList },
-            { title: 'الإعدادات', href: '/dashboard/settings', icon: Settings },
+            { title: 'التحكيم والنزاعات', href: '/panel/disputes', icon: Scale },
+            { title: 'توحيد الأصول', href: '/panel/standardize', icon: ClipboardList },
+            { title: 'الإعدادات', href: '/panel/settings', icon: Settings },
         ]
     },
 ];

@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: [
         '/api/',
-        '/dashboard/',
+        '/panel/',
         '/profile/',
         '/admin/',
         '/_next/',

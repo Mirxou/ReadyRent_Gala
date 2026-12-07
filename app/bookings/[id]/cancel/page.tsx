@@ -100,7 +100,7 @@ export default function CancelBookingPage() {
       title: 'تم الإلغاء',
       description: 'تم إلغاء الحجز بنجاح. سيتم استرجاع المبلغ خلال 48 ساعة',
     });
-    router.push('/dashboard/bookings');
+    router.push('/panel/bookings');
     setLoading(false);
   };
 

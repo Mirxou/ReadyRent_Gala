@@ -56,7 +56,7 @@ export default function CheckoutPage() {
       requestAnimationFrame(() => { setWebhookState('success'); });
       toast.success('تم الدفع بنجاح!');
       const timer = setTimeout(() => {
-        router.push('/dashboard/bookings');
+        router.push('/panel/bookings');
       }, 3000);
       return () => clearTimeout(timer);
     }
