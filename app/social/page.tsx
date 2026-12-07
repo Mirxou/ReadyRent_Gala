@@ -173,7 +173,7 @@ export default function SocialPage() {
           <div className="text-center">
             <Button
               className="bg-gradient-to-r from-sovereign-gold to-yellow-500 text-black font-bold rounded-2xl h-14 px-8 text-lg hover:opacity-90"
-              onClick={() => router.push('/dashboard/social')}
+              onClick={() => router.push('/panel/social')}
             >
               لوحة الضمان الاجتماعي
             </Button>

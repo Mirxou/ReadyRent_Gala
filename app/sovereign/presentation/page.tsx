@@ -173,7 +173,7 @@ export default function HighCourtPresentation() {
                     transition={{ delay: 1 }}
                     className="pt-10"
                  >
-                    <Link href="/dashboard">
+                    <Link href="/panel">
                       <SovereignButton variant="primary" size="xl" withShimmer>
                         العودة للوحة التحكيم
                       </SovereignButton>

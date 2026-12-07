@@ -3516,3 +3516,23 @@ NOTHING visually changes → user concludes it failed → loops back to /login.
 - الخروج عبر حوار التأكيد يعمل. dev.log نظيف: لا أخطاء React، لا
   بيانات في الرابط. ملاحظة جانبية غير حاجبة: تحذير NEXTAUTH_SECRET عند
   إقلاع الخادم (الجلسات المخصصة تعمل بدون NextAuth).
+
+## Session H (2026-12-07) — الحل الجذري النهائي لمشكلة الدخول
+
+### الأسباب الجذرية المكتشفة (مُتحقق منها تجريبياً):
+1. **تضارب بنيتين للتطبيق**: التطبيق الحقيقي في الجذر `app/` (يفوز على `src/app/` السكافولد) — كل تشخيص الجلسات السابقة انطلق من ملفات `src/` الخاملة.
+2. **حلقة إعادة التوجيه اللانهائية على /dashboard**: منصة المعاينة (طبقة الحافة) تخطف المسار `/dashboard` حرفياً بـ 301 → `/dashboard/` بينما Next يرد بـ 308 → `/dashboard` — بينغ-بونغ لا نهائي = «Failed to fetch RSC payload / This page isn't redirecting properly».
+3. **Middleware يرد على RSC fetches بـ 307 → /login** داخل iframe المعاينة (بدون كوكي) فيرتد المستخدم لصفحة الدخول فور نقر «لوحة التحكم».
+4. **api.ts لا يرسل Bearer مطلقاً** (كوكي فقط) — داخل iframe تُحجب الكوكيز → كل نداءات API ترجع 401 → البيانات لا تصل.
+5. **انهيار الصفحة**: `bookings.filter is not a function` — غلاف خطأ 401 غير مصفوفة يصل إلى `.filter()`.
+
+### الإصلاحات المنفذة:
+- `app/dashboard/` → `app/panel/` + تحديث 24 ملف + middleware + auth-gate + navbar + robots + قوالب البريد.
+- `middleware.ts`: تمرير طلبات العميل (Sec-Fetch-Dest: empty/iframe) ليتولها SovereignAuthGate — اكتشفنا أن Next 16 يخفي رأس `RSC` عن الـ middleware كلياً.
+- `lib/api.ts`: إرفاق `Authorization: Bearer` من localStorage (المسار المزدوج المفقود) — يعمل داخل iframe بلا كوكيز.
+- `app/panel/page.tsx`: `Array.isArray(res.data)` دفاعياً — لا مزيد من الانهيار.
+- `next.config.ts`: redirects من /dashboard/* إلى /panel/*.
+
+### التحقق (عبر البوابة الحقيقية، متصفح حقيقي):
+- دخول نظيف: ناف-بار «دخول» → /login → تسجيل → / → «لوحة التحكم» → **/panel يُعرض بالبيانات الكاملة، صفر أخطاء**.
+- Bearer-token API: GET /api/bookings بلا كوكي → 200 + مصفوفة حقيقية.

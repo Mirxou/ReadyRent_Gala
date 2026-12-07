@@ -1,31 +1,458 @@
-'use client'
+'use client';
 
-export default function Home() {
+import React, { useEffect, useState } from 'react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';
+import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
+import { IdentityShield } from '@/shared/components/sovereign/identity-shield';
+import { SovereignSeal } from '@/shared/components/sovereign/sovereign-seal';
+import {
+  Loader2,
+  LogIn,
+  LogOut,
+  Wallet,
+  Gauge,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  AlertCircle,
+} from 'lucide-react';
+
+interface SessionUser {
+  id: string;
+  email: string;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  role: string;
+  trustScore: number;
+  walletBalance: number;
+  isVerified: boolean;
+}
+
+const ROLE_LABELS: Record<string, string> = {
+  customer: 'زبون',
+  vendor: 'بائع',
+  admin: 'مدير',
+  staff: 'طاقم',
+};
+
+const DEMO_ACCOUNTS = [
+  { email: 'user@standard.dz', password: 'password123', label: 'زبون موثق' },
+  { email: 'admin@standard.dz', password: 'admin123', label: 'مدير النظام' },
+];
+
+export default function Page() {
+  const [session, setSession] = useState<SessionUser | null>(null);
+  const [booting, setBooting] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  // Restore session on mount — plain fetch, no navigation involved
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/auth/session')
+      .then((r) => r.json())
+      .then((data) => {
+        if (alive) setSession(data?.user ?? null);
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setBooting(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const openLogin = () => {
+    setError(null);
+    setDialogOpen(true);
+  };
+
+  // THE definitive fix: React onSubmit handler + preventDefault.
+  // No inline <script>, no full-page native submit, no route navigation.
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? 'تعذّر تسجيل الدخول — حاول مجدداً');
+        return;
+      }
+      setSession(data?.user ?? null);
+      setDialogOpen(false);
+      setPassword('');
+    } catch {
+      setError('تعذّر الاتصال بالخادم — تحقّق من الشبكة');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore network errors on logout
+    } finally {
+      setSession(null);
+      setLoggingOut(false);
+    }
+  };
+
+  if (booting) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-sovereign-black text-white">
+        <Loader2 className="h-10 w-10 animate-spin text-sovereign-gold" />
+        <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/40">
+          STANDARD.Rent
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: '100vh',
-      gap: '2rem',
-      padding: '1rem'
-    }}>
-      <div style={{
-        position: 'relative',
-        width: '6rem',
-        height: '6rem'
-      }}>
-        <img
-          src="/logo.svg"
-          alt="Z.ai Logo"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'contain'
-          }}
-        />
+    <div className="min-h-screen flex flex-col bg-sovereign-black text-white">
+      {/* ── Nav Bar ─────────────────────────────────────────── */}
+      <header className="sticky top-0 z-40 border-b border-white/5 bg-sovereign-black/80 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-full border border-sovereign-gold/30 bg-sovereign-gold/10">
+              <ShieldCheck className="h-4 w-4 text-sovereign-gold" />
+            </div>
+            <div className="leading-tight">
+              <div className="text-sm font-black tracking-tight text-sovereign-gold">
+                STANDARD.Rent
+              </div>
+              <div className="text-[9px] font-bold uppercase tracking-[0.25em] text-white/35">
+                سيادة رقمية · الجزائر
+              </div>
+            </div>
+          </div>
+
+          {session ? (
+            <div className="flex items-center gap-3">
+              <span className="hidden sm:inline text-xs font-bold text-white/60">
+                {session.username ||
+                  session.firstName ||
+                  session.email}
+              </span>
+              <SovereignButton
+                variant="secondary"
+                size="sm"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label="تسجيل الخروج"
+              >
+                {loggingOut ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="h-4 w-4" />
+                )}
+                <span className="hidden sm:inline">خروج</span>
+              </SovereignButton>
+            </div>
+          ) : (
+            <SovereignButton
+              variant="primary"
+              size="sm"
+              onClick={openLogin}
+              aria-label="فتح نموذج تسجيل الدخول"
+            >
+              <LogIn className="h-4 w-4" />
+              تسجيل الدخول
+            </SovereignButton>
+          )}
+        </div>
+      </header>
+
+      {/* ── Main ─────────────────────────────────────────────── */}
+      <main className="flex-1 flex flex-col items-center px-4 py-12 sm:py-16">
+        {session ? <Dashboard user={session} /> : <Hero onLogin={openLogin} />}
+      </main>
+
+      {/* ── Footer (sticky bottom) ───────────────────────────── */}
+      <footer className="mt-auto border-t border-white/5 py-6">
+        <p className="text-center text-[11px] font-bold tracking-wider text-white/35">
+          STANDARD.Rent — بنية ثقة سيادية للتجارة الجزائرية · إيجار + بيع © 2025
+        </p>
+      </footer>
+
+      {/* ── Login Dialog ─────────────────────────────────────── */}
+      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+        <DialogContent
+          dir="rtl"
+          className="max-w-md rounded-[32px] border-sovereign-gold/20 bg-sovereign-obsidian/95 p-8 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+        >
+          <DialogHeader className="text-right">
+            <DialogTitle className="text-lg font-black tracking-tight text-sovereign-gold">
+              تسجيل الدخول
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-white/50">
+              أدخل بيانات حسابك السيادي للوصول إلى لوحة الثقة
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+            <div className="space-y-2">
+              <Label
+                htmlFor="email"
+                className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+              >
+                البريد الإلكتروني
+              </Label>
+              <Input
+                id="email"
+                type="email"
+                dir="ltr"
+                autoComplete="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="user@standard.dz"
+                className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label
+                htmlFor="password"
+                className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+              >
+                كلمة المرور
+              </Label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 pr-12 focus-visible:ring-sovereign-gold"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={
+                    showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'
+                  }
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 transition hover:text-sovereign-gold"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" />
+                  ) : (
+                    <Eye className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div
+                role="alert"
+                className="flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-right"
+              >
+                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+                <p className="text-xs font-bold leading-relaxed text-red-300">
+                  {error}
+                </p>
+              </div>
+            )}
+
+            <SovereignButton
+              type="submit"
+              variant="primary"
+              size="md"
+              isLoading={submitting}
+              withShimmer
+              className="w-full"
+            >
+              دخول
+            </SovereignButton>
+
+            {/* Demo accounts quick-fill */}
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
+                حسابات تجريبية — اضغط للتعبئة
+              </p>
+              <div className="flex flex-col gap-2">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(acc.email);
+                      setPassword(acc.password);
+                      setError(null);
+                    }}
+                    className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.02] px-4 py-2.5 text-right transition hover:border-sovereign-gold/40 hover:bg-sovereign-gold/5"
+                  >
+                    <span className="text-[11px] font-bold text-white/70">
+                      {acc.label}
+                    </span>
+                    <span dir="ltr" className="text-[11px] font-mono text-sovereign-gold/80">
+                      {acc.email}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+/* ── Hero (logged out) ──────────────────────────────────────────── */
+
+function Hero({ onLogin }: { onLogin: () => void }) {
+  return (
+    <div className="flex w-full max-w-3xl flex-col items-center gap-10 text-center">
+      <SovereignSeal type="BALANCE_GOLD" refId="SR-DZ-001" size="md" />
+
+      <div className="space-y-4">
+        <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
+          <span className="text-sovereign-gold">STANDARD.Rent</span>
+          <span className="mx-2 text-white/20">·</span>
+          <span className="text-white">ثقة سيادية للتجارة الجزائرية</span>
+        </h1>
+        <p className="mx-auto max-w-xl text-sm leading-relaxed text-white/50">
+          منصة لإيجار وبيع الأزياء الراقية بضمان رقمي: درجات ثقة موثقة، ختم
+          هوية سيادي، وميثاق عدالة مستقل يحمي البائع والمستأجر معاً.
+        </p>
+      </div>
+
+      <SovereignButton variant="primary" size="lg" withShimmer onClick={onLogin}>
+        <LogIn className="h-5 w-5" />
+        تسجيل الدخول إلى النظام
+      </SovereignButton>
+
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {[
+          { icon: ShieldCheck, label: 'حماية سيادية' },
+          { icon: Gauge, label: 'درجات ثقة موثقة' },
+          { icon: Wallet, label: 'محفظة مضمونة' },
+        ].map((chip) => (
+          <div
+            key={chip.label}
+            className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-5 py-2.5"
+          >
+            <chip.icon className="h-4 w-4 text-sovereign-gold" />
+            <span className="text-[11px] font-bold text-white/60">
+              {chip.label}
+            </span>
+          </div>
+        ))}
       </div>
     </div>
-  )
+  );
+}
+
+/* ── Dashboard (logged in) ───────────────────────────────────────── */
+
+function Dashboard({ user }: { user: SessionUser }) {
+  const displayName =
+    user.firstName ||
+    user.username ||
+    user.email.split('@')[0];
+
+  const stats = [
+    {
+      icon: Wallet,
+      label: 'رصيد المحفظة',
+      value: `${user.walletBalance.toLocaleString('ar-DZ')} دج`,
+    },
+    {
+      icon: Gauge,
+      label: 'درجة الثقة',
+      value: `${user.trustScore} / 100`,
+    },
+    {
+      icon: ShieldCheck,
+      label: 'الدور السيادي',
+      value: ROLE_LABELS[user.role] ?? user.role,
+    },
+  ];
+
+  return (
+    <div className="flex w-full max-w-4xl flex-col items-center gap-8">
+      <GlassPanel
+        variant="obsidian"
+        gradientBorder
+        className="w-full rounded-[40px]"
+      >
+        <div className="flex flex-col items-center gap-8 py-4">
+          <IdentityShield
+            status={user.isVerified ? 'verified' : 'unverified'}
+            trustScore={user.trustScore}
+          />
+
+          <div className="space-y-2 text-center">
+            <h2 className="text-2xl font-black tracking-tight text-white">
+              أهلاً بك، <span className="text-sovereign-gold">{displayName}</span>
+            </h2>
+            <p dir="ltr" className="text-xs font-mono text-white/40">
+              {user.email}
+            </p>
+          </div>
+
+          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
+            {stats.map((stat) => (
+              <div
+                key={stat.label}
+                className="flex flex-col items-center gap-2 rounded-[24px] border border-white/10 bg-white/[0.03] p-5 text-center"
+              >
+                <stat.icon className="h-5 w-5 text-sovereign-gold" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
+                  {stat.label}
+                </span>
+                <span className="text-lg font-black text-white">
+                  {stat.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-6">
+            <SovereignSeal
+              type="SHIELD_SILVER"
+              refId={user.id.slice(0, 8).toUpperCase()}
+              size="sm"
+              animate={false}
+            />
+            <p className="max-w-[240px] text-right text-[11px] leading-relaxed text-white/40">
+              جلستك محمية بختم سيادي عبر كوكي مشفّر (HttpOnly) صالح لمدة 7
+              أيام — لا حاجة لإعادة الدخول في كل زيارة.
+            </p>
+          </div>
+        </div>
+      </GlassPanel>
+    </div>
+  );
 }

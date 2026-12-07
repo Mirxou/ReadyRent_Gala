@@ -76,7 +76,7 @@ export default function BookingDetailsPage() {
       }
       toast.success('تم رفع النزاع للتحكيم السيادي (Dispute Lodged)');
       setIsDisputeModalOpen(false);
-      router.push('/dashboard/disputes');
+      router.push('/panel/disputes');
     },
   });
 
@@ -450,7 +450,7 @@ export default function BookingDetailsPage() {
                    </div>
                 </div>
 
-                <Link href="/dashboard/artisans">
+                <Link href="/panel/artisans">
                    <SovereignButton variant="secondary" size="sm" className="w-full mt-4 border-white/5 opacity-60 hover:opacity-100 text-[10px] font-black uppercase tracking-widest">
                       تصفح قائمة الحرفيين (Marketplace)
                    </SovereignButton>

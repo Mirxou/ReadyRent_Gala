@@ -26,7 +26,7 @@ export default function ReportsPage() {
     }
     const effectiveRole = user?.role ?? getStoredUser()?.role;
     if (effectiveRole !== 'admin' && effectiveRole !== 'staff') {
-      router.push('/dashboard');
+      router.push('/panel');
     }
   }, [isAuthenticated, user, router]);
 

@@ -64,7 +64,7 @@ export default function ContractPage() {
     }
     setResult({ contract: res.data, error: null });
     toast.success('تم توقيع العقد بنجاح!');
-    setTimeout(() => router.push('/dashboard/bookings'), 2000);
+    setTimeout(() => router.push('/panel/bookings'), 2000);
   };
 
   if (!isAuthenticated || loading) {
@@ -87,7 +87,7 @@ export default function ContractPage() {
           <p className="text-slate-500 max-w-sm">{error || 'العقد غير موجود'}</p>
         </div>
         <Button asChild>
-          <Link href="/dashboard/bookings" className="gap-2">
+          <Link href="/panel/bookings" className="gap-2">
             العودة للحجوزات
             <ChevronRight size={16} />
           </Link>
@@ -104,7 +104,7 @@ export default function ContractPage() {
             المنتجات
           </Link>
           <ChevronRight size={14} />
-          <Link href="/dashboard/bookings" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
+          <Link href="/panel/bookings" className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors">
             حجوزاتي
           </Link>
           <ChevronRight size={14} />

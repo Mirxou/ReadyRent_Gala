@@ -210,17 +210,17 @@ export default function OrdersPage() {
 
                                     {/* Sovereign Actions */}
                                     <div className="flex items-center gap-3 w-full sm:w-auto">
-                                        <SovereignButton variant="secondary" size="sm" className="flex-1 sm:flex-none gap-2 px-6" onClick={() => router.push(`/dashboard/orders/${order.id}`)}>
+                                        <SovereignButton variant="secondary" size="sm" className="flex-1 sm:flex-none gap-2 px-6" onClick={() => router.push(`/panel/orders/${order.id}`)}>
                                             <FileSignature className="w-4 shadow-sm" />
                                             تفاصيل العقد
                                         </SovereignButton>
                                         
                                         {order.status === 'pending' ? (
-                                            <SovereignButton variant="primary" size="sm" className="flex-1 sm:flex-none gap-2 px-10 shadow-lg shadow-sovereign-gold/10" withShimmer onClick={() => router.push(`/dashboard/orders/${order.id}`)}>
+                                            <SovereignButton variant="primary" size="sm" className="flex-1 sm:flex-none gap-2 px-10 shadow-lg shadow-sovereign-gold/10" withShimmer onClick={() => router.push(`/panel/orders/${order.id}`)}>
                                                 إبرام العقد
                                             </SovereignButton>
                                         ) : (
-                                            <SovereignButton variant="secondary" size="sm" className="flex-1 sm:flex-none gap-2 px-6" onClick={() => router.push(`/dashboard/orders/${order.id}`)}>
+                                            <SovereignButton variant="secondary" size="sm" className="flex-1 sm:flex-none gap-2 px-6" onClick={() => router.push(`/panel/orders/${order.id}`)}>
                                                 <Scale className="w-4 h-4 text-sovereign-gold" />
                                                 إجراء تحميلي
                                             </SovereignButton>

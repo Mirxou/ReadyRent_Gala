@@ -105,7 +105,7 @@ export default function DisputesPage() {
                                         <span className="flex items-center gap-2"><Scale className="w-3 h-3 text-sovereign-gold" /> خُبراء سياديون</span>
                                     </div>
                                     
-                                    <Link href={`/dashboard/disputes/${dispute.id}`}>
+                                    <Link href={`/panel/disputes/${dispute.id}`}>
                                         <SovereignButton variant="secondary" size="sm" className="gap-2 px-6">
                                             متابعة القضية <ChevronRight className="w-4 h-4" />
                                         </SovereignButton>
