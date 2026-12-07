@@ -7,11 +7,6 @@ import { cn } from "@/lib/utils";
 import { motion, HTMLMotionProps } from "framer-motion";
 import { Loader2 } from "lucide-react";
 
-// Module-level component (NOT created during render) — satisfies
-// react-hooks/static-components. next/link is wrapped once here so the
-// same element type is reused across renders instead of being recreated.
-const MotionLink = motion(Link);
-
 /**
  * SovereignButton - The Button of Authority.
  * Refined for Phase 11: Sovereign Mastery (Pill & Airy Standard).
@@ -68,14 +63,27 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
         };
 
         if (href) {
+            const linkMotionProps = {
+                className: cn(
+                    "relative inline-flex items-center justify-center border-2 transition-all duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sovereign-gold overflow-hidden",
+                    variants[variant],
+                    sizes[size],
+                    className
+                ),
+                whileHover: !isLoading ? { scale: 1.02, y: -2 } : {},
+                whileTap: !isLoading ? { scale: 0.98 } : {},
+                transition: { duration: 0.5, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] },
+            };
             return (
-                <MotionLink href={href} {...(sharedProps as unknown as React.ComponentProps<typeof MotionLink>)}>
-                    {variant === "primary" && withShimmer && !isLoading && (
-                        <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
-                    )}
-                    {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
-                    <span className="relative z-20 flex items-center gap-3">{children}</span>
-                </MotionLink>
+                <Link href={href} passHref legacyBehavior>
+                    <motion.span {...linkMotionProps} style={{ display: "inline-flex" }}>
+                        {variant === "primary" && withShimmer && !isLoading && (
+                            <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
+                        )}
+                        {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : null}
+                        <span className="relative z-20 flex items-center gap-3">{children}</span>
+                    </motion.span>
+                </Link>
             );
         }
 
