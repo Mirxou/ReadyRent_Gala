@@ -3470,3 +3470,49 @@ NOTHING visually changes → user concludes it failed → loops back to /login.
   console/page errors, no hydration mismatch. Logout dialog → confirm → store
   cleared, authed removed, guest navbar. dev.log clean (no 429, no creds in URL).
 - Files touched pass eslint clean (project-wide 156 pre-existing errors untouched).
+
+## Session F2 (2026-12) — إصلاح جذري لتسجيل الدخول (بعد شكوى "نفس الخطأ")
+المستخدم أعاد التأكيد: «مازالت مشاكل في تسجيل الدخول» — لأن إصلاح Session E
+بقى يضع السكربت داخل مكوّنات React (page.tsx) وهو لا ينفّذ أبداً وقت
+الرسم على العميل. التشخيص النهائي وجد 3 أخطاء مترابطة:
+
+### الجذور الثلاثة (كلها أُصلحت)
+1. **جسر الدخول لا يتسلّح عبر التنقل الداخلي**: navbar يستخدم <Link
+   href="/login"> (تنقل عميل) — سكربت داخل صفحة /login يُرسم حينها على
+   العميل عبر RSC و React 19 يرفض تنفيذ وسوم <script> وقت الرسم على
+   العميل (الخطأ الظاهر في وحدة تحكم المستخدم). فلا يتسلح الجسر إطلاقاً
+   عبر الضغط على «دخول» في شريط التنقل.
+2. **SovereignAuthGate يقرأ res.httpStatus (خاصية غير موجودة في apiFetch
+   الجديد الذي يعيد {data,status,meta})** → undefined دائماً → كل صفحة
+   محمية تحوّل إلى /login حتى مع جلسة صحيحة (Bug #5).
+3. **login-form.tsx يفكّك الاستجابة بقالب sovereignClient القديم**
+   (httpStatus ?? 200) → لا يكتشف 429/الأخطاء قطعاً.
+
+### الحلول المطبقة
+- **AUTH_FORM_BRIDGES في <head> الجذري (app/layout.tsx)**: جسر الدخول
+  الكامل + جسر حجز الإرسال انتقلا من page.tsx/(auth)/layout.tsx إلى
+  <head> — يُسلسلان في HTML كل تحميل صلب لأي صفحة، ومستمعاتهما على
+  document تبقيان حيتين عبر كل التنقلات الداخلية.
+- **شرط التملّك لكل نموذج عبر data-rhf-bound** (بدل __stdHydrated العام):
+  يضبطها النموذج عند التركيب (login-form + register). عبر التنقل الداخلي
+  يصبح __stdHydrated صحيحاً من الصفحة السابقة بينما حزمة النموذج لم تصل —
+  فكان يقع الإرسال في الفراغ. العلامة لكل نموذج تحلل بدقة متى يملك React.
+- **login-form.tsx**: تحليل صحيح للاستجابة (status/env من data) — 429
+  مع العد التنازلي، فشل الشبكة (status 0)، رسائل message_ar.
+- **sovereign-auth-gate.tsx**: يقرأ res.status؛ status>=400 فقط يوجّه
+  (وحالة 0 الشبكية لا تقفل المستخدم).
+- login/page.tsx و (auth)/layout.tsx نظّفا من السكربتات (تعليقات تشرح
+  السبب).
+
+### التحقق E2E (agent-browser، المستخدم التجريبي user@standard.dz)
+- **مسار React**: دخول عبر رابط navbar (تنقل داخلي — المسار المعطوب
+  سابقاً) → POST 200 → توكن+متجر → توجّه / → شريط التنقل بحالة الدخول.
+- **مسار الجسر بصفر JS** (حجب كل حزم _next = محاكاة شبكة 6-24 KB/s):
+  النموذج ظاهر بلا ترطيق (rhfBound=null) → تعبئة + إرسال → الجسر وحده
+  نفّذ POST 200 وخزّن st-access-token + auth-storage-v2 وأضاف .authed
+  ووجّه إلى / — دخول كامل بلا أي JavaScript.
+- **لا حلقة إعادة توجيه**: /dashboard مع توكن يبقى مكانه (البوابة تمرّر
+  عبر Bearer فوراً).
+- الخروج عبر حوار التأكيد يعمل. dev.log نظيف: لا أخطاء React، لا
+  بيانات في الرابط. ملاحظة جانبية غير حاجبة: تحذير NEXTAUTH_SECRET عند
+  إقلاع الخادم (الجلسات المخصصة تعمل بدون NextAuth).

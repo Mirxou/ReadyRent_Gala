@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -28,9 +28,18 @@ export default function RegisterPage() {
   const { setAuth } = useAuthStore();
   const [isLoading, setIsLoading] = useState(false);
   const [accountType, setAccountType] = useState<AccountType>('customer');
+  const formRef = useRef<HTMLFormElement>(null);
 
   const { register, handleSubmit, watch } = useForm<RegisterForm>();
   const passwordValue = watch('password');
+
+  // علامة تملّك جسر حجز الإرسال (في <head> الجذري): حتى تُضبط هذه العلامة
+  // عند التركيب، يحجز الجسر أي إرسال للنموذج (منعاً لـ GET الأصلي الذي
+  // يكشف كلمة المرور في الرابط) ثم يعيد إرساله عبر requestSubmit فور
+  // تجهيز معالج React — أمر حاسم على الشبكات البطيئة جداً.
+  useEffect(() => {
+    formRef.current?.setAttribute('data-rhf-bound', '1');
+  }, []);
 
   const onSubmit = async (data: RegisterForm) => {
     setIsLoading(true);
@@ -112,7 +121,7 @@ export default function RegisterPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form ref={formRef} onSubmit={handleSubmit(onSubmit)} className="space-y-4">
 
             {/* Account type: customer / vendor */}
             <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="نوع الحساب">
