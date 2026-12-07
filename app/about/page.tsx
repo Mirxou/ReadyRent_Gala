@@ -1,4 +1,14 @@
-'use client';
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "عن ستاندرد. — القصة والرؤية | STANDARD.Rent",
+  description: "تعرف على قصة ستاندرد. ورؤيتنا للتجارة السيادية في الجزائر — إيجار وبيع الفساتين والمنتجات بثقة وأمان ومجتمع موثوق.",
+  openGraph: {
+    title: "عن ستاندرد. — القصة والرؤية | STANDARD.Rent",
+    description: "رؤيتنا للتجارة السيادية في الجزائر — إيجار وبيع الفساتين والمنتجات بثقة وأمان.",
+    type: "website",
+  },
+};
 
 import { motion } from 'framer-motion';
 import { ParticleField } from '@/components/ui/particle-field';

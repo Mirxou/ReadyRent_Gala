@@ -7,6 +7,11 @@ import { cn } from "@/lib/utils";
 import { motion, HTMLMotionProps } from "framer-motion";
 import { Loader2 } from "lucide-react";
 
+// Module-level component (NOT created during render) — satisfies
+// react-hooks/static-components. next/link is wrapped once here so the
+// same element type is reused across renders instead of being recreated.
+const MotionLink = motion(Link);
+
 /**
  * SovereignButton - The Button of Authority.
  * Refined for Phase 11: Sovereign Mastery (Pill & Airy Standard).
@@ -47,8 +52,6 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
         };
 
          
-        const MotionLink = React.useMemo(() => motion(Link), []);
-
         const sharedProps = {
             ref,
             disabled: isLoading || (props as Record<string, unknown>).disabled,

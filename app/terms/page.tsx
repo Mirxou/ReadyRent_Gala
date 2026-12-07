@@ -1,4 +1,14 @@
-'use client';
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "شروط الاستخدام | STANDARD.Rent",
+  description: "شروط الاستخدام العامة لمنصة STANDARD.Rent — الكراء، الإلغاء، الاسترداد، التأمين والمسؤولية.",
+  openGraph: {
+    title: "شروط الاستخدام | STANDARD.Rent",
+    description: "اقرأ شروط الاستخدام العامة قبل استخدام منصة STANDARD.Rent للإيجار والبيع.",
+    type: "website",
+  },
+};
 
 import { motion } from 'framer-motion';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';

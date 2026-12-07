@@ -1,11 +1,9 @@
-// NOTE: Next.js 16 recommends migrating to proxy.ts
+// NOTE: Next.js 16 middleware lives in `proxy.ts` (successor to `middleware.ts`).
 // See: https://nextjs.org/docs/messages/middleware-to-proxy
-// The middleware file still works but is deprecated.
-// TODO: Migrate to proxy.ts when the API stabilizes.
 //
-// ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Middleware (Auth Gate + Security Headers)
-// ═══════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
+// STANDARD.Rent — Proxy Middleware (Auth Gate)
+// ════════════════════════════════════════════════════════════════
 //
 // المسارات المحمية: /dashboard, /wallet, /bookings, /returns,
 //                   /verification, /cart, /checkout, /disputes,
@@ -18,7 +16,7 @@
 // 2. إذا غائب → إعادة توجيه لصفحة الدخول
 // 3. التحقق الكامل (HMAC + دور المستخدم) يتم في كل API route
 //    عبر getSessionFromRequest() من auth-server.ts
-// ═══════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
 
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -79,7 +77,7 @@ function isPublicPath(pathname: string): boolean {
   return false;
 }
 
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Skip public routes and API routes (API handles own auth)
