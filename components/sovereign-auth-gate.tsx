@@ -57,10 +57,16 @@ export function SovereignAuthGate() {
 
     (async () => {
       try {
-        const res = await authApi.me();
-        const httpStatus = (res as { httpStatus?: number } | null)?.httpStatus;
-        if (httpStatus === undefined || httpStatus >= 400) {
-          // Neither channel authenticates → send to login
+        // apiFetch (lib/api.ts) يعيد { data, status, meta } — ليست httpStatus.
+        // كان الكود القديم يقرأ res.httpStatus (خاصية غير موجودة!) فكانت
+        // undefined دائماً → كل زيارة لصفحة محمية بلا Bearer تحوّل إلى
+        // /login حتى مع جلسة cookie صحيحة (حلقة إعادة التوجيه الشهيرة).
+        const res = (await authApi.me()) as { status?: number } | null;
+        const status = res?.status ?? 0;
+        // status === 0 يعني فشلاً شبكياً داخل apiFetch (لا يرمي استثناء):
+        // لا نقفل المستخدم خارجاً بسبب خلل اتصال عابر.
+        // التحويل إلى /login فقط عند رفض قاطع (4xx) من الخادم.
+        if (status >= 400) {
           router.replace(`/login?callbackUrl=${encodeURIComponent(path)}`);
         }
       } catch {

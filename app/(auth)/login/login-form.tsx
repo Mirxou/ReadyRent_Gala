@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useForm } from 'react-hook-form';
@@ -16,25 +16,23 @@ interface LoginForm {
   password: string;
 }
 
-// sovereignClient.post يعيد الغلاف السيادي الخام مع httpStatus مرفقاً:
-// { success, code?, message_ar?, data?{user, access_token}, httpStatus }
-interface LoginEnvelope {
-  success?: boolean;
-  code?: string;
-  message_ar?: string;
-  message?: string;
-  retry_after_ms?: number;
-  status?: string;
-  httpStatus?: number;
-  data?: { user?: unknown; access_token?: string } | null;
+// apiFetch (lib/api.ts) يعيد { data, status, meta }:
+// - نجاح: يفكّ الغلاف السيادي → data = { user, access_token }, status = 200
+// - خطأ (429/401/…): الغلاف يصل كاملاً داخل data → { success:false, code, message_ar, retry_after_ms… }
+// - فشل شبكي: { data:{error}, status:0, meta:{failed:true} }
+interface LoginApiResult {
+  status?: number;
+  meta?: { failed?: boolean };
+  data?: {
+    success?: boolean;
+    code?: string;
+    message_ar?: string;
+    message?: string;
+    retry_after_ms?: number;
+    user?: unknown;
+    access_token?: string;
+  } | null;
 }
-
-// ⚠️ هذا هو الجزء العميل فقط (بدون أي وسوم <script>):
-// كان وضع السكربت المضمّن داخل مكوّن العميل يطلق خطأ React 19
-// «Scripts inside React components are never executed when rendering on the
-// client» فورًال الترطيق، فبقي النموذج بلا معالج وأرسله المتصفح إرسالاً
-// أصلياً GET → «عند الدخول لا يحدث شيء، إنما تُحدَّث الصفحة فقط».
-// السكربت انتقل الآن إلى page.tsx (مكوّن خادم) فيُسلسَل في HTML الأولي.
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -43,6 +41,7 @@ export default function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [rateLimitCountdown, setRateLimitCountdown] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const {
     register,
@@ -50,18 +49,32 @@ export default function LoginForm() {
     formState: { errors },
   } = useForm<LoginForm>();
 
+  // علامة تملّك الجسر لهذا النموذج: جسر الدخول بدون جافاسكريبت (في <head>
+  // الجذري) يملك الإرسال حتى تُضبط هذه العلامة عند التركيب — أي أن معالج
+  // onSubmit قد صار حياً. لا نستخدم __stdHydrated العام هنا: عبر التنقل
+  // الداخلي يكون صحيحاً من الصفحة السابقة بينما حزمة هذا النموذج لم تصل.
+  useEffect(() => {
+    formRef.current?.setAttribute('data-rhf-bound', '1');
+  }, []);
+
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true);
     try {
-      const response = await authApi.login({ email: data.email, password: data.password }) as unknown as LoginEnvelope;
+      const response = await authApi.login({ email: data.email, password: data.password }) as unknown as LoginApiResult;
 
-      // sovereignClient يرفق httpStatus بالغلاف الخام (وليس axios-shape)،
-      // والفشل الشبكي يعيد { status: 'sovereign_halt', code: 'SYSTEM_HALT' }.
-      const httpStatus: number = response.httpStatus ?? 200;
+      // apiFetch (lib/api.ts) يعيد { data, status, meta } — ليست الغلاف الخام.
+      const httpStatus = response.status ?? 0;
+      const env = response.data || {};
 
-      if (httpStatus === 429 || response.code === 'RATE_LIMITED') {
+      // فشل شبكي (fetch رمى داخل apiFetch → status 0)
+      if (response.meta?.failed || httpStatus === 0) {
+        toast.error('خطأ في الاتصال بالخادم');
+        return;
+      }
+
+      if (httpStatus === 429 || env.code === 'RATE_LIMITED') {
         // Rate limited
-        const retryMs = response.retry_after_ms || 60000;
+        const retryMs = env.retry_after_ms || 60000;
         const retrySec = Math.ceil(retryMs / 1000);
         setRateLimitCountdown(retrySec);
         const interval = setInterval(() => {
@@ -74,17 +87,12 @@ export default function LoginForm() {
         return;
       }
 
-      if (response.code === 'SYSTEM_HALT' || response.status === 'sovereign_halt' || httpStatus === 0) {
-        toast.error(response.message_ar || 'خطأ في الاتصال بالخادم');
+      if (httpStatus >= 400 || env.success === false) {
+        toast.error(env.message_ar || env.message || 'بيانات الدخول غير صحيحة');
         return;
       }
 
-      if (httpStatus >= 400 || response.success === false) {
-        toast.error(response.message_ar || response.message || 'بيانات الدخول غير صحيحة');
-        return;
-      }
-
-      const user = response.data?.user;
+      const user = env.user;
       if (!user) {
         toast.error('بيانات الدخول غير صحيحة');
         return;
@@ -93,7 +101,7 @@ export default function LoginForm() {
       // Dual-track auth: keep the signed token for the Bearer channel
       // (preview iframes block the session cookie). HttpOnly cookie still
       // set server-side for same-origin/production usage.
-      const accessToken = response.data?.access_token;
+      const accessToken = env.access_token;
       setAuth(user as never, accessToken);
       toast.success('تم الدخول بنجاح');
       router.push(callbackUrl);
@@ -125,7 +133,7 @@ export default function LoginForm() {
           </p>
         </div>
 
-        <form onSubmit={handleSubmit(onSubmit)} data-login-form="1" className="space-y-6">
+        <form ref={formRef} onSubmit={handleSubmit(onSubmit)} data-login-form="1" className="space-y-6">
 
           {/* Email Field */}
           <div className="space-y-2">
@@ -208,8 +216,10 @@ export default function LoginForm() {
             }
           </SovereignButton>
 
-          {/* حالة الدخول — يكتب فيها جسر الدخول بدون جافاسكريبت قبل الترطيق
-              (style فقط: الترطيق لا يتحقق من الأنماط المضمّنة فلا تعارض) */}
+          {/* حالة الدخول — يكتب فيها جسر الدخول بدون جافاسكريبت (في <head>
+              الجذري) قبل أن يجهز React النموذج؛ العلامة data-rhf-bound فوق
+              تُضبط عند التركيب فينسحب الجسر ويملك React الإرسال
+              (الترطيق لا يتحقق من الأنماط المضمّنة فلا تعارض) */}
           <div
             data-login-status
             style={{ display: 'none' }}

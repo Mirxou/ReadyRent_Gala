@@ -55,6 +55,162 @@ import { RealtimeNotifications } from "@/components/notifications/realtime-notif
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { SovereignAuthGate } from "@/components/sovereign-auth-gate";
 
+// ═══════════════════════════════════════════════════════════════════
+// AUTH-FORM BRIDGES (parse-time, zero-bundle login/submit engines)
+// ═══════════════════════════════════════════════════════════════════
+// لماذا هنا في <head> وليس داخل صفحة /login؟
+// شريط التنقل يصل إلى /login عبر <Link> (تنقل عميل): سكربت داخل صفحة
+// (حتى لو مكوّن خادم) يُرسم وقتها على العميل عبر RSC — و React 19 يرفض
+// تنفيذ وسوم <script> وقت الرسم على العميل («Scripts inside React
+// components are never executed when rendering on the client») — فلا
+// يتسلّح الجسر أبداً عبر التنقل الداخلي! هنا في <head> الجذري يُسلسَل في
+// HTML كل تحميل صلب لأي صفحة وينفّذ فور تحليلها، ومستمعُه على مستوى
+// document يبقى حياً عبر كل التنقلات اللاحقة.
+//
+// شرط التملّك: علامة لكل نموذج (data-rhf-bound) تضبطها نماذج React عند
+// التركيب — لا متغير __stdHydrated العام: عبر التنقل الداخلي يصبح
+// __stdHydrated صحيحاً من الصفحة السابقة بينما حزمة نموذج الدخول لم
+// تصل بعد، فيقع الإرسال في الفراغ (إرسال GET أصلي). العلامة لكل نموذج
+// تحلّل الإشكالية بدقة: الجسر يملك النموذج حتى لحظة تجهيز React له.
+const AUTH_FORM_BRIDGES = `
+(function () {
+  try {
+    if (window.__stdLoginNoJS) return;
+    window.__stdLoginNoJS = true;
+
+    var busy = false;
+
+    function bridgeStatus(form, msg, isErr) {
+      var el = form.querySelector('[data-login-status]');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.display = 'block';
+      el.style.color = isErr ? '#e11d48' : 'rgba(120,113,108,0.95)';
+    }
+
+    // ── 1) جسر الدخول الكامل بصفر جافاسكريبت ──
+    // قبل أن يجهز React نموذج الدخول (data-rhf-bound غير مضبوطة)، هذا
+    // المستمع يعترض الإرسال، ينفّذ الدخول بنفسه عبر fetch، يخزن التوكن
+    // والجلسة في localStorage (بنفس شكل zustand)، ثم ينتقل للصفحة المطلوبة.
+    document.addEventListener('submit', function (e) {
+      try {
+        var form = e.target;
+        if (!form || form.getAttribute('data-login-form') !== '1') return;
+        if (form.getAttribute('data-rhf-bound') === '1') return; // React owns it now
+        e.preventDefault(); // block the native GET submit (creds in URL + reload)
+        if (busy) return;
+
+        var emailEl = form.querySelector('[name=email]');
+        var passEl = form.querySelector('[name=password]');
+        var email = emailEl && emailEl.value ? emailEl.value.trim() : '';
+        var password = passEl && passEl.value ? passEl.value : '';
+        if (!email || !password) {
+          bridgeStatus(form, 'أدخل البريد الإلكتروني وكلمة المرور أولاً', true);
+          return;
+        }
+
+        busy = true;
+        var btn = form.querySelector('[type=submit]');
+        var btnOrig = btn ? btn.textContent : '';
+        if (btn) btn.textContent = '... جارٍ فتح البوابة';
+
+        var cb = '/';
+        try {
+          var q = new URLSearchParams(window.location.search);
+          cb = q.get('redirect') || q.get('callbackUrl') || '/';
+        } catch (e2) {}
+
+        fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, password: password })
+        })
+          .then(function (r) {
+            return r.json().then(function (j) { return { ok: r.ok, j: j || {} }; });
+          })
+          .then(function (res) {
+            var j = res.j;
+            if (res.ok && j.success && j.data && j.data.user) {
+              try {
+                if (j.data.access_token) localStorage.setItem('st-access-token', j.data.access_token);
+                var u = j.data.user;
+                localStorage.setItem('auth-storage-v2', JSON.stringify({
+                  state: {
+                    user: {
+                      id: u.id,
+                      username: u.username,
+                      role: u.role,
+                      is_verified: u.is_verified,
+                      trust_score: u.trust_score
+                    },
+                    isAuthenticated: true
+                  },
+                  version: 0
+                }));
+              } catch (e3) {}
+              window.location.replace(cb);
+              return;
+            }
+            busy = false;
+            if (btn) btn.textContent = btnOrig;
+            var msg = j.message_ar || j.message_en || 'بيانات الدخول غير صحيحة';
+            if (j.retry_after_ms) {
+              var sec = Math.ceil(j.retry_after_ms / 1000);
+              msg = 'محاولات كثيرة. حاول بعد ' + sec + ' ثانية.';
+            }
+            bridgeStatus(form, msg, true);
+          })
+          .catch(function () {
+            busy = false;
+            if (btn) btn.textContent = btnOrig;
+            bridgeStatus(form, 'خطأ في الاتصال بالخادم', true);
+          });
+      } catch (e4) {}
+    }, true);
+
+    // ── 2) جسر حجز الإرسال (التسجيل وبقية نماذج المصادقة) ──
+    // نموذج غير دخول وبلا معالج React حي: نحجز الإرسال (منع GET الأصلي
+    // الذي يكشف كلمة المرور في الرابط) وننتظر ضبط data-rhf-bound ثم نعيد
+    // الإرسال عبر requestSubmit فيتولاه React بالقيم نفسها.
+    var held = null;
+
+    document.addEventListener('submit', function (e) {
+      try {
+        var form = e.target;
+        if (!form || form.tagName !== 'FORM') return;
+        if (form.getAttribute('data-login-form') === '1') return; // login has its own full no-JS path
+        if (form.getAttribute('data-rhf-bound') === '1') return; // React handler live
+        e.preventDefault(); // never allow a native GET submit (creds would leak into the URL)
+        if (held) return;
+
+        held = form;
+        var btn = form.querySelector('[type=submit]');
+        if (btn) btn.textContent = '... جارٍ تجهيز النموذج';
+
+        var t = setInterval(function () {
+          if (!held) { clearInterval(t); return; }
+          if (held.getAttribute('data-rhf-bound') === '1') {
+            clearInterval(t);
+            setTimeout(function () {
+              var f = held; held = null;
+              if (f) { try { if (f.requestSubmit) f.requestSubmit(); } catch (e2) {} }
+            }, 700);
+          }
+        }, 300);
+
+        // رسالة لطف إذا ظلت الشبكة زاحفة أكثر من 30 ثانية
+        setTimeout(function () {
+          if (held && held.getAttribute('data-rhf-bound') !== '1') {
+            var b = held.querySelector('[type=submit]');
+            if (b) b.textContent = 'الشبكة بطيئة جداً — بانتظار اكتمال التحميل';
+          }
+        }, 30000);
+      } catch (e3) {}
+    }, true);
+  } catch (e5) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -110,6 +266,13 @@ export default function RootLayout({
               "},4000);}catch(e){}",
           }}
         />
+        {/* AUTH-FORM BRIDGES — login engine + submit hold for auth forms.
+            Runs at parse time on EVERY hard load (any page) so its document-
+            level listeners stay armed across client-side navigations to
+            /login /register — the exact window where the form is visible
+            (SSR+CSS) but its React handler bundle hasn't arrived yet on a
+            6–24 KB/s network. See the comment block above for details. */}
+        <script dangerouslySetInnerHTML={{ __html: AUTH_FORM_BRIDGES }} />
       </head>
       <body
         suppressHydrationWarning
