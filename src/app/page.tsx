@@ -1,19 +1,17 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';
-import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
-import { IdentityShield } from '@/shared/components/sovereign/identity-shield';
-import { SovereignSeal } from '@/shared/components/sovereign/sovereign-seal';
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { SovereignSeal } from "@/shared/components/sovereign/sovereign-seal";
 import {
   Loader2,
   LogIn,
@@ -24,50 +22,75 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-} from 'lucide-react';
+  LayoutDashboard,
+  ShoppingBag,
+  CalendarDays,
+  Bell,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
-interface SessionUser {
-  id: string;
-  email: string;
-  username: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  role: string;
-  trustScore: number;
-  walletBalance: number;
-  isVerified: boolean;
-}
+import type { CatalogProduct, SessionUser } from "@/views/types";
+import { formatDZD } from "@/views/types";
+import { CatalogView } from "@/views/catalog-view";
+import { ProductDialog } from "@/views/product-dialog";
+import { BookingsView } from "@/views/bookings-view";
+import { WalletView } from "@/views/wallet-view";
+import { NotificationsView } from "@/views/notifications-view";
+import { DashboardView } from "@/views/dashboard-view";
 
-const ROLE_LABELS: Record<string, string> = {
-  customer: 'زبون',
-  vendor: 'بائع',
-  admin: 'مدير',
-  staff: 'طاقم',
-};
+type Tab = "dashboard" | "catalog" | "bookings" | "wallet" | "notifications";
 
 const DEMO_ACCOUNTS = [
-  { email: 'user@standard.dz', password: 'password123', label: 'زبون موثق' },
-  { email: 'admin@standard.dz', password: 'admin123', label: 'مدير النظام' },
+  { email: "user@standard.dz", password: "password123", label: "زبون — محفظة 45,250 دج" },
+  { email: "admin@standard.dz", password: "admin123", label: "مدير النظام" },
+];
+
+const TABS: { id: Tab; label: string; icon: React.ElementType; needsAuth: boolean }[] = [
+  { id: "dashboard", label: "لوحة الثقة", icon: LayoutDashboard, needsAuth: true },
+  { id: "catalog", label: "الكتالوج", icon: ShoppingBag, needsAuth: false },
+  { id: "bookings", label: "حجوزاتي", icon: CalendarDays, needsAuth: true },
+  { id: "wallet", label: "المحفظة", icon: Wallet, needsAuth: true },
+  { id: "notifications", label: "الإشعارات", icon: Bell, needsAuth: true },
 ];
 
 export default function Page() {
   const [session, setSession] = useState<SessionUser | null>(null);
   const [booting, setBooting] = useState(true);
+  const [tab, setTab] = useState<Tab>("catalog");
+
+  // Login dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  // Restore session on mount — plain fetch, no navigation involved
+  // Product dialog + wishlist
+  const [dialogProduct, setDialogProduct] = useState<CatalogProduct | null>(null);
+  const [wishlistBusyId, setWishlistBusyId] = useState<string | null>(null);
+  const [wishlistPatch, setWishlistPatch] = useState<{
+    productId: string;
+    inWishlist: boolean;
+    v: number;
+  } | null>(null);
+
+  // Cross-view refresh
+  const [dataRefreshKey, setDataRefreshKey] = useState(0);
+  const [unread, setUnread] = useState(0);
+
+  // Restore session on mount
   useEffect(() => {
     let alive = true;
-    fetch('/api/auth/session')
+    fetch("/api/auth/session")
       .then((r) => r.json())
       .then((data) => {
-        if (alive) setSession(data?.user ?? null);
+        if (!alive) return;
+        if (data?.user) {
+          setSession(data.user);
+          setTab("dashboard");
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -78,33 +101,34 @@ export default function Page() {
     };
   }, []);
 
-  const openLogin = () => {
+  const openLogin = useCallback(() => {
     setError(null);
     setDialogOpen(true);
-  };
+  }, []);
 
-  // THE definitive fix: React onSubmit handler + preventDefault.
-  // No inline <script>, no full-page native submit, no route navigation.
+  // React onSubmit — THE definitive pattern (no inline scripts, no navigation)
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data?.error ?? 'تعذّر تسجيل الدخول — حاول مجدداً');
+        setError(data?.error ?? "تعذّر تسجيل الدخول — حاول مجدداً");
         return;
       }
       setSession(data?.user ?? null);
       setDialogOpen(false);
-      setPassword('');
+      setPassword("");
+      setTab("dashboard");
+      setDataRefreshKey((k) => k + 1);
     } catch {
-      setError('تعذّر الاتصال بالخادم — تحقّق من الشبكة');
+      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
     } finally {
       setSubmitting(false);
     }
@@ -113,18 +137,58 @@ export default function Page() {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await fetch("/api/auth/logout", { method: "POST" });
     } catch {
       // ignore network errors on logout
     } finally {
       setSession(null);
       setLoggingOut(false);
+      setTab("catalog");
+      setDataRefreshKey((k) => k + 1);
     }
   };
 
+  // Wishlist toggle (works from catalog card or product dialog).
+  // Updates patch state (catalog derives it) + open dialog product in the
+  // event handler itself — no effects needed.
+  const toggleWishlist = useCallback(
+    async (p: CatalogProduct) => {
+      if (!session) {
+        openLogin();
+        return;
+      }
+      setWishlistBusyId(p.id);
+      try {
+        const res = await fetch("/api/wishlist", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId: p.id }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && typeof data?.inWishlist === "boolean") {
+          setWishlistPatch({ productId: p.id, inWishlist: data.inWishlist, v: Date.now() });
+          setDialogProduct((prev) =>
+            prev && prev.id === p.id ? { ...prev, inWishlist: data.inWishlist } : prev
+          );
+        }
+      } catch {
+        // silent
+      } finally {
+        setWishlistBusyId(null);
+      }
+    },
+    [session, openLogin]
+  );
+
+  // Wallet balance changed after booking
+  const handleBookingCreated = useCallback((walletBalance: number) => {
+    setSession((prev) => (prev ? { ...prev, walletBalance } : prev));
+    setDataRefreshKey((k) => k + 1);
+  }, []);
+
   if (booting) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-sovereign-black text-white">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-sovereign-black text-white">
         <Loader2 className="h-10 w-10 animate-spin text-sovereign-gold" />
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/40">
           STANDARD.Rent
@@ -134,15 +198,19 @@ export default function Page() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-sovereign-black text-white">
+    <div className="flex min-h-screen flex-col bg-sovereign-black text-white">
       {/* ── Nav Bar ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-sovereign-black/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-40 border-b border-white/5 bg-sovereign-black/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+          <button
+            onClick={() => setTab(session ? "dashboard" : "catalog")}
+            className="flex items-center gap-3"
+            aria-label="الصفحة الرئيسية STANDARD.Rent"
+          >
             <div className="flex h-9 w-9 items-center justify-center rounded-full border border-sovereign-gold/30 bg-sovereign-gold/10">
               <ShieldCheck className="h-4 w-4 text-sovereign-gold" />
             </div>
-            <div className="leading-tight">
+            <div className="text-right leading-tight">
               <div className="text-sm font-black tracking-tight text-sovereign-gold">
                 STANDARD.Rent
               </div>
@@ -150,14 +218,20 @@ export default function Page() {
                 سيادة رقمية · الجزائر
               </div>
             </div>
-          </div>
+          </button>
 
           {session ? (
             <div className="flex items-center gap-3">
-              <span className="hidden sm:inline text-xs font-bold text-white/60">
-                {session.username ||
-                  session.firstName ||
-                  session.email}
+              <span
+                className={cn(
+                  "hidden items-center gap-2 text-xs font-bold text-white/60 md:flex"
+                )}
+              >
+                <Wallet className="h-3.5 w-3.5 text-sovereign-gold/70" />
+                {formatDZD(session.walletBalance)}
+              </span>
+              <span className="hidden text-xs font-bold text-white/60 sm:inline">
+                {session.username || session.firstName || session.email}
               </span>
               <SovereignButton
                 variant="secondary"
@@ -186,16 +260,101 @@ export default function Page() {
             </SovereignButton>
           )}
         </div>
+
+        {/* ── Tab navigation (horizontal scroll on mobile) ────── */}
+        <nav
+          aria-label="أقسام التطبيق"
+          className="mx-auto max-w-5xl overflow-x-auto px-4 sm:px-6"
+        >
+          <div className="flex min-h-12 items-center gap-1">
+            {TABS.map((t) => {
+              const enabled = !t.needsAuth || !!session;
+              const isActive = tab === t.id && enabled;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => enabled && setTab(t.id)}
+                  disabled={!enabled}
+                  aria-current={isActive ? "page" : undefined}
+                  className={cn(
+                    "relative flex min-h-12 shrink-0 items-center gap-2 rounded-t-2xl px-4 text-[11px] font-black transition",
+                    isActive
+                      ? "text-sovereign-gold"
+                      : enabled
+                        ? "text-white/45 hover:text-white/80"
+                        : "cursor-not-allowed text-white/20"
+                  )}
+                >
+                  <t.icon className="h-4 w-4" />
+                  {t.label}
+                  {t.id === "notifications" && unread > 0 && session && (
+                    <span className="absolute -top-1 left-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
+                      {unread}
+                    </span>
+                  )}
+                  {isActive && (
+                    <span className="absolute bottom-0 right-3 left-3 h-0.5 rounded-full bg-sovereign-gold" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
       </header>
 
       {/* ── Main ─────────────────────────────────────────────── */}
-      <main className="flex-1 flex flex-col items-center px-4 py-12 sm:py-16">
-        {session ? <Dashboard user={session} /> : <Hero onLogin={openLogin} />}
+      <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
+        {session ? (
+          <>
+            {tab === "dashboard" && (
+              <DashboardView
+                user={session}
+                onGoCatalog={() => setTab("catalog")}
+                onGoWallet={() => setTab("wallet")}
+              />
+            )}
+            {tab === "catalog" && (
+              <CatalogView
+                onOpenProduct={setDialogProduct}
+                onToggleWishlist={toggleWishlist}
+                wishlistBusyId={wishlistBusyId}
+                wishlistPatch={wishlistPatch}
+              />
+            )}
+            {tab === "bookings" && <BookingsView refreshKey={dataRefreshKey} />}
+            {tab === "wallet" && (
+              <WalletView
+                refreshKey={dataRefreshKey}
+                onLoaded={(bal) =>
+                  setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
+                }
+              />
+            )}
+            {tab === "notifications" && (
+              <NotificationsView
+                refreshKey={dataRefreshKey}
+                onUnreadChange={setUnread}
+              />
+            )}
+          </>
+        ) : (
+          <>
+            <Hero onLogin={openLogin} onGoCatalog={() => setTab("catalog")} />
+            <div className="mt-14 w-full max-w-5xl">
+              <CatalogView
+                onOpenProduct={setDialogProduct}
+                onToggleWishlist={toggleWishlist}
+                wishlistBusyId={wishlistBusyId}
+                wishlistPatch={wishlistPatch}
+              />
+            </div>
+          </>
+        )}
       </main>
 
-      {/* ── Footer (sticky bottom) ───────────────────────────── */}
+      {/* ── Footer (sticky bottom) ────────────────────────────── */}
       <footer className="mt-auto border-t border-white/5 py-6">
-        <p className="text-center text-[11px] font-bold tracking-wider text-white/35">
+        <p className="px-4 text-center text-[11px] font-bold tracking-wider text-white/35">
           STANDARD.Rent — بنية ثقة سيادية للتجارة الجزائرية · إيجار + بيع © 2025
         </p>
       </footer>
@@ -211,7 +370,7 @@ export default function Page() {
               تسجيل الدخول
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-white/50">
-              أدخل بيانات حسابك السيادي للوصول إلى لوحة الثقة
+              أدخل بيانات حسابك السيادي للوصول إلى لوحة الثقة والكتالوج والمحفظة
             </DialogDescription>
           </DialogHeader>
 
@@ -246,7 +405,7 @@ export default function Page() {
               <div className="relative">
                 <Input
                   id="password"
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   dir="ltr"
                   autoComplete="current-password"
                   required
@@ -259,7 +418,7 @@ export default function Page() {
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={
-                    showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'
+                    showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"
                   }
                   className="absolute left-4 top-1/2 -translate-y-1/2 text-white/40 transition hover:text-sovereign-gold"
                 >
@@ -278,9 +437,7 @@ export default function Page() {
                 className="flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-right"
               >
                 <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-                <p className="text-xs font-bold leading-relaxed text-red-300">
-                  {error}
-                </p>
+                <p className="text-xs font-bold leading-relaxed text-red-300">{error}</p>
               </div>
             )}
 
@@ -325,15 +482,26 @@ export default function Page() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* ── Product / booking dialog ───────────────────────────── */}
+      <ProductDialog
+        product={dialogProduct}
+        user={session}
+        onClose={() => setDialogProduct(null)}
+        onRequireLogin={openLogin}
+        onWishlistToggle={toggleWishlist}
+        wishlistBusy={wishlistBusyId !== null && dialogProduct?.id === wishlistBusyId}
+        onBookingCreated={handleBookingCreated}
+      />
     </div>
   );
 }
 
 /* ── Hero (logged out) ──────────────────────────────────────────── */
 
-function Hero({ onLogin }: { onLogin: () => void }) {
+function Hero({ onLogin, onGoCatalog }: { onLogin: () => void; onGoCatalog: () => void }) {
   return (
-    <div className="flex w-full max-w-3xl flex-col items-center gap-10 text-center">
+    <div className="flex w-full max-w-3xl flex-col items-center gap-8 text-center">
       <SovereignSeal type="BALANCE_GOLD" refId="SR-DZ-001" size="md" />
 
       <div className="space-y-4">
@@ -343,116 +511,38 @@ function Hero({ onLogin }: { onLogin: () => void }) {
           <span className="text-white">ثقة سيادية للتجارة الجزائرية</span>
         </h1>
         <p className="mx-auto max-w-xl text-sm leading-relaxed text-white/50">
-          منصة لإيجار وبيع الأزياء الراقية بضمان رقمي: درجات ثقة موثقة، ختم
-          هوية سيادي، وميثاق عدالة مستقل يحمي البائع والمستأجر معاً.
+          منصة لإيجار وبيع الأزياء الراقية بضمان رقمي: درجات ثقة موثقة، ختم هوية
+          سيادي، وميثاق عدالة مستقل يحمي البائع والمستأجر معاً — تصفّح الكتالوج
+          أدناه دون تسجيل.
         </p>
       </div>
 
-      <SovereignButton variant="primary" size="lg" withShimmer onClick={onLogin}>
-        <LogIn className="h-5 w-5" />
-        تسجيل الدخول إلى النظام
-      </SovereignButton>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <SovereignButton variant="primary" size="lg" withShimmer onClick={onLogin}>
+          <LogIn className="h-5 w-5" />
+          تسجيل الدخول
+        </SovereignButton>
+        <SovereignButton variant="secondary" size="lg" onClick={onGoCatalog}>
+          <ShoppingBag className="h-5 w-5" />
+          تصفّح الكتالوج
+        </SovereignButton>
+      </div>
 
       <div className="flex flex-wrap items-center justify-center gap-3">
         {[
-          { icon: ShieldCheck, label: 'حماية سيادية' },
-          { icon: Gauge, label: 'درجات ثقة موثقة' },
-          { icon: Wallet, label: 'محفظة مضمونة' },
+          { icon: ShieldCheck, label: "حماية سيادية" },
+          { icon: Gauge, label: "درجات ثقة موثقة" },
+          { icon: Wallet, label: "محفظة مضمونة" },
         ].map((chip) => (
           <div
             key={chip.label}
             className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-5 py-2.5"
           >
             <chip.icon className="h-4 w-4 text-sovereign-gold" />
-            <span className="text-[11px] font-bold text-white/60">
-              {chip.label}
-            </span>
+            <span className="text-[11px] font-bold text-white/60">{chip.label}</span>
           </div>
         ))}
       </div>
-    </div>
-  );
-}
-
-/* ── Dashboard (logged in) ───────────────────────────────────────── */
-
-function Dashboard({ user }: { user: SessionUser }) {
-  const displayName =
-    user.firstName ||
-    user.username ||
-    user.email.split('@')[0];
-
-  const stats = [
-    {
-      icon: Wallet,
-      label: 'رصيد المحفظة',
-      value: `${user.walletBalance.toLocaleString('ar-DZ')} دج`,
-    },
-    {
-      icon: Gauge,
-      label: 'درجة الثقة',
-      value: `${user.trustScore} / 100`,
-    },
-    {
-      icon: ShieldCheck,
-      label: 'الدور السيادي',
-      value: ROLE_LABELS[user.role] ?? user.role,
-    },
-  ];
-
-  return (
-    <div className="flex w-full max-w-4xl flex-col items-center gap-8">
-      <GlassPanel
-        variant="obsidian"
-        gradientBorder
-        className="w-full rounded-[40px] border-sovereign-gold/25 bg-sovereign-obsidian/90"
-      >
-        <div className="flex flex-col items-center gap-8 py-4">
-          <IdentityShield
-            status={user.isVerified ? 'verified' : 'unverified'}
-            trustScore={user.trustScore}
-          />
-
-          <div className="space-y-2 text-center">
-            <h2 className="text-2xl font-black tracking-tight text-white">
-              أهلاً بك، <span className="text-sovereign-gold">{displayName}</span>
-            </h2>
-            <p dir="ltr" className="text-xs font-mono text-white/40">
-              {user.email}
-            </p>
-          </div>
-
-          <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3">
-            {stats.map((stat) => (
-              <div
-                key={stat.label}
-                className="flex flex-col items-center gap-2 rounded-[24px] border border-white/10 bg-white/[0.03] p-5 text-center"
-              >
-                <stat.icon className="h-5 w-5 text-sovereign-gold" />
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
-                  {stat.label}
-                </span>
-                <span className="text-lg font-black text-white">
-                  {stat.value}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-6">
-            <SovereignSeal
-              type="SHIELD_SILVER"
-              refId={user.id.slice(0, 8).toUpperCase()}
-              size="sm"
-              animate={false}
-            />
-            <p className="max-w-[240px] text-right text-[11px] leading-relaxed text-white/40">
-              جلستك محمية بختم سيادي عبر كوكي مشفّر (HttpOnly) صالح لمدة 7
-              أيام — لا حاجة لإعادة الدخول في كل زيارة.
-            </p>
-          </div>
-        </div>
-      </GlassPanel>
     </div>
   );
 }
