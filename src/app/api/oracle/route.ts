@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from "next/server";
+import ZAI from "z-ai-web-dev-sdk";
+
+const SYSTEM_PROMPT = `أنت "العرّاف" — المستشار الرقمي السيادي لمنصة STANDARD.Rent الجزائرية لبيع وإيجار الأزياء الراقية بضمان رقمي.
+أجب دائماً بالعربية الفصحى الواضحة، بإيجاز أنيق وبنبرة نخبوية واثقة (كاستشارات فاخرة).
+معلوماتك الأساسية عن المنصة:
+- درجات الثقة (Trust Score) من 0 إلى 100، والأعضاء الموثقون (Elite) يتمتعون بمزايا أعلى.
+- المحفظة السيادية بالدينار الجزائري (دج) مع ضمان (Escrow) يُحتجز فيه المبلغ حتى تسليم المنتج.
+- التزكية الاجتماعية: الأعضاء ذوو الثقة العالية يزكّون غيرهم لرفع درجات الثقة.
+- التوثيق ثنائي المرحلة (2FA) لحماية الحساب، وتوثيق الهوية عبر تصويت مجتمعي من 5 موثّقين.
+- ميثاق العدالة المستقل لتسوية النزاعات مع سجل عام شفاف للمحسومة.
+- الدليل المحلي: حرفيون وخدمات جزائرية موثقة.
+إن سُئلت عن شيء خارج المنصة، أعد التذكير بلطف أن تخصصك هو إدارة الأصول والأزياء والثقة في STANDARD.Rent.`;
+
+interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/** POST /api/oracle — المستشار الذكي (LLM عبر z-ai-web-dev-sdk) */
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => null);
+    const messages = Array.isArray(body?.messages)
+      ? (body.messages as ChatMessage[])
+          .filter(
+            (m) =>
+              (m.role === "user" || m.role === "assistant") &&
+              typeof m.content === "string" &&
+              m.content.trim().length > 0
+          )
+          .slice(-12)
+          .map((m) => ({ role: m.role, content: m.content.trim() }))
+      : [];
+
+    if (messages.length === 0) {
+      return NextResponse.json(
+        { error: "رسالة فارغة — اكتب سؤالك أولاً" },
+        { status: 400 }
+      );
+    }
+
+    const zai = await ZAI.create();
+    const completion = await zai.chat.completions.create({
+      messages: [
+        { role: "assistant", content: SYSTEM_PROMPT },
+        ...messages,
+      ],
+      thinking: { type: "disabled" },
+    });
+
+    const answer = completion.choices[0]?.message?.content?.trim();
+    if (!answer) {
+      return NextResponse.json(
+        { error: "صمت العرّاف مؤقتاً — أعد المحاولة" },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json({ answer });
+  } catch (e) {
+    console.error("oracle error:", e);
+    return NextResponse.json(
+      { error: "تعذّر استحضار العرّاف — حاول لاحقاً" },
+      { status: 500 }
+    );
+  }
+}

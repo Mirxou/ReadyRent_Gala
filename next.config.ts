@@ -12,6 +12,9 @@ const withSerwist = withSerwistInit({
 
 const nextConfig: NextConfig = {
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
+    // Dev badge (bottom-left) covered the floating Oracle AI button in the
+    // preview panel — disable the indicator so the FAB stays clickable.
+    devIndicators: false,
     typescript: {
         ignoreBuildErrors: true, // TODO: fix remaining unknown→string JSX casts in cart, bundles, artisans pages
     },

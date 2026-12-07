@@ -87,6 +87,208 @@ export interface NotificationItem {
   createdAt: string;
 }
 
+/* ── الباقات ── */
+export interface BundleItem {
+  id: string;
+  nameAr: string;
+  primaryImage: string | null;
+  pricePerDay: number;
+  listingType: string;
+  categoryName: string | null;
+}
+
+export interface Bundle {
+  id: string;
+  nameAr: string;
+  descriptionAr: string | null;
+  discountPercentage: number;
+  totalPrice: number;
+  validDays: number;
+  image: string | null;
+  includes: { nameAr?: string; label?: string }[];
+  items: BundleItem[];
+}
+
+/* ── الدليل المحلي ── */
+export interface GuideCategory {
+  id: string;
+  nameAr: string;
+  slug: string;
+  serviceCount: number;
+}
+
+export interface GuideService {
+  id: string;
+  nameAr: string;
+  city: string | null;
+  rating: number;
+  reviewCount: number;
+  priceRange: string | null;
+  imageUrl: string | null;
+  descriptionAr: string | null;
+  phone: string | null;
+  whatsapp: string | null;
+  isVerified: boolean;
+  featured: boolean;
+  category: { id: string; nameAr: string; slug: string } | null;
+}
+
+export interface Artisan {
+  id: string;
+  nameAr: string;
+  specialtyAr: string | null;
+  rating: number;
+  location: string | null;
+  avatar: string | null;
+  bioAr: string | null;
+  isVerified: boolean;
+  trustScore: number;
+  completedOrders: number;
+  specialties: string[];
+  responseTime: string | null;
+}
+
+/* ── العدالة والنزاعات ── */
+export interface DisputeMessageItem {
+  id: string;
+  type: string;
+  message: string;
+  createdAt: string;
+  isMine: boolean;
+}
+
+export interface DisputeItem {
+  id: string;
+  title: string | null;
+  description: string | null;
+  claimType: string;
+  claimLabel: string;
+  status: string;
+  statusLabel: string;
+  claimedAmount: number;
+  bookingRef: string | null;
+  createdAt: string;
+  updatedAt: string;
+  messages: DisputeMessageItem[];
+}
+
+export interface LedgerCase {
+  id: string;
+  claimLabel: string;
+  description: string | null;
+  claimedAmount: number;
+  resolvedAt: string;
+  verdict: string;
+}
+
+/* ── الهوية والتزكية ── */
+export interface IdentityVerificationInfo {
+  status: string;
+  aiScore: number;
+  approvalCount: number;
+  requiredApprovals: number;
+  createdAt: string;
+}
+
+export interface CommunityMember {
+  id: string;
+  name: string;
+  trustScore: number;
+  isVerified: boolean;
+  role: string;
+  vouchedByMe: boolean;
+}
+
+export interface QueueApplicant {
+  id: string;
+  applicantName: string;
+  aiScore: number;
+  approvalCount: number;
+  requiredApprovals: number;
+}
+
+/* ── نبض النظام ── */
+export interface RevenueEntry {
+  id: string;
+  source: string;
+  amount: number;
+  rate: number | null;
+  note: string | null;
+  createdAt: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  action: string;
+  target: string | null;
+  createdAt: string;
+}
+
+export interface SystemStats {
+  users: number;
+  products: number;
+  bookings: number;
+  disputes: number;
+  vouches: number;
+  branches: number;
+  totalRevenue: number;
+  revenueBySource: { commission: number; subscription: number; insurance: number };
+  uptimeLabel: string;
+}
+
+/* ── البائعون ── */
+export interface VendorItem {
+  id: string;
+  nameAr: string;
+  descriptionAr: string | null;
+  city: string | null;
+  location: string | null;
+  rating: number;
+  trustScore: number;
+  productsCount: number;
+  totalSales: number;
+  logo: string | null;
+  isVerified: boolean;
+  joinedDate: string | null;
+}
+
+/* ── الاشتراكات والتأمين ── */
+export interface SubscriptionPlanItem {
+  id: string;
+  planId: string;
+  nameAr: string;
+  price: number;
+  bookingsLimit: number;
+  features: string[];
+}
+
+export interface InsurancePlanItem {
+  id: string;
+  nameAr: string;
+  price: number;
+  coverageAr: string | null;
+}
+
+export interface MyPlanItem {
+  id: string;
+  planNameAr: string;
+  status: string;
+  endDate: string | null;
+}
+
+/* ── المدونة ── */
+export interface BlogPostItem {
+  id: string;
+  title: string;
+  slug: string;
+  excerpt: string | null;
+  imageUrl: string | null;
+  category: string | null;
+  readTime: number | null;
+  authorName: string | null;
+  createdAt: string;
+}
+
 export const STATUS_LABELS: Record<string, string> = {
   pending: "بانتظار التأكيد",
   confirmed: "مؤكّد",
