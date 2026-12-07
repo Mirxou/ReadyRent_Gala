@@ -78,8 +78,9 @@ const nextConfig: NextConfig = {
                         key: 'Content-Security-Policy',
                         value: [
                             "default-src 'self'",
-                            // P1 fix: removed 'unsafe-eval' — ripgrep confirmed zero eval()/new Function()/setTimeout(string) usages
-                            "script-src 'self' 'unsafe-inline'",
+                            // P1 fix: removed 'unsafe-eval' in production — ripgrep confirmed zero eval()/new Function()/setTimeout(string) usages.
+                            // Added back ONLY in development: Next.js 16.5.1 + Turbopack require eval() for React dev stack-trace reconstruction.
+                            "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : ""),
                             "style-src 'self' 'unsafe-inline'",
                             "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://images.unsplash.com blob:",
                             "font-src 'self' data:",
