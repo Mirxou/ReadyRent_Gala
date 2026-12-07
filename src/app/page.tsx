@@ -26,6 +26,14 @@ import {
   ShoppingBag,
   CalendarDays,
   Bell,
+  Package,
+  Compass,
+  Scale,
+  Fingerprint,
+  Activity,
+  Store,
+  Crown,
+  Newspaper,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -37,8 +45,30 @@ import { BookingsView } from "@/views/bookings-view";
 import { WalletView } from "@/views/wallet-view";
 import { NotificationsView } from "@/views/notifications-view";
 import { DashboardView } from "@/views/dashboard-view";
+import { BundlesView } from "@/views/bundles-view";
+import { GuidesView } from "@/views/guides-view";
+import { JusticeView } from "@/views/justice-view";
+import { IdentityView } from "@/views/identity-view";
+import { SystemView } from "@/views/system-view";
+import { OracleChat } from "@/views/oracle-chat";
+import { VendorsView } from "@/views/vendors-view";
+import { PlansView } from "@/views/plans-view";
+import { BlogView } from "@/views/blog-view";
 
-type Tab = "dashboard" | "catalog" | "bookings" | "wallet" | "notifications";
+type Tab =
+  | "dashboard"
+  | "catalog"
+  | "bundles"
+  | "bookings"
+  | "guides"
+  | "justice"
+  | "identity"
+  | "wallet"
+  | "notifications"
+  | "system"
+  | "vendors"
+  | "plans"
+  | "blog";
 
 const DEMO_ACCOUNTS = [
   { email: "user@standard.dz", password: "password123", label: "زبون — محفظة 45,250 دج" },
@@ -48,9 +78,17 @@ const DEMO_ACCOUNTS = [
 const TABS: { id: Tab; label: string; icon: React.ElementType; needsAuth: boolean }[] = [
   { id: "dashboard", label: "لوحة الثقة", icon: LayoutDashboard, needsAuth: true },
   { id: "catalog", label: "الكتالوج", icon: ShoppingBag, needsAuth: false },
+  { id: "bundles", label: "الباقات", icon: Package, needsAuth: false },
+  { id: "vendors", label: "البائعون", icon: Store, needsAuth: false },
   { id: "bookings", label: "حجوزاتي", icon: CalendarDays, needsAuth: true },
+  { id: "guides", label: "الدليل المحلي", icon: Compass, needsAuth: false },
+  { id: "justice", label: "العدالة", icon: Scale, needsAuth: false },
+  { id: "identity", label: "الهوية", icon: Fingerprint, needsAuth: false },
   { id: "wallet", label: "المحفظة", icon: Wallet, needsAuth: true },
+  { id: "plans", label: "الاشتراكات", icon: Crown, needsAuth: false },
   { id: "notifications", label: "الإشعارات", icon: Bell, needsAuth: true },
+  { id: "blog", label: "المجلة", icon: Newspaper, needsAuth: false },
+  { id: "system", label: "نبض النظام", icon: Activity, needsAuth: false },
 ];
 
 export default function Page() {
@@ -321,7 +359,25 @@ export default function Page() {
                 wishlistPatch={wishlistPatch}
               />
             )}
+            {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
+            {tab === "vendors" && <VendorsView />}
             {tab === "bookings" && <BookingsView refreshKey={dataRefreshKey} />}
+            {tab === "guides" && <GuidesView />}
+            {tab === "justice" && (
+              <JusticeView
+                session={session}
+                refreshKey={dataRefreshKey}
+                onRequireLogin={openLogin}
+                onDisputeCreated={() => setDataRefreshKey((k) => k + 1)}
+              />
+            )}
+            {tab === "identity" && (
+              <IdentityView
+                session={session}
+                onRequireLogin={openLogin}
+                onTrustChanged={() => setDataRefreshKey((k) => k + 1)}
+              />
+            )}
             {tab === "wallet" && (
               <WalletView
                 refreshKey={dataRefreshKey}
@@ -330,24 +386,56 @@ export default function Page() {
                 }
               />
             )}
+            {tab === "plans" && (
+              <PlansView session={session} onRequireLogin={openLogin} />
+            )}
             {tab === "notifications" && (
               <NotificationsView
                 refreshKey={dataRefreshKey}
                 onUnreadChange={setUnread}
               />
             )}
+            {tab === "blog" && <BlogView />}
+            {tab === "system" && <SystemView refreshKey={dataRefreshKey} />}
           </>
         ) : (
           <>
-            <Hero onLogin={openLogin} onGoCatalog={() => setTab("catalog")} />
-            <div className="mt-14 w-full max-w-5xl">
-              <CatalogView
-                onOpenProduct={setDialogProduct}
-                onToggleWishlist={toggleWishlist}
-                wishlistBusyId={wishlistBusyId}
-                wishlistPatch={wishlistPatch}
+            {tab === "catalog" && (
+              <>
+                <Hero onLogin={openLogin} onGoCatalog={() => setTab("catalog")} />
+                <div className="mt-14 w-full max-w-5xl">
+                  <CatalogView
+                    onOpenProduct={setDialogProduct}
+                    onToggleWishlist={toggleWishlist}
+                    wishlistBusyId={wishlistBusyId}
+                    wishlistPatch={wishlistPatch}
+                  />
+                </div>
+              </>
+            )}
+            {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
+            {tab === "vendors" && <VendorsView />}
+            {tab === "guides" && <GuidesView />}
+            {tab === "justice" && (
+              <JusticeView
+                session={null}
+                refreshKey={dataRefreshKey}
+                onRequireLogin={openLogin}
+                onDisputeCreated={() => setDataRefreshKey((k) => k + 1)}
               />
-            </div>
+            )}
+            {tab === "identity" && (
+              <IdentityView
+                session={null}
+                onRequireLogin={openLogin}
+                onTrustChanged={() => setDataRefreshKey((k) => k + 1)}
+              />
+            )}
+            {tab === "plans" && (
+              <PlansView session={null} onRequireLogin={openLogin} />
+            )}
+            {tab === "blog" && <BlogView />}
+            {tab === "system" && <SystemView refreshKey={dataRefreshKey} />}
           </>
         )}
       </main>
@@ -493,6 +581,9 @@ export default function Page() {
         wishlistBusy={wishlistBusyId !== null && dialogProduct?.id === wishlistBusyId}
         onBookingCreated={handleBookingCreated}
       />
+
+      {/* ── العرّاف — المستشار الذكي العائم ─────────────────── */}
+      <OracleChat hint="جرب: «كيف أرفع درجة ثقتي؟» أو «ما فائدة الضمان؟»" />
     </div>
   );
 }
@@ -511,9 +602,9 @@ function Hero({ onLogin, onGoCatalog }: { onLogin: () => void; onGoCatalog: () =
           <span className="text-white">ثقة سيادية للتجارة الجزائرية</span>
         </h1>
         <p className="mx-auto max-w-xl text-sm leading-relaxed text-white/50">
-          منصة لإيجار وبيع الأزياء الراقية بضمان رقمي: درجات ثقة موثقة، ختم هوية
-          سيادي، وميثاق عدالة مستقل يحمي البائع والمستأجر معاً — تصفّح الكتالوج
-          أدناه دون تسجيل.
+          منصة لإيجار وبيع الأزياء الراقية بضمان رقمي: 13 قسماً سيادياً بين يديك —
+          كتالوج موثّق، باقات قيمة، بائعون معتمدون، دليل حرفيين محلي، ميثاق عدالة،
+          توثيق هوية وتزكيات، محفظة واشتراكات ومجلة — تصفّحها جميعاً دون تسجيل.
         </p>
       </div>
 
@@ -533,6 +624,9 @@ function Hero({ onLogin, onGoCatalog }: { onLogin: () => void; onGoCatalog: () =
           { icon: ShieldCheck, label: "حماية سيادية" },
           { icon: Gauge, label: "درجات ثقة موثقة" },
           { icon: Wallet, label: "محفظة مضمونة" },
+          { icon: Scale, label: "ميثاق عدالة مستقل" },
+          { icon: Fingerprint, label: "توثيق هوية وتزكيات" },
+          { icon: Newspaper, label: "مجلة سيادية" },
         ].map((chip) => (
           <div
             key={chip.label}
