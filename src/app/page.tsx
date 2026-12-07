@@ -405,7 +405,7 @@ function Dashboard({ user }: { user: SessionUser }) {
       <GlassPanel
         variant="obsidian"
         gradientBorder
-        className="w-full rounded-[40px]"
+        className="w-full rounded-[40px] border-sovereign-gold/25 bg-sovereign-obsidian/90"
       >
         <div className="flex flex-col items-center gap-8 py-4">
           <IdentityShield
