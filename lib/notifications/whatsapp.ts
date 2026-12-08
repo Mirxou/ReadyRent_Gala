@@ -56,7 +56,7 @@ export const whatsappService = {
     } catch (error) {
       console.error('WhatsApp notification failed:', error);
       return { success: false, error: error instanceof Error ? error.message : 'Unknown error' };
-    },
+    }
   },
 
   /**
@@ -98,6 +98,6 @@ export const whatsappService = {
    * Send system alert notification.
    */
   async notifySystemAlert(to: string, message: string, time?: string) {
-    return this.send({ to, template: 'system_alert', data: { message, time } });
+    return this.send({ to, template: 'system_alert', data: { message, time: time || '' } });
   },
 };
