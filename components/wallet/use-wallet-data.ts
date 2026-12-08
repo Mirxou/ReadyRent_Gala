@@ -63,8 +63,8 @@ export function useWalletData() {
     queryKey: ['payments-history'],
     queryFn: async () => {
       const res = await paymentsApi.getAll();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      if (res.status === 0 || res.meta?.failed) {
+        throw new Error(String((res.data as Record<string, unknown>)?.message_en || 'Connection error'));
       }
       return res.data || [];
     },

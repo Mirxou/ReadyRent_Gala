@@ -53,10 +53,10 @@ export default function DashboardPage() {
     queryKey: ['me'],
     queryFn: async () => {
       const res = await authApi.me();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      if (res.status === 0 || res.meta?.failed) {
+        throw new Error(String((res.data as any)?.message_en || 'Connection error'));
       }
-      if (res.success === false) throw new Error(res.message_en || 'Error');
+      if ((res.data as any)?.success === false) throw new Error(String((res.data as any)?.message_en || 'Error'));
       return res.data;
     },
     enabled: isAuthenticated,
@@ -68,13 +68,24 @@ export default function DashboardPage() {
 
   const { data: bookings = [], isLoading: isBookingsLoading } = useQuery({
     queryKey: ['bookings'],
-    queryFn: () => bookingsApi.getAll().then(res => res.data ?? []),
+    queryFn: async () => {
+      const res = await bookingsApi.getAll();
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as any)?.message_en || 'Connection error');
+        throw new Error(message);
+      }
+      if ((res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_en || 'Error');
+        throw new Error(message);
+      }
+      return res.data ?? [];
+    },
     enabled: isAuthenticated
   });
 
-  const activeBookings = bookings.filter((b: Record<string, unknown>) => ['pending', 'confirmed', 'in_use'].includes(b.status as string));
-  const completedBookings = bookings.filter((b: Record<string, unknown>) => ['completed', 'returned'].includes(b.status as string));
-  const totalNonActive = completedBookings.length + bookings.filter((b: Record<string, unknown>) => ['cancelled', 'disputed'].includes(b.status as string)).length;
+  const activeBookings = bookings.filter((b: any) => ['pending', 'confirmed', 'in_use'].includes(b.status as string));
+  const completedBookings = bookings.filter((b: any) => ['completed', 'returned'].includes(b.status as string));
+  const totalNonActive = completedBookings.length + bookings.filter((b: any) => ['cancelled', 'disputed'].includes(b.status as string)).length;
 
   // Real compliance: completed / (completed + cancelled) — N/A if no data
   const complianceRate = totalNonActive > 0
@@ -383,7 +394,7 @@ export default function DashboardPage() {
                         <span className="text-xs font-black uppercase tracking-[0.2em] opacity-40">جاري تحميل السجل الرقمي...</span>
                     </div>
                 ) : activeBookings.length > 0 ? (
-                    activeBookings.map((booking) => (
+                    activeBookings.map((booking: any) => (
                     <GlassPanel key={booking.id} className="p-8 relative group hover:border-sovereign-gold/30 transition-all duration-500 shadow-2xl" gradientBorder>
                         
                         {/* Status Identifier */}

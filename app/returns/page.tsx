@@ -58,7 +58,7 @@ export default function ReturnsPage() {
   }
   const { data: returnsRes, isLoading: isLoadingReturns } = useQuery({
     queryKey: ['returns'],
-    queryFn: () => returnsApi.listReturns(),
+    queryFn: () => returnsApi.getAll(),
     enabled: isAuthenticated,
   });
 
@@ -71,7 +71,7 @@ export default function ReturnsPage() {
   // Create return mutation
   const createMutation = useMutation({
     mutationFn: (data: { booking_id: string; reason: string; description?: string }) =>
-      returnsApi.createReturn(data),
+      returnsApi.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['returns'] });
       toast.success('تم إرسال طلب الإرجاع بنجاح');

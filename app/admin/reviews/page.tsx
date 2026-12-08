@@ -82,24 +82,24 @@ export default function AdminReviewsPage() {
 
   const listQuery = useQuery({
     queryKey: ['admin-reviews-moderation', statusTab, page],
-    queryFn: () => reviewsApi.listModeration({ status: statusTab, page, limit: 10 }),
+    queryFn: () => reviewsApi.getAll({ status: statusTab, page, limit: 10 }),
     enabled: authorized,
   });
 
   // Light count queries for the tab badges (limit=1 → only totals matter)
   const pendingCount = useQuery({
     queryKey: ['admin-reviews-moderation-count', 'pending'],
-    queryFn: () => reviewsApi.listModeration({ status: 'pending', page: 1, limit: 1 }),
+    queryFn: () => reviewsApi.getAll({ status: 'pending', page: 1, limit: 1 }),
     enabled: authorized,
   });
   const approvedCount = useQuery({
     queryKey: ['admin-reviews-moderation-count', 'approved'],
-    queryFn: () => reviewsApi.listModeration({ status: 'approved', page: 1, limit: 1 }),
+    queryFn: () => reviewsApi.getAll({ status: 'approved', page: 1, limit: 1 }),
     enabled: authorized,
   });
   const rejectedCount = useQuery({
     queryKey: ['admin-reviews-moderation-count', 'rejected'],
-    queryFn: () => reviewsApi.listModeration({ status: 'rejected', page: 1, limit: 1 }),
+    queryFn: () => reviewsApi.getAll({ status: 'rejected', page: 1, limit: 1 }),
     enabled: authorized,
   });
 
@@ -109,15 +109,18 @@ export default function AdminReviewsPage() {
       approved: approvedCount,
       rejected: rejectedCount,
     };
-    return map[status].data?.pagination?.total ?? null;
+    const resData = map[status].data?.data as Record<string, unknown> | undefined;
+    const pagination = resData?.pagination as Record<string, unknown> | undefined;
+    return (pagination?.total as number) ?? null;
   };
 
   const moderateMutation = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: 'approved' | 'rejected' }) =>
-      reviewsApi.moderate(id, decision),
+      reviewsApi.moderate(id, { action: decision === 'approved' ? 'approve' : 'reject' }),
     onSuccess: (res, vars) => {
-      if (res.success === false || (res.httpStatus && res.httpStatus >= 400)) {
-        toast.error(res.message_ar || 'فشل تحديث حالة التقييم');
+      const data = res?.data as Record<string, unknown> | undefined;
+      if (data?.success === false || (res?.status && res.status >= 400)) {
+        toast.error(String(data?.message_ar || 'فشل تحديث حالة التقييم'));
         return;
       }
       toast.success(
@@ -133,9 +136,10 @@ export default function AdminReviewsPage() {
 
   if (!authorized) return null;
 
-  const reviews: ModerationReview[] = listQuery.data?.data ?? [];
-  const pagination = listQuery.data?.pagination;
-  const totalPages = pagination?.total_pages ?? 1;
+  const responseData = listQuery.data?.data as Record<string, unknown> | undefined;
+  const reviews: ModerationReview[] = (responseData?.data as ModerationReview[]) ?? [];
+  const pagination = responseData?.pagination as Record<string, unknown> | undefined;
+  const totalPages = (pagination?.total_pages as number) ?? 1;
   const isPending = moderateMutation.isPending;
   const pendingId = moderateMutation.variables?.id;
 
@@ -186,10 +190,10 @@ export default function AdminReviewsPage() {
         <div className="flex justify-center py-16">
           <DignifiedLoader />
         </div>
-      ) : listQuery.data && listQuery.data.success === false ? (
+      ) : responseData && responseData.success === false ? (
         <Card className="border-red-500/20">
           <CardContent className="py-10 text-center text-red-500">
-            {listQuery.data.message_ar || 'تعذر جلب التقييمات'}
+            {String(responseData.message_ar || 'تعذر جلب التقييمات')}
           </CardContent>
         </Card>
       ) : reviews.length === 0 ? (
@@ -205,7 +209,7 @@ export default function AdminReviewsPage() {
         </Card>
       ) : (
         <div className="space-y-4">
-          {reviews.map((review) => {
+          {reviews.map((review: ModerationReview & { product?: { name_ar?: string; name?: string }; user?: { username?: string }; reviewer_name?: string; is_verified?: boolean; created_at?: string; rating?: number; comment?: string; status?: string; id: string }) => {
             const productName = review.product?.name_ar || review.product?.name || 'منتج';
             const reviewer = review.reviewer_name || review.user?.username || 'مستخدم';
             return (
@@ -224,10 +228,10 @@ export default function AdminReviewsPage() {
                         )}
                       </div>
                       <div className="text-sm text-muted-foreground">
-                        {reviewer} · {formatDate(review.created_at)}
+                        {reviewer} · {formatDate(review.created_at ?? '')}
                       </div>
                     </div>
-                    <Stars rating={review.rating} />
+                    <Stars rating={review.rating ?? 0} />
                   </div>
 
                   {review.comment && (
@@ -288,7 +292,7 @@ export default function AdminReviewsPage() {
                 السابق
               </Button>
               <span className="text-sm text-muted-foreground">
-                صفحة {pagination?.page ?? page} من {totalPages}
+                صفحة {(pagination?.page as number) ?? page} من {totalPages}
               </span>
               <Button
                 variant="outline"

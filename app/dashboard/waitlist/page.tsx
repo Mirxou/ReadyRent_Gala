@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Bell, X } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import type { SovereignResponse } from '@/types/sovereign';
+// import type { SovereignResponse } from '@/types/sovereign';
 
 // WL-BUG-7 FIX: proper type instead of Record<string,unknown>
 interface WaitlistItem {
@@ -39,8 +39,7 @@ export default function WaitlistPage() {
     queryKey: ['waitlist'],
     queryFn: async () => {
       const res = await bookingsApi.getWaitlist();
-      // sovereignClient returns {data:null} on failure
-      if (!res || res.status === 'sovereign_halt' || res.data == null) {
+      if (!res || res.status === 0 || res.meta?.failed || res.data == null) {
         throw new Error('waitlist-fetch-failed');
       }
       return res.data as WaitlistItem[];
@@ -54,17 +53,15 @@ export default function WaitlistPage() {
   // Instead check: success field from API, or status field from sovereignClient
   const removeFromWaitlistMutation = useMutation({
     mutationFn: (id: string) => bookingsApi.removeFromWaitlist(id),
-    onSuccess: (res: SovereignResponse<unknown>) => {
-      // sovereignClient wraps API response. On success, API returns {success:true, data:{deleted:true}}
-      // On network failure, sovereignClient returns {status:'sovereign_halt', data:null}
-      if (res.status === 'sovereign_halt' || res.data == null) {
-        toast.error(res.message_ar || 'حدث خطأ في الاتصال');
+    onSuccess: (res) => {
+      if (res.status === 0 || res.meta?.failed || res.data == null) {
+        const message = String((res.data as Record<string, unknown>)?.message_ar || (res.data as Record<string, unknown>)?.message_en || 'حدث خطأ في الاتصال');
+        toast.error(message);
         return;
       }
-      // Check if the API itself returned an error (e.g. 404, 403)
       const apiData = res.data as Record<string, unknown> | null;
       if (apiData && 'success' in apiData && apiData.success === false) {
-        toast.error((apiData.message_ar as string) || 'حدث خطأ');
+        toast.error(String(apiData.message_ar || apiData.message_en || 'حدث خطأ'));
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['waitlist'] });

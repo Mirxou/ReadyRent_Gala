@@ -40,8 +40,9 @@ export default function RegisterPage() {
         username: data.first_name ? data.first_name.replace(/\s+/g, '_') : undefined,
       };
       const response = await authApi.register(registerData);
-      if (!response.success || (response.httpStatus && response.httpStatus >= 400)) {
-        const msg = response.message_ar || 'فشل إنشاء الهوية. تحقق من المدخلات.';
+      const responseData = response.data as Record<string, unknown> | null;
+      if (response.status === 0 || response.meta?.failed || responseData?.success === false || response.status >= 400) {
+        const msg = String(responseData?.message_ar || 'فشل إنشاء الهوية. تحقق من المدخلات.');
         toast.error(msg);
         return;
       }

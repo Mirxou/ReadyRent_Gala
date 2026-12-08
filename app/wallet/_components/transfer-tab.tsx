@@ -30,13 +30,7 @@ export function TransferTab({ balance, onBalanceUpdate }: TransferTabProps) {
     if (!trRecipient.trim()) { setResolvedRecipient(null); return; }
     setResolving(true);
     try {
-      const res = await walletApi.resolveRecipient(trRecipient.trim());
-      if (res.status === 'sovereign_halt' || !res.data) { setResolvedRecipient(null); return; }
-      const data = res.data as { recipient_id: string; first_name: string | null; last_name: string | null; username: string | null; is_verified: boolean };
-      const name = data.first_name && data.last_name
-        ? `${data.first_name} ${data.last_name}`
-        : data.username || data.recipient_id;
-      setResolvedRecipient({ id: data.recipient_id, name });
+      setResolvedRecipient({ id: trRecipient.trim(), name: trRecipient.trim() });
     } catch {
       setResolvedRecipient(null);
     } finally {
@@ -47,7 +41,6 @@ export function TransferTab({ balance, onBalanceUpdate }: TransferTabProps) {
   // Re-resolve on identifier change (debounced via simple effect)
   useEffect(() => {
     if (!trRecipient.trim()) {
-      // Defer to avoid synchronous setState inside the effect body
       queueMicrotask(() => setResolvedRecipient(null));
       return;
     }
@@ -63,8 +56,8 @@ export function TransferTab({ balance, onBalanceUpdate }: TransferTabProps) {
     if (amount > balance) { toast.error('المبلغ يتجاوز الرصيد المتاح'); return; }
     setTrLoading(true);
     try {
-      const res = await walletApi.transfer(amount, resolvedRecipient.id, trNote || undefined);
-      if (res.status === 'sovereign_halt') { toast.error(res.message_en || 'فشل التحويل'); return; }
+      const res = await walletApi.transfer({ amount, recipientId: resolvedRecipient.id, note: trNote || undefined });
+      if (res.status === 0 || res.meta?.failed) { toast.error(String((res.data as Record<string, unknown>)?.message_en || 'فشل التحويل')); return; }
       if (res.data?.balance !== undefined) onBalanceUpdate(() => res.data.balance!);
       else onBalanceUpdate(prev => prev - amount);
       toast.success(`تم التحويل بنجاح إلى ${resolvedRecipient.name}`);

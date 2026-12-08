@@ -47,7 +47,7 @@ function buildFallbackStages(dispute: Dispute): DisputeHistoryStage[] {
       label_ar: 'التحليل والتصنيف',
     },
     {
-      label_ar: STATUS_LABELS[dispute?.status] || dispute?.status || 'قيد المعالجة',
+      label_ar: STATUS_LABELS[String(dispute?.status ?? '')] || dispute?.status || 'قيد المعالجة',
     },
   ];
 }
@@ -170,19 +170,19 @@ export default function DisputeDetailPage() {
             <div className="bg-white dark:bg-slate-900 p-8 rounded-xl shadow-xl border-t-4 border-amber-500">
               <h2 className="text-2xl font-serif font-bold text-amber-600 mb-4">ملخص الفصل في القضية</h2>
               <div className="text-lg text-slate-800 dark:text-slate-200 leading-relaxed space-y-3">
-                <p><strong>العنوان:</strong> {dispute?.title || 'بدون عنوان'}</p>
+                <p><strong>العنوان:</strong> {String(dispute?.title ?? 'بدون عنوان')}</p>
                 {dispute?.description && (
-                  <p><strong>الوصف:</strong> {dispute.description}</p>
+                  <p><strong>الوصف:</strong> {String(dispute.description)}</p>
                 )}
-                <p><strong>نوع الطلب:</strong> {dispute?.claim_type || 'عام'}</p>
-                <p><strong>المبلغ المطالب:</strong> {dispute?.claimed_amount || 0} دج</p>
+                <p><strong>نوع الطلب:</strong> {String(dispute?.claim_type ?? 'عام')}</p>
+                <p><strong>المبلغ المطالب:</strong> {String(dispute?.claimed_amount ?? 0)} دج</p>
                 <p><strong>الحالة النهائية:</strong> {dispute?.status}</p>
               </div>
               <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 text-sm text-slate-500 flex justify-between">
                 <span>بواسطة: Sovereign Core</span>
                 <span>
                   التاريخ: {dispute?.updated_at
-                    ? new Date(dispute.updated_at).toLocaleDateString('ar-DZ')
+                    ? new Date(String(dispute.updated_at)).toLocaleDateString('ar-DZ')
                     : 'N/A'}
                 </span>
               </div>
@@ -215,7 +215,7 @@ export default function DisputeDetailPage() {
               <div className="mt-4 flex items-center gap-2 text-sm text-slate-500">
                 <span className="font-medium">المبلغ المطالب به:</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {dispute.claimed_amount} دج
+                  {String(dispute.claimed_amount ?? '')} دج
                 </span>
               </div>
             ) : null}

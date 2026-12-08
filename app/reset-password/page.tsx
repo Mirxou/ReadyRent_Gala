@@ -54,10 +54,11 @@ export default function ResetPasswordPage() {
 
     setIsLoading(true);
     try {
-      const response = await authApi.passwordResetConfirm({ token, new_password: password, new_password_confirm: passwordConfirm });
-      if (!response.success || (response.httpStatus && response.httpStatus >= 400)) {
-        toast.error(response.message_ar || 'فشل إعادة تعيين كلمة المرور');
-        return;
+      const response = await authApi.passwordResetConfirm(token, password, passwordConfirm);
+       const data = response.data as Record<string, unknown>;
+       if (response.status === 0 || response.meta?.failed || response.status >= 400) {
+         toast.error(String(data?.message_ar || data?.message_en || 'فشل إعادة تعيين كلمة المرور'));
+         return;
       }
       setSuccess(true);
       toast.success('تم إعادة تعيين كلمة المرور بنجاح');

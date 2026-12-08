@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { authApi, sovereignClient } from '@/lib/api';
+import { authApi, api } from '@/lib/api';
 import {
   defaultProfileData, defaultNotifSettings, defaultSecurityData, defaultAppearanceData
 } from './data';
@@ -41,8 +41,8 @@ export function useSettingsForm() {
   const { data: profileResponse, isLoading: isProfileLoading, isError } = useQuery<ProfileApiResponse>({
     queryKey: ['auth', 'profile'],
     queryFn: async () => {
-      const res = await authApi.getProfile();
-      if (res.status === 'sovereign_halt') throw new Error('فشل في تحميل الملف الشخصي');
+      const res = await authApi.me();
+      if (res.status === 0 || res.meta?.failed) throw new Error('فشل في تحميل الملف الشخصي');
       return { user: res.data as unknown as ProfileApiResponse['user'] };
     },
   });
@@ -113,13 +113,8 @@ export function useSettingsForm() {
       const nameParts = data.name.trim().split(/\s+/);
       const firstName = nameParts[0] || '';
       const lastName = nameParts.slice(1).join(' ') || '';
-      const res = await sovereignClient.put('/auth/profile/', {
-        firstName,
-        lastName,
-        phone: data.phone,
-        city: data.city,
-      });
-      if (res.status === 'sovereign_halt') throw new Error('فشل');
+      const res = await api.put('auth/profile', { body: { firstName, lastName, phone: data.phone, city: data.city } });
+      if (res.status === 0 || res.meta?.failed) throw new Error('فشل');
       return res.data;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['auth', 'profile'] }); toast.success('تم حفظ التغييرات بنجاح'); },
@@ -129,8 +124,8 @@ export function useSettingsForm() {
   const saveNotifsMutation = useMutation({
     mutationFn: async (prefs: typeof defaultNotifSettings) => {
       // P0-7 fix: use PUT (only supported method on /api/auth/profile)
-      const res = await sovereignClient.put('/auth/profile/', { notification_preferences: prefs });
-      if (res.status === 'sovereign_halt') throw new Error('فشل');
+      const res = await api.put('auth/profile', { body: { notification_preferences: prefs } });
+      if (res.status === 0 || res.meta?.failed) throw new Error('فشل');
       return res.data;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['auth', 'profile'] }); toast.success('تم حفظ تفضيلات الإشعارات بنجاح'); },
@@ -140,11 +135,8 @@ export function useSettingsForm() {
   const changePasswordMutation = useMutation({
     mutationFn: async (data: { currentPassword: string; newPassword: string }) => {
       // P0-7 fix: route to /api/auth/change-password which we'll create alongside this fix
-      const res = await sovereignClient.post('/auth/change-password/', {
-        current_password: data.currentPassword,
-        new_password: data.newPassword,
-      });
-      if (res.status === 'sovereign_halt') throw new Error('فشل');
+      const res = await api.post('auth/change-password', { body: { current_password: data.currentPassword, new_password: data.newPassword } });
+      if (res.status === 0 || res.meta?.failed) throw new Error('فشل');
       return res.data;
     },
     onSuccess: () => { setSecurityData(defaultSecurityData); toast.success('تم تغيير كلمة المرور بنجاح'); },
@@ -153,8 +145,8 @@ export function useSettingsForm() {
 
   const saveAppearanceMutation = useMutation({
     mutationFn: async (data: typeof defaultAppearanceData) => {
-      const res = await sovereignClient.put('/auth/profile/', { theme: data.theme, language: data.language });
-      if (res.status === 'sovereign_halt') throw new Error('فشل');
+      const res = await api.put('auth/profile', { body: { theme: data.theme, language: data.language } });
+      if (res.status === 0 || res.meta?.failed) throw new Error('فشل');
       return res.data;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['auth', 'profile'] }); toast.success('تم حفظ تفضيلات المظهر بنجاح'); },

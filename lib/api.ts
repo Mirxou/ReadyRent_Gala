@@ -113,6 +113,82 @@ export const api = {
 // API Endpoint Objects — same shape as before, now using fetch
 // ═══════════════════════════════════════════════════════════════════
 
+// ═══════════════════════════════════════════════════════════════════
+// Shared types (re-exported for components that import them from '@/lib/api')
+// ═══════════════════════════════════════════════════════════════════
+
+export type Product = {
+  id: string;
+  slug?: string;
+  name_ar?: string;
+  name_en?: string;
+  description_ar?: string;
+  description_en?: string;
+  category?: { id: string; name_ar?: string; name_en?: string; slug?: string };
+  category_id?: string;
+  price_per_hour?: number;
+  price_per_day?: number;
+  price_per_month?: number;
+  images?: string | Array<{ image?: string; url?: string }>;
+  primary_image?: string;
+  image?: string;
+  is_premium?: boolean;
+  vendor_verified?: boolean;
+  is_verified?: boolean;
+  vendor_trust_score?: number;
+  supported_units?: string;
+  rating?: number;
+  deposit_mode?: string;
+  required_kyc_tier?: string;
+  is_wishlisted?: boolean;
+  [key: string]: unknown;
+};
+
+export type ServiceItem = {
+  id: string;
+  name_ar?: string;
+  name_en?: string;
+  description_ar?: string;
+  description_en?: string;
+  price?: number;
+  category?: string;
+  category_ar?: string;
+  image?: string;
+  location?: string;
+  rating?: number;
+  is_verified?: boolean;
+  [key: string]: unknown;
+};
+
+export type Dispute = {
+  id: string;
+  title?: string;
+  description?: string;
+  status?: string;
+  user_id?: string;
+  booking_id?: string;
+  created_at?: string;
+  [key: string]: unknown;
+};
+
+export type BookingCreateData = {
+  product_id: string;
+  start_date: string;
+  end_date: string;
+  quantity?: number;
+  size?: string;
+  color?: string;
+  notes?: string;
+  [key: string]: unknown;
+};
+
+export type ModerationReview = {
+  id: string;
+  action: 'approve' | 'reject';
+  reason?: string;
+  [key: string]: unknown;
+};
+
 export const authApi = {
   // BUG-FIX: the login page calls authApi.login({ email, password }) with ONE object.
   // The old two-parameter signature (email, password) received the whole object as
