@@ -146,6 +146,7 @@ model Vendor {
   commissionRate Float?   @map("commission_rate")
   joinedDate     String?  @map("joined_date")
   userId         String?  @map("user_id")
+  organizationType String? @map("organization_type") // individual, organization
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -727,6 +728,7 @@ model Branch {
   latitude  Float?
   longitude Float?
   isActive  Boolean  @default(true) @map("is_active")
+  vendorId  String?  @map("vendor_id")
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("branches")
