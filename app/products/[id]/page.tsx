@@ -259,18 +259,18 @@ export default function ProductDetailsPage() {
                           {formatNumber(product.price_per_day)} <span className="text-xl font-normal text-muted-foreground">دج</span>
                         </p>
                       </div>
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
                         <SovereignButton variant="primary" size="xl" className="px-16 h-20 shadow-2xl rounded-2xl text-xl" onClick={handleReserve} withShimmer>
                           إبرام الميثاق
                         </SovereignButton>
                         <WaitlistButton productId={product.id} />
                       </div>
-                      {dateError && (
-                        <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 font-black text-sm text-right">
-                          {dateError}
-                        </div>
-                      )}
                     </div>
+                    {dateError && (
+                      <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 font-black text-sm text-right w-full">
+                        {dateError}
+                      </div>
+                    )}
                 </div>
 
                 {/* Identity Shield Pulse */}
