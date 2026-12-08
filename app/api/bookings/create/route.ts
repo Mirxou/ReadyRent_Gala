@@ -38,6 +38,56 @@ export async function POST(request: Request) {
     const startDate = new Date(start_date);
     const endDate = new Date(end_date);
 
+    // ── Subscription bookings limit (revenue protection) ──
+    // Free tier without active subscription: 3 bookings / rolling 30 days.
+    // Active subscription: plan's bookingsLimit counted since subscription start.
+    const activeSub = await db.userSubscription.findFirst({
+      where: { userId: session.userId, status: 'active' },
+      include: { plan: true },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    const now = new Date();
+    const subIsActive = !!activeSub && (!activeSub.endDate || activeSub.endDate > now);
+
+    let planLimit: number;
+    let periodStart: Date;
+    let planName: string;
+
+    if (subIsActive && activeSub) {
+      planLimit = activeSub.plan.bookingsLimit; // -1 = unlimited
+      periodStart = activeSub.startDate;
+      planName = activeSub.plan.nameAr || activeSub.plan.planId;
+    } else {
+      // Free tier — read the free plan limit from DB if seeded, else default 3
+      const freePlan = await db.subscriptionPlan.findUnique({
+        where: { planId: 'free' },
+        select: { bookingsLimit: true },
+      });
+      planLimit = freePlan?.bookingsLimit ?? 3;
+      periodStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      planName = 'المجانية';
+    }
+
+    if (planLimit !== -1) {
+      const bookingsUsed = await db.booking.count({
+        where: { userId: session.userId, createdAt: { gte: periodStart } },
+      });
+
+      if (bookingsUsed >= planLimit) {
+        return NextResponse.json(
+          {
+            success: false,
+            dignity_preserved: true,
+            message_ar: `وصلت لحد حجوزات خطة «${planName}» (${planLimit} حجزاً). للرفع من الحد، انتقل إلى /subscriptions`,
+            message_en: `You reached the booking limit of the "${planName}" plan (${planLimit}). Upgrade at /subscriptions`,
+            code: 'SUBSCRIPTION_LIMIT',
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const product = await db.product.findUnique({
       where: { id: product_id },
       select: { name: true, nameAr: true, primaryImage: true, isAvailable: true, pricePerDay: true, vendorId: true },
@@ -85,15 +135,34 @@ export async function POST(request: Request) {
     const numberOfDays = Math.ceil((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24));
     let calculatedTotalPrice = product.pricePerDay * numberOfDays * quantity;
 
-    // Add insurance fee if requested (use the most expensive plan = comprehensive)
+    // ── Insurance plan selection ──
+    // Explicit plan_id → validate it's active and use its price.
+    // No plan_id → default to the CHEAPEST active plan (was: most expensive — fixed).
     let insuranceFee = 0;
     if (vResult.data.has_insurance) {
-      const topInsurance = await db.insurancePlan.findFirst({
-        where: { isActive: true },
-        orderBy: { price: 'desc' },
-        select: { price: true },
-      });
-      insuranceFee = topInsurance?.price ?? 0;
+      let insurancePlan = null;
+
+      if (vResult.data.insurance_plan_id) {
+        insurancePlan = await db.insurancePlan.findFirst({
+          where: { id: vResult.data.insurance_plan_id, isActive: true },
+          select: { id: true, price: true, nameAr: true },
+        });
+
+        if (!insurancePlan) {
+          return NextResponse.json(
+            { success: false, dignity_preserved: true, message_ar: 'خطة التأمين المختارة غير موجودة أو غير مفعلة', message_en: 'Selected insurance plan not found or inactive', code: 'INVALID_INSURANCE_PLAN' },
+            { status: 400 }
+          );
+        }
+      } else {
+        insurancePlan = await db.insurancePlan.findFirst({
+          where: { isActive: true },
+          orderBy: { price: 'asc' },
+          select: { id: true, price: true, nameAr: true },
+        });
+      }
+
+      insuranceFee = insurancePlan?.price ?? 0;
       calculatedTotalPrice += insuranceFee;
     }
 
