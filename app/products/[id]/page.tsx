@@ -76,11 +76,12 @@ export default function ProductDetailsPage() {
   const createBookingMutation = useMutation({
     mutationFn: (data: BookingCreateData) => bookingsApi.create(data),
     onSuccess: (res) => {
-      if (res?.success === false || res?.error) {
-        toast.error(res?.message_ar || res?.error || 'فشل في توثيق العقد');
-        return;
-      }
-      toast.success('تم إبرام العقد السيادي بنجاح (Contract Sealed)');
+       const d = res?.data as any | undefined;
+       if (res?.status === 0 || res?.meta?.failed || (res?.status ?? 0) >= 400 || d?.success === false || d?.error) {
+         toast.error(String(d?.message_ar || d?.message_en || d?.error || 'فشل في توثيق العقد'));
+         return;
+       }
+       toast.success('تم إبرام العقد السيادي بنجاح (Contract Sealed)');
       setIsCheckoutOpen(false);
     },
   });
@@ -134,15 +135,15 @@ export default function ProductDetailsPage() {
   const isSovereign = depositData ? !depositData.deposit_required : (trustScore >= 80);
   const isVerified = depositData?.is_verified ?? user?.is_verified ?? false;
   const PLACEHOLDER = '/placeholder-product.jpg';
-  const primaryImage = product.images?.find((img) => img.is_primary || img.is_main)?.image
-    || product.images?.find((img) => img.is_primary || img.is_main)?.url
+  const primaryImage = product.images?.find((img: any) => img.is_primary || img.is_main)?.image
+    || product.images?.find((img: any) => img.is_primary || img.is_main)?.url
     || product.images?.[0]?.image
     || product.images?.[0]?.url
     || product.image
     || product.primary_image
     || PLACEHOLDER;
   const safeImage = primaryImage || PLACEHOLDER;
-  const lightboxImages = product.images?.map((img) => ({ src: img.image || img.url || PLACEHOLDER })) || [{ src: safeImage }];
+  const lightboxImages = product.images?.map((img: any) => ({ src: img.image || img.url || PLACEHOLDER })) || [{ src: safeImage }];
 
   return (
     <div className="relative min-h-screen pb-20 bg-background overflow-hidden text-right" dir="rtl">
@@ -191,7 +192,7 @@ export default function ProductDetailsPage() {
             {/* Gallery Fluid Scroller */}
             {product.images?.length > 1 && (
               <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
-                {product.images.map((img, idx) => (
+                {product.images.map((img: any, idx: number) => (
                   <motion.div 
                     key={img.id} 
                     whileHover={{ y: -8 }}

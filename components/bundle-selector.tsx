@@ -66,7 +66,7 @@ export function BundleSelector({
     queryKey: ['bundle-price', selectedBundle, selectedDates.start, selectedDates.end],
     queryFn: () => {
       if (!selectedBundle || !selectedDates.start || !selectedDates.end) return null;
-      return bundlesApi.calculatePrice(selectedBundle, {
+      return bundlesApi.calculatePrice(String(selectedBundle), {
         start_date: format(selectedDates.start, 'yyyy-MM-dd'),
         end_date: format(selectedDates.end, 'yyyy-MM-dd'),
       }).then((res) => res.data);

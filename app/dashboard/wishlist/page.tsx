@@ -38,10 +38,14 @@ export default function WishlistPage() {
     queryKey: ['wishlist'],
     queryFn: async () => {
       const res = await productsApi.getWishlist();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as Record<string, unknown>)?.message_en || 'Connection error');
+        throw new Error(message);
       }
-      if (res.success === false) throw new Error(res.message_en || 'Error');
+      if ((res.data as Record<string, unknown>)?.success === false) {
+        const message = String((res.data as Record<string, unknown>)?.message_en || 'Error');
+        throw new Error(message);
+      }
       return res.data ?? [];
     },
     enabled: isAuthenticated,
@@ -95,11 +99,15 @@ export default function WishlistPage() {
                                <Badge className="bg-sovereign-gold text-black text-[9px] font-black px-3 py-1">Heritage Grade</Badge>
                             </div>
                             <button className="absolute top-6 left-6 z-10 w-10 h-10 bg-white/10 rounded-full flex items-center justify-center text-red-500 hover:scale-110 transition-transform" onClick={() => {
-                               productsApi.removeFromWishlist(item.id).then(() => {
-                                 toast.info('تمت إزالة المنتج من قائمة الأمنيات');
-                               }).catch(() => {
-                                 toast.error('حدث خطأ أثناء الإزالة');
-                               });
+                                productsApi.removeFromWishlist(item.id).then((res) => {
+                                  if (res.status === 0 || res.meta?.failed) {
+                                    toast.error('حدث خطأ أثناء الإزالة');
+                                  } else {
+                                    toast.info('تمت إزالة المنتج من قائمة الأمنيات');
+                                  }
+                                }).catch(() => {
+                                  toast.error('حدث خطأ أثناء الإزالة');
+                                });
                             }}>
                                <Heart className="w-5 h-5 fill-red-500" />
                             </button>

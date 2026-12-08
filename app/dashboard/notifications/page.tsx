@@ -16,7 +16,6 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { notificationsApi } from '@/lib/api';
-import type { Notification } from '@/lib/api';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';
 import { Badge } from '@/components/ui/badge';
@@ -54,7 +53,7 @@ export default function NotificationsPage() {
   const handleMarkAllRead = async () => {
     setIsMarkingAllRead(true);
     const res = await notificationsApi.markAllRead();
-    if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
+    if (res.status === 0 || res.meta?.failed) {
       toast.error('فشل في تحديث الإشعارات');
     } else {
       toast.success('تم تعليم جميع الإشعارات كمقروءة');
@@ -67,8 +66,8 @@ export default function NotificationsPage() {
     queryKey: ['notifications'],
     queryFn: async () => {
       const res = await notificationsApi.getAll();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      if (res.status === 0 || res.meta?.failed) {
+        throw new Error(String((res.data as any)?.message_en || 'Connection error'));
       }
       return res.data || [];
     },
@@ -77,22 +76,22 @@ export default function NotificationsPage() {
 
   const handleMarkRead = async (id: string) => {
     const res = await notificationsApi.markRead(id);
-    if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
+    if (res.status === 0 || res.meta?.failed) {
       toast.error('فشل في تحديث الإشعار');
       return;
     }
     queryClient.setQueryData<Notification[]>(['notifications'], (old) =>
-      old?.map((n) => (n.id === id ? { ...n, is_read: true } : n))
+      old?.map((n: any) => (n.id === id ? { ...n, is_read: true } : n))
     );
   };
 
   // Real stats calculated from notifications data
   const total = notifications?.length || 0;
-  const unreadCount = notifications?.filter((n) => !(n.is_read)).length || 0;
+  const unreadCount = notifications?.filter((n: any) => !(n.is_read)).length || 0;
   const readCount = total - unreadCount;
   const readPct = total > 0 ? Math.round((readCount / total) * 100) : 0;
   const unreadPct = total > 0 ? Math.round((unreadCount / total) * 100) : 0;
-  const systemCount = notifications?.filter((n) => (n.type) === 'system').length || 0;
+  const systemCount = notifications?.filter((n: any) => (n.type) === "system").length || 0;
   const systemPct = total > 0 ? Math.round((systemCount / total) * 100) : 0;
 
   const formatTime = (dateStr: string) => {
@@ -176,7 +175,7 @@ export default function NotificationsPage() {
            
            <div className="space-y-10 relative z-10 pr-24">
               <AnimatePresence mode="popLayout">
-                 {notifications.map((n, i) => {
+                 {notifications.map((n: any, i: number) => {
                    const Icon = typeIconMap[n.type] || Bell;
                    const color = typeColorMap[n.type] || 'gold';
                    return (

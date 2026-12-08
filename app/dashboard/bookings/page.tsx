@@ -12,6 +12,35 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { ParticleField } from '@/components/ui/particle-field';
 
+interface Booking {
+  id: string;
+  status: string;
+  start_date: string;
+  end_date: string;
+  total_days: number;
+  total_price: number;
+  rental_unit: string;
+  duration?: number;
+  deposit_amount?: number;
+  late_fee_charged?: number;
+  is_custom_offer?: boolean;
+  custom_offer_note?: string;
+  product_id: string;
+  product?: {
+    id: string;
+    slug?: string;
+    name_ar?: string;
+    primary_image?: string;
+    product_image?: string;
+    images?: Array<{ image?: string; url?: string }>;
+    category?: { name_ar?: string };
+  };
+  product_image?: string;
+  product_name?: string;
+  escrow_status?: string;
+  [key: string]: unknown;
+}
+
 export default function BookingsPage() {
   const { isAuthenticated } = useAuthStore();
 
@@ -19,10 +48,14 @@ export default function BookingsPage() {
     queryKey: ['bookings'],
     queryFn: async () => {
       const res = await bookingsApi.getAll();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as any)?.message_en || 'Connection error');
+        throw new Error(message);
       }
-      if (res.success === false) throw new Error(res.message_en || 'Error');
+      if ((res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_en || 'Error');
+        throw new Error(message);
+      }
       return res.data;
     },
     enabled: isAuthenticated,
@@ -92,6 +125,8 @@ export default function BookingsPage() {
     );
   }
 
+  const bookingsTyped = bookings as Booking[] | undefined;
+
   return (
     <div className="relative min-h-screen">
       <ParticleField />
@@ -119,7 +154,7 @@ export default function BookingsPage() {
         </motion.div>
 
         <div className="grid grid-cols-1 gap-6">
-        {bookings.map((booking) => {
+        {bookingsTyped?.map((booking: Booking) => {
           const primaryImage = booking.product?.primary_image || 
                                booking.product_image || 
                                booking.product?.images?.[0]?.image || 

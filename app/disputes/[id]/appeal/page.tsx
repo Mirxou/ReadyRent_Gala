@@ -63,7 +63,7 @@ export default function AppealFilingPage() {
       const reason =
         selectedReason === 'other' ? customText.trim() : `${selectedReason}: ${customText.trim()}`;
       const description = customText.trim();
-      const res = await disputesApi.fileAppeal(disputeId as string, { reason, description });
+      const res = await disputesApi.appeal(disputeId as string, { reason, description });
       return res.data;
     },
     onSuccess: () => {

@@ -24,6 +24,25 @@ import { formatNumber } from '@/lib/utils';
 import { useAuthStore } from '@/lib/store';
 import { bookingsApi } from '@/lib/api';
 
+interface CartItem {
+  id: string;
+  product_id: string;
+  start_date: string;
+  end_date: string;
+  quantity?: number;
+  product: {
+    id: string;
+    name_ar: string;
+    name_en?: string;
+    price_per_day: number;
+    primary_image?: string;
+    images?: Array<{ image: string }>;
+    category?: { name_ar: string; name_en?: string };
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
 import { ParticleField } from '@/components/ui/particle-field';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MagneticButton } from '@/components/ui/magnetic-button';
@@ -76,11 +95,11 @@ export default function CartPage() {
       // Optimistically update to the new value
       if (previousCart) {
         if (Array.isArray(previousCart)) {
-          queryClient.setQueryData(['cart'], (previousCart as Record<string, unknown>[]).filter((item: Record<string, unknown>) => item.id !== itemId));
+          queryClient.setQueryData(['cart'], (previousCart as CartItem[]).filter((item: CartItem) => item.id !== itemId));
         } else {
-          queryClient.setQueryData(['cart'], (old: Record<string, unknown>) => ({
+          queryClient.setQueryData(['cart'], (old: { items?: CartItem[] }) => ({
             ...old,
-            items: (old.items as Record<string, unknown>[]).filter((item: Record<string, unknown>) => item.id !== itemId),
+            items: (old.items as CartItem[] || []).filter((item: CartItem) => item.id !== itemId),
           }));
         }
       }
@@ -111,11 +130,11 @@ export default function CartPage() {
       const bookings: { id: string }[] = [];
 
       // Create a booking for each cart item
-      for (const item of items as Record<string, unknown>[]) {
+      for (const item of items) {
         const res = await bookingsApi.create({
           product_id: item.product_id,
-          start_date: item.start_date as string,
-          end_date: item.end_date as string,
+          start_date: item.start_date,
+          end_date: item.end_date,
           quantity: item.quantity || 1,
           has_insurance: false,
           extra_services: [],
@@ -132,7 +151,7 @@ export default function CartPage() {
       }
 
       // Clear the cart by deleting each item
-      for (const item of items as Record<string, unknown>[]) {
+      for (const item of items) {
         await fetch('/api/bookings/cart/items/' + item.id, {
           method: 'DELETE',
           credentials: 'include',
@@ -170,8 +189,8 @@ export default function CartPage() {
     );
   }
 
-  const items = Array.isArray(cart) ? cart : (cart?.items || []);
-  const totalPrice = items.reduce((sum: number, item: Record<string, unknown>) => {
+  const items: CartItem[] = Array.isArray(cart) ? (cart as CartItem[]) : (cart?.items as CartItem[] || []);
+  const totalPrice = items.reduce((sum: number, item: CartItem) => {
     const days = Math.ceil(
       (new Date(item.end_date).getTime() - new Date(item.start_date).getTime()) /
       (1000 * 60 * 60 * 24)
@@ -239,7 +258,7 @@ export default function CartPage() {
             <SafeWrapper><BundleSelector startDate={null} endDate={null} /></SafeWrapper>
 
             <AnimatePresence mode="popLayout">
-              {items.map((item: Record<string, unknown>, index: number) => {
+              {items.map((item: CartItem, index: number) => {
                 const days = Math.ceil(
                   (new Date(item.end_date).getTime() - new Date(item.start_date).getTime()) /
                   (1000 * 60 * 60 * 24)
@@ -330,7 +349,7 @@ export default function CartPage() {
                 <h2 className="text-3xl font-bold bg-gradient-to-r from-sovereign-gold to-sovereign-gold bg-clip-text text-transparent">ملخص الجمال</h2>
 
                 <div className="space-y-4">
-                  {items.map((item: Record<string, unknown>) => {
+                  {items.map((item: CartItem) => {
                     const days = Math.ceil(
                       (new Date(item.end_date).getTime() - new Date(item.start_date).getTime()) /
                       (1000 * 60 * 60 * 24)

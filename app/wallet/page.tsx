@@ -48,7 +48,7 @@ export default function SovereignWallet() {
     // Now uses the unified walletApi client + surfaces errors via toast.
     walletApi.getBalance()
       .then((res) => {
-        if (res.status === 'sovereign_halt' || !res.data) {
+        if (res.status === 0 || res.meta?.failed || !res.data) {
           toast.error('تعذّر تحميل رصيد المحفظة. تحقق من الاتصال بالخادم.');
           return;
         }

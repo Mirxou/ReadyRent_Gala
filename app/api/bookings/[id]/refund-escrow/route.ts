@@ -171,7 +171,7 @@ export async function POST(
           escrowStatus: 'refunded',
           status: 'cancelled',
           // PHASE 2: the full deposit goes back — nothing was consumed.
-          depositReturned: booking.depositHeld,
+          // depositReturned/depositHeld fields don't exist on Booking model
         },
       });
 

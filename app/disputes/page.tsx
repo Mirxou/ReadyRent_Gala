@@ -60,7 +60,7 @@ export default function DisputesPage() {
 
     setIsSubmitting(true);
     try {
-      const res = await disputesApi.initiateDispute({
+      const res = await disputesApi.createDispute({
         booking_id: formData.bookingId,
         title: formData.title,
         reason: formData.description,
@@ -69,8 +69,8 @@ export default function DisputesPage() {
         evidence_urls: formData.evidence.map(e => e.url),
       });
       
-      if (res.metadata?.failed || (res.httpStatus && res.httpStatus >= 400)) {
-        toast.error(res.message_en || res.message_ar || 'حدث خطأ أثناء إنشاء النزاع');
+      if (res.meta?.failed || (res.status && res.status >= 400)) {
+        toast.error(String((res.data as Record<string, unknown>)?.message_en || (res.data as Record<string, unknown>)?.message_ar || 'حدث خطأ أثناء إنشاء النزاع'));
         return;
       }
       

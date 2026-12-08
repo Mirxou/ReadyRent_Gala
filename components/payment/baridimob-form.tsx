@@ -49,7 +49,7 @@ export function BaridiMobForm({
         phone_number: phoneNumber,
       });
 
-      if (response.success) {
+      if (response.data && response.status === 200) {
         const paymentData = response.data as Record<string, unknown> | null;
         const pid = (paymentData?.id as string | number) ?? 0;
         setPaymentId(pid as number);
@@ -57,7 +57,7 @@ export function BaridiMobForm({
         toast.success('تم إرسال رمز التحقق إلى هاتفك');
         onPaymentInitiated?.(pid as number, true);
       } else {
-        toast.error(response.message_ar || 'فشل بدء عملية الدفع');
+        toast.error(String((response.data as Record<string, unknown>)?.message_ar || 'فشل بدء عملية الدفع'));
       }
     } catch (error: unknown) {
       const msg = (error as { message_ar?: string; message?: string })?.message_ar || (error as Error)?.message || 'حدث خطأ أثناء بدء عملية الدفع';
@@ -84,11 +84,11 @@ export function BaridiMobForm({
     try {
       const response = await paymentsApi.verifyOtp({ paymentId: String(paymentId), otp: otpCode });
 
-      if (response.success) {
+      if (response.data && response.status === 200) {
         toast.success('تم الدفع بنجاح!');
         onPaymentCompleted?.();
       } else {
-        toast.error(response.message_ar || 'فشل التحقق من رمز OTP');
+        toast.error(String((response.data as Record<string, unknown>)?.message_ar || 'فشل التحقق من رمز OTP'));
       }
     } catch (error: unknown) {
       const msg = (error as { message_ar?: string; message?: string })?.message_ar || (error as Error)?.message || 'حدث خطأ أثناء التحقق من رمز OTP';

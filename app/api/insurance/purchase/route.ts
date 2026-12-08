@@ -189,8 +189,8 @@ export async function POST(request: NextRequest) {
       data: {
         source: 'insurance',
         amount: plan.price,
-        bookingId,
-        note: `تأمين ${planName} — حجز ${bookingId.slice(-6)}`,
+        bookingId: booking_id,
+        note: `تأمين ${planName} — حجز ${booking_id.slice(-6)}`,
       },
     }).catch((e: unknown) => logger.error('Insurance Purchase', 'Revenue ledger write failed', e));
 

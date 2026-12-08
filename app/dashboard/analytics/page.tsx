@@ -29,10 +29,14 @@ export default function AnalyticsPage() {
     queryKey: ['profile'],
     queryFn: async () => {
       const res = await authApi.me();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as any)?.message_en || 'Connection error');
+        throw new Error(message);
       }
-      if (res.success === false) throw new Error(res.message_en || 'Error');
+      if ((res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_en || 'Error');
+        throw new Error(message);
+      }
       return res.data;
     },
     enabled: isAuthenticated,
@@ -42,23 +46,27 @@ export default function AnalyticsPage() {
     queryKey: ['analytics-bookings'],
     queryFn: async () => {
       const res = await bookingsApi.getAll();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as any)?.message_en || 'Connection error');
+        throw new Error(message);
       }
-      if (res.success === false) throw new Error(res.message_en || 'Error');
+      if ((res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_en || 'Error');
+        throw new Error(message);
+      }
       return res.data || [];
     },
     enabled: isAuthenticated,
   });
 
   // ──── Derived stats from real bookings ────
-  const completedBookings = bookings.filter((b) => ['completed', 'returned'].includes(b.status));
-  const totalSpent = completedBookings.reduce((sum: number, b) => sum + (b.total_price || 0), 0);
+  const completedBookings = bookings.filter((b: any) => ['completed', 'returned'].includes(String(b.status)));
+  const totalSpent = completedBookings.reduce((sum: number, b: any) => sum + (Number(b.total_price) || 0), 0);
   const avgSpend = completedBookings.length > 0 ? Math.round(totalSpent / completedBookings.length) : null;
 
   // Average booking duration in days
   const durations = completedBookings
-    .map((b) => {
+    .map((b: any) => {
       const start = new Date(b.start_date).getTime();
       const end = new Date(b.end_date).getTime();
       return Math.max(1, Math.round((end - start) / (1000 * 60 * 60 * 24)));
@@ -67,7 +75,7 @@ export default function AnalyticsPage() {
 
   // Top category frequency
   const categoryCount: Record<string, number> = {};
-  bookings.forEach((b) => {
+  bookings.forEach((b: any) => {
     const cat = b.category_name || b.product_name || 'أخرى';
     categoryCount[cat] = (categoryCount[cat] || 0) + 1;
   });
@@ -82,7 +90,7 @@ export default function AnalyticsPage() {
   const monthlyCounts = Array.from({ length: 6 }, (_, i) => {
     const monthStart = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
     const monthEnd = new Date(now.getFullYear(), now.getMonth() - (5 - i) + 1, 0, 23, 59, 59);
-    return bookings.filter((b) => {
+    return bookings.filter((b: any) => {
       const d = new Date(b.created_at as string);
       return d >= monthStart && d <= monthEnd;
     }).length;

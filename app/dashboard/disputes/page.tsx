@@ -34,11 +34,15 @@ export default function DisputesPage() {
   const { data: disputesData = [], isLoading } = useQuery({
     queryKey: ['disputes'],
     queryFn: async () => {
-      const res = await disputesApi.listDisputes();
-      if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-        throw new Error(res.message_en || 'Connection error');
+      const res = await disputesApi.getDisputes();
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as Record<string, unknown>)?.message_en || 'Connection error');
+        throw new Error(message);
       }
-      if (res.success === false) throw new Error(res.message_en || 'Error');
+      if ((res.data as Record<string, unknown>)?.success === false) {
+        const message = String((res.data as Record<string, unknown>)?.message_en || 'Error');
+        throw new Error(message);
+      }
       return res.data ?? [];
     },
     enabled: isAuthenticated,

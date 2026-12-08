@@ -47,7 +47,7 @@ export default function ReportsPage() {
   const handleExportRevenue = async () => {
     try {
       const response = await adminApi.getRevenue({ days });
-      if (response?.status === 'sovereign_halt' || response?.code === 'SYSTEM_HALT') {
+      if (response?.status === 0 || response?.meta?.failed) {
         toast.error('فشل تحميل بيانات الإيرادات');
         return;
       }
@@ -76,7 +76,7 @@ export default function ReportsPage() {
   const handleExportSales = async () => {
     try {
       const response = await adminApi.getSalesReport({ days, export: true } as Parameters<typeof adminApi.getSalesReport>[0]);
-      if (response?.status === 'sovereign_halt' || response?.code === 'SYSTEM_HALT') {
+      if (response?.status === 0 || response?.meta?.failed) {
         toast.error('فشل تحميل بيانات المبيعات');
         return;
       }

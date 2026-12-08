@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Search, Plus, Edit, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
-import type { SovereignResponse } from '@/types/sovereign';
+
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
@@ -39,8 +39,8 @@ export default function AdminProductsPage() {
     queryFn: async () => {
       const res = await adminApi.getAllProducts();
       // Check sovereign_halt or API failure
-      if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT' || res?.success === false) {
-        throw new Error((res?.message_en as string) || (res?.message_ar as string) || 'حدث خطأ أثناء جلب المنتجات');
+      if (res?.status === 0 || res?.meta?.failed || (res?.data as Record<string, unknown>)?.success === false) {
+        throw new Error(String((res?.data as Record<string, unknown>)?.message_en || (res?.data as Record<string, unknown>)?.message_ar || 'حدث خطأ أثناء جلب المنتجات'));
       }
       const data = res?.data;
       if (!Array.isArray(data)) return [];
@@ -52,15 +52,15 @@ export default function AdminProductsPage() {
   const deleteMutation = useMutation({
     mutationFn: (id: string) => adminApi.deleteProduct(id),
     onMutate: () => { setDeleteTarget(null); },
-    onSuccess: (res: SovereignResponse<unknown>) => {
+    onSuccess: (res) => {
       // Check sovereign_halt (network error / 503)
-      if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT') {
-        toast.error((res?.message_ar as string) || 'حدث خطأ أثناء حذف المنتج');
+      if (res?.status === 0 || res?.meta?.failed) {
+        toast.error(String((res?.data as Record<string, unknown>)?.message_ar || 'حدث خطأ أثناء حذف المنتج'));
         return;
       }
       // Check API-level failure (409 active bookings, 403 forbidden, etc.)
-      if (res?.success === false) {
-        toast.error((res?.message_en as string) || (res?.message_ar as string) || 'حدث خطأ أثناء حذف المنتج');
+      if ((res?.data as Record<string, unknown>)?.success === false) {
+        toast.error(String((res?.data as Record<string, unknown>)?.message_en || (res?.data as Record<string, unknown>)?.message_ar || 'حدث خطأ أثناء حذف المنتج'));
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['admin-products'] });

@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuthStore } from '@/lib/store';
-import { bookingsApi, sovereignClient } from '@/lib/api';
+import { bookingsApi, api } from '@/lib/api';
 
 import { toast } from 'sonner';
 import {
@@ -96,9 +96,9 @@ export default function BookingDetailPage() {
       return;
     }
     if (!id) return;
-    bookingsApi.getDetail(id)
+    bookingsApi.getById(id)
       .then((res) => {
-        if (res.status !== 'sovereign_halt' && res.data) setBooking(res.data as BookingDetail);
+        if (res.status !== 0 && !res.meta?.failed && res.data) setBooking(res.data as BookingDetail);
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -115,8 +115,8 @@ export default function BookingDetailPage() {
     if (!id || releasing) return;
     setReleasing(true);
     try {
-      const res = await sovereignClient.post(`/bookings/${id}/release-escrow/`);
-      if (res.status !== 'sovereign_halt') {
+      const res = await api.post(`bookings/${id}/release-escrow`, {});
+      if (res.status !== 0 && !res.meta?.failed) {
         setBooking((prev) =>
           prev
             ? { ...prev, status: 'completed', escrow_status: 'released' }
