@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { productsApi, bookingsApi, depositApi, reviewsApi } from '@/lib/api';
@@ -50,7 +50,6 @@ export default function ProductDetailsPage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const calendarRef = useRef<HTMLDivElement>(null);
   const [dateError, setDateError] = useState<string | null>(null);
 
   // Data Fetching
@@ -90,8 +89,19 @@ export default function ProductDetailsPage() {
       return;
     }
     if (!selectedStartDate || !selectedEndDate) {
-      setDateError('يجب تحديد مدة العقد أولاً');
-      calendarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setDateError('يجب تحديد تاريخ البداية والنهاية أولاً');
+      return;
+    }
+    const start = new Date(selectedStartDate);
+    const end = new Date(selectedEndDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (end < start) {
+      setDateError('تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
+      return;
+    }
+    if (start < today) {
+      setDateError('لا يمكن تحديد تاريخ بداية في الماضي');
       return;
     }
     setDateError(null);
@@ -352,7 +362,7 @@ export default function ProductDetailsPage() {
 
           {/* Sticky Calendar Hub (Span 4) */}
           <div className="lg:col-span-4 h-fit sticky top-28">
-             <GlassPanel ref={calendarRef} className="p-10 space-y-10 shadow-4xl shadow-black/40" gradientBorder>
+             <GlassPanel className="p-10 space-y-10 shadow-4xl shadow-black/40" gradientBorder>
                 <div className="space-y-3">
                    <h4 className="text-lg font-black uppercase tracking-[0.3em] flex items-center gap-3">
                       <Clock className="w-6 h-6 text-sovereign-gold" /> تـجـمـيـد الـزمـن
