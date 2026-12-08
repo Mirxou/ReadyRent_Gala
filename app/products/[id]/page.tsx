@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { productsApi, bookingsApi, depositApi, reviewsApi } from '@/lib/api';
@@ -50,6 +50,8 @@ export default function ProductDetailsPage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   // Data Fetching
   const { data: product, isLoading } = useQuery({
@@ -88,9 +90,11 @@ export default function ProductDetailsPage() {
       return;
     }
     if (!selectedStartDate || !selectedEndDate) {
-      toast.error('يجب تحديد مدة العقد أولاً');
+      setDateError('يجب تحديد مدة العقد أولاً');
+      calendarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
+    setDateError(null);
     setIsCheckoutOpen(true);
   };
 
@@ -249,6 +253,11 @@ export default function ProductDetailsPage() {
                         </SovereignButton>
                         <WaitlistButton productId={product.id} />
                       </div>
+                      {dateError && (
+                        <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 font-black text-sm text-right">
+                          {dateError}
+                        </div>
+                      )}
                     </div>
                 </div>
 
@@ -343,7 +352,7 @@ export default function ProductDetailsPage() {
 
           {/* Sticky Calendar Hub (Span 4) */}
           <div className="lg:col-span-4 h-fit sticky top-28">
-             <GlassPanel className="p-10 space-y-10 shadow-4xl shadow-black/40" gradientBorder>
+             <GlassPanel ref={calendarRef} className="p-10 space-y-10 shadow-4xl shadow-black/40" gradientBorder>
                 <div className="space-y-3">
                    <h4 className="text-lg font-black uppercase tracking-[0.3em] flex items-center gap-3">
                       <Clock className="w-6 h-6 text-sovereign-gold" /> تـجـمـيـد الـزمـن
