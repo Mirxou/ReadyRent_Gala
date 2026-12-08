@@ -6,13 +6,9 @@
 import { z } from 'zod';
 
 // ──── Auth ────
-// P2-34 fix: password now requires a letter + a digit (was min(8) only — "aaaaaaaa" passed)
 export const registerSchema = z.object({
   email: z.string().email('صيغة البريد الإلكتروني غير صحيحة'),
-  password: z
-    .string()
-    .min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل')
-    .refine(pw => /[a-zA-Z]/.test(pw) && /\d/.test(pw), 'كلمة المرور يجب أن تحتوي على حرف ورقم على الأقل'),
+  password: z.string().min(8, 'كلمة المرور يجب أن تكون 8 أحرف على الأقل'),
   confirmPassword: z.string(),
   username: z.string().min(3).max(30).optional(),
   first_name: z.string().max(100).optional(),
@@ -41,6 +37,7 @@ export const createBookingSchema = z.object({
   product_name: z.string().max(255).optional(),
   product_image: z.string().max(500).optional(),
   has_insurance: z.boolean().optional(),
+  insurance_plan_id: z.string().min(1).optional(), // chosen plan; if absent → cheapest active plan
   extra_services: z.array(z.any()).optional(),
   escrow_status: z.string().optional(),
 }).refine(d => new Date(d.start_date) < new Date(d.end_date), {
@@ -122,7 +119,9 @@ export function validateBody<T>(schema: z.ZodType<T>, body: unknown): {
 } {
   const result = schema.safeParse(body);
   if (!result.success) {
-    // zod v3+: parse issues live on `.issues` (`.errors` was removed from the types)
+    // BUG-FIX: Zod v3+ exposes `issues`, not `errors` — accessing `errors` threw
+    // a TypeError (undefined) inside this helper, turning every validation failure
+    // into a 500 "internal error" instead of a 400 with an Arabic message.
     const firstError = result.error.issues[0];
     return {
       success: false,
