@@ -11,7 +11,31 @@ import { SovereignButton } from '@/shared/components/sovereign/sovereign-button'
 import { SovereignGlow, SovereignSparkle } from '@/shared/components/sovereign/sovereign-sparkle';
 import { IdentityShield } from '@/shared/components/sovereign/identity-shield';
 import { productsApi } from '@/lib/api';
-import type { Product } from '@/lib/api';
+
+interface Product {
+  id: string;
+  slug?: string;
+  is_premium?: boolean;
+  vendor_trust_score?: number;
+  vendor_verified?: boolean;
+  is_verified?: boolean;
+  images?: string | Array<{ image?: string; url?: string }>;
+  primary_image?: string;
+  image?: string;
+  category_name?: string;
+  category?: { name_ar?: string };
+  location_name?: string;
+  location?: string;
+  name_ar?: string;
+  rating?: number;
+  supported_units?: string;
+  price_per_hour?: number;
+  price_per_month?: number;
+  price_per_day?: number;
+  required_kyc_tier?: string;
+  deposit_mode?: string;
+  is_wishlisted?: boolean;
+}
 
 interface ProductCardProps {
   product: Product;
@@ -36,7 +60,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
     const prev = isWishlisted;
     setIsWishlisted(!prev);
     try {
-      await productsApi.toggleWishlist(String(product.id));
+      if (prev) {
+        await productsApi.removeFromWishlist(String(product.id));
+      } else {
+        await productsApi.addToWishlist(String(product.id));
+      }
     } catch {
       setIsWishlisted(prev);
     } finally {
@@ -126,11 +154,11 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
                         </p>
                         <p className="text-2xl font-black tracking-tighter">
                             {formatNumber(
-                              (product.price_per_hour && String(product.supported_units || 'DAY').includes('HOUR'))
-                                ? product.price_per_hour
-                                : (product.price_per_month && String(product.supported_units || 'DAY').includes('MONTH'))
-                                  ? product.price_per_month
-                                  : product.price_per_day
+                              ((product.price_per_hour || 0) && String(product.supported_units || 'DAY').includes('HOUR'))
+                                ? product.price_per_hour || 0
+                                : ((product.price_per_month || 0) && String(product.supported_units || 'DAY').includes('MONTH'))
+                                  ? product.price_per_month || 0
+                                  : product.price_per_day || 0
                             )} <span className="text-xs font-normal opacity-40">دج</span>
                         </p>
                         {/* P1: KYC badge if product requires verification */}

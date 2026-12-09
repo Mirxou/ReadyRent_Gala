@@ -73,8 +73,7 @@ export function PaymentsTab() {
       .getAll()
       .then((res) => {
         if (cancelled) return;
-        const httpStatus = (res as { httpStatus?: number }).httpStatus;
-        if (res.status === 'sovereign_halt' || (httpStatus && httpStatus >= 400)) {
+        if (res.status === 0 || res.meta?.failed || (res.status && res.status >= 400)) {
           setFailed(true);
           return;
         }

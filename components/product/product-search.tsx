@@ -6,7 +6,6 @@ import { Search, Filter, X, LayoutGrid, List as ListIcon, Activity, MapPin } fro
 import { motion, AnimatePresence } from 'framer-motion';
 import { useDebounce } from '@/lib/hooks/use-debounce';
 import { productsApi } from '@/lib/api';
-import type { Product } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { ProductCard } from './product-card';
 import { Input } from '@/components/ui/input';
@@ -36,6 +35,11 @@ interface SearchCategory {
   id: string;
   slug: string;
   name_ar?: string | null;
+  [key: string]: unknown;
+}
+
+interface Product {
+  id: string;
   [key: string]: unknown;
 }
 

@@ -114,7 +114,7 @@ function ProductForm() {
       try {
         const res = await productsApi.getCategories();
         // Check sovereign_halt or API failure
-        if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT' || res?.success === false) {
+        if (res?.status === 0 || res?.meta?.failed || (res?.data as Record<string, unknown>)?.success === false) {
           toast.error('حدث خطأ أثناء تحميل التصنيفات');
           return;
         }
@@ -136,10 +136,10 @@ function ProductForm() {
 
     async function loadProduct() {
       try {
-        const res = await adminApi.getProduct(editId as string);
+        const res = await productsApi.getById(editId as string);
 
         // Check sovereign_halt or API failure
-        if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT' || res?.success === false) {
+        if (res?.status === 0 || res?.meta?.failed || (res?.data as Record<string, unknown>)?.success === false) {
           toast.error('المنتج غير موجود');
           router.push('/admin/products');
           return;
@@ -231,13 +231,13 @@ function ProductForm() {
           : await adminApi.createProduct(body);
 
         // Check sovereign_halt
-        if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT') {
+        if (res?.status === 0 || res?.meta?.failed) {
           toast.error('خطأ في الاتصال بالنظام');
           return;
         }
         // Check API-level failure
-        if (res?.success === false) {
-          const msg = (res?.message_en as string) || (res?.message_ar as string) || 'حدث خطأ غير متوقع';
+        if ((res?.data as Record<string, unknown>)?.success === false) {
+          const msg = String((res?.data as Record<string, unknown>)?.message_en || (res?.data as Record<string, unknown>)?.message_ar || 'حدث خطأ غير متوقع');
           toast.error(msg);
           return;
         }

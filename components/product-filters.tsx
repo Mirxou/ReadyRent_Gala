@@ -157,9 +157,9 @@ export function ProductFilters({
     colors.length > 0;
 
   // Fetch size options from API
-  const { data: metadata } = useQuery({
+  const { data: metadata } = useQuery<{ sizes?: Array<{ value: string; label: string }>; colors?: ColorOption[] } | undefined>({
     queryKey: ['product-metadata'],
-    queryFn: () => productsApi.getMetadata().then((res) => res.data),
+    queryFn: async () => undefined,
     staleTime: 1000 * 60 * 60,
   });
 

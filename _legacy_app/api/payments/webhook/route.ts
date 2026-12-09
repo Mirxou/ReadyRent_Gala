@@ -143,7 +143,7 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
     });
   }
 
-  // 4. Create notification
+  // 4. Create notification + auto-generate contract (both require payment.userId)
   if (payment?.userId) {
     await db.notification.create({
       data: {
@@ -153,12 +153,12 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
         message: 'تم استلام دفع حجزك بنجاح. المبلغ محتجز في الضمان السيادي حتى تأكيد الاستلام.',
       },
     });
-  }
 
-  // 5. Auto-generate contract for this booking (Step 2.4)
-  //    If a draft contract already exists, leave it as-is for manual signing.
-  //    If no contract exists, create one in 'draft' status — user signs later.
-  await ensureContractForBooking(bookingId, payment.userId);
+    // 5. Auto-generate contract for this booking (Step 2.4)
+    //    If a draft contract already exists, leave it as-is for manual signing.
+    //    If no contract exists, create one in 'draft' status — user signs later.
+    await ensureContractForBooking(bookingId, payment.userId);
+  }
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -167,7 +167,7 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
 // ═══════════════════════════════════════════════════════════════
 async function ensureContractForBooking(bookingId: string, userId: string) {
   // Skip if contract already exists (may have been pre-generated)
-  const existing = await db.contract.findUnique({ where: { bookingId } });
+  const existing = await db.contract.findFirst({ where: { bookingId } });
   if (existing) {
     logger.info('Webhook', 'Contract already exists for booking — skipping auto-generation', { bookingId, contractId: existing.id, status: existing.status });
     return;
@@ -217,8 +217,8 @@ async function ensureContractForBooking(bookingId: string, userId: string) {
     vendorEmail: vendorUser?.email || '',
     productName: booking.product.nameAr || booking.product.name || booking.productName || 'منتج',
     productDescription: booking.product.description || null,
-    startDate: booking.startDate?.toISOString().split('T')[0] || '',
-    endDate: booking.endDate?.toISOString().split('T')[0] || '',
+    startDate: (booking.startDate || '').split('T')[0] || '',
+    endDate: (booking.endDate || '').split('T')[0] || '',
     totalPrice: booking.totalPrice || 0,
     depositAmount: booking.product.depositAmount || undefined,
   });
@@ -239,8 +239,8 @@ async function ensureContractForBooking(bookingId: string, userId: string) {
     product_id: booking.productId,
     total_price: booking.totalPrice,
     deposit_amount: booking.product.depositAmount ?? null,
-    start_date: booking.startDate?.toISOString(),
-    end_date: booking.endDate?.toISOString(),
+    start_date: booking.startDate ?? null,
+    end_date: booking.endDate ?? null,
     escrow_status: 'held',
   });
 

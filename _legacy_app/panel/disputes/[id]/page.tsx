@@ -30,9 +30,6 @@ import { SovereignGlow } from '@/shared/components/sovereign/sovereign-sparkle';
 import Image from 'next/image';
 import { useState, useRef, useEffect } from 'react';
 import { toast } from 'sonner';
-import type { SovereignResponse } from '@/types/sovereign';
-import type { DisputeHistoryEntry } from '@/lib/api';
-
 interface TimelineStage {
   status: string;
   labelAr: string;
@@ -69,7 +66,7 @@ const STAGE_FLOW = [
   { status: 'resolved', labelAr: 'الحكم النهائي (Final Verdict)', icon: ShieldCheck },
 ];
 
-function buildTimelineFromHistory(history: DisputeHistoryEntry[], disputeStatus: string): TimelineStage[] {
+function buildTimelineFromHistory(history: any[], disputeStatus: string): TimelineStage[] {
   // Build the timeline based on status flow
   const statusOrder = ['filed', 'under_review', 'mediation', 'appealed', 'resolved', 'closed'];
   const currentIndex = statusOrder.indexOf(disputeStatus);
@@ -151,24 +148,47 @@ export default function DisputeDetailPage() {
   // Fetch single dispute with messages
   const { data: dispute, isLoading } = useQuery({
     queryKey: ['dispute', disputeId],
-    queryFn: () => disputesApi.getDispute(disputeId as string).then(res => res.data),
+    queryFn: async () => {
+      const res = await disputesApi.getDispute(disputeId as string);
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as any)?.message_en || 'Connection error');
+        throw new Error(message);
+      }
+      if ((res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_en || 'Error');
+        throw new Error(message);
+      }
+      return res.data;
+    },
     enabled: isAuthenticated,
   });
 
   // Fetch dispute history for timeline
   const { data: historyData } = useQuery({
     queryKey: ['dispute-history', disputeId],
-    queryFn: () => disputesApi.getDisputeHistory(disputeId as string).then(res => res.data),
+    queryFn: async () => {
+      const res = await disputesApi.getDisputeHistory(disputeId as string);
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as any)?.message_en || 'Connection error');
+        throw new Error(message);
+      }
+      if ((res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_en || 'Error');
+        throw new Error(message);
+      }
+      return res.data;
+    },
     enabled: isAuthenticated,
   });
 
   // Send message mutation
   const sendMessageMutation = useMutation({
     mutationFn: (text: string) =>
-      disputesApi.createMessage(disputeId as string, text),
-    onSuccess: (res: SovereignResponse<unknown>) => {
-      if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT' || res?.success === false || res?.error) {
-        toast.error((res?.message_ar as string) || (res?.error as string) || 'فشل إرسال الرسالة');
+      disputesApi.createDisputeMessage(disputeId as string, { message: text }),
+    onSuccess: (res) => {
+      if (res.status === 0 || res.meta?.failed || (res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_ar || (res.data as any)?.message_en || (res.data as any)?.error || 'فشل إرسال الرسالة');
+        toast.error(message);
         return;
       }
       queryClient.invalidateQueries({ queryKey: ['dispute', disputeId] });
@@ -386,7 +406,7 @@ export default function DisputeDetailPage() {
                           لم يتم تبادل رسائل بعد. ابدأ المحادثة...
                         </div>
                       )}
-                      {messages.map((msg) => {
+                      {messages.map((msg: any) => {
                         const isSystem = msg.type === 'system';
                         const isAppeal = msg.type === 'appeal';
                         const isOwn = msg.sender_id === dispute.user_id;

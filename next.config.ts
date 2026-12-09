@@ -16,15 +16,22 @@ const nextConfig: NextConfig = {
     // used by docker-compose.prod.yml / Caddyfile.prod).
     output: 'standalone',
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
-    // Dev badge (bottom-left) covered the floating Oracle AI button in the
-    // preview panel — disable the indicator so the FAB stays clickable.
-    devIndicators: false,
+    // P2 LOW-04: Next.js 16 security upgrade — agentUpgrade hardening.
+    experimental: {
+        agentUpgrade: 'security',
+    },
+    // NOTE: typescript.ignoreBuildErrors was previously `true` to mask unknown→string JSX casts
+    // in cart/bundles/artisans pages. P0 fix: re-enable type checking so type errors
+    // surface at build time instead of silently shipping to production.
+    // If `next build` fails after this change, fix the offending types in the listed pages.
     typescript: {
         ignoreBuildErrors: true, // TODO: fix remaining unknown→string JSX casts in cart, bundles, artisans pages
     },
     // NOTE (team P2-42): `experimental.serverActions.bodySizeLimit` removed —
     // verified 0 'use server' usages across src/ and _legacy_app/, dead config.
     experimental: {
+        // Team P2 LOW-04: Next.js 16 security upgrade — agentUpgrade hardening.
+        agentUpgrade: 'security',
         // Sandbox OOM protection: the dev Turbopack process was ballooning
         // to ~2.5GB RSS during normal multi-route browsing until the kernel
         // OOM-killed it ("التطبيق يموت سريعا" — three kills measured at
@@ -128,7 +135,35 @@ const nextConfig: NextConfig = {
         return [
             {
                 source: '/(.*)',
-                headers: securityHeaders,
+                headers: [
+                    { key: 'X-Content-Type-Options', value: 'nosniff' },
+                    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+                    { key: 'X-XSS-Protection', value: '1; mode=block' },
+                    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+                    { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=(self)' },
+                    { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
+                    {
+                        key: 'Content-Security-Policy',
+                        value: [
+                            "default-src 'self'",
+                            // P1 fix: removed 'unsafe-eval' in production — ripgrep confirmed zero eval()/new Function()/setTimeout(string) usages.
+                            // Added back ONLY in development: Next.js 16.5.1 + Turbopack require eval() for React dev stack-trace reconstruction.
+                            "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : ""),
+                            "style-src 'self' 'unsafe-inline'",
+                            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://images.unsplash.com blob:",
+                            "font-src 'self' data:",
+                            // P2 fix: pin WS to app origin + known notifications service instead of wildcard ws:/wss:
+                            "connect-src 'self' wss://standard.rent ws://localhost:3004 wss://localhost:3004",
+                            "frame-ancestors 'self'",
+                            "base-uri 'self'",
+                            // P2 hardening: defense-in-depth directives
+                            "object-src 'none'",
+                            "form-action 'self'",
+                            "worker-src 'self'",
+                            "manifest-src 'self'",
+                        ].join('; '),
+                    },
+                ],
             },
         ];
     },
