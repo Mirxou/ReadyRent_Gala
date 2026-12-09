@@ -8,8 +8,11 @@ import { computeContractHash } from '@/lib/contract-terms';
 // POST /api/bookings/[id]/release-escrow
 // LEGAL: Algerian Law 18-05 Article 17 — Delivery Receipt
 // Chargily Pay has NO refund/payout API → manual money-out (Yassir model)
+// P0 Fix: Idempotency key support (Idempotency-Key header)
 // ═══════════════════════════════════════════════════════════════
-export async function POST(
+import { withIdempotency } from '@/lib/idempotency';
+
+async function handleReleaseEscrow(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -279,3 +282,6 @@ export async function POST(
     );
   }
 }
+
+// Export with idempotency wrapper (24h TTL)
+export const POST = withIdempotency(handleReleaseEscrow, { ttlSeconds: 24 * 60 * 60 });

@@ -74,6 +74,7 @@ export async function GET(request: Request) {
         reviewed_at: verification.reviewedAt?.toISOString() || null,
         created_at: verification.createdAt.toISOString(),
         updated_at: verification.updatedAt.toISOString(),
+        face_photo_url: verification.facePhoto, // Cloudinary URL
         votes,
       },
     });

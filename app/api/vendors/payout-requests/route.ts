@@ -4,6 +4,7 @@ import { db } from '@/lib/db';
 import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
 import { queueEmail, renderEmailHtml } from '@/lib/email-outbox';
+import { withIdempotency } from '@/lib/idempotency';
 import {
   MIN_PAYOUT_AMOUNT,
   MAX_PAYOUT_AMOUNT,
@@ -95,7 +96,7 @@ export async function GET(request: NextRequest) {
   });
 }
 
-export async function POST(request: NextRequest) {
+async function handleCreatePayoutRequest(request: NextRequest) {
   const session = await getSessionFromRequest(request);
   if (!session) return authRequiredResponse();
 
@@ -304,3 +305,6 @@ export async function POST(request: NextRequest) {
     );
   }
 }
+
+// Export with idempotency wrapper (24h TTL)
+export const POST = withIdempotency(handleCreatePayoutRequest, { ttlSeconds: 24 * 60 * 60 });

@@ -17,7 +17,7 @@ import { readValidatedBody, checkSmsRateLimit, getClientIp } from '@/lib/rate-li
 export async function POST(request: Request) {
   // Rate limit: 3 per hour per IP (password reset bombing prevention)
   const ip = getClientIp(request);
-  const rateCheck = checkSmsRateLimit(ip);
+  const rateCheck = await checkSmsRateLimit(ip);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { success: false, dignity_preserved: true, message_ar: 'طلبات كثيرة جداً', message_en: 'Too many requests', code: 'RATE_LIMITED' },

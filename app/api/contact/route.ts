@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     // ── Rate limiting ──
     const clientIp = getClientIp(request);
-    const rateCheck = checkContactRateLimit(clientIp);
+    const rateCheck = await checkContactRateLimit(clientIp);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_ar: 'محاولات كثيرة. حاول بعد قليل.', message_en: 'Too many requests. Please try again later.', code: 'RATE_LIMITED' },

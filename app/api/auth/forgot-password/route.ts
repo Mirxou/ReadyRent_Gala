@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   try {
     // ── Rate limiting — IP (3/hour) ──
     const clientIp = getClientIp(request);
-    const ipRate = checkSmsRateLimit(clientIp);
+    const ipRate = await checkSmsRateLimit(clientIp);
     if (!ipRate.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_ar: 'محاولات كثيرة. حاول بعد قليل.', message_en: 'Too many requests. Please try again later.', code: 'RATE_LIMITED' },
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     // doesn't generate DB load. Note: this is an early reject; if the email
     // doesn't exist we still return success (anti-enumeration) but the limiter
     // counts the request so an attacker can't probe infinitely.
-    const emailRate = checkForgotPasswordRateLimit(normalizedEmail);
+    const emailRate = await checkForgotPasswordRateLimit(normalizedEmail);
     if (!emailRate.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_ar: 'محاولات كثيرة على هذا البريد. حاول بعد ساعة.', message_en: 'Too many requests for this email. Try again later.', code: 'RATE_LIMITED' },

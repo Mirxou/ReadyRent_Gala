@@ -4,6 +4,7 @@ import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
 import { queueEmail, renderEmailHtml } from '@/lib/email-outbox';
 import { PAYOUT_METHOD_LABELS } from '@/lib/payouts';
+import { withIdempotency } from '@/lib/idempotency';
 
 // ═══════════════════════════════════════════════════════════════
 // PATCH /api/admin/payout-requests/[id]
@@ -29,7 +30,7 @@ const ALLOWED_TRANSITIONS: Record<Action, string[]> = {
   mark_paid: ['pending', 'approved'],
 };
 
-export async function PATCH(
+async function handleAdminPayoutAction(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -231,3 +232,6 @@ export async function PATCH(
     );
   }
 }
+
+// Export with idempotency wrapper (24h TTL)
+export const PATCH = withIdempotency(handleAdminPayoutAction, { ttlSeconds: 24 * 60 * 60 });

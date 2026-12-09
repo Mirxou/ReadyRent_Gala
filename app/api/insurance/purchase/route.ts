@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     if (!session) return authRequiredResponse();
 
     // Rate limit: 20 per minute per userId (wallet drain prevention)
-    const rateCheck = checkWalletRateLimit(session.userId);
+    const rateCheck = await checkWalletRateLimit(session.userId);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_ar: 'طلبات كثيرة جداً', message_en: 'Too many requests', code: 'RATE_LIMITED' },

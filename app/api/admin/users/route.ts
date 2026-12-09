@@ -43,7 +43,7 @@ export async function GET(request: NextRequest) {
         where,
         select: {
           id: true, email: true, username: true, firstName: true, lastName: true,
-          phone: true, role: true, isActive: true, isVerified: true, is2FaEnabled: true,
+          phone: true, role: true, isActive: true, isVerified: true,
           walletBalance: true, createdAt: true, updatedAt: true,
         },
         orderBy: { createdAt: 'desc' },
@@ -63,7 +63,6 @@ export async function GET(request: NextRequest) {
       role: u.role,
       is_active: u.isActive,
       is_verified: u.isVerified,
-      two_fa_enabled: u.is2FaEnabled,
       wallet_balance: u.walletBalance,
       created_at: u.createdAt.toISOString(),
       updated_at: u.updatedAt.toISOString(),

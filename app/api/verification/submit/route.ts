@@ -3,6 +3,7 @@ import { db } from '@/lib/db';
 import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
 import { readValidatedBody, checkVerificationSubmitRateLimit } from '@/lib/rate-limiter';
+import { uploadBase64Image } from '@/lib/upload';
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/verification/submit — Submit face photo for verification
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
 
     // P1 fix: rate limit (3/hour/user) — 5MB base64 photos could grow DB
     // by hundreds of MB in seconds without this limit.
-    const rateCheck = checkVerificationSubmitRateLimit(session.userId);
+    const rateCheck = await checkVerificationSubmitRateLimit(session.userId);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {
@@ -101,16 +102,35 @@ export async function POST(request: Request) {
       await db.identityVerification.delete({ where: { id: existing.id } });
     }
 
+    // Upload face photo to Cloudinary (P0 Fix: no more base64 in DB)
+    let facePhotoUrl: string;
+    try {
+      const uploadResult = await uploadBase64Image(face_photo, 'verification');
+      facePhotoUrl = uploadResult.url;
+    } catch (error) {
+      logger.error('Verification Submit', 'Cloudinary upload failed', error);
+      return NextResponse.json(
+        {
+          success: false,
+          dignity_preserved: true,
+          message_ar: 'فشل رفع الصورة — يرجى المحاولة مرة أخرى',
+          message_en: 'Failed to upload image — please try again',
+          code: 'UPLOAD_FAILED',
+        },
+        { status: 500 }
+      );
+    }
+
     // VLM analysis is not available — store null and set status to 'pending' for manual review
     const aiAnalysis = null;
     const aiScore = 0;
     const status = 'pending';
 
-    // Create IdentityVerification record
+    // Create IdentityVerification record with Cloudinary URL
     const verification = await db.identityVerification.create({
       data: {
         userId: session.userId,
-        facePhoto: face_photo,
+        facePhoto: facePhotoUrl, // Now stores Cloudinary URL instead of base64
         status,
         aiAnalysis,
         aiScore,

@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   try {
     // ── Rate limiting ──
     const clientIp = getClientIp(request);
-    const rateCheck = checkCreateRateLimit(clientIp);
+    const rateCheck = await checkCreateRateLimit(clientIp);
     if (!rateCheck.allowed) {
       return errorResponse(
         'محاولات كثيرة. حاول بعد قليل.',

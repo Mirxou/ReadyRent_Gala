@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     if (!session) return authRequiredResponse();
 
     // P1 fix: rate limit (30/min/user) — allows active participation but blocks automated mass-voting
-    const rateCheck = checkVerificationVoteRateLimit(session.userId);
+    const rateCheck = await checkVerificationVoteRateLimit(session.userId);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_en: 'Too many votes, please slow down.', code: 'RATE_LIMITED' },

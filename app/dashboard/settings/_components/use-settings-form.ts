@@ -22,7 +22,6 @@ interface ProfileApiResponse {
     notification_preferences?: Record<string, boolean>;
     theme?: string;
     language?: string;
-    is_2fa_enabled?: boolean;
     [key: string]: unknown;
   };
 }
@@ -162,16 +161,11 @@ export function useSettingsForm() {
     changePasswordMutation.mutate({ currentPassword: s.currentPassword, newPassword: s.newPassword });
   };
 
-  // P1 fix: 2FA is not implemented — remove the fake success toast and show an honest message
-  const handleEnable2FA = () => {
-    toast.info('المصادقة الثنائية غير متاحة حالياً. سيتم توفيرها في إصدار قادم.');
-  };
-
   return {
     expandedSection, toggleSection,
     formState, setProfileData, setNotifSettings, setSecurityData, setAppearanceData,
     isProfileLoading, isError, queryClient,
     saveProfileMutation, saveNotifsMutation, changePasswordMutation, saveAppearanceMutation,
-    handleChangePassword, handleEnable2FA,
+    handleChangePassword,
   };
 }
