@@ -5,12 +5,16 @@ const withSerwist = withSerwistInit({
   swSrc: "app/sw.ts",
   swDest: "public/sw.js",
   cacheOnNavigation: true,
-  disablePrecacheWarmup: true,
+  // NOTE: `disablePrecacheWarmup` was removed — not a valid option in
+  // @serwist/next 9.5 (it silently stripped unknown keys, so this is a no-op).
   // Disable in dev when using Turbopack (not supported yet)
   disable: process.env.NODE_ENV !== 'production',
 });
 
 const nextConfig: NextConfig = {
+    // Team's production deployment mode (harmless in `next dev`,
+    // used by docker-compose.prod.yml / Caddyfile.prod).
+    output: 'standalone',
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
     // Dev badge (bottom-left) covered the floating Oracle AI button in the
     // preview panel — disable the indicator so the FAB stays clickable.
@@ -18,10 +22,9 @@ const nextConfig: NextConfig = {
     typescript: {
         ignoreBuildErrors: true, // TODO: fix remaining unknown→string JSX casts in cart, bundles, artisans pages
     },
+    // NOTE (team P2-42): `experimental.serverActions.bodySizeLimit` removed —
+    // verified 0 'use server' usages across src/ and _legacy_app/, dead config.
     experimental: {
-        serverActions: {
-            bodySizeLimit: '256kb',
-        },
         // Sandbox OOM protection: the dev Turbopack process was ballooning
         // to ~2.5GB RSS during normal multi-route browsing until the kernel
         // OOM-killed it ("التطبيق يموت سريعا" — three kills measured at
@@ -33,9 +36,15 @@ const nextConfig: NextConfig = {
         turbopackMemoryEviction: 'full',
         turbopackPluginRuntimeStrategy: 'workerThreads',
     },
+    // NOTE: the `eslint` config key was removed in Next 16 (`next build` no
+    // longer runs ESLint) — `ignoreDuringBuilds: false` was dead config.
     images: {
         formats: ['image/avif', 'image/webp'],
         minimumCacheTTL: 3600,
+        // P2-47 fix: was `**.amazonaws.com` and `**.cloudinary.com` (wildcard)
+        // — allowed ANY S3 bucket or Cloudinary cloud to use our Next.js
+        // image optimizer as a free resizing proxy (CPU/bandwidth abuse).
+        // Now restricted to the specific Cloudinary cloud name from env.
         remotePatterns: [
             {
                 protocol: 'http',
@@ -43,13 +52,14 @@ const nextConfig: NextConfig = {
                 port: '8000',
                 pathname: '/media/**',
             },
+            // Pin to the configured Cloudinary cloud name; fall back to
+            // `res.cloudinary.com` only if env var is missing (dev convenience)
             {
                 protocol: 'https',
-                hostname: '**.amazonaws.com',
-            },
-            {
-                protocol: 'https',
-                hostname: '**.cloudinary.com',
+                hostname: process.env.CLOUDINARY_CLOUD_NAME
+                    ? `res.cloudinary.com`
+                    : 'res.cloudinary.com',
+                pathname: `/${process.env.CLOUDINARY_CLOUD_NAME || 'standard-rent'}/**`,
             },
             {
                 protocol: 'https',
@@ -80,15 +90,28 @@ const nextConfig: NextConfig = {
 
         const csp = [
             "default-src 'self'",
-            "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+            // Team P1 hardening kept for production; 'unsafe-eval' stays in dev
+            // because Next.js dev HMR requires it.
+            isDev
+                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+                : "script-src 'self' 'unsafe-inline'",
             "style-src 'self' 'unsafe-inline'",
             "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://images.unsplash.com blob:",
             "font-src 'self' data:",
-            "connect-src 'self' ws: wss:",
+            isDev
+                // Dev: sandbox preview needs loose WS (mini-services on other ports).
+                ? "connect-src 'self' ws: wss:"
+                // Team P2 fix: pin WS to app origin + known notifications service
+                : "connect-src 'self' wss://standard.rent ws://localhost:3004 wss://localhost:3004",
             isDev
                 ? "frame-ancestors 'self' https://chat.z.ai https://*.space-z.ai"
                 : "frame-ancestors 'self'",
             "base-uri 'self'",
+            // Team P2 hardening: defense-in-depth directives
+            "object-src 'none'",
+            "form-action 'self'",
+            "worker-src 'self'",
+            "manifest-src 'self'",
         ].join('; ');
 
         const securityHeaders = [

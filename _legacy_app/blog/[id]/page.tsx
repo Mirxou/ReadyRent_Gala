@@ -20,6 +20,23 @@ const DOMPURIFY_CONFIG = {
   FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur'],
 };
 
+// P2-53 fix: force rel="noopener noreferrer" on every <a target="_blank">
+// Without this, a malicious link can do reverse tabnabbing (overwrite the
+// opener window's location). DOMPurify alone doesn't add this attribute.
+let domPurifyHookInstalled = false;
+function installDomPurifyHook() {
+  if (domPurifyHookInstalled) return;
+  domPurifyHookInstalled = true;
+  if (typeof DOMPurify.addHook === 'function') {
+    DOMPurify.addHook('afterSanitizeAttributes', (node: Element) => {
+      if (node.tagName === 'A' && (node as HTMLAnchorElement).getAttribute('target') === '_blank') {
+        (node as HTMLAnchorElement).setAttribute('rel', 'noopener noreferrer');
+      }
+    });
+  }
+}
+if (typeof window !== 'undefined') installDomPurifyHook();
+
 function isValidImageUrl(url: string): boolean {
   if (!url || typeof url !== 'string') return false;
   try {
@@ -92,7 +109,7 @@ export default function BlogPostPage() {
             <div className="relative h-96 w-full overflow-hidden rounded-2xl mb-8">
               <Image
                 src={isValidImageUrl(post.featured_image) ? post.featured_image : '/placeholder.svg'}
-                alt={post.title}
+                alt={post.title as string}
                 className="w-full h-full object-cover"
                 fill
                 unoptimized

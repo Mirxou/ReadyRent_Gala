@@ -8,6 +8,7 @@ import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
+import { checkEscrowRateLimit } from '@/lib/rate-limiter';
 
 const VALID_REFUND_REASONS = [
   'late_delivery',
@@ -31,6 +32,15 @@ export async function POST(
 ) {
   const session = await getSessionFromRequest(request);
   if (!session) return authRequiredResponse();
+
+  // P1 fix: rate limit (10/min/admin) — slows down mass-refund attempts
+  const rateCheck = checkEscrowRateLimit(session.userId);
+  if (!rateCheck.allowed) {
+    return NextResponse.json(
+      { success: false, dignity_preserved: true, message_en: 'Too many escrow operations, please wait.', code: 'RATE_LIMITED' },
+      { status: 429 }
+    );
+  }
 
   try {
     const { id } = await params;
@@ -130,8 +140,10 @@ export async function POST(
     }
 
     // ── Find payment for this booking ──
+    // P2-37 fix: target the most recent completed payment (the escrow-holding one)
     const payment = await db.payment.findFirst({
-      where: { bookingId: id },
+      where: { bookingId: id, status: 'completed' },
+      orderBy: { createdAt: 'desc' },
     });
 
     if (!payment) {
@@ -152,12 +164,14 @@ export async function POST(
 
     // ── Single transaction: all-or-nothing ──
     const result = await db.$transaction(async (tx) => {
-      // (a) Update booking escrow + status
+      // (a) Update booking escrow + status + collateral ledger
       const updatedBooking = await tx.booking.update({
         where: { id },
         data: {
           escrowStatus: 'refunded',
           status: 'cancelled',
+          // PHASE 2: the full deposit goes back — nothing was consumed.
+          depositReturned: booking.depositHeld,
         },
       });
 
@@ -170,12 +184,13 @@ export async function POST(
         },
       });
 
-      // (d) Create ESCROW_REFUNDED transaction
+      // (d) Create ESCROW_REFUNDED transaction — PHASE 2: refunds the FULL
+      // amount actually charged (rent + deposit), not rent-only.
       const txRecord = await tx.transaction.create({
         data: {
           userId: booking.userId!,
           type: 'ESCROW_REFUNDED',
-          amount: booking.totalPrice,
+          amount: payment.amount,
           referenceId: booking.id,
           note: `استرداد ضمان — السبب: ${body.reason}${body.notes ? ` | ${body.notes}` : ''}`,
         },
@@ -187,7 +202,7 @@ export async function POST(
           where: { id: booking.userId! },
           data: {
             walletBalance: {
-              increment: booking.totalPrice,
+              increment: payment.amount,
             },
           },
         });
@@ -213,7 +228,7 @@ export async function POST(
           bookingId: booking.id,
           paymentId: payment.id,
           userId: booking.userId!,
-          amount: booking.totalPrice,
+          amount: payment.amount,
           reason: body.reason,
           status: walletCredit ? 'completed' : 'pending_manual_transfer',
           refundDeadline,

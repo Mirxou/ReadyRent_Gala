@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuthStore } from '@/lib/store';
-import { hasAnyAuthSignal } from '@/lib/auth-helpers';
 import { bookingsApi, sovereignClient } from '@/lib/api';
 
 import { toast } from 'sonner';
@@ -92,7 +91,7 @@ export default function BookingDetailPage() {
   const [releasing, setReleasing] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated && !hasAnyAuthSignal()) {
+    if (!isAuthenticated) {
       router.replace(`/login?redirect=/bookings/${id}`);
       return;
     }
