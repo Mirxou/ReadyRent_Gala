@@ -44,16 +44,16 @@ export default function OrdersPage() {
       queryKey: ['bookings'],
       queryFn: async () => {
         const res = await bookingsApi.getAll();
-        if (res.status === 'sovereign_halt' || res.code === 'SYSTEM_HALT') {
-          throw new Error(res.message_en || 'Connection error');
+        if (res.status === 0 || res.meta?.failed) {
+          throw new Error(String((res.data as any)?.message_en || 'Connection error'));
         }
-        if (res.success === false) throw new Error(res.message_en || 'Error');
+        if ((res.data as any)?.success === false) throw new Error(String((res.data as any)?.message_en || 'Error'));
         return res.data;
       },
       enabled: isAuthenticated,
     });
 
-    const filteredBookings = (bookings || []).filter((b) => {
+    const filteredBookings = (bookings || []).filter((b: any) => {
       // Tab filter
       if (activeTab !== 'all' && (b.status as string) !== activeTab) return false;
       // Search filter
@@ -144,7 +144,7 @@ export default function OrdersPage() {
             {/* Bookings List */}
             {!isLoading && filteredBookings.length > 0 && (
             <div className="grid gap-8">
-                {filteredBookings.map((order) => {
+                {filteredBookings.map((order: any) => {
                   const cfg = statusConfig[order.status] || statusConfig.pending;
                   return (
                     <GlassPanel key={order.id} className="p-8 group hover:border-sovereign-gold/20 transition-all duration-500 overflow-hidden relative" gradientBorder>

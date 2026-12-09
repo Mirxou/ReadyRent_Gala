@@ -49,8 +49,8 @@ export async function GET(request: Request) {
     // (was missing — the settings page couldn't prefill these fields)
     let notificationPreferences: Record<string, boolean> | undefined;
     try {
-      if (user.notificationPrefs) {
-        notificationPreferences = JSON.parse(user.notificationPrefs) as Record<string, boolean>;
+      if ((user as Record<string, unknown>).notificationPrefs) {
+        notificationPreferences = JSON.parse(String((user as Record<string, unknown>).notificationPrefs)) as Record<string, boolean>;
       }
     } catch {
       // Corrupt JSON in DB — fall back to undefined
@@ -69,8 +69,8 @@ export async function GET(request: Request) {
           ...formatUserResponse(user),
           city: address?.city ?? null,
           notification_preferences: notificationPreferences,
-          theme: user.theme,
-          language: user.language,
+          theme: (user as Record<string, unknown>).theme ?? 'system',
+          language: (user as Record<string, unknown>).language ?? 'ar',
         },
       },
       { status: 200 }

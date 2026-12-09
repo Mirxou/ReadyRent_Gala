@@ -140,7 +140,7 @@ export default function VendorProfilePage() {
     if (vendorId) {
       fetchData();
     }
-  }, [vendorId]);
+  }, [vendorId, isAuthenticated]);
 
   if (loading) {
     return (

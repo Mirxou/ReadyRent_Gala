@@ -40,7 +40,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { toast } from 'sonner';
-import type { SovereignResponse } from '@/types/sovereign';
 
 async function fetchProducts() {
   const res = await productsApi.getAll();
@@ -58,9 +57,10 @@ export default function ProductsPage() {
 
     const deleteMutation = useMutation({
       mutationFn: (id: string) => adminApi.deleteProduct(id),
-      onSuccess: (res: SovereignResponse<unknown>) => {
-        if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT' || res?.success === false || res?.error) {
-          toast.error((res?.message_ar as string) || (res?.error as string) || 'حدث خطأ أثناء حذف المنتج');
+      onSuccess: (res) => {
+        const data = res.data as Record<string, unknown> | null;
+        if (res?.status === 0 || res?.meta?.failed || data?.success === false || data?.error) {
+          toast.error(String(data?.message_ar || data?.error || 'حدث خطأ أثناء حذف المنتج'));
           return;
         }
         queryClient.invalidateQueries({ queryKey: ['my-products'] });
@@ -72,7 +72,7 @@ export default function ProductsPage() {
     const myProducts = (products || []).slice(0, 5);
 
     const filteredProducts = myProducts.filter((product: Product) =>
-        (product.name_ar || product.name || '').includes(searchTerm)
+        (product.name_ar || product.name_en || '').includes(searchTerm)
     );
 
     return (
@@ -152,7 +152,7 @@ export default function ProductsPage() {
                                         <div className="flex items-center gap-3">
                                             <div className="w-12 h-16 rounded-lg overflow-hidden relative bg-white/5">
                                                 {product.primary_image && (
-                                                  <Image src={product.primary_image} alt={product.name_ar} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500" fill unoptimized />
+                                                  <Image src={product.primary_image} alt={product.name_ar || ''} className="object-cover w-full h-full group-hover:scale-110 transition-transform duration-500" fill unoptimized />
                                                 )}
                                             </div>
                                             <span className="font-semibold text-foreground/90">{product.name_ar}</span>
@@ -163,7 +163,7 @@ export default function ProductsPage() {
                                             نشط
                                         </Badge>
                                     </TableCell>
-                                    <TableCell>{formatNumber(product.price_per_day)} دج</TableCell>
+                                    <TableCell>{formatNumber(product.price_per_day || 0)} دج</TableCell>
                                     <TableCell className="text-center">
                                         <div className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-sovereign-gold/10 text-sovereign-gold">
                                             {product.rating || '—'}

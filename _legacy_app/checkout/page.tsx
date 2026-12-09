@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/lib/store';
@@ -25,7 +25,7 @@ export default function CheckoutPage() {
 
   const bookingId = searchParams.get('booking_id');
 
-  const loadBookingAndDeposit = async () => {
+  const loadBookingAndDeposit = useCallback(async () => {
     try {
       // Fetch booking details
       const bookingRes = await api.get(`/bookings/${bookingId}/`);
@@ -44,7 +44,7 @@ export default function CheckoutPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [bookingId]);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -57,7 +57,7 @@ export default function CheckoutPage() {
       return;
     }
     (async () => { await loadBookingAndDeposit(); })();
-  }, [isAuthenticated, bookingId, router]);
+  }, [isAuthenticated, bookingId, router, loadBookingAndDeposit]);
 
   const handlePay = async () => {
     setRedirecting(true);

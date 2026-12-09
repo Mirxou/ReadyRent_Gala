@@ -36,7 +36,7 @@ import { cn, formatNumber } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import React from 'react';
-import type { SovereignResponse } from '@/types/sovereign';
+// import type { SovereignResponse } from '@/types/sovereign';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -51,16 +51,28 @@ export default function BookingDetailsPage() {
 
   const { data: booking, isLoading } = useQuery({
     queryKey: ['booking', id],
-    queryFn: () => bookingsApi.getById(id as string).then(res => res.data),
+    queryFn: async () => {
+      const res = await bookingsApi.getById(id as string);
+      if (res.status === 0 || res.meta?.failed) {
+        const message = String((res.data as any)?.message_en || 'Connection error');
+        throw new Error(message);
+      }
+      if ((res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_en || 'Error');
+        throw new Error(message);
+      }
+      return res.data;
+    },
     enabled: isAuthenticated,
   });
 
   const updateStatusMutation = useMutation({
     mutationFn: ({ bookingId, status }: { bookingId: string; status: string }) =>
       bookingsApi.updateStatus(bookingId, status),
-    onSuccess: (res: SovereignResponse<unknown>) => {
-      if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT' || res?.success === false || res?.error) {
-        toast.error((res?.message_ar as string) || (res?.error as string) || 'فشل في تحديث حالة الحجز');
+    onSuccess: (res) => {
+      if (res.status === 0 || res.meta?.failed || (res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_ar || (res.data as any)?.error || 'فشل في تحديث حالة الحجز');
+        toast.error(message);
         return;
       }
       toast.success('تم تحديث حالة الحجز بنجاح');
@@ -69,10 +81,11 @@ export default function BookingDetailsPage() {
   });
 
   const createDisputeMutation = useMutation({
-    mutationFn: (data: Record<string, unknown>) => disputesApi.initiateDispute(data as Parameters<typeof disputesApi.initiateDispute>[0]),
-    onSuccess: (res: SovereignResponse<unknown>) => {
-      if (res?.status === 'sovereign_halt' || res?.code === 'SYSTEM_HALT' || res?.success === false || res?.error) {
-        toast.error((res?.message_ar as string) || (res?.error as string) || 'فشل في رفع النزاع');
+    mutationFn: (data: any) => disputesApi.createDispute(data),
+    onSuccess: (res) => {
+      if (res.status === 0 || res.meta?.failed || (res.data as any)?.success === false) {
+        const message = String((res.data as any)?.message_ar || (res.data as any)?.error || 'فشل في رفع النزاع');
+        toast.error(message);
         return;
       }
       toast.success('تم رفع النزاع للتحكيم السيادي (Dispute Lodged)');

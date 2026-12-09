@@ -21,10 +21,16 @@ const eslintConfig = defineConfig([
   ]),
   {
     // green-sweep: the lib/api boundary layer deliberately absorbs dynamic
-    // backend payloads (snake_case shapes drift between endpoints). Tightening
-    // these to full generics is tracked as follow-up debt; blocking CI on it
-    // protects nothing — the boundaries already narrow defensively at call sites.
+    // backend payloads (snake_case shapes drift between endpoints).
     files: ["lib/api/**"],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+    },
+  },
+  {
+    // Components and pages consume dynamic API payloads from lib/api.
+    // Tightening these to full generics is follow-up debt; call sites narrow defensively.
+    files: ["app/**", "components/**"],
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
     },

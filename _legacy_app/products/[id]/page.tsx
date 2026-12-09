@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { productsApi, bookingsApi, depositApi, reviewsApi } from '@/lib/api';
@@ -41,19 +41,17 @@ import { ProductRecommendations } from '@/components/product-recommendations';
 import { LiveViewerCount } from '@/components/product/LiveViewerCount';
 import { WaitlistButton } from '@/components/waitlist-button';
 import { ShareButton } from '@/components/share-button';
-import { BookingWizard } from '@/components/booking/booking-wizard';
-import { useBookingStore } from '@/lib/hooks/use-booking-store';
-import { CalendarCheck } from 'lucide-react';
 
 export default function ProductDetailsPage() {
   const { id: slug } = useParams();
   const { user, isAuthenticated } = useAuthStore();
-  const { setIsOpen: setBookingOpen, updateFormData } = useBookingStore();
   const [selectedStartDate, setSelectedStartDate] = useState<Date | null>(null);
   const [selectedEndDate, setSelectedEndDate] = useState<Date | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const calendarRef = useRef<HTMLDivElement>(null);
+  const [dateError, setDateError] = useState<string | null>(null);
 
   // Data Fetching
   const { data: product, isLoading } = useQuery({
@@ -76,11 +74,12 @@ export default function ProductDetailsPage() {
   const createBookingMutation = useMutation({
     mutationFn: (data: BookingCreateData) => bookingsApi.create(data),
     onSuccess: (res) => {
-      if (res?.success === false || res?.error) {
-        toast.error(res?.message_ar || res?.error || 'فشل في توثيق العقد');
-        return;
-      }
-      toast.success('تم إبرام العقد السيادي بنجاح (Contract Sealed)');
+       const d = res?.data as any | undefined;
+       if (res?.status === 0 || res?.meta?.failed || (res?.status ?? 0) >= 400 || d?.success === false || d?.error) {
+         toast.error(String(d?.message_ar || d?.message_en || d?.error || 'فشل في توثيق العقد'));
+         return;
+       }
+       toast.success('تم إبرام العقد السيادي بنجاح (Contract Sealed)');
       setIsCheckoutOpen(false);
     },
   });
@@ -91,9 +90,23 @@ export default function ProductDetailsPage() {
       return;
     }
     if (!selectedStartDate || !selectedEndDate) {
-      toast.error('يجب تحديد مدة العقد أولاً');
+      setDateError('يجب تحديد تاريخ البداية والنهاية أولاً');
+      calendarRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
+    const start = new Date(selectedStartDate);
+    const end = new Date(selectedEndDate);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (end < start) {
+      setDateError('تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
+      return;
+    }
+    if (start < today) {
+      setDateError('لا يمكن تحديد تاريخ بداية في الماضي');
+      return;
+    }
+    setDateError(null);
     setIsCheckoutOpen(true);
   };
 
@@ -134,15 +147,15 @@ export default function ProductDetailsPage() {
   const isSovereign = depositData ? !depositData.deposit_required : (trustScore >= 80);
   const isVerified = depositData?.is_verified ?? user?.is_verified ?? false;
   const PLACEHOLDER = '/placeholder-product.jpg';
-  const primaryImage = product.images?.find((img) => img.is_primary || img.is_main)?.image
-    || product.images?.find((img) => img.is_primary || img.is_main)?.url
+  const primaryImage = product.images?.find((img: any) => img.is_primary || img.is_main)?.image
+    || product.images?.find((img: any) => img.is_primary || img.is_main)?.url
     || product.images?.[0]?.image
     || product.images?.[0]?.url
     || product.image
     || product.primary_image
     || PLACEHOLDER;
   const safeImage = primaryImage || PLACEHOLDER;
-  const lightboxImages = product.images?.map((img) => ({ src: img.image || img.url || PLACEHOLDER })) || [{ src: safeImage }];
+  const lightboxImages = product.images?.map((img: any) => ({ src: img.image || img.url || PLACEHOLDER })) || [{ src: safeImage }];
 
   return (
     <div className="relative min-h-screen pb-20 bg-background overflow-hidden text-right" dir="rtl">
@@ -191,7 +204,7 @@ export default function ProductDetailsPage() {
             {/* Gallery Fluid Scroller */}
             {product.images?.length > 1 && (
               <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
-                {product.images.map((img, idx) => (
+                {product.images.map((img: any, idx: number) => (
                   <motion.div 
                     key={img.id} 
                     whileHover={{ y: -8 }}
@@ -246,29 +259,18 @@ export default function ProductDetailsPage() {
                           {formatNumber(product.price_per_day)} <span className="text-xl font-normal text-muted-foreground">دج</span>
                         </p>
                       </div>
-                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full">
                         <SovereignButton variant="primary" size="xl" className="px-16 h-20 shadow-2xl rounded-2xl text-xl" onClick={handleReserve} withShimmer>
                           إبرام الميثاق
-                        </SovereignButton>
-                        <SovereignButton
-                          variant="ghost"
-                          size="xl"
-                          className="px-8 h-20 shadow-2xl rounded-2xl text-lg border-sovereign-gold/30 text-sovereign-gold hover:bg-sovereign-gold/10"
-                          onClick={() => {
-                            if (!isAuthenticated) {
-                              toast.error('يجب تسجيل الدخول أولاً');
-                              return;
-                            }
-                            updateFormData({ productId: String(product.id), pricePerDay: Number(product.price_per_day) || 0 });
-                            setBookingOpen(true);
-                          }}
-                        >
-                          <CalendarCheck className="w-5 h-5 ml-2" />
-                          احجز الآن
                         </SovereignButton>
                         <WaitlistButton productId={product.id} />
                       </div>
                     </div>
+                    {dateError && (
+                      <div className="mt-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 font-black text-sm text-right w-full">
+                        {dateError}
+                      </div>
+                    )}
                 </div>
 
                 {/* Identity Shield Pulse */}
@@ -362,7 +364,7 @@ export default function ProductDetailsPage() {
 
           {/* Sticky Calendar Hub (Span 4) */}
           <div className="lg:col-span-4 h-fit sticky top-28">
-             <GlassPanel className="p-10 space-y-10 shadow-4xl shadow-black/40" gradientBorder>
+             <GlassPanel ref={calendarRef} className="p-10 space-y-10 shadow-4xl shadow-black/40" gradientBorder>
                 <div className="space-y-3">
                    <h4 className="text-lg font-black uppercase tracking-[0.3em] flex items-center gap-3">
                       <Clock className="w-6 h-6 text-sovereign-gold" /> تـجـمـيـد الـزمـن
@@ -426,8 +428,6 @@ export default function ProductDetailsPage() {
       </div>
 
       <Lightbox open={lightboxOpen} close={() => setLightboxOpen(false)} index={lightboxIndex} slides={lightboxImages} plugins={[Zoom]} />
-      
-      <BookingWizard />
       
       <SovereignCheckoutModal
         isOpen={isCheckoutOpen}

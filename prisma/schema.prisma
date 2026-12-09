@@ -1,17 +1,15 @@
 // =============================================================================
 // STANDARD.Rent — Full Database Schema
-// SQLite + Prisma ORM
+// PostgreSQL + Prisma ORM
 // =============================================================================
 //
-// HOW TO SWITCH TO POSTGRESQL (for production):
-// 1. Change the datasource provider below from "sqlite" to "postgresql".
-// 2. Set DATABASE_URL in your .env to a PostgreSQL connection string, e.g.:
-//    DATABASE_URL="postgresql://user:password@localhost:5432/standard_rent?schema=public"
-// 3. Run `bunx prisma db push` (or `bunx prisma migrate dev` for migration files).
-// 4. Run `bunx prisma generate` to regenerate the Prisma Client.
+// Datasource provider is PostgreSQL.
+// Set DATABASE_URL in your .env to a PostgreSQL connection string, e.g.:
+//   DATABASE_URL="postgresql://user:password@localhost:5432/standard_rent?schema=public"
+// Run `bunx prisma generate` to regenerate the Prisma Client after changing the provider.
 //
 // No schema changes are required — Prisma abstracts the SQL dialect.
-// SQLite is recommended for local development; PostgreSQL for production.
+// PostgreSQL is used for both local development and production.
 // =============================================================================
 
 generator client {
@@ -19,7 +17,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -63,6 +61,7 @@ model User {
   verificationVotes    VerificationVote[]    @relation("VerificationVoter")
   sessions             Session[]
   vendors              Vendor[]
+  payoutRequests       PayoutRequest[]
 
   @@index([role])
   @@index([isActive])
@@ -147,11 +146,13 @@ model Vendor {
   commissionRate Float?   @map("commission_rate")
   joinedDate     String?  @map("joined_date")
   userId         String?  @map("user_id")
+  organizationType String? @map("organization_type") // individual, organization
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   products Product[]
   user     User?     @relation(fields: [userId], references: [id])
+  payoutRequests PayoutRequest[]
 
   @@map("vendors")
 }
@@ -495,6 +496,52 @@ model PayoutRecord {
   @@map("payout_records")
 }
 
+// ──── Payout Request (طلبات السحب) ────
+// Merchant/vendor withdrawal demands. Used by admin payout queue and vendor payout API.
+model PayoutRequest {
+  id           String    @id @default(cuid())
+  bookingId    String?   @map("booking_id")
+  vendorId     String?   @map("vendor_id")
+  userId       String    @map("user_id") // the renter/vendor who requested payout
+  amount       Int       // المبلغ بالسنتات (DZD)
+  status       String    @default("pending") // pending, approved, paid, rejected
+  method       String?   // ccp_transfer, bank_transfer, chargily_payout
+  accountName  String?   @map("account_name")
+  accountNumber String? @map("account_number")
+  adminNote    String?   @map("admin_note")
+  transferRef  String?   @map("transfer_ref")
+  processedBy  String?   @map("processed_by")
+  processedAt  DateTime? @map("processed_at")
+  requestedAt  DateTime  @default(now()) @map("requested_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  vendor  Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("payout_requests")
+}
+
+// ──── Email Log (سجل البريد الصادر) ────
+// Durable audit trail for outbound emails. Used by lib/email-outbox.ts queueEmail().
+model EmailLog {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  kind      String
+  status    String   @default("queued") // queued, sent, failed
+  error     String?
+  bookingId String?  @map("booking_id")
+  userId    String?  @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("email_logs")
+  @@index([status])
+  @@index([kind])
+  @@index([createdAt])
+}
+
 // ──── Platform Revenue Ledger (أرباح المنصة — دفتر الإيرادات) ────
 // Single source of truth for everything the platform earns.
 // Written by: release-escrow (commission), subscribe (subscription), insurance purchase.
@@ -681,6 +728,7 @@ model Branch {
   latitude  Float?
   longitude Float?
   isActive  Boolean  @default(true) @map("is_active")
+  vendorId  String?  @map("vendor_id")
   createdAt DateTime @default(now()) @map("created_at")
 
   @@map("branches")

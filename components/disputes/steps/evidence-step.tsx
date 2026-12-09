@@ -28,7 +28,9 @@ export function EvidenceStep({ disputeId }: { disputeId?: number }) {
       let uploadedId = `ev-${Math.random().toString(36).substr(2, 9)}`;
 
       if (disputeId) {
-        const res = await disputesApi.uploadEvidence(disputeId, file);
+        const evidenceFormData = new FormData();
+        evidenceFormData.append('file', file);
+        const res = await disputesApi.uploadEvidence(String(disputeId), evidenceFormData);
         const result = res?.data as { url?: string; id?: string } | undefined;
         uploadedUrl = result?.url ?? uploadedUrl;
         uploadedId = String(result?.id ?? uploadedId);

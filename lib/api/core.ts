@@ -28,7 +28,6 @@ function getCsrfToken(): string {
 // callers may pass an explicit DTO type, otherwise `data` stays `any` because
 // the backend payload shape is unvalidated at runtime.
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function apiFetch<T = any>(
   path: string,
   options: {

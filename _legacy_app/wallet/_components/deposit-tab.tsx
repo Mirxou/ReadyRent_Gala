@@ -42,8 +42,8 @@ export function DepositTab({ balance, onBalanceUpdate }: DepositTabProps) {
     if (!amount || amount <= 0) { toast.error('يرجى إدخال مبلغ صحيح'); return; }
     setDwLoading(true);
     try {
-      const res = await walletApi.topUp(amount, dwMethod);
-      if (res.status === 'sovereign_halt') { toast.error(res.message_en || 'فشل الإيداع'); return; }
+      const res = await walletApi.deposit({ amount, method: dwMethod });
+      if (res.status === 0 || res.meta?.failed) { toast.error(String((res.data as Record<string, unknown>)?.message_en || 'فشل الإيداع')); return; }
       if (res.data?.balance !== undefined) onBalanceUpdate(() => res.data.balance!);
       else onBalanceUpdate(prev => prev + amount);
       toast.success('تم الإيداع بنجاح');
@@ -58,8 +58,8 @@ export function DepositTab({ balance, onBalanceUpdate }: DepositTabProps) {
     if (amount > balance) { toast.error('المبلغ يتجاوز الرصيد المتاح'); return; }
     setDwLoading(true);
     try {
-      const res = await walletApi.withdraw(amount, dwMethod);
-      if (res.status === 'sovereign_halt') { toast.error(res.message_en || 'فشل السحب'); return; }
+      const res = await walletApi.withdraw({ amount, method: dwMethod });
+      if (res.status === 0 || res.meta?.failed) { toast.error(String((res.data as Record<string, unknown>)?.message_en || 'فشل السحب')); return; }
       if (res.data?.balance !== undefined) onBalanceUpdate(() => res.data.balance!);
       else onBalanceUpdate(prev => prev - amount);
       toast.success('تم السحب بنجاح');

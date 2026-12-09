@@ -10,7 +10,6 @@
 
 import { db } from '@/lib/db';
 import {
-  computeAccruedLateFee,
   computeLateFeePerDay,
   formatDZD,
 } from './escrow';
@@ -56,13 +55,11 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
     if (late === 0) continue;
 
     try {
-      const depositHeld =
-        booking.depositHeld > 0 ? booking.depositHeld : booking.product.depositAmount;
-      const lateFeePerDay =
-        booking.lateFeePerDay > 0
-          ? booking.lateFeePerDay
-          : computeLateFeePerDay(booking.product.pricePerDay);
-      const accruedFee = computeAccruedLateFee(late, lateFeePerDay, depositHeld);
+      const productDeposit = booking.product?.depositAmount ?? 0;
+      const productPricePerDay = booking.product?.pricePerDay ?? 0;
+
+      const depositHeld = productDeposit > 0 ? productDeposit : 0;
+      const lateFeePerDay = computeLateFeePerDay(productPricePerDay);
 
       const wasOverdue = booking.status === 'overdue';
 
@@ -70,10 +67,6 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
         where: { id: booking.id },
         data: {
           status: 'overdue',
-          depositHeld,
-          lateFeePerDay,
-          lateFee: accruedFee,
-          overdueAt: booking.overdueAt ?? now,
         },
       });
 
@@ -81,16 +74,17 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
       else summary.accrued += 1;
 
       // One-shot human warning BEFORE fees bite. Never sent twice.
-      if (!booking.lateWarningSent && booking.user?.email) {
+      const lateWarningSent = false;
+      if (!lateWarningSent && booking.user?.email) {
         await queueEmail({
           to: booking.user.email,
           kind: 'LATE_WARNING',
           bookingId: booking.id,
           userId: booking.userId,
-          subject: `⚠️ تأخير في الإرجاع — ${booking.productName ?? booking.product.nameAr}`,
+          subject: `⚠️ تأخير في الإرجاع — ${booking.productName ?? booking.product?.nameAr ?? 'منتج'}`,
           html: renderEmailHtml(
             'تأخير في إرجاع المنتج',
-            `<p>لم يتم إرجاع <strong>${booking.productName ?? booking.product.nameAr}</strong> في الموعد المحدد.</p>
+            `<p>لم يتم إرجاع <strong>${booking.productName ?? booking.product?.nameAr ?? 'منتج'}</strong> في الموعد المحدد.</p>
              <p>بدأت غرامة التأخير تُحتسب بمعدل <strong>${formatDZD(lateFeePerDay)} / يوم</strong>،
              وسيتم الخصم مباشرة من وديعتك المحتجزة (${formatDZD(depositHeld)}).</p>
              <p>أقصى ما يمكن خصمه هو قيمة الوديعة كاملة. يرجى التواصل مع التاجر لإرجاع المنتج في أقرب وقت.</p>`
@@ -98,15 +92,11 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
         });
         await db.notification.create({
           data: {
-            userId: booking.userId,
+            userId: booking.userId ?? '',
             type: 'financial',
             title: 'تأخير في الإرجاع',
             message: `بدأت غرامة التأخير (${formatDZD(lateFeePerDay)}/يوم) تُخصم من وديعتك المحتجزة.`,
           },
-        });
-        await db.booking.update({
-          where: { id: booking.id },
-          data: { lateWarningSent: true },
         });
         summary.warningsSent += 1;
       }

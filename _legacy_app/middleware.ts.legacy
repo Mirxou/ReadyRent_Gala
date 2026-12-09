@@ -1,11 +1,9 @@
-// NOTE: Next.js 16 recommends migrating to proxy.ts
+// NOTE: Next.js 16 middleware lives in `proxy.ts` (successor to `middleware.ts`).
 // See: https://nextjs.org/docs/messages/middleware-to-proxy
-// The middleware file still works but is deprecated.
-// TODO: Migrate to proxy.ts when the API stabilizes.
 //
-// ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Middleware (Auth Gate + Security Headers)
-// ═══════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
+// STANDARD.Rent — Proxy Middleware (Auth Gate)
+// ════════════════════════════════════════════════════════════════
 //
 // المسارات المحمية: /panel, /wallet, /bookings, /returns,
 //                   /verification, /cart, /checkout, /disputes,
@@ -21,7 +19,7 @@
 //    SovereignAuthGate الذي يتحقق من التوكن في localStorage.
 // 3. التحقق الكامل (HMAC + دور المستخدم) يتم في كل API route
 //    عبر getSessionFromRequest() من auth-server.ts
-// ═══════════════════════════════════════════════════════════════
+// ════════════════════════════════════════════════════════════════
 
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -103,6 +101,7 @@ function isPublicPath(pathname: string): boolean {
   return false;
 }
 
+<<<<<<<< HEAD:_legacy_app/middleware.ts.legacy
 // Client-router (RSC) fetch detection: Next 16 hides the internal 'RSC'
 // header and the '?_rsc' query from the middleware view entirely (verified
 // empirically — request.headers.get('rsc') is always null, even when the
@@ -118,6 +117,9 @@ function isClientRouterFetch(request: NextRequest): boolean {
 }
 
 export function middleware(request: NextRequest) {
+========
+export function proxy(request: NextRequest) {
+>>>>>>>> origin/kilo/dark-willow-hzw:proxy.ts
   const { pathname } = request.nextUrl;
 
   // Skip public routes and API routes (API handles own auth)
