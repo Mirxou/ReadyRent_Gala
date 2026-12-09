@@ -16,9 +16,7 @@ const nextConfig: NextConfig = {
     // used by docker-compose.prod.yml / Caddyfile.prod).
     output: 'standalone',
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
-    // P2 LOW-04: Next.js 16 security upgrade — agentUpgrade hardening.
     experimental: {
-        agentUpgrade: 'security',
     },
     // NOTE: typescript.ignoreBuildErrors was previously `true` to mask unknown→string JSX casts
     // in cart/bundles/artisans pages. P0 fix: re-enable type checking so type errors
@@ -30,8 +28,6 @@ const nextConfig: NextConfig = {
     // NOTE (team P2-42): `experimental.serverActions.bodySizeLimit` removed —
     // verified 0 'use server' usages across src/ and _legacy_app/, dead config.
     experimental: {
-        // Team P2 LOW-04: Next.js 16 security upgrade — agentUpgrade hardening.
-        agentUpgrade: 'security',
         // Sandbox OOM protection: the dev Turbopack process was ballooning
         // to ~2.5GB RSS during normal multi-route browsing until the kernel
         // OOM-killed it ("التطبيق يموت سريعا" — three kills measured at
