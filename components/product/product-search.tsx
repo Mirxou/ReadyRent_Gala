@@ -52,12 +52,14 @@ export function ProductSearch() {
     priceMax: number | null;
     location: string;
     sortBy: string;
+    listingType: string;
   }>({
     category: '',
     priceMin: 0,
     priceMax: null,
     location: '',
     sortBy: 'newest',
+    listingType: '',
   });
 
   const debouncedQuery = useDebounce(query, 400);
@@ -83,6 +85,9 @@ export function ProductSearch() {
       };
       if (filters.priceMax != null) {
         params.price_max = filters.priceMax;
+      }
+      if (filters.listingType) {
+        params.listing_type = filters.listingType;
       }
       return productsApi.getAll(params).then(res => {
         const d: unknown = res?.data ?? res;
@@ -115,6 +120,7 @@ export function ProductSearch() {
       priceMax: null,
       location: '',
       sortBy: 'newest',
+      listingType: '',
     });
     setQuery('');
   };
@@ -171,7 +177,31 @@ export function ProductSearch() {
                             </div>
                          </div>
 
-                         {/* Price Range Filter */}
+                         {/* Listing Type Filter */}
+                          <div className="space-y-6">
+                            <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-40">نوع القائمة</h4>
+                            <div className="flex flex-wrap gap-3">
+                              {[
+                                { value: '', label: 'الكل' },
+                                { value: 'rental', label: 'كراء' },
+                                { value: 'sale', label: 'بيع' },
+                              ].map((type) => (
+                                <Badge
+                                  key={type.value}
+                                  variant="outline"
+                                  className={cn(
+                                    "cursor-pointer px-5 py-2.5 text-xs font-bold rounded-xl transition-all",
+                                    filters.listingType === type.value ? "bg-sovereign-gold text-black border-sovereign-gold" : "hover:bg-white/5 border-white/5"
+                                  )}
+                                  onClick={() => handleFilterChange('listingType', type.value)}
+                                >
+                                  {type.label}
+                                </Badge>
+                              ))}
+                            </div>
+                          </div>
+
+{/* Price Range Filter */}
                          <div className="space-y-6">
                             <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground opacity-40">نطاق السعر (دج/يوم)</h4>
                             <div className="grid grid-cols-2 gap-4">
