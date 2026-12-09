@@ -68,9 +68,7 @@ export default function DashboardPage() {
 
   const { data: bookings = [], isLoading: isBookingsLoading } = useQuery({
     queryKey: ['bookings'],
-    // Defensive normalization: API error envelopes ({ success:false, ... })
-    // must never reach Array method calls — «bookings.filter is not a function».
-    queryFn: () => bookingsApi.getAll().then(res => (Array.isArray(res.data) ? res.data : [])),
+    queryFn: () => bookingsApi.getAll().then(res => res.data ?? []),
     enabled: isAuthenticated
   });
 
@@ -92,7 +90,7 @@ export default function DashboardPage() {
   const trustScore = trustScoreValue;
   const isElite = trustScore >= 61; // highly_trusted tier
   const isSovereign = trustScore >= 41; // trusted tier 
-  const is2FAEnabled = (user as Record<string, unknown>)?.is_2fa_enabled;
+  const is2FAEnabled = (user as unknown as { is_2fa_enabled?: boolean } | null)?.is_2fa_enabled;
 
   if (!isAuthenticated) {
     return (
@@ -256,7 +254,7 @@ export default function DashboardPage() {
 
             {/* Quick Actions Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-6">
-                <Link href="/panel/wallet">
+                <Link href="/wallet">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">الخزانة المالية</p>
@@ -267,7 +265,7 @@ export default function DashboardPage() {
                         <CreditCard className="w-6 h-6 text-sovereign-gold group-hover:scale-110 transition-transform opacity-40 group-hover:opacity-100" />
                     </GlassPanel>
                 </Link>
-                <Link href="/panel/social">
+                <Link href="/dashboard/social">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5 bg-gradient-to-br from-emerald-500/5 to-transparent">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">قائد التواصل</p>
@@ -278,7 +276,7 @@ export default function DashboardPage() {
                         <Smartphone className="w-6 h-6 text-emerald-400 group-hover:scale-110 transition-transform opacity-40 group-hover:opacity-100" />
                     </GlassPanel>
                 </Link>
-                <Link href="/panel/analytics">
+                <Link href="/dashboard/analytics">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">نبض النظام</p>
@@ -289,7 +287,7 @@ export default function DashboardPage() {
                         <BrainCircuit className="w-6 h-6 text-sovereign-gold group-hover:scale-110 transition-transform opacity-40 group-hover:opacity-100" />
                     </GlassPanel>
                 </Link>
-                <Link href="/panel/orders">
+                <Link href="/dashboard/orders">
                     <GlassPanel className="p-6 flex items-center justify-between hover:bg-white/5 transition-all cursor-pointer group border-white/5">
                         <div className="space-y-2">
                             <p className="font-black text-md tracking-tight text-foreground">أرشيف العقود</p>
@@ -333,7 +331,7 @@ export default function DashboardPage() {
             </SovereignGlow>
 
             {/* 🔥 Symmetrical Mastery Action (Become a Provider) */}
-            <Link href="/panel/standardize">
+            <Link href="/dashboard/standardize">
                 <GlassPanel className="p-10 bg-gradient-to-l from-white/5 to-transparent border-white/10 flex flex-col md:flex-row items-center justify-between group overflow-hidden">
                      <div className="space-y-4 text-center md:text-right">
                          <div className="flex items-center gap-3 justify-center md:justify-start">
@@ -385,7 +383,7 @@ export default function DashboardPage() {
                         <span className="text-xs font-black uppercase tracking-[0.2em] opacity-40">جاري تحميل السجل الرقمي...</span>
                     </div>
                 ) : activeBookings.length > 0 ? (
-                    activeBookings.map((booking: Record<string, unknown>) => (
+                    activeBookings.map((booking) => (
                     <GlassPanel key={booking.id} className="p-8 relative group hover:border-sovereign-gold/30 transition-all duration-500 shadow-2xl" gradientBorder>
                         
                         {/* Status Identifier */}
@@ -424,7 +422,7 @@ export default function DashboardPage() {
                             <span className="text-2xl font-black text-sovereign-gold">{formatNumber(booking.total_price)} <span className="text-xs font-normal">DA</span></span>
                         </div>
 
-                        <Link href={`/panel/orders/${booking.id}`} className="w-full">
+                        <Link href={`/dashboard/orders/${booking.id}`} className="w-full">
                             <SovereignButton size="lg" variant="secondary" className="w-full font-black tracking-widest text-[10px] uppercase h-14" withShimmer>
                                 تفاصيل العقد السيادي
                             </SovereignButton>

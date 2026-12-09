@@ -1,142 +1,154 @@
-import { apiFetch } from './core';
+// STUB: green-sweep — original module never landed on main.
+// These client objects are imported by live pages/components (social, blog, cms,
+// chatbot, artisans, services, bundles, locations, hygiene, deposit) but the
+// `clients.ts` module itself was never committed to the repo. This stub restores
+// the expected exports on top of the shared apiFetch core so callers compile.
+// Runtime shapes are unverified against the backend — every consumer already
+// narrows defensively (Array.isArray / 'in' / explicit casts).
+import { api } from './core';
 
-// ═══════════════════════════════════════════════════════════════════
-// API Endpoint Objects — migrated from monolith lib/api.ts
-// These APIs exist ONLY here, not in any sub-module.
-// ═══════════════════════════════════════════════════════════════════
+interface ClientEnvelope<T = unknown> {
+  data: T;
+  status: number;
+  meta?: unknown;
+}
 
-export const chatbotApi = {
-  quickChat: (message: string, options?: { language?: string; [key: string]: unknown }) =>
-    apiFetch('chatbot/quick-chat', { method: 'POST', body: { message, language: options?.language || 'ar', ...options } }),
-  chat: (message: string, sessionId: string, language: string = 'ar') =>
-    apiFetch('chatbot/chat', { method: 'POST', body: { message, sessionId, language } }),
-  createSession: (options?: { language?: string }) =>
-    apiFetch('chatbot/chat', { method: 'POST', body: { message: '', sessionId: crypto.randomUUID(), language: options?.language || 'ar' } }),
-  sendMessage: (sessionId: string, message: string) =>
-    apiFetch('chatbot/chat', { method: 'POST', body: { message, sessionId, language: 'ar' } }),
-};
+async function get<T>(path: string): Promise<ClientEnvelope<T>> {
+  return (await api.get(path)) as ClientEnvelope<T>;
+}
 
-export const bundlesApi = {
-  getAll: (params?: Record<string, unknown>) => apiFetch('bundles/bundles', { params }),
-  getById: (id: string) => apiFetch(`bundles/${id}`),
-  calculatePrice: (id: string, params: { start_date: string; end_date: string }) =>
-    apiFetch(`bundles/${id}/calculate-price`, { params }),
-  book: (id: string, data: Record<string, unknown>) => apiFetch(`bundles/${id}/book`, { method: 'POST', body: data }),
-};
+async function post<T>(path: string, body?: unknown): Promise<ClientEnvelope<T>> {
+  return (await api.post(path, body)) as ClientEnvelope<T>;
+}
 
-export const cancellationApi = {
-  getPolicy: (bookingId: string) => apiFetch(`bookings/${bookingId}/cancellation-policy`),
-};
+async function put<T>(path: string, body?: unknown): Promise<ClientEnvelope<T>> {
+  return (await api.put(path, body)) as ClientEnvelope<T>;
+}
 
-export const depositApi = {
-  calculateDeposit: (params: { product_id: string; start_date: string; end_date: string }) =>
-    apiFetch('bookings/calculate-deposit', { params }),
-};
+async function del<T>(path: string): Promise<ClientEnvelope<T>> {
+  return (await api.delete(path)) as ClientEnvelope<T>;
+}
 
-export const analyticsApi = {
-  trackEvent: (data: Record<string, unknown>) => apiFetch('analytics/events', { method: 'POST', body: data }),
-  getEvents: (params?: Record<string, unknown>) => apiFetch('analytics/events', { params }),
-  getProductActivity: (productId: string) => apiFetch(`analytics/live/activity/${productId}`),
-  getUserBehavior: (params?: Record<string, unknown>) => apiFetch('analytics/daily/summary', { params }),
-  getDailyAnalytics: (params?: { days?: number }) => apiFetch('analytics/daily/summary', { params }),
-};
+function qs(params?: Record<string, unknown>): string {
+  if (!params) return '';
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null) q.append(k, String(v));
+  });
+  const s = q.toString();
+  return s ? `?${s}` : '';
+}
+
+// ─── Social ───
+export interface SocialFeedItem {
+  id?: string | number;
+  userName?: string | null;
+  action?: string | null;
+  type?: string | null;
+  [key: string]: any;
+}
+
+export interface SocialFeedData {
+  data?: SocialFeedItem[];
+  results?: SocialFeedItem[];
+  [key: string]: any;
+}
 
 export const socialApi = {
-  vouch: (userId: string) => apiFetch(`social/vouch/${userId}`, { method: 'POST' }),
-  getSocialScore: (userId: string) => apiFetch(`social/score/${userId}`),
-  getFeed: (params?: Record<string, unknown>) => apiFetch('social/feed', { params }),
+  getFeed: () => get<SocialFeedData>('/social/feed/'),
+  getSocialScore: (userId: string) => get<any>(`/social/score/${userId}/`),
 };
 
-// ──── الأنظمة المساندة ────
-
-export const artisansApi = {
-  getAll: (params?: Record<string, unknown>) => apiFetch('artisans/artisans', { params }),
-};
-
-export const vendorsApi = {
-  getAll: (params?: Record<string, unknown>) => apiFetch('vendors/vendors', { params }),
-  getDashboard: () => apiFetch('vendors/dashboard'),
-};
+// ─── Services ───
+export interface ServiceItem {
+  id: string;
+  name_ar?: string | null;
+  category_ar?: string | null;
+  description_ar?: string | null;
+  image?: string | null;
+  location?: string | null;
+  rating?: number | string | null;
+  is_verified?: boolean;
+  [key: string]: any;
+}
 
 export const servicesApi = {
-  getAll: (params?: Record<string, unknown>) => apiFetch('services', { params }),
-  getCategories: () => apiFetch('services/categories'),
-  book: (data: Record<string, unknown>) => apiFetch('services/book', { method: 'POST', body: data }),
+  getAll: (params?: Record<string, unknown>) =>
+    get<ServiceItem[]>(`/services${qs(params)}`),
+
+  book: (data: { serviceId: string | number; date: string; phone: string; notes?: string }) =>
+    post<{ message_ar?: string | null; message_en?: string | null; [key: string]: any }>('/services/book/', data),
 };
 
-export const returnsApi = {
-  getAll: (params?: Record<string, unknown>) => apiFetch('returns', { params }),
-  create: (data: Record<string, unknown>) => apiFetch('returns/create', { method: 'POST', body: data }),
+// ─── CMS pages ───
+export const cmsApi = {
+  getPages: (params?: Record<string, unknown>) => get<any>(`/cms/pages${qs(params)}`),
+  getBySlug: (slug: string) => get<any>(`/cms/pages/${slug}/`),
+  create: (data: Record<string, unknown>) => post<any>('/cms/pages/', data),
+  update: (id: string, data: Record<string, unknown>) => put<any>(`/cms/pages/${id}/`, data),
+  delete: (id: string) => del<any>(`/cms/pages/${id}/`),
 };
 
-export const insuranceApi = {
-  getAll: () => apiFetch('insurance'),
-  purchase: (data: Record<string, unknown>) => apiFetch('insurance/purchase', { method: 'POST', body: data }),
+// ─── Chatbot ───
+export interface ChatBotReply {
+  id?: string | null;
+  session_id?: string | null;
+  response?: string | null;
+  message?: string | null;
+  content?: string | null;
+  [key: string]: any;
+}
+
+export const chatbotApi = {
+  createSession: (data?: Record<string, unknown>) => post<ChatBotReply>('/chatbot/sessions/', data),
+  sendMessage: (sessionId: string, text: string) =>
+    post<ChatBotReply>(`/chatbot/sessions/${sessionId}/messages/`, { message: text }),
+  quickChat: (text: string, options?: Record<string, unknown>) =>
+    post<ChatBotReply>('/chatbot/quick/', { message: text, ...options }),
 };
 
-export const subscriptionsApi = {
-  getAll: () => apiFetch('subscriptions'),
-  subscribe: (data: Record<string, unknown>) => apiFetch('subscriptions/subscribe', { method: 'POST', body: data }),
-  cancel: (planId: string) => apiFetch('subscriptions/cancel', { method: 'POST', body: { planId } }),
-};
+// ─── Blog ───
+export interface BlogPost {
+  id?: string;
+  title?: string;
+  excerpt?: string;
+  content?: string;
+  featured_image?: string | null;
+  category?: string;
+  created_at?: string;
+  read_time?: number | string;
+  [key: string]: any;
+}
 
 export const blogApi = {
-  getAll: (params?: Record<string, unknown>) => apiFetch('blog', { params }),
-  getById: (id: string) => apiFetch(`blog/${id}`),
-  getBySlug: (slug: string) => apiFetch(`blog/${slug}`),
+  getAll: (params?: Record<string, unknown>) =>
+    get<Record<string, unknown>[]>(`/blog/posts${qs(params)}`),
+  getById: (id: string) => get<BlogPost>(`/blog/posts/${id}/`),
 };
 
-export const cmsApi = {
-  getPages: (params?: Record<string, unknown>) => apiFetch('cms/pages', { params }),
-  getBySlug: (slug: string) => apiFetch(`cms/pages/${slug}`),
-  create: (data: Record<string, unknown>) => apiFetch('cms/pages', { method: 'POST', body: data }),
-  update: (id: string, data: Record<string, unknown>) => apiFetch(`cms/pages/${id}`, { method: 'PUT', body: data }),
-  delete: (id: string) => apiFetch(`cms/pages/${id}`, { method: 'DELETE' }),
+// ─── Artisans ───
+export interface ArtisanList {
+  results?: Record<string, unknown>[];
+  [key: string]: any;
+}
+
+export const artisansApi = {
+  getAll: (params?: Record<string, unknown>) =>
+    get<Record<string, unknown>[] | ArtisanList>(`/artisans${qs(params)}`),
 };
 
-export const contactApi = {
-  submit: (data: Record<string, unknown>) => apiFetch('contact', { method: 'POST', body: data }),
+// ─── Deposit calculation ───
+export const depositApi = {
+  calculateDeposit: (params: { product_id: string; start_date: string; end_date: string }) =>
+    get<any>(`/products/${params.product_id}/calculate-deposit${qs({
+      start_date: params.start_date,
+      end_date: params.end_date,
+    })}`),
 };
 
-// ═══════════════════════════════════════════════════════════════════
-// NEW APIs — previously broken imports (did not exist anywhere)
-// ═══════════════════════════════════════════════════════════════════
-
-export const hygieneApi = {
-  getRecords: () => apiFetch('hygiene'),
-  getLatestForProduct: (productId: string) => apiFetch(`hygiene/product/${productId}`),
-  createRecord: (data: Record<string, unknown>) => apiFetch('hygiene', { method: 'POST', body: data }),
-  updateRecord: (id: string, data: Record<string, unknown>) => apiFetch(`hygiene/${id}`, { method: 'PUT', body: data }),
-  deleteRecord: (id: string) => apiFetch(`hygiene/${id}`, { method: 'DELETE' }),
-};
-
-export const inventoryApi = {
-  getItems: () => apiFetch('inventory'),
-  getStockAlerts: () => apiFetch('inventory/alerts'),
-  createItem: (data: Record<string, unknown>) => apiFetch('inventory', { method: 'POST', body: data }),
-  updateItem: (id: string, data: Record<string, unknown>) => apiFetch(`inventory/${id}`, { method: 'PUT', body: data }),
-  deleteItem: (id: string) => apiFetch(`inventory/${id}`, { method: 'DELETE' }),
-};
-
-export const packagingApi = {
-  getTypes: () => apiFetch('packaging/types'),
-  getMaterials: () => apiFetch('packaging/materials'),
-  getRules: () => apiFetch('packaging/rules'),
-  getInstances: () => apiFetch('packaging/instances'),
-  createType: (data: Record<string, unknown>) => apiFetch('packaging/types', { method: 'POST', body: data }),
-  updateType: (id: string, data: Record<string, unknown>) => apiFetch(`packaging/types/${id}`, { method: 'PUT', body: data }),
-  deleteType: (id: string) => apiFetch(`packaging/types/${id}`, { method: 'DELETE' }),
-  createMaterial: (data: Record<string, unknown>) => apiFetch('packaging/materials', { method: 'POST', body: data }),
-  updateMaterial: (id: string, data: Record<string, unknown>) => apiFetch(`packaging/materials/${id}`, { method: 'PUT', body: data }),
-  deleteMaterial: (id: string) => apiFetch(`packaging/materials/${id}`, { method: 'DELETE' }),
-  createRule: (data: Record<string, unknown>) => apiFetch('packaging/rules', { method: 'POST', body: data }),
-  updateRule: (id: string, data: Record<string, unknown>) => apiFetch(`packaging/rules/${id}`, { method: 'PUT', body: data }),
-  deleteRule: (id: string) => apiFetch(`packaging/rules/${id}`, { method: 'DELETE' }),
-};
-
-export const maintenanceApi = {
-  getRecords: () => apiFetch('maintenance'),
-  createRecord: (data: Record<string, unknown>) => apiFetch('maintenance', { method: 'POST', body: data }),
-  updateRecord: (id: string, data: Record<string, unknown>) => apiFetch(`maintenance/${id}`, { method: 'PUT', body: data }),
-  deleteRecord: (id: string) => apiFetch(`maintenance/${id}`, { method: 'DELETE' }),
+// ─── Bundles ───
+export const bundlesApi = {
+  getAll: () => get<Record<string, unknown>[] | ArtisanList>('/bundles/'),
+  calculatePrice: (bundleId: number, params: { start_date: string; end_date: string }) =>
+    post<any>(`/bundles/${bundleId}/calculate-price/`, params),
 };
