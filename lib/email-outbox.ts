@@ -9,7 +9,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { db } from '@/lib/db';
-import { sendEmail } from '@/lib/email';
+import { sendEmail } from './email';
 
 export type EmailKind =
   | 'PAYMENT_RECEIPT'

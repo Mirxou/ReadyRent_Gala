@@ -13,8 +13,8 @@ import {
   computeAccruedLateFee,
   computeLateFeePerDay,
   formatDZD,
-} from '@/lib/escrow';
-import { queueEmail, renderEmailHtml } from '@/lib/email-outbox';
+} from './escrow';
+import { queueEmail, renderEmailHtml } from './email-outbox';
 
 export interface LateCheckSummary {
   newlyOverdue: number;
