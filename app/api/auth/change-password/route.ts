@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     if (!session) return authRequiredResponse();
 
     // ── Rate limiting: 5 password changes per minute ──
-    const rateCheck = checkWalletRateLimit(session.userId);
+    const rateCheck = await checkWalletRateLimit(session.userId);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_en: 'Too many attempts, please wait.', code: 'RATE_LIMITED' },

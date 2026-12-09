@@ -11,7 +11,7 @@ import { checkLoginRateLimit, getClientIp } from '@/lib/rate-limiter';
 export async function POST(request: Request) {
   // Rate limit: 5 per 15 minutes per IP (OAuth abuse prevention)
   const ip = getClientIp(request);
-  const rateCheck = checkLoginRateLimit(ip);
+  const rateCheck = await checkLoginRateLimit(ip);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { success: false, dignity_preserved: true, message_ar: 'طلبات كثيرة جداً', message_en: 'Too many requests', code: 'RATE_LIMITED' },

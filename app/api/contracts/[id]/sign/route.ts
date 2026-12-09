@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
+import { computeContractHash } from '@/lib/contract-terms';
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/contracts/[id]/sign — Sign a contract
@@ -42,6 +43,29 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json(
       { success: false, dignity_preserved: true, message_ar: 'غير مصرح', message_en: 'Unauthorized', code: 'FORBIDDEN' },
       { status: 403 }
+    );
+  }
+
+  // P0 Security Fix: Verify contract hash integrity before signing
+  // Recompute hash from stored terms + bookingId and compare with stored contractHash
+  // This prevents tampering with contract.terms in the database before signature
+  const recomputedHash = computeContractHash(contract.terms, contract.bookingId);
+  if (recomputedHash !== contract.contractHash) {
+    logger.error('Contract Sign API', 'HASH MISMATCH — Contract terms may have been tampered with', {
+      contractId: contract.id,
+      bookingId: contract.bookingId,
+      storedHash: contract.contractHash,
+      recomputedHash,
+    });
+    return NextResponse.json(
+      {
+        success: false,
+        dignity_preserved: true,
+        message_ar: 'فشل التحقق من سلامة العقد — يرجى التواصل مع الدعم',
+        message_en: 'Contract integrity verification failed — please contact support',
+        code: 'CONTRACT_HASH_MISMATCH',
+      },
+      { status: 409 }
     );
   }
 

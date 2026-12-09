@@ -9,6 +9,7 @@ import { db } from '@/lib/db';
 import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
 import { checkEscrowRateLimit } from '@/lib/rate-limiter';
+import { withIdempotency } from '@/lib/idempotency';
 
 const VALID_REFUND_REASONS = [
   'late_delivery',
@@ -26,7 +27,7 @@ interface RefundEscrowBody {
   wallet_credit?: boolean;
 }
 
-export async function POST(
+async function handleRefundEscrow(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
@@ -34,7 +35,7 @@ export async function POST(
   if (!session) return authRequiredResponse();
 
   // P1 fix: rate limit (10/min/admin) — slows down mass-refund attempts
-  const rateCheck = checkEscrowRateLimit(session.userId);
+  const rateCheck = await checkEscrowRateLimit(session.userId);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { success: false, dignity_preserved: true, message_en: 'Too many escrow operations, please wait.', code: 'RATE_LIMITED' },
@@ -281,3 +282,6 @@ export async function POST(
     );
   }
 }
+
+// Export with idempotency wrapper (24h TTL)
+export const POST = withIdempotency(handleRefundEscrow, { ttlSeconds: 24 * 60 * 60 });

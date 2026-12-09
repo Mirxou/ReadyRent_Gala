@@ -125,7 +125,7 @@ export async function GET(request: NextRequest) {
   const clientIp = getClientIp(request);
 
   // Rate limiting
-  if (!checkGeneralRateLimit(clientIp).allowed) {
+  if (!(await checkGeneralRateLimit(clientIp)).allowed) {
     return rateLimitedResponse();
   }
 
@@ -148,7 +148,7 @@ export async function POST(request: NextRequest) {
   const clientIp = getClientIp(request);
 
   // Rate limiting
-  if (!checkGeneralRateLimit(clientIp).allowed) {
+  if (!(await checkGeneralRateLimit(clientIp)).allowed) {
     return rateLimitedResponse();
   }
 
@@ -164,7 +164,7 @@ export async function PUT(request: NextRequest) {
   const clientIp = getClientIp(request);
 
   // Rate limiting
-  if (!checkGeneralRateLimit(clientIp).allowed) {
+  if (!(await checkGeneralRateLimit(clientIp)).allowed) {
     return rateLimitedResponse();
   }
 
@@ -180,7 +180,7 @@ export async function PATCH(request: NextRequest) {
   const clientIp = getClientIp(request);
 
   // Rate limiting
-  if (!checkGeneralRateLimit(clientIp).allowed) {
+  if (!(await checkGeneralRateLimit(clientIp)).allowed) {
     return rateLimitedResponse();
   }
 
@@ -196,7 +196,7 @@ export async function DELETE(request: NextRequest) {
   const clientIp = getClientIp(request);
 
   // Rate limiting
-  if (!checkGeneralRateLimit(clientIp).allowed) {
+  if (!(await checkGeneralRateLimit(clientIp)).allowed) {
     return rateLimitedResponse();
   }
 

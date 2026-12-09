@@ -78,12 +78,11 @@ export function NotificationsSection({ data, set, isPending, onSave }: {
   );
 }
 
-export function SecuritySection({ data, set, isPending, onChangePassword, onEnable2FA }: {
+export function SecuritySection({ data, set, isPending, onChangePassword }: {
   data: { currentPassword: string; newPassword: string; confirmPassword: string };
   set: (next: { currentPassword: string; newPassword: string; confirmPassword: string } | ((prev: { currentPassword: string; newPassword: string; confirmPassword: string }) => { currentPassword: string; newPassword: string; confirmPassword: string })) => void;
   isPending: boolean;
   onChangePassword: () => void;
-  onEnable2FA: () => void;
 }) {
   return (
     <div className="space-y-5 mt-4">
@@ -105,7 +104,6 @@ export function SecuritySection({ data, set, isPending, onChangePassword, onEnab
         <SovereignButton variant="primary" onClick={onChangePassword} isLoading={isPending}>
           {isPending ? 'جارٍ التغيير...' : 'تغيير كلمة المرور'}
         </SovereignButton>
-        <SovereignButton variant="secondary" onClick={onEnable2FA}>تفعيل المصادقة الثنائية</SovereignButton>
       </div>
     </div>
   );

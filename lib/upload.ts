@@ -61,3 +61,43 @@ export async function deleteImage(publicId: string): Promise<void> {
   await cloudinary.uploader.destroy(publicId);
   console.warn('[UPLOAD] Deleted:', publicId);
 }
+
+/**
+ * Upload a base64 data URL image to Cloudinary
+ * Returns { url, publicId } on success
+ */
+export async function uploadBase64Image(
+  dataUrl: string,
+  folder = 'verification'
+): Promise<UploadResult> {
+  if (!process.env.CLOUDINARY_CLOUD_NAME) {
+    throw new Error('CLOUDINARY_CLOUD_NAME not configured');
+  }
+
+  // Validate data URL format
+  if (!dataUrl.startsWith('data:image/')) {
+    throw new Error('Invalid data URL format');
+  }
+
+  // Block SVG explicitly
+  const ALLOWED_MIME_PREFIXES = [
+    'data:image/jpeg',
+    'data:image/png',
+    'data:image/webp',
+    'data:image/gif',
+  ];
+  if (!ALLOWED_MIME_PREFIXES.some((prefix) => dataUrl.startsWith(prefix))) {
+    throw new Error('Unsupported image format');
+  }
+
+  // Convert base64 to buffer
+  const base64Data = dataUrl.split(',')[1];
+  const buffer = Buffer.from(base64Data, 'base64');
+
+  // Check size (max 5MB)
+  if (buffer.length > 5 * 1024 * 1024) {
+    throw new Error('Image too large (max 5MB)');
+  }
+
+  return uploadImage(buffer, folder);
+}

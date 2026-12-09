@@ -21,7 +21,7 @@ export async function PATCH(
   }
 
   // P1 fix: rate limit (30/min/admin) — slows down compromised-admin mass-escalation
-  const rateCheck = checkAdminMutationRateLimit(session.userId);
+  const rateCheck = await checkAdminMutationRateLimit(session.userId);
   if (!rateCheck.allowed) {
     return NextResponse.json(
       { success: false, dignity_preserved: true, message_en: 'Too many admin mutations, please slow down.', code: 'RATE_LIMITED' },

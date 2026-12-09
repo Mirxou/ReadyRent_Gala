@@ -30,22 +30,18 @@ export async function GET(request: Request) {
     }
 
     // Find all verifications ready for community review (ai_approved or community_review)
-    // P2-58 fix: use explicit `select` instead of `include` so the Prisma query
-    // itself never loads `facePhoto` (base64 biometric PII). The previous code
-    // used `include` which fetched ALL columns including `facePhoto`, then
-    // relied on a manual `.map()` to strip it from the response. A future
-    // edit to the map (e.g. spreading `...v`) would leak biometric PII to
-    // every verified user. Now the column never enters memory.
+    // P0 Fix: facePhoto now stores Cloudinary URL (not base64), so it's safe to include
+    // for verified users who need to see the photo to vote.
     const pendingVerifications = await db.identityVerification.findMany({
       where: { status: { in: ['ai_approved', 'community_review'] } },
       select: {
         id: true,
+        facePhoto: true, // Cloudinary URL — safe to expose to verified reviewers
         aiScore: true,
         approvalCount: true,
         rejectionCount: true,
         requiredApprovals: true,
         createdAt: true,
-        // facePhoto INTENTIONALLY OMITTED — biometric PII at-rest, never expose
         user: {
           select: {
             id: true,
@@ -78,6 +74,7 @@ export async function GET(request: Request) {
       rejection_count: v.rejectionCount,
       required_approvals: v.requiredApprovals,
       created_at: v.createdAt.toISOString(),
+      face_photo_url: v.facePhoto, // Cloudinary URL
     }));
 
     return NextResponse.json({

@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     if (!session) return authRequiredResponse();
 
     // ── Rate limiting ──
-    const rateCheck = checkWalletRateLimit(session.userId);
+    const rateCheck = await checkWalletRateLimit(session.userId);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_en: 'Too many wallet operations', code: 'RATE_LIMITED' },
