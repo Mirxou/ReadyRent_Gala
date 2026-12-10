@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Dialog,
   DialogContent,
@@ -40,20 +41,79 @@ import { cn } from "@/lib/utils";
 import type { CatalogProduct, SessionUser } from "@/views/types";
 import { formatDZD } from "@/views/types";
 import { CatalogView } from "@/views/catalog-view";
-import { ProductDialog } from "@/views/product-dialog";
-import { BookingsView } from "@/views/bookings-view";
-import { WalletView } from "@/views/wallet-view";
-import { NotificationsView } from "@/views/notifications-view";
-import { DashboardView } from "@/views/dashboard-view";
-import { BundlesView } from "@/views/bundles-view";
-import { GuidesView } from "@/views/guides-view";
-import { JusticeView } from "@/views/justice-view";
-import { IdentityView } from "@/views/identity-view";
-import { SystemView } from "@/views/system-view";
-import { OracleChat } from "@/views/oracle-chat";
-import { VendorsView } from "@/views/vendors-view";
-import { PlansView } from "@/views/plans-view";
-import { BlogView } from "@/views/blog-view";
+
+/* ═══ P0: تحميل كسول للعروض ══════════════════════════════════════
+ * العرض الافتراضي (الكتالوج) يبقى في المسار الحرج؛ كل ما عداه يُقسّم
+ * إلى chunks تُجلب عند الطلب فقط — الحزمة الأولية كانت 6.2MB وهي التي
+ * جعلت الشاشة «تبقى تحمل» على الشبكات البطيئة (43KB/s ≈ دقيقتان).
+ * ═════════════════════════════════════════════════════════════ */
+function ViewLoading() {
+  return (
+    <div className="flex w-full flex-col items-center justify-center gap-3 py-24">
+      <Loader2 className="h-8 w-8 animate-spin text-sovereign-gold" />
+      <p className="text-[11px] font-bold uppercase tracking-[0.25em] text-white/40">
+        جارٍ التحميل…
+      </p>
+    </div>
+  );
+}
+
+const DashboardView = dynamic(
+  () => import("@/views/dashboard-view").then((m) => m.DashboardView),
+  { ssr: false, loading: ViewLoading }
+);
+const ProductDialog = dynamic(
+  () => import("@/views/product-dialog").then((m) => m.ProductDialog),
+  { ssr: false }
+);
+const BookingsView = dynamic(
+  () => import("@/views/bookings-view").then((m) => m.BookingsView),
+  { ssr: false, loading: ViewLoading }
+);
+const WalletView = dynamic(
+  () => import("@/views/wallet-view").then((m) => m.WalletView),
+  { ssr: false, loading: ViewLoading }
+);
+const NotificationsView = dynamic(
+  () => import("@/views/notifications-view").then((m) => m.NotificationsView),
+  { ssr: false, loading: ViewLoading }
+);
+const BundlesView = dynamic(
+  () => import("@/views/bundles-view").then((m) => m.BundlesView),
+  { ssr: false, loading: ViewLoading }
+);
+const GuidesView = dynamic(
+  () => import("@/views/guides-view").then((m) => m.GuidesView),
+  { ssr: false, loading: ViewLoading }
+);
+const JusticeView = dynamic(
+  () => import("@/views/justice-view").then((m) => m.JusticeView),
+  { ssr: false, loading: ViewLoading }
+);
+const IdentityView = dynamic(
+  () => import("@/views/identity-view").then((m) => m.IdentityView),
+  { ssr: false, loading: ViewLoading }
+);
+const SystemView = dynamic(
+  () => import("@/views/system-view").then((m) => m.SystemView),
+  { ssr: false, loading: ViewLoading }
+);
+const OracleChat = dynamic(
+  () => import("@/views/oracle-chat").then((m) => m.OracleChat),
+  { ssr: false }
+);
+const VendorsView = dynamic(
+  () => import("@/views/vendors-view").then((m) => m.VendorsView),
+  { ssr: false, loading: ViewLoading }
+);
+const PlansView = dynamic(
+  () => import("@/views/plans-view").then((m) => m.PlansView),
+  { ssr: false, loading: ViewLoading }
+);
+const BlogView = dynamic(
+  () => import("@/views/blog-view").then((m) => m.BlogView),
+  { ssr: false, loading: ViewLoading }
+);
 
 type Tab =
   | "dashboard"
@@ -118,10 +178,14 @@ export default function Page() {
   const [dataRefreshKey, setDataRefreshKey] = useState(0);
   const [unread, setUnread] = useState(0);
 
-  // Restore session on mount
+  // Restore session on mount — مع مهلة أمان 15 ثانية: إن تعلّق الطلب
+  // (شبكة بطيئة أو انقطاع) نُنهي الإقلاع وندخل بوضع الزائر بدلاً من
+  // شاشة تحميل أبدية — الكتالوج يعمل دون جلسة أصلاً.
   useEffect(() => {
     let alive = true;
-    fetch("/api/auth/session")
+    const controller = new AbortController();
+    const giveUp = setTimeout(() => controller.abort(), 15000);
+    fetch("/api/auth/session", { signal: controller.signal })
       .then((r) => r.json())
       .then((data) => {
         if (!alive) return;
@@ -132,10 +196,13 @@ export default function Page() {
       })
       .catch(() => {})
       .finally(() => {
+        clearTimeout(giveUp);
         if (alive) setBooting(false);
       });
     return () => {
       alive = false;
+      controller.abort();
+      clearTimeout(giveUp);
     };
   }, []);
 
@@ -231,6 +298,17 @@ export default function Page() {
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/40">
           STANDARD.Rent
         </p>
+        {/* تلميح CSS خالص — يظهر بعد 12 ثانية فقط إن استمر التحميل
+            (يعمل حتى قبل اكتمال الـ hydration — لا يحتاج أي JavaScript) */}
+        <p className="boot-hint max-w-xs px-6 text-center text-[11px] font-bold leading-relaxed text-white/35">
+          جارٍ تنزيل التطبيق… على الشبكات البطيئة قد يستغرق ذلك دقيقة أو أكثر —
+          أبقِ الصفحة مفتوحة، سيظهر المحتوى تلقائياً.
+        </p>
+        <noscript>
+          <p className="px-6 text-center text-[11px] font-bold text-red-300">
+            هذا التطبيق يتطلب تفعيل JavaScript في المتصفح.
+          </p>
+        </noscript>
       </div>
     );
   }
