@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
   ShieldCheck, 
   Activity, 
@@ -32,8 +32,36 @@ import { toast } from 'sonner';
  * - Pill & Airy: 32px-40px radius and 12rem section spacing.
  */
 
+interface VaultChainSegment {
+  id: number;
+  hash: string;
+  is_valid: boolean;
+}
+
+interface VaultAudit {
+  is_valid: boolean;
+  verified_count: number;
+  total_count: number;
+  actors_count: number;
+  last_hash?: string;
+  chain_segment_summaries?: VaultChainSegment[];
+}
+
+interface VaultIntegrityApi {
+  getVaultIntegrity: () => Promise<{ audit: VaultAudit }>;
+}
+
+/**
+ * Deterministic pseudo-random in [0, 1) for render-safe visual variance
+ * (Math.random is impure during render — react-hooks/purity).
+ */
+function seededRandom(seed: number): number {
+  const x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
 export function HighCourtMonitor() {
-  const [audit, setAudit] = useState<any>(null);
+  const [audit, setAudit] = useState<VaultAudit | null>(null);
   const [loading, setLoading] = useState(true);
   const [lastScan, setLastScan] = useState<Date | null>(null);
 
@@ -41,7 +69,7 @@ export function HighCourtMonitor() {
     setLoading(true);
     try {
       // Note: Endpoint from disputesApi (Vault Integrity)
-      const res = await (disputesApi as any).getVaultIntegrity();
+      const res = await (disputesApi as unknown as VaultIntegrityApi).getVaultIntegrity();
       setAudit(res.audit);
       setLastScan(new Date());
       if (!res.audit.is_valid) {
@@ -50,14 +78,18 @@ export function HighCourtMonitor() {
            duration: 10000
          });
       }
-    } catch (err) {
+    } catch (_err) {
       toast.error("فشل في الوصول إلى خوادم المحكمة العليا الرقمية.");
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { performAudit(); }, [performAudit]);
+  useEffect(() => {
+    // Initial audit runs in a microtask callback so no state updates happen
+    // synchronously in the effect body (react-hooks/set-state-in-effect).
+    queueMicrotask(performAudit);
+  }, [performAudit]);
 
   const healthPercentage = audit ? (audit.verified_count / audit.total_count) * 100 : 0;
   const isValid = audit?.is_valid;
@@ -154,8 +186,8 @@ export function HighCourtMonitor() {
               {[...Array(24)].map((_, i) => (
                 <motion.div 
                   key={i}
-                  animate={{ height: [ 20, Math.random() * 60 + 20, 20 ] }}
-                  transition={{ duration: 2 + Math.random(), repeat: Infinity, delay: i * 0.05, ease: "easeInOut" }}
+                  animate={{ height: [ 20, seededRandom(i) * 60 + 20, 20 ] }}
+                  transition={{ duration: 2 + seededRandom(24 + i), repeat: Infinity, delay: i * 0.05, ease: "easeInOut" }}
                   className="flex-1 bg-gradient-to-t from-sovereign-gold/40 to-transparent rounded-t-lg opacity-40 group-hover:opacity-80 transition-opacity"
                 />
               ))}
@@ -238,7 +270,7 @@ export function HighCourtMonitor() {
                   </tr>
                </thead>
                <tbody className="divide-y divide-white/5">
-                  {(audit?.chain_segment_summaries || []).slice(0, 8).map((seg: any, i: number) => (
+                  {(audit?.chain_segment_summaries || []).slice(0, 8).map((seg: VaultChainSegment, i: number) => (
                     <tr key={i} className="group hover:bg-white/[0.03] transition-colors duration-500">
                        <td className="p-6">
                           <div className={cn(

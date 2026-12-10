@@ -14,7 +14,7 @@ interface CallInterfaceProps {
 }
 
 export function CallInterface({ roomId, isInitiator = false, onEndCall }: CallInterfaceProps) {
-    const [manager, setManager] = useState<WebRTCManager | null>(null);
+    const managerRef = useRef<WebRTCManager | null>(null);
     const [localStream, setLocalStream] = useState<MediaStream | null>(null);
     const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null);
     const [isMuted, setIsMuted] = useState(false);
@@ -39,7 +39,7 @@ export function CallInterface({ roomId, isInitiator = false, onEndCall }: CallIn
 
         // AI Judge Connection
         rtcManager.connectAI(wsUrl, (msg) => {
-            toast.custom((t) => (
+            toast.custom((_t) => (
                 <div className="bg-red-500 text-white p-4 rounded-xl shadow-2xl flex items-center gap-4 animate-in slide-in-from-top-2">
                     <ShieldAlert className="w-8 h-8 animate-pulse" />
                     <div>
@@ -50,7 +50,7 @@ export function CallInterface({ roomId, isInitiator = false, onEndCall }: CallIn
             ), { duration: 5000 });
         });
 
-        setManager(rtcManager);
+        managerRef.current = rtcManager;
 
         // 2. Get User Media
         async function startMedia() {
@@ -156,10 +156,10 @@ export function CallInterface({ roomId, isInitiator = false, onEndCall }: CallIn
                         size="sm"
                         onClick={() => {
                             if (isAIActive) {
-                                manager?.stopAIAnalysis();
+                                managerRef.current?.stopAIAnalysis();
                                 toast.warning("⚠️ تحذير: تم إيقاف الحماية. هذه المكالمة غير موثقة ولن يتم إنشاء عقد تلقائي.");
                             } else {
-                                manager?.startAIAnalysis();
+                                managerRef.current?.startAIAnalysis();
                                 toast.success("✅ الحماية مفعلة: المكالمة مسجلة قانونياً وتخضع للرقابة الذكية.");
                             }
                             setIsAIActive(!isAIActive);
@@ -175,7 +175,7 @@ export function CallInterface({ roomId, isInitiator = false, onEndCall }: CallIn
                     </Button>
                     {!isAIActive && (
                         <span className="absolute left-0 -bottom-8 w-64 text-[10px] text-red-400/80 font-medium italic animate-in fade-in slide-in-from-top-1">
-                            "إما عقد قانوني، أو صفقة في الهواء 🍃"
+                            &quot;إما عقد قانوني، أو صفقة في الهواء 🍃&quot;
                         </span>
                     )}
                 </div>

@@ -3,17 +3,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { paymentsApi } from '@/lib/api';
 import { motion } from 'framer-motion';
-import { 
-  ShieldCheck, 
-  Lock, 
-  Activity, 
+import {
+  ShieldCheck,
+  Lock,
   TrendingUp,
-  Cpu,
   Fingerprint,
   Zap
 } from 'lucide-react';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
-import { cn, formatNumber } from '@/lib/utils';
+import { formatNumber } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 
 /**
@@ -27,7 +25,7 @@ import { Badge } from '@/components/ui/badge';
  */
 
 export function EscrowPulse() {
-  const { data: metrics, isLoading } = useQuery({
+  const { data: metrics, isLoading: _isLoading } = useQuery({
     queryKey: ['escrow-metrics'],
     queryFn: () => paymentsApi.getEscrowMetrics().then(res => res.data),
     refetchInterval: 15000, // High-frequency pulse (15s)

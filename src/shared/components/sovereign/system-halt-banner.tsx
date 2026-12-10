@@ -3,7 +3,6 @@
 import { useSovereign } from '@/contexts/SovereignContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertTriangle, ShieldX } from 'lucide-react';
-import { cn } from '@/lib/utils';
 
 /**
  * SystemHaltBanner - The Emergency Protocol.
@@ -36,7 +35,7 @@ export function SystemHaltBanner() {
                         
                         <div className="flex-1 space-y-0.5">
                             <h4 className="text-white text-lg font-black italic tracking-tighter leading-none">
-                                تنبيه: تم تفعيل "الوقف السيادي" للنظام
+                                تنبيه: تم تفعيل &quot;الوقف السيادي&quot; للنظام
                             </h4>
                             <p className="text-white/70 text-[10px] font-black uppercase tracking-[0.2em] italic">
                                 Sovereign AI Judicial Halt Active | Read-Only Mode

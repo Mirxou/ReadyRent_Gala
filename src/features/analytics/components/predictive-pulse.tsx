@@ -6,12 +6,11 @@ import {
   YAxis,
   Tooltip,
   ResponsiveContainer,
-  AreaChart,
   Area,
   Line,
   ComposedChart,
 } from 'recharts';
-import { BrainCircuit, TrendingUp, AlertTriangle, Droplets, Sparkles, Quote } from 'lucide-react';
+import { BrainCircuit, Sparkles, Quote } from 'lucide-react';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { cn, formatNumber } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -26,35 +25,38 @@ import { Badge } from '@/components/ui/badge';
  * - Risk & Liquidity Synthesis.
  */
 
-const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+interface PredictiveTooltipProps {
+  active?: boolean;
+  payload?: Array<{ value: number }>;
+  label?: string;
+}
+
+function CustomTooltip({ active, payload, label }: PredictiveTooltipProps) {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-sovereign-obsidian/95 border border-sovereign-gold/30 p-5 rounded-[24px] shadow-2xl backdrop-blur-3xl animate-in fade-in zoom-in duration-500">
+        <p className="text-[10px] font-black text-sovereign-gold uppercase tracking-[0.3em] mb-4 opacity-70">{label} 2026</p>
+        <div className="space-y-4">
+           <div className="flex items-center justify-between gap-12">
+              <span className="text-[11px] font-bold text-white/60">توقع القيمة:</span>
+              <span className="font-mono text-sovereign-gold font-black">{formatNumber(payload[0].value)} <span className="text-[9px] opacity-40">DZD</span></span>
+           </div>
+           <div className="flex items-center justify-between gap-12">
+              <span className="text-[11px] font-bold text-white/60">سيولة الثقة:</span>
+              <span className="font-mono text-cyan-400 font-black">{payload[1].value.toFixed(1)}%</span>
+           </div>
+           <div className="flex items-center justify-between gap-12">
+              <span className="text-[11px] font-bold text-white/60">معامل المخاطر:</span>
+              <span className="font-mono text-red-500 font-black">{payload[2].value.toFixed(1)}%</span>
+           </div>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
 
 export function SovereignPredictivePulse() {
-  
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-sovereign-obsidian/95 border border-sovereign-gold/30 p-5 rounded-[24px] shadow-2xl backdrop-blur-3xl animate-in fade-in zoom-in duration-500">
-          <p className="text-[10px] font-black text-sovereign-gold uppercase tracking-[0.3em] mb-4 opacity-70">{label} 2026</p>
-          <div className="space-y-4">
-             <div className="flex items-center justify-between gap-12">
-                <span className="text-[11px] font-bold text-white/60">توقع القيمة:</span>
-                <span className="font-mono text-sovereign-gold font-black">{formatNumber(payload[0].value)} <span className="text-[9px] opacity-40">DZD</span></span>
-             </div>
-             <div className="flex items-center justify-between gap-12">
-                <span className="text-[11px] font-bold text-white/60">سيولة الثقة:</span>
-                <span className="font-mono text-cyan-400 font-black">{payload[1].value.toFixed(1)}%</span>
-             </div>
-             <div className="flex items-center justify-between gap-12">
-                <span className="text-[11px] font-bold text-white/60">معامل المخاطر:</span>
-                <span className="font-mono text-red-500 font-black">{payload[2].value.toFixed(1)}%</span>
-             </div>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
-
   return (
     <GlassPanel className="p-10 relative overflow-hidden group" variant="obsidian" gradientBorder>
       
@@ -179,7 +181,7 @@ export function SovereignPredictivePulse() {
                    <span className="text-[10px] font-black uppercase tracking-widest">خلاصة استشارية</span>
                 </div>
                 <p className="text-xs text-white/70 leading-relaxed font-bold italic rtl">
-                  "نتوقع استقراراً سعرياً ملحوظاً في الربع الثالث، مدعوماً بارتفاع سيولة الثقة الائتمانية بنسبة تتجاوز 12%."
+                  &quot;نتوقع استقراراً سعرياً ملحوظاً في الربع الثالث، مدعوماً بارتفاع سيولة الثقة الائتمانية بنسبة تتجاوز 12%.&quot;
                 </p>
                 <div className="pt-4 border-t border-white/5 flex items-center justify-between">
                    <div className="flex -space-x-2">

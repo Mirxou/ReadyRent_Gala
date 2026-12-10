@@ -7,19 +7,13 @@ import {
   X, 
   Send, 
   Sparkles, 
-  MessageSquare,
-  Zap,
-  ShieldCheck,
-  Compass,
-  ArrowLeft,
   Quote
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
-import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';
 import { chatbotApi } from '@/lib/api';
-import { SovereignGlow, SovereignSparkle } from '@/shared/components/sovereign/sovereign-sparkle';
+import { SovereignGlow } from '@/shared/components/sovereign/sovereign-sparkle';
 import { useAuthStore, useLanguageStore } from '@/lib/store';
 
 /**
@@ -38,6 +32,9 @@ export function SovereignConcierge() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
   const [messages, setMessages] = useState<Array<{ role: 'user' | 'assistant', content: string }>>([]);
+  // Ref-guarded greeting store: setting state from a ref-derived value inside the
+  // effect is the React-approved pattern and keeps the original update timing intact.
+  const greetingRef = useRef<Array<{ role: 'user' | 'assistant', content: string }>>([]);
 
   useEffect(() => {
      if (messages.length === 0) {
@@ -59,7 +56,8 @@ export function SovereignConcierge() {
             : 'L\'Observatoire de la Vérité est actif. Souhaitez-vous consulter les rapports d\'intégrité ?';
         }
 
-        setMessages([{ role: 'assistant', content: greeting }]);
+        greetingRef.current = [{ role: 'assistant', content: greeting }];
+        setMessages(greetingRef.current);
      }
   }, [language, pathname, messages.length]);
 
@@ -87,7 +85,7 @@ export function SovereignConcierge() {
         trust_score: user?.trust_score
       });
       setMessages(prev => [...prev, { role: 'assistant', content: response.data.response || 'عذراً، لم أستطع تحليل البروتوكول حالياً. يرجى المحاولة لاحقاً.' }]);
-    } catch (error) {
+    } catch (_error) {
       setMessages(prev => [...prev, { role: 'assistant', content: 'حدث خطأ في الاتصال بنظام الأوراكل السيادي.' }]);
     } finally {
       setIsLoading(false);

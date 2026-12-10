@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { CalendarIcon } from 'lucide-react';
-// @ts-expect-error - hijri-date-converter has incorrect TypeScript definitions
 import HijriDate from 'hijri-date-converter';
 
 interface HijriCalendarProps {

@@ -16,8 +16,6 @@ const nextConfig: NextConfig = {
     // used by docker-compose.prod.yml / Caddyfile.prod).
     output: 'standalone',
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
-    experimental: {
-    },
     // NOTE: typescript.ignoreBuildErrors was previously `true` to mask unknown→string JSX casts
     // in cart/bundles/artisans pages. P0 fix: re-enable type checking so type errors
     // surface at build time instead of silently shipping to production.
@@ -91,7 +89,7 @@ const nextConfig: NextConfig = {
     async headers() {
         const isDev = process.env.NODE_ENV !== 'production';
 
-        const csp = [
+        const _csp = [
             "default-src 'self'",
             // Team P1 hardening kept for production; 'unsafe-eval' stays in dev
             // because Next.js dev HMR requires it.
@@ -116,17 +114,6 @@ const nextConfig: NextConfig = {
             "worker-src 'self'",
             "manifest-src 'self'",
         ].join('; ');
-
-        const securityHeaders = [
-            { key: 'X-Content-Type-Options', value: 'nosniff' },
-            // X-Frame-Options omitted in dev: it blocks the Z.ai preview iframe.
-            ...(isDev ? [] : [{ key: 'X-Frame-Options', value: 'SAMEORIGIN' }]),
-            { key: 'X-XSS-Protection', value: '1; mode=block' },
-            { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-            { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=(self)' },
-            { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains; preload' },
-            { key: 'Content-Security-Policy', value: csp },
-        ];
 
         return [
             {

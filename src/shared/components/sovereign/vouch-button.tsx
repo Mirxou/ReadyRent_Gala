@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { socialApi } from '@/lib/api';
 import { toast } from 'sonner';
-import { ShieldCheck, Star, Sparkles, UserCheck } from 'lucide-react';
+import { Star, UserCheck } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SovereignButton } from './sovereign-button';
 
@@ -33,7 +33,7 @@ export function VouchButton({
 }: VouchButtonProps) {
     const [isVouched, setIsVouched] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
-    const [vouchCount, setVouchCount] = useState(initialVouchCount);
+    const [_vouchCount, setVouchCount] = useState(initialVouchCount);
 
     // 🔒 SOVEREIGN GATE: Only Golden Users (Risk Score <= 20) can vouch.
     if (viewerRiskScore > 20) {
@@ -43,14 +43,15 @@ export function VouchButton({
     const handleVouch = async () => {
         setIsLoading(true);
         try {
-            await socialApi.vouch(targetUserId);
+            await socialApi.vouch(String(targetUserId));
             toast.success("تمت تزكية العضو بنجاح سيادي! 🌟", {
                 description: "لقد ساهمت برفع رصيد الثقة في المجتمع الجزائري النخبوي."
             });
             setIsVouched(true);
             setVouchCount(prev => prev + 1);
-        } catch (error: any) {
-            if (error.response?.status === 400) {
+        } catch (error) {
+            const apiError = error as { response?: { status?: number } };
+            if (apiError.response?.status === 400) {
                 toast.error("لقد منحت تزكيتك لهذا العضو مسبقاً.");
                 setIsVouched(true);
             } else {

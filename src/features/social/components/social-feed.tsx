@@ -3,11 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { socialApi } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { UserCheck, Sparkles, Quote, Loader2, Heart } from 'lucide-react';
+import { UserCheck, Sparkles, Quote, Loader2 } from 'lucide-react';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 import { formatDistanceToNow } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
@@ -39,7 +38,7 @@ interface SocialActivity {
 export function SocialFeed() {
   const { data: activities, isLoading } = useQuery({
     queryKey: ['social-feed'],
-    queryFn: () => socialApi.getFeed().then((res: any) => res.data),
+    queryFn: () => socialApi.getFeed().then((res) => res.data),
     refetchInterval: 30000, 
   });
 
@@ -118,8 +117,8 @@ export function SocialFeed() {
                     <div className="text-sm leading-relaxed text-white/50">
                       {activity.type === 'vouch' && (
                         <p>
-                          قامت بضمان <span className="text-sovereign-gold font-black">"{activity.target_name}"</span>. 
-                          <span className="block mt-2 text-[11px] italic opacity-60">"تؤكد جودة القطعة ومطابقتها للمواصفات."</span>
+                          قامت بضمان <span className="text-sovereign-gold font-black">&quot;{activity.target_name}&quot;</span>.
+                          <span className="block mt-2 text-[11px] italic opacity-60">&quot;تؤكد جودة القطعة ومطابقتها للمواصفات.&quot;</span>
                         </p>
                       )}
                       {activity.type === 'verification' && (
@@ -131,11 +130,11 @@ export function SocialFeed() {
                       {activity.type === 'review' && (
                         <div className="space-y-4 pt-2">
                           <p>
-                            أضافت تقييماً لـ <span className="text-white/80 font-black">"{activity.target_name}"</span>
+                            أضافت تقييماً لـ <span className="text-white/80 font-black">&quot;{activity.target_name}&quot;</span>
                           </p>
                           <div className="p-4 bg-white/[0.03] rounded-3xl text-sm italic border-r-4 border-sovereign-gold/30 relative">
                              <Quote className="absolute -top-3 -right-3 w-6 h-6 text-sovereign-gold/20 fill-current" />
-                            "{activity.content}"
+                            &quot;{activity.content}&quot;
                           </div>
                         </div>
                       )}

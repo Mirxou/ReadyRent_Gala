@@ -15,9 +15,13 @@ const eslintConfig = defineConfig([
     "skills/**",
     "mini-services/**",
     "examples/**",
+    // Archived pre-restructure app tree (dead code, kept for history)
+    "_legacy_app/**",
     // Generated / vendor
     "node_modules/**",
     ".zscripts/**",
+    // Generated service worker (serwist build output)
+    "public/sw.js",
   ]),
   {
     // green-sweep: the lib/api boundary layer deliberately absorbs dynamic

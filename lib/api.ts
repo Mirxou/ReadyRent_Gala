@@ -221,6 +221,11 @@ export const authApi = {
     apiFetch('auth/forgot-password', { method: 'POST', body: data }),
   passwordResetConfirm: (data: { token: string; password: string; confirmPassword: string }) =>
     apiFetch('auth/reset-password', { method: 'POST', body: data }),
+  // WIP (team kilo/dark-willow-hzw batch): 2FA enrollment endpoints.
+  // Backend routes pending; components in src/shared/components/sovereign/2fa-enrollment.tsx.
+  generate2FASecret: () => apiFetch('auth/2fa/secret'),
+  enable2FA: (data: { secret: string; token: string }) =>
+    apiFetch('auth/2fa/enable', { method: 'POST', body: data }),
 };
 
 export const productsApi = {
@@ -333,12 +338,21 @@ export const paymentsApi = {
   create: (data: any) => apiFetch('payments/create', { method: 'POST', body: data }),
   verifyOtp: (data: { paymentId: string; otp: string }) =>
     apiFetch('payments/verify-otp', { method: 'POST', body: data }),
+  // WIP (team kilo/dark-willow-hzw batch): escrow vault metrics pulse.
+  // Consumed by src/features/finance/components/escrow-pulse.tsx.
+  getEscrowMetrics: () => apiFetch('payments/escrow/metrics'),
 };
 
 export const socialApi = {
   vouch: (userId: string) => apiFetch(`social/vouch/${userId}`, { method: 'POST' }),
   getSocialScore: (userId: string) => apiFetch(`social/score/${userId}`),
   getFeed: (params?: any) => apiFetch('social/feed', { params }),
+};
+
+// WIP (team kilo/dark-willow-hzw batch): public justice ledger.
+// Consumed by src/features/judicial/components/judicial-ledger.tsx.
+export const judicialApi = {
+  getPublicLedger: () => apiFetch('disputes/ledger'),
 };
 
 export const verificationApi = {

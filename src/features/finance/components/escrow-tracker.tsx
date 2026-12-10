@@ -2,14 +2,12 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  ShieldCheck, 
-  Lock, 
-  Unlock, 
-  Gavel, 
-  RefreshCcw, 
-  CheckCircle2, 
-  AlertTriangle,
+import {
+  ShieldCheck,
+  Lock,
+  Unlock,
+  Gavel,
+  CheckCircle2,
   Wallet,
   Coins,
   History
@@ -201,7 +199,7 @@ export function EscrowTracker({ state, amount, currency = 'DZD', updatedAt }: Es
                                 <div className="space-y-2">
                                     <h4 className="text-sm font-black uppercase text-red-500 tracking-[0.2em] italic">تجميد قضائي نشط (Judicial Freeze)</h4>
                                     <p className="text-xs text-white/40 leading-loose italic font-medium">
-                                        تم قفل الموارد المالية تحت سلطة ReadyRent "المحكمة السيادية" حتى يتم الفصل في النزاع القائم. يتم الحفاظ على حقوق الطرفين بدقة ميكانيكية.
+                                        تم قفل الموارد المالية تحت سلطة ReadyRent &quot;المحكمة السيادية&quot; حتى يتم الفصل في النزاع القائم. يتم الحفاظ على حقوق الطرفين بدقة ميكانيكية.
                                     </p>
                                 </div>
                                 <div className="absolute top-0 left-0 w-2 h-full bg-red-500/30" />

@@ -16,8 +16,8 @@ export interface ProductInput {
     location_lat?: number | null;
     location_lng?: number | null;
     delivery_policy?: string;
-    images?: any[]; // Allow handling images separately if needed, though usually handled via FormData
-    [key: string]: any;
+    images?: unknown[]; // Allow handling images separately if needed, though usually handled via FormData
+    [key: string]: unknown;
 }
 
 // The Hook
@@ -43,28 +43,30 @@ export const useCreateCommunityProduct = () => {
             console.log('Product Created:', response.data);
             return response.data;
 
-        } catch (err: any) {
+        } catch (err) {
             // 3. Handle Specialized Errors
             console.error('Create Product Error:', err);
 
+            const response = (err as { response?: { status?: number; data?: Record<string, unknown> } }).response;
+
             // Error 403: Trust Gateway Rejection (Low Risk Score)
-            if (err.response?.status === 403) {
-                const detail = err.response?.data?.detail;
+            if (response?.status === 403) {
+                const detail = response.data?.detail;
                 setError(typeof detail === 'string' ? detail : "نظام الثقة رفض طلبك. درجة المخاطرة لديك عالية.");
                 return null;
             }
 
             // Error 401: Unauthorized
-            if (err.response?.status === 401) {
+            if (response?.status === 401) {
                 setError("يجب تسجيل الدخول لإضافة منتجات.");
                 return null;
             }
 
             // Error 400: Validation Error
-            if (err.response?.status === 400) {
+            if (response?.status === 400) {
                 // If backend returns field errors
-                const data = err.response?.data;
-                const firstError = Object.values(data)[0];
+                const data = response.data;
+                const firstError = Object.values(data as Record<string, unknown>)[0];
                 const msg = Array.isArray(firstError) ? firstError[0] : "يرجى التحقق من البيانات المدخلة.";
                 setError(typeof firstError === 'string' ? firstError : msg);
                 return null;

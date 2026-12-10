@@ -8,7 +8,6 @@ import {
   Handshake, 
   Sparkles,
   Zap,
-  Globe,
   Award
 } from 'lucide-react';
 import { cn } from '@/lib/utils';

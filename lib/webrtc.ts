@@ -1,3 +1,8 @@
+type SignalingMessage =
+    | { type: 'offer'; payload: RTCSessionDescriptionInit }
+    | { type: 'answer'; payload: RTCSessionDescriptionInit }
+    | { type: 'candidate'; payload: RTCIceCandidateInit };
+
 export class WebRTCManager {
     private socket: WebSocket | null = null;
     private peerConnection: RTCPeerConnection | null = null;
@@ -75,7 +80,7 @@ export class WebRTCManager {
         };
     }
 
-    private async handleSignalingMessage(data: any) {
+    private async handleSignalingMessage(data: SignalingMessage) {
         const { type, payload } = data;
 
         if (!this.peerConnection) {
@@ -104,7 +109,7 @@ export class WebRTCManager {
         }
     }
 
-    private sendSignalingMessage(type: string, payload: any) {
+    private sendSignalingMessage(type: string, payload: unknown) {
         if (this.socket && this.socket.readyState === WebSocket.OPEN) {
             this.socket.send(JSON.stringify({
                 type: type,

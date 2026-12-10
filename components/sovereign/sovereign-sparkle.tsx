@@ -29,7 +29,7 @@ export function SovereignSparkle({ children, active = true }: { children: React.
 
   useEffect(() => {
     if (!active) {
-      setParticles([]);
+      queueMicrotask(() => setParticles([]));
       return;
     }
     // Generate deterministic particles based on index to avoid hydration mismatch
@@ -48,8 +48,7 @@ export function SovereignSparkle({ children, active = true }: { children: React.
       delay: pseudoRandom(i + 48) * 3,
       color: pseudoRandom(i + 60) > 0.4 ? '#C5A059' : '#FFFFFF'
     }));
-    setParticles(newParticles);
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+    queueMicrotask(() => setParticles(newParticles));
   }, [active]);
 
   return (

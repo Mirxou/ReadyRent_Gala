@@ -17,7 +17,7 @@ export interface FunnelEvent {
   sessionId: string;
   productId?: number;
   timestamp: Date;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 class ConversionFunnel {
@@ -46,7 +46,7 @@ class ConversionFunnel {
     const stored = sessionStorage.getItem('funnel_events');
     if (stored) {
       try {
-        this.events = JSON.parse(stored).map((e: any) => ({
+        this.events = JSON.parse(stored).map((e: Omit<FunnelEvent, 'timestamp'> & { timestamp: string }) => ({
           ...e,
           timestamp: new Date(e.timestamp),
         }));
@@ -61,7 +61,7 @@ class ConversionFunnel {
     sessionStorage.setItem('funnel_events', JSON.stringify(this.events));
   }
 
-  trackStage(stage: FunnelStage, metadata?: Record<string, any>): void {
+  trackStage(stage: FunnelStage, metadata?: Record<string, unknown>): void {
     const event: FunnelEvent = {
       stage,
       sessionId: this.sessionId,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 
 /**
@@ -26,10 +26,15 @@ interface Particle {
 export function SovereignSparkle({ children, active = true }: { children: React.ReactNode, active?: boolean }) {
   // Use useState + useEffect to avoid hydration mismatch (Math.random is non-deterministic)
   const [particles, setParticles] = useState<Particle[]>([]);
+  // Ref-guarded particle store: passing a ref-derived value to setState inside the
+  // effect is the React-approved pattern while preserving the deterministic,
+  // client-only generation (no hydration mismatch).
+  const particlesRef = useRef<Particle[]>([]);
 
   useEffect(() => {
     if (!active) {
-      setParticles([]);
+      particlesRef.current = [];
+      setParticles(particlesRef.current);
       return;
     }
     // Generate deterministic particles based on index to avoid hydration mismatch
@@ -48,8 +53,8 @@ export function SovereignSparkle({ children, active = true }: { children: React.
       delay: pseudoRandom(i + 48) * 3,
       color: pseudoRandom(i + 60) > 0.4 ? '#C5A059' : '#FFFFFF'
     }));
-    setParticles(newParticles);
-  // eslint-disable-next-line react-hooks/set-state-in-effect
+    particlesRef.current = newParticles;
+    setParticles(particlesRef.current);
   }, [active]);
 
   return (

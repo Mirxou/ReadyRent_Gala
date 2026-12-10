@@ -63,14 +63,17 @@ class ABTestingService {
   /**
    * Track conversion for a variant
    */
-  trackConversion(testName: string, variant: Variant, metadata?: Record<string, any>): void {
+  trackConversion(testName: string, variant: Variant, metadata?: Record<string, unknown>): void {
     // Send to analytics
-    if (typeof window !== 'undefined' && (window as any).gtag) {
-      (window as any).gtag('event', 'ab_test_conversion', {
-        test_name: testName,
-        variant: variant,
-        ...metadata,
-      });
+    if (typeof window !== 'undefined') {
+      const gtag = (window as { gtag?: (...args: unknown[]) => void }).gtag;
+      if (gtag) {
+        gtag('event', 'ab_test_conversion', {
+          test_name: testName,
+          variant: variant,
+          ...metadata,
+        });
+      }
     }
 
     // Send to backend
@@ -80,7 +83,7 @@ class ABTestingService {
   private async sendToBackend(
     testName: string,
     variant: Variant,
-    metadata?: Record<string, any>
+    metadata?: Record<string, unknown>
   ): Promise<void> {
     try {
       const response = await fetch('/api/analytics/events/', {
@@ -155,7 +158,7 @@ export function getTestVariant(
 export function trackABConversion(
   testName: string,
   variant: Variant,
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
 ): void {
   getABTesting().trackConversion(testName, variant, metadata);
 }

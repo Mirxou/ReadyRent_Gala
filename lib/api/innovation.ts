@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-
 async function apiFetch(
   path: string,
   options: { method?: string; body?: any; params?: Record<string, any> } = {},

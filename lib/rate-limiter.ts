@@ -38,7 +38,6 @@ interface RateLimitResult {
 }
 
 let redisUnavailable = false;
-let redisWarned = false;
 
 async function rateLimitRedis(
   key: string,
