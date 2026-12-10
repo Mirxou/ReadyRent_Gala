@@ -1,16 +1,17 @@
 "use client";
 
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
 
 /**
  * SovereignSeal - The Digital Signet.
  * Moved to src/shared/components/sovereign/sovereign-seal.tsx (Phase 11).
- * 
+ *
  * Principles:
  * - Immutable Authority: Rotating border implies constant verification.
  * - Material Fidelity: Silver, Gold, and Slate materials.
  * - High-DPI Rendering: Precise SVG paths.
+ *
+ * P0: framer-motion استُبدل بحركات CSS خالصة (globals.css) — يُبقي الحزمة الأولية خفيفة.
  */
 
 interface SovereignSealProps {
@@ -68,12 +69,9 @@ export function SovereignSeal({ type, refId, className, animate = true, size = '
 
     return (
         <div className={cn("relative flex flex-col items-center justify-center select-none", sizes[size], className)} dir="rtl">
-            {/* 1. Rotating Inner Ring */}
-            <motion.div
-                initial={{ rotate: 0 }}
-                animate={animate ? { rotate: 360 } : {}}
-                transition={{ duration: 30, repeat: Infinity, ease: "linear" }}
-                className="absolute inset-4 rounded-full border-[2px] border-dashed opacity-20"
+            {/* 1. Rotating Inner Ring (CSS — was framer-motion) */}
+            <div
+                className={cn("absolute inset-4 rounded-full border-[2px] border-dashed opacity-20", animate && "seal-ring-rotate")}
                 style={{ borderColor: theme.primary }}
             />
 
@@ -82,17 +80,14 @@ export function SovereignSeal({ type, refId, className, animate = true, size = '
 
             {/* 3. The Central Icon with Pulse */}
             <div className="relative z-10 flex flex-col items-center gap-2 pt-2">
-                <motion.svg
-                    initial={{ scale: 0.85, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ duration: 1, ease: [0.32, 0.72, 0, 1] }}
-                    className={cn(iconSizes[size], "drop-shadow-2xl")}
+                <svg
+                    className={cn(iconSizes[size], "drop-shadow-2xl seal-icon-in")}
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke={theme.primary}
                 >
                     {theme.icon}
-                </motion.svg>
+                </svg>
 
                 <div className="text-[8px] font-black uppercase tracking-[0.3em] opacity-40 text-center" style={{ color: theme.secondary }}>
                     {theme.label}
@@ -103,13 +98,11 @@ export function SovereignSeal({ type, refId, className, animate = true, size = '
                 </div>
             </div>
 
-            {/* 4. Material Shine Effect */}
+            {/* 4. Material Shine Effect (CSS — was framer-motion) */}
             {animate && (
                 <div className="absolute inset-0 overflow-hidden rounded-full pointer-events-none opacity-40">
-                    <motion.div 
-                        animate={{ x: ['100%', '-100%'] }}
-                        transition={{ duration: 4, repeat: Infinity, ease: "linear", repeatDelay: 2 }}
-                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent skew-x-[-30deg]" 
+                    <div
+                        className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent seal-shine"
                     />
                 </div>
             )}

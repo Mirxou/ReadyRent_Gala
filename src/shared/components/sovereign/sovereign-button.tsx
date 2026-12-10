@@ -3,20 +3,22 @@
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { motion, HTMLMotionProps } from "framer-motion";
 import { Loader2 } from "lucide-react";
 
 /**
  * SovereignButton - The Button of Authority.
  * Refined for Phase 11: Sovereign Mastery (Pill & Airy Standard).
- * 
+ *
  * Principles:
  * - Pill Shape: Absolute authority (999px radius).
  * - Airy Padding: Breathable interaction (12px x 32px standard).
  * - Slow Motion: [0.32, 0.72, 0, 1] Ease-out.
+ *
+ * P0: framer-motion (whileHover/whileTap) استُبدل بـ hover/active CSS —
+ * نفس إحساس "الحركة الأخلاقية" بدون تحميل 815KB في المسار الحرج.
  */
 
-interface SovereignButtonProps extends Omit<HTMLMotionProps<"button">, "children"> {
+interface SovereignButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
     children: React.ReactNode;
     variant?: "primary" | "secondary" | "danger" | "ghost" | "obsidian";
     size?: "sm" | "md" | "lg" | "xl";
@@ -46,7 +48,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
         };
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const Component: any = href ? motion.create(Link) : motion.button;
+        const Component: any = href ? Link : "button";
 
         return (
             <Component
@@ -55,14 +57,12 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
                 disabled={isLoading || props.disabled}
                 className={cn(
                     "relative inline-flex items-center justify-center border-2 transition-all duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sovereign-gold disabled:pointer-events-none disabled:opacity-50 overflow-hidden",
+                    // "Ethical Motion" CSS — تكبير خفيف عند التحويم + ضغط عند اللمس
+                    "hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98]",
                     variants[variant],
                     sizes[size],
                     className
                 )}
-                // "Ethical Motion" - No bounce, just smooth deliberate scale
-                whileHover={!isLoading && !props.disabled ? { scale: 1.02, y: -2 } : {}}
-                whileTap={!isLoading && !props.disabled ? { scale: 0.98 } : {}}
-                transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }} // Slow ease-out
                 {...props}
             >
                 {/* Shimmer Effect for Primary Actions */}
