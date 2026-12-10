@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
   try {
     // ── Rate limiting: 5 attempts per 15 min per IP ──
     const clientIp = getClientIp(request);
-    const rateCheck = checkLoginRateLimit(clientIp);
+    const rateCheck = await checkLoginRateLimit(clientIp);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {

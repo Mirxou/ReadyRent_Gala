@@ -203,7 +203,7 @@ export async function authenticateUser(email: string, password: string) {
 }
 
 // ──── User Response Helper ────
-// Formats user data for API responses (never includes passwordHash or 2FA secret)
+// Formats user data for API responses (never includes passwordHash)
 
 export function formatUserResponse(user: {
   id: string;
@@ -216,7 +216,6 @@ export function formatUserResponse(user: {
   firstName: string | null;
   lastName: string | null;
   phone: string | null;
-  is2FaEnabled: boolean;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -232,7 +231,6 @@ export function formatUserResponse(user: {
     first_name: user.firstName,
     last_name: user.lastName,
     phone: user.phone,
-    is_2fa_enabled: user.is2FaEnabled,
     is_active: user.isActive,
     created_at: user.createdAt.toISOString(),
     updated_at: user.updatedAt.toISOString(),

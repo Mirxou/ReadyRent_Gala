@@ -1,0 +1,54 @@
+{
+  "common": {
+    "loading": "جارٍ التحميل...",
+    "error": "حدث خطأ",
+    "retry": "إعادة المحاولة",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "delete": "حذف",
+    "confirm": "تأكيد",
+    "back": "رجوع",
+    "next": "التالي",
+    "submit": "إرسال"
+  },
+  "auth": {
+    "login": "تسجيل الدخول",
+    "register": "إنشاء حساب",
+    "logout": "تسجيل الخروج",
+    "forgotPassword": "نسيت كلمة المرور؟",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "confirmPassword": "تأكيد كلمة المرور"
+  },
+  "products": {
+    "title": "المنتجات",
+    "search": "بحث",
+    "rental": "كراء",
+    "sale": "بيع",
+    "all": "الكل",
+    "price": "السعر",
+    "perDay": "دج/يوم",
+    "location": "الموقع",
+    "category": "التصنيف"
+  },
+  "bookings": {
+    "title": "الحجوزات",
+    "create": "إنشاء حجز",
+    "cancel": "إلغاء الحجز",
+    "status": {
+      "pending": "قيد الانتظار",
+      "confirmed": "مؤكد",
+      "active": "نشط",
+      "completed": "مكتمل",
+      "cancelled": "ملغى"
+    }
+  },
+  "wallet": {
+    "title": "المحفظة",
+    "balance": "الرصيد",
+    "deposit": "إيداع",
+    "withdraw": "سحب",
+    "transfer": "تحويل",
+    "currency": "د.ج"
+  }
+}
