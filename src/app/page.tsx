@@ -115,6 +115,11 @@ const BlogView = dynamic(
   { ssr: false, loading: ViewLoading }
 );
 
+const VendorView = dynamic(
+  () => import("@/views/vendor-view").then((m) => m.VendorView),
+  { ssr: false, loading: ViewLoading }
+);
+
 type Tab =
   | "dashboard"
   | "catalog"
@@ -128,28 +133,42 @@ type Tab =
   | "system"
   | "vendors"
   | "plans"
-  | "blog";
+  | "blog"
+  | "vendor";
 
 const DEMO_ACCOUNTS = [
   { email: "user@standard.dz", password: "password123", label: "زبون — محفظة 45,250 دج" },
+  { email: "vendor@standard.dz", password: "vendor123", label: "بائع/كاشير — متجر دار القصر" },
   { email: "admin@standard.dz", password: "admin123", label: "مدير النظام" },
 ];
 
-const TABS: { id: Tab; label: string; icon: React.ElementType; needsAuth: boolean }[] = [
-  { id: "dashboard", label: "لوحة الثقة", icon: LayoutDashboard, needsAuth: true },
+const TABS: {
+  id: Tab;
+  label: string;
+  icon: React.ElementType;
+  needsAuth: boolean;
+  /** الأدوار التي ترى هذا التبويب (undefined = الكل) */
+  roles?: string[];
+}[] = [
+  { id: "vendor", label: "لوحة البائع", icon: Store, needsAuth: true, roles: ["vendor", "admin"] },
+  { id: "dashboard", label: "لوحة الثقة", icon: LayoutDashboard, needsAuth: true, roles: ["customer", "admin"] },
   { id: "catalog", label: "الكتالوج", icon: ShoppingBag, needsAuth: false },
   { id: "bundles", label: "الباقات", icon: Package, needsAuth: false },
   { id: "vendors", label: "البائعون", icon: Store, needsAuth: false },
-  { id: "bookings", label: "حجوزاتي", icon: CalendarDays, needsAuth: true },
+  { id: "bookings", label: "حجوزاتي", icon: CalendarDays, needsAuth: true, roles: ["customer", "admin"] },
   { id: "guides", label: "الدليل المحلي", icon: Compass, needsAuth: false },
   { id: "justice", label: "العدالة", icon: Scale, needsAuth: false },
   { id: "identity", label: "الهوية", icon: Fingerprint, needsAuth: false },
-  { id: "wallet", label: "المحفظة", icon: Wallet, needsAuth: true },
+  { id: "wallet", label: "المحفظة", icon: Wallet, needsAuth: true, roles: ["customer", "admin"] },
   { id: "plans", label: "الاشتراكات", icon: Crown, needsAuth: false },
-  { id: "notifications", label: "الإشعارات", icon: Bell, needsAuth: true },
+  { id: "notifications", label: "الإشعارات", icon: Bell, needsAuth: true, roles: ["customer", "admin"] },
   { id: "blog", label: "المجلة", icon: Newspaper, needsAuth: false },
   { id: "system", label: "نبض النظام", icon: Activity, needsAuth: false },
 ];
+
+/** التبويب الافتتاحي بعد تسجيل الدخول حسب الدور */
+const homeTabFor = (role: string): Tab =>
+  role === "vendor" ? "vendor" : "dashboard";
 
 export default function Page() {
   const [session, setSession] = useState<SessionUser | null>(null);
@@ -191,7 +210,7 @@ export default function Page() {
         if (!alive) return;
         if (data?.user) {
           setSession(data.user);
-          setTab("dashboard");
+          setTab(homeTabFor(data.user.role));
         }
       })
       .catch(() => {})
@@ -230,7 +249,7 @@ export default function Page() {
       setSession(data?.user ?? null);
       setDialogOpen(false);
       setPassword("");
-      setTab("dashboard");
+      setTab(homeTabFor(data?.user?.role ?? "customer"));
       setDataRefreshKey((k) => k + 1);
     } catch {
       setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
@@ -383,7 +402,12 @@ export default function Page() {
           className="mx-auto max-w-5xl overflow-x-auto px-4 sm:px-6"
         >
           <div className="flex min-h-12 items-center gap-1">
-            {TABS.map((t) => {
+            {TABS.filter(
+              (t) =>
+                !t.roles ||
+                !session ||
+                t.roles.includes(session.role)
+            ).map((t) => {
               const enabled = !t.needsAuth || !!session;
               const isActive = tab === t.id && enabled;
               return (
@@ -422,6 +446,9 @@ export default function Page() {
       <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
         {session ? (
           <>
+            {tab === "vendor" && (
+              <VendorView session={session} refreshKey={dataRefreshKey} />
+            )}
             {tab === "dashboard" && (
               <DashboardView
                 user={session}
