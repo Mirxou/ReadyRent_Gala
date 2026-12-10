@@ -11,6 +11,7 @@ import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
 import { checkWalletRateLimit } from '@/lib/rate-limiter';
 import { walletTransferSchema, validateBody } from '@/lib/validators';
+import { createLedgerEntries } from '@/lib/ledger';
 
 export async function POST(request: NextRequest) {
   try {
@@ -88,7 +89,7 @@ export async function POST(request: NextRequest) {
         data: { walletBalance: { increment: amount } },
       });
 
-      await tx.transaction.create({
+      const senderTx = await tx.transaction.create({
         data: {
           userId: session.userId,
           type: 'TRANSFER',
@@ -98,7 +99,7 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      await tx.transaction.create({
+      const recipientTx = await tx.transaction.create({
         data: {
           userId: recipient.id,
           type: 'INCOME',
@@ -113,7 +114,17 @@ export async function POST(request: NextRequest) {
         select: { walletBalance: true },
       });
 
-      return { walletBalance: updatedSender?.walletBalance ?? 0 } as const;
+      const updatedRecipient = await tx.user.findUnique({
+        where: { id: recipient.id },
+        select: { walletBalance: true },
+      });
+
+      return {
+        walletBalance: updatedSender?.walletBalance ?? 0,
+        senderTxId: senderTx.id,
+        recipientTxId: recipientTx.id,
+        recipientBalance: updatedRecipient?.walletBalance ?? 0,
+      } as const;
     }, {
       // P1 fix: Serializable prevents concurrent transfer-from + withdrawal races.
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
@@ -124,6 +135,35 @@ export async function POST(request: NextRequest) {
         { success: false, dignity_preserved: true, message_ar: 'رصيد غير كافي', code: result.error },
         { status: 400 }
       );
+    }
+
+    // ── Double-Entry Ledger: record balanced debit/credit ──
+    try {
+      await createLedgerEntries({
+        transactionId: result.senderTxId,
+        entries: [
+          {
+            accountId: `wallet:${session.userId}`,
+            entryType: 'debit',
+            amount,
+            balanceAfter: result.walletBalance,
+            referenceId: result.senderTxId,
+            referenceType: 'transfer',
+            description: `تحويل لمستخدم ${recipient.username || recipient.id}`,
+          },
+          {
+            accountId: `wallet:${recipient.id}`,
+            entryType: 'credit',
+            amount,
+            balanceAfter: result.recipientBalance,
+            referenceId: result.recipientTxId,
+            referenceType: 'transfer',
+            description: `تحويل من مستخدم ${session.userId}`,
+          },
+        ],
+      });
+    } catch (ledgerError) {
+      logger.error('Wallet Transfer', 'Ledger entry failed', ledgerError);
     }
 
     return NextResponse.json({

@@ -5,6 +5,7 @@ import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
 import { walletWithdrawSchema, validateBody } from '@/lib/validators';
 import { checkWalletRateLimit } from '@/lib/rate-limiter';
+import { createLedgerEntries } from '@/lib/ledger';
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/wallet/withdraw — Withdraw from wallet
@@ -87,6 +88,35 @@ export async function POST(request: Request) {
         },
         { status: 400 }
       );
+    }
+
+    // ── Double-Entry Ledger: record balanced debit/credit ──
+    try {
+      await createLedgerEntries({
+        transactionId: result.transaction.id,
+        entries: [
+          {
+            accountId: `wallet:${session.userId}`,
+            entryType: 'debit',
+            amount,
+            balanceAfter: result.updatedUser.walletBalance,
+            referenceId: result.transaction.id,
+            referenceType: 'withdrawal',
+            description: `سحب عبر ${method}`,
+          },
+          {
+            accountId: 'platform:bank',
+            entryType: 'credit',
+            amount,
+            balanceAfter: 0,
+            referenceId: result.transaction.id,
+            referenceType: 'withdrawal',
+            description: `سحب عبر ${method}`,
+          },
+        ],
+      });
+    } catch (ledgerError) {
+      logger.error('Wallet Withdraw', 'Ledger entry failed', ledgerError);
     }
 
     const data = {

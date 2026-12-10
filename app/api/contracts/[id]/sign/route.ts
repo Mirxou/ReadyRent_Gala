@@ -49,7 +49,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // P0 Security Fix: Verify contract hash integrity before signing
   // Recompute hash from stored terms + bookingId and compare with stored contractHash
   // This prevents tampering with contract.terms in the database before signature
-  const recomputedHash = computeContractHash(contract.terms, contract.bookingId);
+  const bookingId: string = contract.bookingId ?? '';
+  const terms: string = contract.terms ?? '';
+  const recomputedHash = computeContractHash(terms, bookingId);
   if (recomputedHash !== contract.contractHash) {
     logger.error('Contract Sign API', 'HASH MISMATCH — Contract terms may have been tampered with', {
       contractId: contract.id,
