@@ -51,6 +51,26 @@ async function main() {
     },
   });
 
+  // ──── Vendor user (حساب البائع/الكاشير — لوحة البائع) ────
+  const vendorUserId = cid('usr', 3);
+  await db.user.upsert({
+    where: { email: 'vendor@standard.dz' },
+    update: {},
+    create: {
+      id: vendorUserId,
+      email: 'vendor@standard.dz',
+      username: 'بائع_دار_القصر',
+      passwordHash: hash('vendor123'),
+      firstName: 'بائع',
+      lastName: 'دار القصر',
+      phone: '0770 456 789',
+      role: 'vendor',
+      trustScore: 96,
+      walletBalance: 250000,
+      isVerified: true,
+    },
+  });
+
   // ──── Categories ────
   const catData = [
     { nameAr: 'فساتين زفاف', slug: 'wedding-dresses', icon: 'https://picsum.photos/seed/cat-wedding/100/100' },
@@ -82,6 +102,11 @@ async function main() {
     const vendor = await db.vendor.create({ data: v });
     vendorIds.push(vendor.id);
   }
+
+  // ربط حساب البائع بمتجر دار القصر للأزياء (userId — يقرأه /api/vendors/dashboard)
+  await db.vendor
+    .update({ where: { id: vendorIds[0] }, data: { userId: vendorUserId } })
+    .catch(() => {});
 
   // ──── Products (20) ────
   const productsData = [

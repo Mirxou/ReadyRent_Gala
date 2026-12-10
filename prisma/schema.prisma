@@ -1,15 +1,18 @@
 // =============================================================================
 // STANDARD.Rent — Full Database Schema
-// PostgreSQL + Prisma ORM
+// Prisma ORM — SQLite runtime (PostgreSQL-ready)
 // =============================================================================
 //
-// Datasource provider is PostgreSQL.
-// Set DATABASE_URL in your .env to a PostgreSQL connection string, e.g.:
-//   DATABASE_URL="postgresql://user:password@localhost:5432/standard_rent?schema=public"
-// Run `bunx prisma generate` to regenerate the Prisma Client after changing the provider.
+// Datasource provider: sqlite — البيئة الحالية فقدت خادم PostgreSQL المدمج
+// (pg-zonky / pgdata لم يعودا موجودين بعد إعادة تهيئة البيئة)، لذا عاد التشغيل
+// إلى قاعدة SQLite التاريخية db/custom.db بنفس المخطط تماماً (لا حقول JSON
+// ولا أنواع خاصة بـ PostgreSQL — التحويل آمن في الاتجاهين).
+// للعودة إلى PostgreSQL عند عودة الخادم المدمج:
+//   1) غيّر provider أدناه إلى "postgresql"
+//   2) DATABASE_URL="postgresql://user:password@localhost:5432/standard_rent?schema=public"
+//   3) bunx prisma generate
 //
-// No schema changes are required — Prisma abstracts the SQL dialect.
-// PostgreSQL is used for both local development and production.
+// Run `bunx prisma generate` to regenerate the Prisma Client after changing the provider.
 // =============================================================================
 
 generator client {
@@ -17,7 +20,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
