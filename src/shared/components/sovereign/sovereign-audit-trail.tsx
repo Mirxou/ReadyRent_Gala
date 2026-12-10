@@ -5,7 +5,6 @@ import { motion } from 'framer-motion';
 import { 
   ShieldCheck, 
   Fingerprint, 
-  Hash, 
   Clock, 
   ChevronDown 
 } from 'lucide-react';
@@ -36,7 +35,7 @@ export function SovereignAuditTrail() {
             WORM Chronology
           </h2>
           <p className="text-muted-foreground text-sm font-light italic mt-2 tracking-tighter">
-            "تدقيق تاريخي حي للسيادة — سجل غير قابل للتلاعب."
+            &quot;تدقيق تاريخي حي للسيادة — سجل غير قابل للتلاعب.&quot;
           </p>
         </div>
         <Badge className="bg-sovereign-gold/10 text-sovereign-gold border-sovereign-gold/30 rounded-lg py-1 px-3">

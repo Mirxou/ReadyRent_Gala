@@ -27,17 +27,7 @@ export function Chatbot({ className = '' }: ChatbotProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const { isAuthenticated } = useAuthStore();
-
-  useEffect(() => {
-    if (isOpen && messages.length === 0) {
-      initializeSession();
-    }
-  }, [isOpen]);
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
+  const { isAuthenticated: _isAuthenticated } = useAuthStore();
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -65,6 +55,16 @@ export function Chatbot({ className = '' }: ChatbotProps) {
     }
   };
 
+  useEffect(() => {
+    if (isOpen && messages.length === 0) {
+      queueMicrotask(initializeSession);
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
   const sendMessage = async () => {
     if (!inputMessage.trim() || isLoading) return;
 
@@ -81,8 +81,8 @@ export function Chatbot({ className = '' }: ChatbotProps) {
 
     try {
       if (sessionId) {
-        const response = await chatbotApi.sendMessage(sessionId, inputMessage);
-        const { user_message, assistant_message } = response.data;
+        const response = await chatbotApi.sendMessage(String(sessionId), inputMessage);
+        const { user_message: _user_message, assistant_message } = response.data;
 
         setMessages((prev) => [
           ...prev,

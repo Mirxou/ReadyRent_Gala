@@ -3,14 +3,11 @@
 import { motion } from 'framer-motion';
 import { 
   ShieldCheck, 
-  Sparkles, 
   CheckCircle2, 
   FlaskConical, 
   Thermometer, 
   QrCode,
   Info,
-  Droplet,
-  Zap,
   Wind
 } from 'lucide-react';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
@@ -53,15 +50,6 @@ export function HygieneProfile({ record, className, showTitle = true }: HygieneP
         <p className="text-[10px] font-black uppercase tracking-[0.3em] italic">انتظار فحص النقاء التالي</p>
     </GlassPanel>
   );
-
-  const getMethodIcon = (type: string) => {
-    switch (type) {
-      case 'sterilization': return <FlaskConical className="w-5 h-5" />;
-      case 'sanitization': return <Droplet className="w-5 h-5" />;
-      case 'dry_clean': return <Wind className="w-5 h-5" />;
-      default: return <Sparkles className="w-5 h-5" />;
-    }
-  };
 
   const getMethodLabel = (type: string) => {
     switch (type) {

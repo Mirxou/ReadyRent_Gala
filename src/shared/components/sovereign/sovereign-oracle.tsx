@@ -11,8 +11,7 @@ import {
   ShieldCheck, 
   History,
   Clock,
-  Command,
-  Zap
+  Command
 } from 'lucide-react';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { SovereignButton } from '@/shared/components/sovereign/sovereign-button';

@@ -2,21 +2,18 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { disputesApi } from '@/lib/api';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { 
-  ShieldAlert, 
   CheckCircle2, 
   Scale, 
   ExternalLink, 
-  Lock,
-  ArrowRight,
   TrendingDown,
   Info,
   Database
 } from 'lucide-react';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
 import { Badge } from '@/components/ui/badge';
-import { cn, formatNumber } from '@/lib/utils';
+import { formatNumber } from '@/lib/utils';
 import { format } from 'date-fns';
 import { ar } from 'date-fns/locale';
 
@@ -40,7 +37,7 @@ interface DisputeCase {
 }
 
 export function SovereignLedger() {
-  const { data: disputes, isLoading } = useQuery({
+  const { data: _disputes, isLoading: _isLoading } = useQuery({
     queryKey: ['public-disputes'],
     queryFn: () => disputesApi.getDisputes({ status: 'resolved', limit: 5 }).then(res => res.data),
   });
@@ -122,7 +119,7 @@ export function SovereignLedger() {
 
                      <div className="flex-1 space-y-8">
                         <p className="text-lg leading-relaxed text-white/80 font-medium italic rtl">
-                           "{item.description_ar}"
+                           &quot;{item.description_ar}&quot;
                         </p>
                         
                         <div className="flex items-center justify-between pt-8 border-t border-white/5">

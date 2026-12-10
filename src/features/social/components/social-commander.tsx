@@ -1,17 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { 
-  Facebook, 
-  Instagram, 
-  Linkedin, 
-  Download, 
-  Share2, 
-  History, 
-  Sparkles, 
-  ShieldCheck, 
-  Scale, 
+import {
+  Facebook,
+  Instagram,
+  Linkedin,
+  Download,
+  History,
+  Sparkles,
+  ShieldCheck,
   Globe,
   ChevronLeft,
   Smartphone,
@@ -22,7 +19,7 @@ import {
 } from "lucide-react";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
-import { SovereignGlow, SovereignSparkle } from "@/shared/components/sovereign/sovereign-sparkle";
+import { SovereignGlow } from "@/shared/components/sovereign/sovereign-sparkle";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -92,7 +89,7 @@ export function SocialCommander() {
           </Badge>
           <h1 className="text-5xl font-black italic tracking-tighter">قائد التواصل <span className="text-sovereign-gold">الاجتماعي</span></h1>
           <p className="text-white/40 text-lg italic max-w-2xl">
-            بوابة نشر "براهين الحقيقة". قم بتوليد أصول بصرية عالية الكثافة تتوافق مع هوية الجزائر السيادية.
+            بوابة نشر &quot;براهين الحقيقة&quot;. قم بتوليد أصول بصرية عالية الكثافة تتوافق مع هوية الجزائر السيادية.
           </p>
         </div>
         <div className="flex gap-4">

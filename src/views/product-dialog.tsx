@@ -55,7 +55,9 @@ export function ProductDialog(props: ProductDialogProps) {
         dir="rtl"
         className="max-h-[90vh] max-w-lg overflow-y-auto rounded-[32px] border-sovereign-gold/20 bg-sovereign-obsidian/95 p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:p-8"
       >
-        {product && <ProductDialogBody key={product.id} {...props} />}
+        {product && (
+          <ProductDialogBody key={product.id} {...props} product={product} />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -69,7 +71,11 @@ function ProductDialogBody({
   onWishlistToggle,
   wishlistBusy,
   onBookingCreated,
-}: ProductDialogProps) {
+}: Omit<ProductDialogProps, "product"> & {
+  // The wrapper above only mounts this body when product exists — narrowed here
+  // so every usage (including async closures) is typed non-null.
+  product: CatalogProduct;
+}) {
   const [startDate, setStartDate] = useState(todayISO(1));
   const [endDate, setEndDate] = useState(todayISO(3));
   const [size, setSize] = useState("");

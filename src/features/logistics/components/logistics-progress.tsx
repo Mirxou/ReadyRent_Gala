@@ -2,14 +2,12 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { 
-  Package, 
-  Truck, 
-  MapPin, 
-  CheckCircle2, 
-  Clock, 
+import {
+  Truck,
+  MapPin,
+  CheckCircle2,
+  Clock,
   AlertCircle,
-  Search,
   Navigation2,
   Box
 } from 'lucide-react';
@@ -128,7 +126,7 @@ export function LogisticsProgress({ status }: LogisticsProgressProps) {
                <div className="space-y-2">
                   <h4 className="text-xl font-black italic tracking-tighter text-red-500">تم تعليق البروتوكول اللوجستي</h4>
                   <p className="text-sm text-white/40 leading-relaxed font-medium">
-                    تم اكتشاف خلل في مسار التوصيل السيادي. فريق ReadyRent "الدعم النخبوي" سيتصل بك فوراً لتسوية الوضع.
+                    تم اكتشاف خلل في مسار التوصيل السيادي. فريق ReadyRent &quot;الدعم النخبوي&quot; سيتصل بك فوراً لتسوية الوضع.
                   </p>
                </div>
             </GlassPanel>
@@ -141,7 +139,7 @@ export function LogisticsProgress({ status }: LogisticsProgressProps) {
                    </div>
                    <h4 className="text-2xl font-black italic tracking-tighter text-white/90">بوابة التتبع السيادي (Nav Pulse)</h4>
                    <p className="text-sm text-white/40 leading-relaxed font-medium italic">
-                      يتم تتبع الأصول عبر نظام ReadyRent "Standard Navigation" بترميز عسكري لضمان الوصول بأمان تام وخصوصية مطلقة.
+                      يتم تتبع الأصول عبر نظام ReadyRent &quot;Standard Navigation&quot; بترميز عسكري لضمان الوصول بأمان تام وخصوصية مطلقة.
                    </p>
                 </div>
                 

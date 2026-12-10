@@ -3,11 +3,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { judicialApi, disputesApi } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Gavel, 
-  ShieldCheck, 
-  Scale, 
-  History, 
+import {
+  Gavel,
+  ShieldCheck,
+  Scale,
   ExternalLink,
   ChevronRight,
   TrendingUp,
@@ -32,6 +31,22 @@ import { ar } from 'date-fns/locale';
  * - Global Trust Metrics (Algerian Market).
  */
 
+interface PublicJudgment {
+  id: number | string;
+  judgment_date: string;
+  dispute_type?: string;
+  ruling_summary?: string;
+  verdict: string;
+}
+
+interface DisputeCase {
+  id: number | string;
+  status: string;
+  priority: string;
+  title?: string;
+  updated_at: string;
+}
+
 export function JudicialLedger() {
   // 1. Fetch Public Transparency Data
   const { data: publicJudgments, isLoading: isLoadingPublic } = useQuery({
@@ -48,7 +63,7 @@ export function JudicialLedger() {
   const myDisputes = Array.isArray(myDisputesRaw) ? myDisputesRaw : (myDisputesRaw?.disputes || []);
 
   // 3. Status Badge Color Mapper
-  const statusColors: any = {
+  const statusColors: Record<string, string> = {
     'filed': 'bg-blue-500/10 text-blue-400 border-blue-500/20',
     'under_review': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
     'judgment_provisional': 'bg-purple-500/10 text-purple-400 border-purple-500/20',
@@ -97,7 +112,7 @@ export function JudicialLedger() {
 
             <div className="space-y-6">
                 <AnimatePresence mode="popLayout">
-                    {publicJudgments?.map((judgment: any, i: number) => (
+                    {publicJudgments?.map((judgment: PublicJudgment, i: number) => (
                         <motion.div
                             key={judgment.id}
                             initial={{ opacity: 0, scale: 0.95 }}
@@ -159,7 +174,7 @@ export function JudicialLedger() {
             </div>
 
             <div className="space-y-6">
-                {myDisputes?.map((caseItem: any) => (
+                {myDisputes?.map((caseItem: DisputeCase) => (
                     <GlassPanel key={caseItem.id} className="p-6 border-white/5 relative group rounded-[32px]" variant="obsidian" gradientBorder>
                          <div className="flex flex-col gap-4">
                             <div className="flex justify-between items-start">
@@ -204,7 +219,7 @@ export function JudicialLedger() {
                         <h6 className="text-[10px] font-black uppercase tracking-widest leading-none">بروتوكول التصعيد</h6>
                     </div>
                     <p className="text-[10px] text-white/30 leading-relaxed font-medium italic">
-                        إذا واجهت مشكلة في عملية الإيجار، يمكنك بدء "نزاع سيادي" (Sovereign Dispute) خلال 48 ساعة من وقوع الحادثة لضمان استرداد الحقوق.
+                        إذا واجهت مشكلة في عملية الإيجار، يمكنك بدء &quot;نزاع سيادي&quot; (Sovereign Dispute) خلال 48 ساعة من وقوع الحادثة لضمان استرداد الحقوق.
                     </p>
                     <SovereignButton variant="secondary" className="w-full h-12 border-white/10 hover:bg-white/5 text-[9px] font-black uppercase rounded-full">
                         بدأ بلاغ جديد

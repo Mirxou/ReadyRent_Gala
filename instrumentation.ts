@@ -19,7 +19,6 @@ export async function register() {
       const { startScheduler } = await import('./lib/scheduler');
       startScheduler();
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error('[Startup] FATAL:', err);
       // In dev: log the error but keep running so the developer can fix it
       // and reload. In production: exit so the container restarts with the

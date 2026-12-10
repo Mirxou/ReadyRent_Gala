@@ -3,9 +3,6 @@
 import React, { useState } from 'react';
 import { Calendar } from '@/shared/components/ui/calendar';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
-import { Badge } from '@/shared/components/ui/badge';
-import { useQuery } from '@tanstack/react-query';
-import { bookingsApi } from '@/lib/api';
 import { CalendarIcon, Clock, Zap, ShieldCheck } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn, formatNumber } from '@/lib/utils';
@@ -27,7 +24,7 @@ interface SovereignCalendarProps {
 }
 
 export function SovereignCalendar({
-  productId,
+  productId: _productId,
   pricePerDay,
   onDateSelect,
 }: SovereignCalendarProps) {
@@ -144,7 +141,7 @@ export function SovereignCalendar({
                 <div className="text-left space-y-2">
                    <div className="flex items-center justify-end gap-3">
                         <Zap className="w-4 h-4 text-sovereign-gold/40" />
-                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/20 italic">Valeur de l'Engagement</p>
+                        <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/20 italic">Valeur de l&apos;Engagement</p>
                    </div>
                    <p className="text-4xl font-black italic tracking-tighter text-sovereign-gold font-mono">
                       {formatNumber(daysCount * pricePerDay)} <span className="text-xs opacity-40">DZD</span>

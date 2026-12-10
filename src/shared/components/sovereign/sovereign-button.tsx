@@ -52,7 +52,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
             <Component
                 ref={ref}
                 href={href}
-                disabled={isLoading || (props as any).disabled}
+                disabled={isLoading || props.disabled}
                 className={cn(
                     "relative inline-flex items-center justify-center border-2 transition-all duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sovereign-gold disabled:pointer-events-none disabled:opacity-50 overflow-hidden",
                     variants[variant],
@@ -60,8 +60,8 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
                     className
                 )}
                 // "Ethical Motion" - No bounce, just smooth deliberate scale
-                whileHover={!isLoading && !(props as any).disabled ? { scale: 1.02, y: -2 } : {}}
-                whileTap={!isLoading && !(props as any).disabled ? { scale: 0.98 } : {}}
+                whileHover={!isLoading && !props.disabled ? { scale: 1.02, y: -2 } : {}}
+                whileTap={!isLoading && !props.disabled ? { scale: 0.98 } : {}}
                 transition={{ duration: 0.5, ease: [0.32, 0.72, 0, 1] }} // Slow ease-out
                 {...props}
             >

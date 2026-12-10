@@ -25,7 +25,8 @@
     "baseUrl": ".",
     "paths": {
       "@/*": [
-        "./src/*"
+        "./src/*",
+        "./*"
       ]
     },
     "allowJs": true
@@ -40,6 +41,7 @@
   ],
   "exclude": [
     "node_modules",
+    "_legacy_app",
     "behavior_layer/**",
     "examples/**",
     "skills/**",

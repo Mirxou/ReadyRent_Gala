@@ -3,7 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { analyticsApi } from '@/lib/api';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Eye, Activity, Zap, Users } from 'lucide-react';
+import { Activity, Users } from 'lucide-react';
 import { cn, formatNumber } from '@/lib/utils';
 
 /**
@@ -22,7 +22,7 @@ interface ProductHeartbeatProps {
 }
 
 export function ProductHeartbeat({ productId, className }: ProductHeartbeatProps) {
-  const { data: activity, isLoading } = useQuery({
+  const { data: activity, isLoading: _isLoading } = useQuery({
     queryKey: ['product-activity', productId],
     queryFn: () => analyticsApi.getProductActivity(productId).then(res => res.data),
     refetchInterval: 10000, // 10s heartbeat

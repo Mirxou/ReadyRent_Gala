@@ -40,7 +40,7 @@ export function getBlurPlaceholder(width: number, height: number): string {
  * Optimizes the image URL for the Sovereign CDN (if available) 
  * or internal Next.js optimizer.
  */
-export function optimizeSovereignImage(url: string, width: number): string {
+export function optimizeSovereignImage(url: string, _width: number): string {
   if (!url) return '';
   
   // If it's a local path, Next.js handles it.

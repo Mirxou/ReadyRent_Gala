@@ -7,11 +7,7 @@ import {
   Smartphone, 
   QrCode, 
   CheckCircle2, 
-  AlertCircle,
-  Loader2,
   Lock,
-  ArrowLeft,
-  Key,
   Shield
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -43,8 +39,9 @@ export function Sovereign2FAEnrollment() {
       const res = await authApi.generate2FASecret();
       setQrData(res.data);
       setStep(2);
-    } catch (err: any) {
-      toast.error(err.response?.data?.message_ar || "فشل في توليد رمز الأمان");
+    } catch (err) {
+      const apiError = err as { response?: { data?: { message_ar?: string } } };
+      toast.error(apiError.response?.data?.message_ar || "فشل في توليد رمز الأمان");
     } finally {
       setLoading(false);
     }
@@ -58,8 +55,9 @@ export function Sovereign2FAEnrollment() {
       setIsSuccess(true);
       setStep(3);
       toast.success("تم تفعيل المصادقة الثنائية بنجاح");
-    } catch (err: any) {
-      toast.error(err.response?.data?.message_ar || "الرمز غير صحيح");
+    } catch (err) {
+      const apiError = err as { response?: { data?: { message_ar?: string } } };
+      toast.error(apiError.response?.data?.message_ar || "الرمز غير صحيح");
     } finally {
       setLoading(false);
     }
@@ -209,7 +207,7 @@ export function Sovereign2FAEnrollment() {
   );
 }
 
-const Badge = ({ children, variant, className }: any) => (
+const Badge = ({ children, variant, className }: { children: React.ReactNode; variant?: string; className?: string }) => (
   <span className={cn(
     "px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.2em] italic",
     variant === 'outline' ? "border border-current" : "bg-current/10 border border-current/20",

@@ -4,7 +4,6 @@ import { useSovereign } from '@/contexts/SovereignContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Gavel, ShoppingBag, Scale, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { SovereignGlow } from './sovereign-sparkle';
 
 /**
  * ModeSwitcher - The Reality Toggle.

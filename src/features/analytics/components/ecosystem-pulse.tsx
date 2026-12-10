@@ -2,16 +2,13 @@
 
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  Zap, 
-  ShieldCheck, 
-  Lock, 
-  MapPin, 
+import {
+  ShieldCheck,
+  Lock,
+  MapPin,
   Sparkles,
   Search,
-  CheckCircle2,
-  TrendingUp,
-  Activity
+  TrendingUp
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { GlassPanel } from '@/shared/components/sovereign/glass-panel';
@@ -85,7 +82,7 @@ export function EcosystemPulse() {
                         transition={{ duration: 1, ease: [0.32, 0.72, 0, 1] }}
                         className="text-lg font-black text-white/90 truncate italic tracking-tight"
                     >
-                        "{event.text}"
+                        &quot;{event.text}&quot;
                     </motion.p>
                 </AnimatePresence>
             </div>
