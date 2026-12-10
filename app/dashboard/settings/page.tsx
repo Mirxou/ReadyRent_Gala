@@ -20,7 +20,7 @@ export default function SettingsPage() {
     formState, setProfileData, setNotifSettings, setSecurityData, setAppearanceData,
     isProfileLoading, isError, queryClient,
     saveProfileMutation, saveNotifsMutation, changePasswordMutation, saveAppearanceMutation,
-    handleChangePassword, handleEnable2FA,
+    handleChangePassword,
   } = useSettingsForm();
 
   if (isProfileLoading) {

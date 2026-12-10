@@ -4,6 +4,7 @@ import { getSessionFromRequest, authRequiredResponse } from '@/lib/auth-server';
 import { logger } from '@/lib/logger';
 import { checkWalletRateLimit } from '@/lib/rate-limiter';
 import { walletDepositSchema, validateBody } from '@/lib/validators';
+import { createLedgerEntries } from '@/lib/ledger';
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/wallet/deposit — Deposit to wallet
@@ -144,6 +145,35 @@ export async function POST(request: Request) {
         },
       }),
     ]);
+
+    // ── Double-Entry Ledger: record balanced debit/credit ──
+    try {
+      await createLedgerEntries({
+        transactionId: transaction.id,
+        entries: [
+          {
+            accountId: `wallet:${session.userId}`,
+            entryType: 'credit',
+            amount,
+            balanceAfter: updatedUser.walletBalance,
+            referenceId: transaction.id,
+            referenceType: 'deposit',
+            description: `إيداع بواسطة ${user?.role} (${resolvedMethod})`,
+          },
+          {
+            accountId: 'platform:bank',
+            entryType: 'debit',
+            amount,
+            balanceAfter: 0,
+            referenceId: transaction.id,
+            referenceType: 'deposit',
+            description: `إيداع بواسطة ${user?.role} (${resolvedMethod})`,
+          },
+        ],
+      });
+    } catch (ledgerError) {
+      logger.error('Wallet Deposit', 'Ledger entry failed', ledgerError);
+    }
 
     // ── Log admin action for audit trail ──
     if (isAdmin) {
