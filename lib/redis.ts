@@ -29,7 +29,7 @@ function createRedisClient(): Redis {
   });
 
   client.on('connect', () => {
-    console.log('[Redis] Connected');
+    console.warn('[Redis] Connected');
   });
 
   return client;

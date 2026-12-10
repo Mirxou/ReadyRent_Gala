@@ -111,18 +111,19 @@ export function extractIdempotencyKey(request: Request): string | null {
  * Higher-order function to wrap an API handler with idempotency
  * Usage: export const POST = withIdempotency(async (request) => { ... })
  */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export function withIdempotency(
-  handler: (request: Request) => Promise<Response>,
-  options: { ttlSeconds?: number; keyExtractor?: (request: Request) => string | null } = {}
+  handler: (request: any, ...args: any[]) => Promise<any>,
+  options: { ttlSeconds?: number; keyExtractor?: (request: any) => string | null } = {}
 ) {
   const { ttlSeconds = 24 * 60 * 60, keyExtractor = extractIdempotencyKey } = options;
 
-  return async (request: Request): Promise<Response> => {
+  return async (request: any, ...args: any[]): Promise<any> => {
     const key = keyExtractor(request);
     
     if (!key) {
       // No idempotency key provided — proceed without idempotency
-      return handler(request);
+      return handler(request, ...args);
     }
 
     // Check if duplicate
@@ -149,7 +150,7 @@ export function withIdempotency(
     }
 
     // First request — execute handler
-    const response = await handler(request);
+    const response = await handler(request, ...args);
     
     // Store response for potential duplicates
     await storeIdempotencyResponse(key, response, ttlSeconds);
