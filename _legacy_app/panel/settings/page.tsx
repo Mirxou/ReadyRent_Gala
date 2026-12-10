@@ -97,7 +97,7 @@ export default function SettingsPage() {
                             <NotificationsSection data={formState.notifs} set={setNotifSettings as unknown as (next: Record<string, boolean>) => void} isPending={saveNotifsMutation.isPending} onSave={() => saveNotifsMutation.mutate(formState.notifs)} />
                           )}
                           {section.id === 'security' && (
-                            <SecuritySection data={formState.security} set={setSecurityData} isPending={changePasswordMutation.isPending} onChangePassword={handleChangePassword} onEnable2FA={handleEnable2FA} />
+                            <SecuritySection data={formState.security} set={setSecurityData} isPending={changePasswordMutation.isPending} onChangePassword={handleChangePassword} />
                           )}
                           {section.id === 'appearance' && (
                             <AppearanceSection data={formState.appearance} set={setAppearanceData} isPending={saveAppearanceMutation.isPending} onSave={() => saveAppearanceMutation.mutate(formState.appearance)} />

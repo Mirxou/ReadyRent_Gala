@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════════════════════════
 // POST /api/payments/chargily/checkout
 // Creates a Chargily checkout session and returns the redirect URL.
+// P0 Fix: Idempotency key support (Idempotency-Key header)
 // ═══════════════════════════════════════════════════════════════
 
 import { NextResponse } from 'next/server';
@@ -10,17 +11,18 @@ import { getChargilyProvider } from '@/lib/payment-provider';
 import { logger } from '@/lib/logger';
 import { checkPaymentRateLimit, getClientIp } from '@/lib/rate-limiter';
 import { computeDepositHeld, countDays } from '@/lib/escrow';
+import { withIdempotency } from '@/lib/idempotency';
 
 const ALLOWED_AMOUNTS = { min: 100, max: 5_000_000 };
 
-export async function POST(request: Request) {
+async function handleCheckout(request: Request) {
   try {
     const session = await getSessionFromRequest(request);
     if (!session) return authRequiredResponse();
 
     // ── Rate limiting ──
     const clientIp = getClientIp(request);
-    const rateCheck = checkPaymentRateLimit(clientIp);
+    const rateCheck = await checkPaymentRateLimit(clientIp);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         { success: false, dignity_preserved: true, message_ar: 'محاولات كثيرة. حاول بعد قليل.', message_en: 'Too many requests. Please try again later.', code: 'RATE_LIMITED' },
@@ -184,3 +186,6 @@ export async function POST(request: Request) {
     );
   }
 }
+
+// Export with idempotency wrapper (24h TTL)
+export const POST = withIdempotency(handleCheckout, { ttlSeconds: 24 * 60 * 60 });

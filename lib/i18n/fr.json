@@ -1,0 +1,54 @@
+{
+  "common": {
+    "loading": "Chargement...",
+    "error": "Une erreur s'est produite",
+    "retry": "Réessayer",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "confirm": "Confirmer",
+    "back": "Retour",
+    "next": "Suivant",
+    "submit": "Envoyer"
+  },
+  "auth": {
+    "login": "Connexion",
+    "register": "Créer un compte",
+    "logout": "Déconnexion",
+    "forgotPassword": "Mot de passe oublié ?",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "confirmPassword": "Confirmer le mot de passe"
+  },
+  "products": {
+    "title": "Produits",
+    "search": "Rechercher",
+    "rental": "Location",
+    "sale": "Vente",
+    "all": "Tout",
+    "price": "Prix",
+    "perDay": "DZD/jour",
+    "location": "Emplacement",
+    "category": "Catégorie"
+  },
+  "bookings": {
+    "title": "Réservations",
+    "create": "Créer une réservation",
+    "cancel": "Annuler la réservation",
+    "status": {
+      "pending": "En attente",
+      "confirmed": "Confirmé",
+      "active": "Actif",
+      "completed": "Terminé",
+      "cancelled": "Annulé"
+    }
+  },
+  "wallet": {
+    "title": "Portefeuille",
+    "balance": "Solde",
+    "deposit": "Dépôt",
+    "withdraw": "Retrait",
+    "transfer": "Transfert",
+    "currency": "DZD"
+  }
+}

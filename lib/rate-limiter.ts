@@ -1,53 +1,122 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — In-Memory Rate Limiter
-// Sliding window rate limiting for auth and payment endpoints
+// STANDARD.Rent — Distributed Rate Limiter (Redis + In-Memory Fallback)
+// P0 Fix: Replaces in-memory Map with Redis for multi-instance deployments
+// Gracefully degrades to in-memory if Redis unavailable
+// ═══════════════════════════════════════════════════════════════
+
+import { getRedisClient } from './redis';
+
+// ═══════════════════════════════════════════════════════════════
+// In-Memory Fallback Store (dev + Redis failure)
 // ═══════════════════════════════════════════════════════════════
 
 interface RateLimitEntry {
   timestamps: number[];
 }
 
-const store = new Map<string, RateLimitEntry>();
+const memoryStore = new Map<string, RateLimitEntry>();
 
 // Cleanup old entries every 5 minutes to prevent memory leaks
 const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, entry] of store.entries()) {
-    entry.timestamps = entry.timestamps.filter(t => now - t < 3600000); // 1 hour
-    if (entry.timestamps.length === 0) store.delete(key);
-  }
-}, CLEANUP_INTERVAL_MS);
+if (typeof setInterval !== 'undefined') {
+  setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of memoryStore.entries()) {
+      entry.timestamps = entry.timestamps.filter(t => now - t < 3600000); // 1 hour
+      if (entry.timestamps.length === 0) memoryStore.delete(key);
+    }
+  }, CLEANUP_INTERVAL_MS);
+}
 
-export interface RateLimitResult {
+// ═══════════════════════════════════════════════════════════════
+// Redis-backed Rate Limiter (sliding window using sorted sets)
+// ═══════════════════════════════════════════════════════════════
+
+interface RateLimitResult {
   allowed: boolean;
   retryAfterMs: number;
 }
 
-/**
- * Sliding window rate limiter.
- * @param key - Unique identifier (usually IP or userId)
- * @param maxAttempts - Max requests in the window
- * @param windowMs - Window duration in milliseconds
- */
-export function rateLimit(
+let redisUnavailable = false;
+let redisWarned = false;
+
+async function rateLimitRedis(
+  key: string,
+  maxAttempts: number,
+  windowMs: number
+): Promise<RateLimitResult> {
+  const now = Date.now();
+  const windowSec = Math.ceil(windowMs / 1000);
+  const redisKey = `ratelimit:${key}`;
+
+  try {
+    const redis = getRedisClient();
+
+    // Use a pipeline for atomicity
+    const pipeline = redis.pipeline();
+
+    // Remove expired entries (older than window)
+    pipeline.zremrangebyscore(redisKey, 0, now - windowMs);
+
+    // Count current entries in window
+    pipeline.zcard(redisKey);
+
+    // Add current request with timestamp as score
+    pipeline.zadd(redisKey, now, `${now}-${Math.random()}`);
+
+    // Set expiry on the key (window + buffer)
+    pipeline.expire(redisKey, windowSec + 60);
+
+    const results = await pipeline.exec();
+
+    if (!results) {
+      throw new Error('Redis pipeline returned null');
+    }
+
+    // results[1] is zcard count
+    const currentCount = (results[1][1] as number) ?? 0;
+
+    if (currentCount >= maxAttempts) {
+      // Get oldest entry to calculate retry-after
+      const oldest = await redis.zrange(redisKey, 0, 0, 'WITHSCORES');
+      const oldestTimestamp = oldest.length >= 2 ? parseInt(oldest[1], 10) : now;
+      const retryAfterMs = Math.max(0, oldestTimestamp + windowMs - now);
+      return { allowed: false, retryAfterMs };
+    }
+
+    redisUnavailable = false;
+    return { allowed: true, retryAfterMs: 0 };
+  } catch (error) {
+    if (!redisUnavailable) {
+      redisUnavailable = true;
+      console.warn('[RateLimit] Redis unavailable, falling back to in-memory:', (error as Error).message);
+    }
+    // Fall through to in-memory
+    return rateLimitMemory(key, maxAttempts, windowMs);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// In-Memory Rate Limiter (fallback)
+// ═══════════════════════════════════════════════════════════════
+
+function rateLimitMemory(
   key: string,
   maxAttempts: number,
   windowMs: number
 ): RateLimitResult {
   const now = Date.now();
 
-  let entry = store.get(key);
+  let entry = memoryStore.get(key);
   if (!entry) {
     entry = { timestamps: [] };
-    store.set(key, entry);
+    memoryStore.set(key, entry);
   }
 
   // Remove timestamps outside the window
   entry.timestamps = entry.timestamps.filter(t => now - t < windowMs);
 
   if (entry.timestamps.length >= maxAttempts) {
-    // Calculate when the oldest request in the window will expire
     const oldest = entry.timestamps[0];
     const retryAfterMs = oldest + windowMs - now;
     return { allowed: false, retryAfterMs: Math.max(0, retryAfterMs) };
@@ -57,45 +126,64 @@ export function rateLimit(
   return { allowed: true, retryAfterMs: 0 };
 }
 
-// ──── Pre-configured limiters ────
+// ═══════════════════════════════════════════════════════════════
+// Unified Rate Limit Function (Redis first, memory fallback)
+// ═══════════════════════════════════════════════════════════════
+
+export async function rateLimit(
+  key: string,
+  maxAttempts: number,
+  windowMs: number
+): Promise<RateLimitResult> {
+  // In development without Redis URL, use memory directly to avoid connection attempts
+  if (process.env.NODE_ENV === 'development' && !process.env.REDIS_URL && !process.env.UPSTASH_REDIS_URL) {
+    return rateLimitMemory(key, maxAttempts, windowMs);
+  }
+
+  return rateLimitRedis(key, maxAttempts, windowMs);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Pre-configured limiters (async now)
+// ═══════════════════════════════════════════════════════════════
 
 /** Login: 5 attempts per 15 minutes per IP */
-export function checkLoginRateLimit(ip: string): RateLimitResult {
+export async function checkLoginRateLimit(ip: string): Promise<RateLimitResult> {
   return rateLimit(`login:${ip}`, 5, 15 * 60 * 1000);
 }
 
 /** Register: 3 attempts per 60 minutes per IP */
-export function checkRegisterRateLimit(ip: string): RateLimitResult {
+export async function checkRegisterRateLimit(ip: string): Promise<RateLimitResult> {
   return rateLimit(`register:${ip}`, 3, 60 * 60 * 1000);
 }
 
 /** Payment: 10 per minute per userId */
-export function checkPaymentRateLimit(userId: string): RateLimitResult {
+export async function checkPaymentRateLimit(userId: string): Promise<RateLimitResult> {
   return rateLimit(`payment:${userId}`, 10, 60 * 1000);
 }
 
 /** Wallet: 20 per minute per userId */
-export function checkWalletRateLimit(userId: string): RateLimitResult {
+export async function checkWalletRateLimit(userId: string): Promise<RateLimitResult> {
   return rateLimit(`wallet:${userId}`, 20, 60 * 1000);
 }
 
 /** General API: 60 per minute per IP */
-export function checkGeneralRateLimit(ip: string): RateLimitResult {
+export async function checkGeneralRateLimit(ip: string): Promise<RateLimitResult> {
   return rateLimit(`general:${ip}`, 60, 60 * 1000);
 }
 
 /** SMS: 3 per hour per IP (SMS bombing prevention) */
-export function checkSmsRateLimit(ip: string): RateLimitResult {
+export async function checkSmsRateLimit(ip: string): Promise<RateLimitResult> {
   return rateLimit(`sms:${ip}`, 3, 60 * 60 * 1000);
 }
 
 /** Create (bookings, disputes, reviews): 20 per minute per IP */
-export function checkCreateRateLimit(ip: string): RateLimitResult {
+export async function checkCreateRateLimit(ip: string): Promise<RateLimitResult> {
   return rateLimit(`create:${ip}`, 20, 60 * 1000);
 }
 
 /** Contact form: 3 per hour per IP (spam prevention) */
-export function checkContactRateLimit(ip: string): RateLimitResult {
+export async function checkContactRateLimit(ip: string): Promise<RateLimitResult> {
   return rateLimit(`contact:${ip}`, 3, 60 * 60 * 1000);
 }
 
@@ -105,7 +193,7 @@ export function checkContactRateLimit(ip: string): RateLimitResult {
  * Escrow operations (release/refund): 10 per minute per user
  * Protects against compromised-admin mass-drain attempts.
  */
-export function checkEscrowRateLimit(userId: string): RateLimitResult {
+export async function checkEscrowRateLimit(userId: string): Promise<RateLimitResult> {
   return rateLimit(`escrow:${userId}`, 10, 60 * 1000);
 }
 
@@ -113,7 +201,7 @@ export function checkEscrowRateLimit(userId: string): RateLimitResult {
  * Verification submissions (face photo 5MB base64): 3 per hour per user
  * Prevents DB-growth DoS via repeated 5MB photo submissions.
  */
-export function checkVerificationSubmitRateLimit(userId: string): RateLimitResult {
+export async function checkVerificationSubmitRateLimit(userId: string): Promise<RateLimitResult> {
   return rateLimit(`verification-submit:${userId}`, 3, 60 * 60 * 1000);
 }
 
@@ -121,7 +209,7 @@ export function checkVerificationSubmitRateLimit(userId: string): RateLimitResul
  * Verification votes: 30 per minute per user (community review queue)
  * Allows active participation but blocks automated mass-voting.
  */
-export function checkVerificationVoteRateLimit(userId: string): RateLimitResult {
+export async function checkVerificationVoteRateLimit(userId: string): Promise<RateLimitResult> {
   return rateLimit(`verification-vote:${userId}`, 30, 60 * 1000);
 }
 
@@ -129,7 +217,7 @@ export function checkVerificationVoteRateLimit(userId: string): RateLimitResult 
  * Admin mutations (role change, user update, etc.): 30 per minute per admin
  * Slows down a compromised-admin mass-escalation attempt.
  */
-export function checkAdminMutationRateLimit(userId: string): RateLimitResult {
+export async function checkAdminMutationRateLimit(userId: string): Promise<RateLimitResult> {
   return rateLimit(`admin-mutation:${userId}`, 30, 60 * 1000);
 }
 
@@ -138,33 +226,19 @@ export function checkAdminMutationRateLimit(userId: string): RateLimitResult {
  * 3 requests per hour per email — prevents an attacker with multiple IPs
  * from spamming a single victim with reset emails.
  */
-export function checkForgotPasswordRateLimit(email: string): RateLimitResult {
+export async function checkForgotPasswordRateLimit(email: string): Promise<RateLimitResult> {
   // Normalize to lowercase so attackers can't bypass via case variation
   return rateLimit(`forgotpw:${email.toLowerCase()}`, 3, 60 * 60 * 1000);
 }
 
-// ──── Request body size limit (DoS prevention) ────
+// ═══════════════════════════════════════════════════════════════
+// Request body size limit (DoS prevention) — unchanged
+// ═══════════════════════════════════════════════════════════════
 
-/**
- * Read and validate request body size.
- * P2-43 fix: previously read the entire body into memory before checking
- * the length — a malicious 1GB body would consume 1GB of memory before
- * being rejected. Now we abort the read as soon as we exceed maxBytes.
- *
- * Strategy: pull chunks from the ReadableStream and concatenate until
- * either the stream ends or we've accumulated more than maxBytes.
- * If we exceed, we cancel the stream and return 413.
- *
- * @param request - The Request object
- * @param maxBytes - Maximum allowed body size in bytes (default 100KB)
- * @returns Object with `text` if valid, or `error` object if too large
- */
 export async function readValidatedBody(
   request: Request,
   maxBytes = 100_000
 ): Promise<{ text: string } | { error: true; status: 413; code: string; message_ar: string; message_en: string }> {
-  // If the request advertises a Content-Length we can short-circuit before
-  // reading anything.
   const declaredLength = request.headers.get('content-length');
   if (declaredLength) {
     const n = parseInt(declaredLength, 10);
@@ -179,7 +253,6 @@ export async function readValidatedBody(
     }
   }
 
-  // Streaming read with early abort
   if (!request.body) {
     return { text: '' };
   }
@@ -193,10 +266,8 @@ export async function readValidatedBody(
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      // value is a Uint8Array chunk
       totalBytes += value.byteLength;
       if (totalBytes > maxBytes) {
-        // Cancel the stream so the producer stops sending
         await reader.cancel();
         return {
           error: true,
@@ -206,11 +277,8 @@ export async function readValidatedBody(
           message_en: 'Request body too large',
         };
       }
-      // Decode + accumulate. NOTE: this still keeps the whole body in memory
-      // up to maxBytes, which is fine — the limit IS the cap.
       acc += decoder.decode(value, { stream: true });
     }
-    // Flush the decoder
     acc += decoder.decode();
   } finally {
     try { reader.releaseLock(); } catch { /* noop */ }
@@ -219,7 +287,10 @@ export async function readValidatedBody(
   return { text: acc };
 }
 
-// ──── IP extraction helper ────
+// ═══════════════════════════════════════════════════════════════
+// IP extraction helper — unchanged
+// ═══════════════════════════════════════════════════════════════
+
 export function getClientIp(request: Request): string {
   return (
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||

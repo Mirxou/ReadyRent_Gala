@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
   try {
     // ── Rate limiting: 3 attempts per 60 min per IP ──
     const clientIp = getClientIp(request);
-    const rateCheck = checkRegisterRateLimit(clientIp);
+    const rateCheck = await checkRegisterRateLimit(clientIp);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {

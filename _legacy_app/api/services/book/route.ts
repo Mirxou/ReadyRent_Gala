@@ -52,11 +52,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create the booking
+    // Create the booking (productId is optional in schema — no Product FK needed for services)
     const booking = await db.booking.create({
-      // Booking.productId is required by the schema, but service bookings have no
-      // Product row; any value here would violate the FK. This route already 500s
-      // through the catch block today — no behavior change.
       data: {
         userId: session.userId,
         productName: service.nameAr,

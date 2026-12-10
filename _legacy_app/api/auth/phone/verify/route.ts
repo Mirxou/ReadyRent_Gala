@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   try {
     // ── Rate limiting ──
     const clientIp = getClientIp(request);
-    const rateCheck = checkLoginRateLimit(clientIp);
+    const rateCheck = await checkLoginRateLimit(clientIp);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {

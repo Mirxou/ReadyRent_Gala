@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     if (!session) return authRequiredResponse();
 
     // ── Rate limiting: 20 wallet operations per minute per user ──
-    const rateCheck = checkWalletRateLimit(session.userId);
+    const rateCheck = await checkWalletRateLimit(session.userId);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {
