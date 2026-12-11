@@ -93,6 +93,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ── Double-booking check (منطق مُستقدم من التطبيق القديم) ──
+    // أيام تقويمية شاملة → التداخل يُحسب بحدود مغلقة (lte/gte) لا مفتوحة
+    const conflicting = await db.booking.count({
+      where: {
+        productId: product.id,
+        status: { in: ["pending", "confirmed", "active"] },
+        startDate: { lte: endDate },
+        endDate: { gte: startDate },
+      },
+    });
+    if (conflicting > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "المنتج محجوز مسبقاً ضمن هذه التواريخ — اختر تواريخ أخرى أو انضم لقائمة الانتظار",
+        },
+        { status: 409 }
+      );
+    }
+
     const days = Math.max(
       1,
       Math.round((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)) + 1
