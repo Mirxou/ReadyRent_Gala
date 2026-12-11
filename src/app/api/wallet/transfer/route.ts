@@ -1,0 +1,121 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+
+const MAX_TRANSFER = 10_000; // سقف التحويل — حرفي من القديم
+
+/**
+ * POST /api/wallet/transfer — تحويل P2P ذرّي.
+ * إصلاح خلل القديم: الواجهة كانت ترسل recipientId والمسار يطلب recipient_id
+ * → هنا نقبل التسميتين معاً فلا يتعطل التحويل أبداً.
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "سجّل الدخول للتحويل" }, { status: 401 });
+    }
+
+    const body = await req.json().catch(() => null);
+    const recipientIdRaw =
+      (body?.recipientId as string | undefined) ??
+      (body?.recipient_id as string | undefined) ??
+      "";
+    const recipientEmail =
+      typeof body?.recipientEmail === "string"
+        ? body.recipientEmail.toLowerCase()
+        : "";
+    const amount = Number(body?.amount ?? 0);
+    const note = typeof body?.note === "string" ? body.note.slice(0, 200) : null;
+
+    if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_TRANSFER) {
+      return NextResponse.json(
+        { error: `مبلغ التحويل يجب أن يكون بين 1 و ${MAX_TRANSFER.toLocaleString("ar-DZ")} دج` },
+        { status: 400 }
+      );
+    }
+
+    // حل المستقبِل: id مباشر أو بريد إلكتروني
+    let recipient = null;
+    if (recipientIdRaw) {
+      recipient = await db.user.findUnique({
+        where: { id: recipientIdRaw },
+        select: { id: true, username: true, firstName: true, email: true, isActive: true },
+      });
+    } else if (recipientEmail) {
+      recipient = await db.user.findUnique({
+        where: { email: recipientEmail },
+        select: { id: true, username: true, firstName: true, email: true, isActive: true },
+      });
+    }
+    if (!recipient || !recipient.isActive) {
+      return NextResponse.json(
+        { error: "المستقبِل غير موجود — تحقّق من البريد أو المعرّف" },
+        { status: 404 }
+      );
+    }
+    if (recipient.id === user.id) {
+      return NextResponse.json(
+        { error: "لا يمكن التحويل إلى نفسك" },
+        { status: 400 }
+      );
+    }
+
+    const recipientLabel =
+      [recipient.firstName, recipient.username].filter(Boolean).join(" ") ||
+      recipient.email;
+
+    const result = await db.$transaction(async (tx) => {
+      const fresh = await tx.user.findUnique({
+        where: { id: user.id },
+        select: { walletBalance: true },
+      });
+      if (!fresh || fresh.walletBalance < amount) {
+        throw new Error("INSUFFICIENT");
+      }
+      const sender = await tx.user.update({
+        where: { id: user.id, walletBalance: { gte: amount } },
+        data: { walletBalance: { decrement: amount } },
+      });
+      const receiver = await tx.user.update({
+        where: { id: recipient.id },
+        data: { walletBalance: { increment: amount } },
+      });
+      await tx.transaction.createMany({
+        data: [
+          {
+            userId: user.id,
+            type: "TRANSFER",
+            amount,
+            referenceId: recipient.id,
+            note: `تحويل إلى ${recipientLabel}${note ? ` — ${note}` : ""}`,
+          },
+          {
+            userId: recipient.id,
+            type: "INCOME",
+            amount,
+            referenceId: user.id,
+            note: `استلام تحويل من ${[user.firstName, user.username].filter(Boolean).join(" ") || user.email}${note ? ` — ${note}` : ""}`,
+          },
+        ],
+      });
+      await tx.notification.create({
+        data: {
+          userId: recipient.id,
+          type: "financial",
+          title: "تحويل وارد",
+          message: `استلمت ${amount.toLocaleString("ar-DZ")} دج في محفظتك.`,
+        },
+      });
+      return { walletBalance: sender.walletBalance, recipientBalance: receiver.walletBalance };
+    });
+
+    return NextResponse.json(result);
+  } catch (e) {
+    if (e instanceof Error && e.message === "INSUFFICIENT") {
+      return NextResponse.json({ error: "الرصيد غير كافٍ للتحويل" }, { status: 402 });
+    }
+    console.error("wallet transfer error:", e);
+    return NextResponse.json({ error: "تعذّر تنفيذ التحويل" }, { status: 500 });
+  }
+}

@@ -58,6 +58,15 @@ export interface BookingItem {
   size: string | null;
   color: string | null;
   createdAt: string;
+  /* ── حقول دورة الحياة المنقولة من القديم ── */
+  paidAmount: number;
+  depositAmount: number;
+  paymentStatus: string | null;
+  notes: string | null;
+  contract: { id: string; status: string; signedAt: string | null } | null;
+  canCancel: boolean;
+  refundPercent: number;
+  hasReviewed: boolean;
 }
 
 export interface WalletTransaction {
@@ -295,6 +304,76 @@ export const STATUS_LABELS: Record<string, string> = {
   active: "قيد التنفيذ",
   completed: "مكتمل",
   cancelled: "ملغى",
+};
+
+/* ── العقود ── */
+export interface ContractListItem {
+  id: string;
+  bookingId: string;
+  productName: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  totalPrice: number;
+  bookingStatus: string;
+  status: string;
+  statusAr: string;
+  signedAt: string | null;
+  hasHash: boolean;
+  renterName: string | null;
+  vendorName: string | null;
+  viewerRole: string;
+  canSign: boolean;
+  createdAt: string;
+}
+
+export interface ContractParty {
+  role: string;
+  name: string;
+  email: string;
+  signed?: boolean;
+}
+
+export interface ContractDetail {
+  id: string;
+  bookingId: string;
+  status: string;
+  isFinalized: boolean;
+  terms: string | null;
+  contractHash: string | null;
+  verified: boolean | null;
+  parties: ContractParty[];
+  signedAt: string | null;
+  createdAt: string;
+  booking: {
+    id: string;
+    productName: string | null;
+    startDate: string | null;
+    endDate: string | null;
+    totalPrice: number;
+  };
+}
+
+/* ── التقييمات ── */
+export interface ReviewItem {
+  id: string;
+  reviewerName: string;
+  rating: number;
+  comment: string | null;
+  isVerified: boolean;
+  createdAt: string;
+}
+
+export const CONTRACT_STATUS_LABELS: Record<string, string> = {
+  draft: "مسودة بانتظار التوقيع",
+  signed: "موقّع",
+  finalized: "مُصاغ ومُبرم",
+  expired: "منتهي",
+};
+
+export const REVIEW_STATUS_LABELS: Record<string, string> = {
+  pending: "قيد المراجعة",
+  approved: "معتمد",
+  rejected: "مرفوض",
 };
 
 export const ESCROW_LABELS: Record<string, string> = {

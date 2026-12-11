@@ -1,0 +1,115 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { parseJsonArray } from "@/lib/session";
+import { computeContractHash } from "@/lib/contract-terms";
+
+/**
+ * POST /api/contracts/[id]/sign — توقيع المستأجر (حرفي من القديم):
+ * • المسودة فقط قابلة للتوقيع
+ * • إعادة حساب SHA-256 للشروط ومقارنتها بالبصمة المخزنة (كشف تلاعب → 409)
+ * • تسجيل IP + الزمن كتوقيع إلكتروني معتمد (القانون 18-05)
+ */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "سجّل الدخول لتوقيع العقد" }, { status: 401 });
+    }
+    const { id } = await params;
+
+    const contract = await db.contract.findUnique({
+      where: { id },
+      include: { booking: { select: { userId: true } } },
+    });
+    if (!contract) {
+      return NextResponse.json({ error: "العقد غير موجود" }, { status: 404 });
+    }
+
+    // الموقّع يجب أن يكون المستأجر صاحب الحجز
+    if (contract.booking.userId !== user.id) {
+      return NextResponse.json(
+        { error: "التوقيع مخصّص للمستأجر صاحب الحجز" },
+        { status: 403 }
+      );
+    }
+
+    if (contract.status !== "draft") {
+      return NextResponse.json(
+        { error: `لا يمكن توقيع عقد بحالة "${contract.status}" — المسودة فقط قابلة للتوقيع` },
+        { status: 400 }
+      );
+    }
+
+    // كشف التلاعب: البصمة المخزنة يجب أن تطابق إعادة الحساب الحتمية
+    if (contract.terms && contract.contractHash) {
+      const recomputed = computeContractHash(contract.terms, contract.bookingId);
+      if (recomputed !== contract.contractHash) {
+        return NextResponse.json(
+          {
+            error: "فشل التحقق من سلامة العقد — البصمة لا تطابق الشروط (تلاعب محتمل)",
+            code: "TAMPER_DETECTED",
+          },
+          { status: 409 }
+        );
+      }
+    }
+
+    const signature = JSON.stringify({
+      signerId: user.id,
+      signerEmail: user.email,
+      signedAt: new Date().toISOString(),
+      ip:
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+        req.headers.get("x-real-ip") ??
+        "local",
+    });
+
+    const updated = await db.$transaction(async (tx) => {
+      const parties = parseJsonArray(contract.parties) as {
+        role: string;
+        name: string;
+        email: string;
+        signed?: boolean;
+      }[];
+      const marked = parties.map((p) =>
+        p.role === "renter" ? { ...p, signed: true } : p
+      );
+
+      return tx.contract.update({
+        where: { id: contract.id },
+        data: {
+          status: "signed",
+          renterSignature: signature,
+          signedAt: new Date(),
+          parties: JSON.stringify(marked),
+        },
+      });
+    });
+
+    await db.notification
+      .create({
+        data: {
+          userId: user.id,
+          type: "system",
+          title: "تم توقيع العقد",
+          message: "تم تسجيل توقيعك الإلكتروني بنجاح — العقد نافذ وفق القانون 18-05.",
+        },
+      })
+      .catch(() => {});
+
+    return NextResponse.json({
+      contract: {
+        id: updated.id,
+        status: updated.status,
+        signedAt: updated.signedAt,
+      },
+    });
+  } catch (e) {
+    console.error("contract sign error:", e);
+    return NextResponse.json({ error: "تعذّر توقيع العقد" }, { status: 500 });
+  }
+}

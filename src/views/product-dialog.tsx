@@ -12,6 +12,8 @@ import {
   Star,
   AlertCircle,
   CheckCircle2,
+  CreditCard,
+  Clock3,
 } from "lucide-react";
 import {
   Dialog,
@@ -35,6 +37,13 @@ interface ProductDialogProps {
   onWishlistToggle: (p: CatalogProduct) => void;
   wishlistBusy: boolean;
   onBookingCreated: (walletBalance: number) => void;
+  /** الانتقال إلى تبويب حجوزاتي بعد السداد الناجح */
+  onGoBookings: () => void;
+}
+
+interface CreatedBooking {
+  id: string;
+  quote: { days: number; rent: number; deposit: number; charge: number };
 }
 
 function todayISO(offset = 0) {
@@ -44,8 +53,9 @@ function todayISO(offset = 0) {
 }
 
 /**
- * Thin wrapper: renders the dialog shell and mounts a keyed body so all
- * form state resets naturally when a different product opens.
+ * رحلة الحجز الحرفية من القديم — خطوتان داخل الحوار:
+ * ① إنشاء الحجز (pending/none بلا خصم) → ② السداد من المحفظة
+ * (confirmed/held + دفعة + مسودة عقد). تعارض التواريخ/عدم التوفر → قائمة انتظار.
  */
 export function ProductDialog(props: ProductDialogProps) {
   const { product, onClose } = props;
@@ -71,9 +81,8 @@ function ProductDialogBody({
   onWishlistToggle,
   wishlistBusy,
   onBookingCreated,
+  onGoBookings,
 }: Omit<ProductDialogProps, "product"> & {
-  // The wrapper above only mounts this body when product exists — narrowed here
-  // so every usage (including async closures) is typed non-null.
   product: CatalogProduct;
 }) {
   const [startDate, setStartDate] = useState(todayISO(1));
@@ -83,26 +92,50 @@ function ProductDialogBody({
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [waitlisted, setWaitlisted] = useState(false);
 
+  // رحلة الخطوتين: إنشاء → سداد
+  const [created, setCreated] = useState<CreatedBooking | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [paid, setPaid] = useState<{ charge: number; walletBalance: number } | null>(null);
+
+  const resetFlow = () => {
+    setCreated(null);
+    setPaid(null);
+    setError(null);
+    setErrorCode(null);
+    setSuccess(null);
+    setWaitlisted(false);
+  };
+
+  // عدد الأيام — حرفي من القديم: ceil(الفرق/يوم) بحدّ أدنى 1
   const days = useMemo(() => {
     if (!startDate || !endDate) return 0;
     const s = new Date(`${startDate}T00:00:00`).getTime();
     const e = new Date(`${endDate}T00:00:00`).getTime();
     if (isNaN(s) || isNaN(e) || e < s) return 0;
-    return Math.round((e - s) / 86_400_000) + 1;
+    return Math.max(1, Math.ceil((e - s) / 86_400_000));
   }, [startDate, endDate]);
 
   const total = product.pricePerDay * Math.max(0, days);
   const sizes = product.sizeOptions as string[];
   const colors = product.colorOptions as string[];
-  const insufficient = user
-    ? user.walletBalance < total && product.listingType === "rental"
-    : false;
+
+  // الوديعة المعروضة (استباقية — السيرفر هو الحكم النهائي عند السداد)
+  const depositPreview = useMemo(() => {
+    const explicit = Math.round(Math.max(0, product.depositAmount ?? 0));
+    if (explicit > 0) return explicit;
+    return Math.ceil(Math.max(0, total) * 0.3);
+  }, [product.depositAmount, total]);
+  const chargePreview = total + depositPreview;
+  const insufficient = user ? user.walletBalance < chargePreview : false;
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
+    setErrorCode(null);
     setSuccess(null);
 
     if (!user) {
@@ -135,12 +168,12 @@ function ProductDialogBody({
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setError(data?.error ?? "تعذّر إنشاء الحجز — حاول مجدداً");
+        setErrorCode(data?.code ?? null);
         return;
       }
-      setSuccess(
-        `تم إنشاء الحجز بنجاح واحتجاز ${formatDZD(data.booking.totalPrice)} في الضمان`
-      );
-      onBookingCreated(data.walletBalance);
+      // الخطوة ① تمت — pending/none بلا خصم. ننتقل لعرض السداد.
+      setCreated({ id: data.booking.id, quote: data.quote });
+      setSuccess(null);
     } catch {
       setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
     } finally {
@@ -148,6 +181,196 @@ function ProductDialogBody({
     }
   };
 
+  const payNow = async () => {
+    if (!created) return;
+    setPaying(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/bookings/${created.id}/pay`, { method: "POST" });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? "تعذّر إتمام السداد — حاول مجدداً");
+        setErrorCode(data?.code ?? null);
+        return;
+      }
+      // الخطوة ② تمت — confirmed/held + عقد مسودة
+      setPaid({ charge: data.charge, walletBalance: data.walletBalance });
+      onBookingCreated(data.walletBalance);
+    } catch {
+      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  const joinWaitlist = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/bookings/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, preferredStart: startDate }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? "تعذّر الانضمام لقائمة الانتظار");
+        return;
+      }
+      setWaitlisted(true);
+    } catch {
+      setError("تعذّر الاتصال بالخادم");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // ═══ حالة: تم السداد والاعتماد ═══
+  if (paid) {
+    return (
+      <>
+        <DialogHeader className="text-right">
+          <DialogTitle className="flex items-center gap-2 text-lg font-black tracking-tight text-sovereign-gold">
+            <CheckCircle2 className="h-5 w-5" />
+            تم تأكيد الحجز
+          </DialogTitle>
+          <DialogDescription className="text-xs leading-relaxed text-white/50">
+            حجز «{product.nameAr}» مؤكد الآن — المبلغ محتجز في ضمان المنصة ومسودة عقدك
+            جاهزة للتوقيع.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-4 space-y-3 rounded-[24px] border border-sovereign-gold/15 bg-sovereign-gold/[0.04] p-4 text-xs font-bold text-white/60">
+          <div className="flex items-center justify-between">
+            <span>المحتجز في الضمان</span>
+            <span className="font-black text-sovereign-gold">{formatDZD(paid.charge)}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>رصيد محفظتك بعد السداد</span>
+            <span className="text-white">{formatDZD(paid.walletBalance)}</span>
+          </div>
+          <div className="flex items-center justify-between border-t border-white/5 pt-2">
+            <span>الوديعة</span>
+            <span className="text-white/60">تُسترد إلى محفظتك عند سلامة الإرجاع</span>
+          </div>
+        </div>
+        <div className="mt-4 flex flex-col gap-2">
+          <SovereignButton variant="primary" size="md" onClick={onGoBookings}>
+            <CalendarDays className="h-4 w-4" />
+            متابعة الحجز من «حجوزاتي»
+          </SovereignButton>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-full border border-white/15 py-3 text-[11px] font-black text-white/60 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
+          >
+            إغلاق ومتابعة التصفح
+          </button>
+        </div>
+      </>
+    );
+  }
+
+  // ═══ حالة: الحجز أُنشئ — عرض السداد ═══
+  if (created) {
+    const q = created.quote;
+    return (
+      <>
+        <DialogHeader className="text-right">
+          <DialogTitle className="text-lg font-black tracking-tight text-sovereign-gold">
+            سداد حجز «{product.nameAr}»
+          </DialogTitle>
+          <DialogDescription className="text-xs leading-relaxed text-white/50">
+            أُنشئ الحجز بانتظار السداد (valid لمدة محددة) — أكمل الدفع من محفظتك
+            ليُؤكد ويُحتجز المبلغ في الضمان مع مسودة عقد.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="mt-4 space-y-2 text-xs font-bold text-white/60">
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2">
+              <Clock3 className="h-4 w-4 text-sovereign-gold" />
+              مدة الإيجار
+            </span>
+            <span className="text-white">
+              {q.days} يوم × {formatDZD(product.pricePerDay)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>الكراء</span>
+            <span className="text-white">{formatDZD(q.rent)}</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>وديعة العناية (تُسترد)</span>
+            <span className="text-white">{formatDZD(q.deposit)}</span>
+          </div>
+          <div className="flex items-center justify-between rounded-2xl border border-sovereign-gold/15 bg-sovereign-gold/[0.04] p-3">
+            <span className="text-white/80">الإجمالي المحتجز في الضمان</span>
+            <span className="text-base font-black text-sovereign-gold">
+              {formatDZD(q.charge)}
+            </span>
+          </div>
+          <div className="flex items-center justify-between">
+            <span>رصيد محفظتك</span>
+            <span className={cn(insufficient ? "text-red-300" : "text-white")}>
+              {formatDZD(user?.walletBalance ?? 0)}
+            </span>
+          </div>
+        </div>
+
+        {insufficient && (
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
+            <p className="text-xs font-bold leading-relaxed text-amber-300">
+              الرصيد لا يكفي (المطلوب {formatDZD(q.charge)}) — عبّئ المحفظة من تبويب
+              «المحفظة» ثم أكمل السداد من «حجوزاتي».
+            </p>
+          </div>
+        )}
+
+        {error && (
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            <p className="text-xs font-bold leading-relaxed text-red-300">{error}</p>
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-col gap-2">
+          <SovereignButton
+            variant="primary"
+            size="md"
+            disabled={paying || insufficient}
+            onClick={() => void payNow()}
+          >
+            {paying ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <CreditCard className="h-4 w-4" />
+            )}
+            ادفع من المحفظة واحجز الآن
+          </SovereignButton>
+          <button
+            type="button"
+            onClick={() => {
+              resetFlow();
+            }}
+            className="w-full rounded-full border border-white/15 py-3 text-[11px] font-black text-white/60 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
+          >
+            الرجوع لتعديل التواريخ
+          </button>
+        </div>
+        <p className="mt-2 text-center text-[10px] leading-relaxed text-white/35">
+          بديل بيئة الاختبار لبوابة Chargily — يُنشأ عقد إيجار قانوني تلقائياً بعد السداد
+        </p>
+      </>
+    );
+  }
+
+  // ═══ الحالة الافتراضية: نموذج الحجز ═══
   return (
     <>
       <DialogHeader className="text-right">
@@ -324,26 +547,35 @@ function ProductDialogBody({
             <span>السعر لكل يوم</span>
             <span className="text-white">{formatDZD(product.pricePerDay)}</span>
           </div>
+          <div className="flex items-center justify-between text-xs font-bold text-white/60">
+            <span>الكراء</span>
+            <span className="text-white">{formatDZD(total)}</span>
+          </div>
+          <div className="flex items-center justify-between text-xs font-bold text-white/60">
+            <span>وديعة العناية (تُسترد عند سلامة الإرجاع)</span>
+            <span className="text-white">{formatDZD(depositPreview)}</span>
+          </div>
           <div className="flex items-center justify-between border-t border-white/5 pt-2 text-sm font-black">
             <span className="text-white/80">الإجمالي المحتجز في الضمان</span>
-            <span className="text-sovereign-gold">{formatDZD(total)}</span>
+            <span className="text-sovereign-gold">{formatDZD(chargePreview)}</span>
           </div>
           {product.listingType === "rental" && (
             <p className="text-[10px] leading-relaxed text-white/40">
-              وديعة العناية: {formatDZD(product.depositAmount)} (تُسترد عند سلامة
-              الإرجاع) — المبلغ يبقى محتجزاً في ضمان المنصة حتى إتمام الإيجار.
+              وديعة صريحة للمنتج أو 30% سيادية — يُحسم الوديعة والكراء معاً من المحفظة،
+              ويبقيان محتجزين في ضمان المنصة حتى إتمام الإيجار (المادة 17).
             </p>
           )}
         </div>
 
-        {insufficient && !success && (
+        {insufficient && !success && !waitlisted && (
           <div
             role="alert"
             className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4"
           >
             <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
             <p className="text-xs font-bold leading-relaxed text-amber-300">
-              رصيد محفظتك {formatDZD(user!.walletBalance)} لا يكفي لهذا الحجز.
+              رصيد محفظتك {formatDZD(user!.walletBalance)} لا يكفي — يمكن إنشاء الحجز
+              والسداد لاحقاً بعد التعبئة من تبويب «المحفظة».
             </p>
           </div>
         )}
@@ -355,6 +587,36 @@ function ProductDialogBody({
           >
             <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
             <p className="text-xs font-bold leading-relaxed text-red-300">{error}</p>
+          </div>
+        )}
+
+        {(errorCode === "UNAVAILABLE" || errorCode === "DATE_CONFLICT") && !waitlisted && (
+          <SovereignButton
+            type="button"
+            variant="secondary"
+            size="md"
+            disabled={submitting}
+            onClick={() => void joinWaitlist()}
+            className="w-full"
+          >
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Clock3 className="h-4 w-4" />
+            )}
+            انضم لقائمة الانتظار — أعلمني عند التوفر
+          </SovereignButton>
+        )}
+
+        {waitlisted && (
+          <div
+            role="status"
+            className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4"
+          >
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+            <p className="text-xs font-bold text-emerald-300">
+              أُضفت لقائمة الانتظار — سنُعلمك فور توفر المنتج.
+            </p>
           </div>
         )}
 
@@ -377,7 +639,7 @@ function ProductDialogBody({
             className="flex-1"
           >
             <CalendarDays className="h-4 w-4" />
-            {user ? "تأكيد الحجز" : "سجّل الدخول للحجز"}
+            {user ? "إنشاء الحجز" : "سجّل الدخول للحجز"}
           </SovereignButton>
           <button
             type="button"
@@ -399,17 +661,6 @@ function ProductDialogBody({
           </button>
         </div>
       </form>
-
-      {success && (
-        <button
-          type="button"
-          onClick={onClose}
-          className="w-full rounded-full border border-sovereign-gold/40 py-3 text-[11px] font-black text-sovereign-gold transition hover:bg-sovereign-gold/10"
-        >
-          إغلاق ومتابعة التصفح
-        </button>
-      )}
     </>
   );
 }
-

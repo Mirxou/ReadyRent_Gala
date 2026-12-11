@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import {
+  cancelBooking,
+  releaseEscrow,
+  transitionBookingStatus,
+} from "@/lib/booking-core";
 
 /**
  * لوحة عمل البائع/الكاشير — GET: إحصائيات المتجر + الطلبات (حجوزات منتجات
@@ -156,83 +161,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── إجراء: تغيير حالة طلب (تأكيد/تشغيل/إتمام/إلغاء) ──
+    // ── إجراء: تغيير حالة طلب ── كل عمليات دورة الحجز تمر حصراً عبر
+    // محرك booking-core الموحّد (نفس منطق مسارات /api/bookings/[id]/*):
+    // لا ازدواجية في منطق الأعمال بين لوحة البائع ورحلة الزبون.
     if (action === "booking-status") {
       const { bookingId, status } = body ?? {};
-      const validStatuses = [
-        "pending",
-        "confirmed",
-        "active",
-        "completed",
-        "cancelled",
-      ];
-      if (!bookingId || !validStatuses.includes(status)) {
+      if (!bookingId || typeof status !== "string") {
         return NextResponse.json(
           { error: "بيانات الطلب غير صالحة" },
           { status: 400 }
         );
       }
 
-      // الطلب يجب أن يخصّ منتجاً من منتجات هذا المتجر فقط.
-      const storeProducts = await db.product.findMany({
-        where: { vendorId: vendor.id },
-        select: { id: true },
-      });
-      const booking = await db.booking.findFirst({
-        where: {
-          id: bookingId,
-          productId: { in: storeProducts.map((p) => p.id) },
-        },
-      });
-      if (!booking) {
-        return NextResponse.json(
-          { error: "الطلب غير موجود في متجرك" },
-          { status: 404 }
-        );
+      // الإتمام = تحرير الضمان الكامل (عمولة + دفعة بائع + إبرام عقد)
+      if (status === "completed") {
+        return releaseEscrow(req, String(bookingId));
       }
-
-      // الإتمام يُفرج الضمان تلقائياً؛ الإلغاء يُعيده للزبون.
-      let escrowStatus = booking.escrowStatus;
-      if (status === "completed" && booking.escrowStatus === "held") {
-        escrowStatus = "released";
-      } else if (status === "cancelled" && booking.escrowStatus === "held") {
-        escrowStatus = "refunded";
+      // الإلغاء = سياسة الاسترداد الحرفية + إعادة الوديعة
+      if (status === "cancelled") {
+        return cancelBooking(req, String(bookingId));
       }
-
-      const updated = await db.booking.update({
-        where: { id: booking.id },
-        data: { status, escrowStatus },
-      });
-
-      // سجل حركة محفظة للزبون عند الإفراج/الاسترداد (شفافية مالية).
-      if (escrowStatus !== booking.escrowStatus && booking.userId) {
-        const type =
-          escrowStatus === "released" ? "ESCROW_RELEASED" : "ESCROW_REFUNDED";
-        await db.transaction
-          .create({
-            data: {
-              userId: booking.userId,
-              type,
-              amount: booking.totalPrice,
-              referenceId: booking.id,
-              note:
-                escrowStatus === "released"
-                  ? "إفراج الضمان — إتمام الطلب"
-                  : "استرداد الضمان — إلغاء الطلب",
-            },
-          })
-          .catch(() => {});
-      }
-
-      return NextResponse.json({
-        ok: true,
-        booking: {
-          id: updated.id,
-          status: updated.status,
-          statusAr: BOOKING_STATUS_LABELS[updated.status] ?? updated.status,
-          escrowStatus: updated.escrowStatus,
-        },
-      });
+      // ما عداها = آلة الحالات (pending→confirmed→active)
+      return transitionBookingStatus(req, String(bookingId), status);
     }
 
     // ── إجراء: إتاحة/تعطيل منتج ──

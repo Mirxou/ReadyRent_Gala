@@ -35,13 +35,13 @@ import {
   Store,
   Crown,
   Newspaper,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import type { CatalogProduct, SessionUser } from "@/views/types";
 import { formatDZD } from "@/views/types";
 import { CatalogView } from "@/views/catalog-view";
-
 /* ═══ P0: تحميل كسول للعروض ══════════════════════════════════════
  * العرض الافتراضي (الكتالوج) يبقى في المسار الحرج؛ كل ما عداه يُقسّم
  * إلى chunks تُجلب عند الطلب فقط — الحزمة الأولية كانت 6.2MB وهي التي
@@ -68,6 +68,10 @@ const ProductDialog = dynamic(
 );
 const BookingsView = dynamic(
   () => import("@/views/bookings-view").then((m) => m.BookingsView),
+  { ssr: false, loading: ViewLoading }
+);
+const ContractsView = dynamic(
+  () => import("@/views/contracts-view").then((m) => m.ContractsView),
   { ssr: false, loading: ViewLoading }
 );
 const WalletView = dynamic(
@@ -125,6 +129,7 @@ type Tab =
   | "catalog"
   | "bundles"
   | "bookings"
+  | "contracts"
   | "guides"
   | "justice"
   | "identity"
@@ -156,6 +161,7 @@ const TABS: {
   { id: "bundles", label: "الباقات", icon: Package, needsAuth: false },
   { id: "vendors", label: "البائعون", icon: Store, needsAuth: false },
   { id: "bookings", label: "حجوزاتي", icon: CalendarDays, needsAuth: true, roles: ["customer", "admin"] },
+  { id: "contracts", label: "عقودي", icon: FileText, needsAuth: true },
   { id: "guides", label: "الدليل المحلي", icon: Compass, needsAuth: false },
   { id: "justice", label: "العدالة", icon: Scale, needsAuth: false },
   { id: "identity", label: "الهوية", icon: Fingerprint, needsAuth: false },
@@ -304,9 +310,16 @@ export default function Page() {
     [session, openLogin]
   );
 
-  // Wallet balance changed after booking
+  // Wallet balance changed after booking/pay/refund
   const handleBookingCreated = useCallback((walletBalance: number) => {
     setSession((prev) => (prev ? { ...prev, walletBalance } : prev));
+    setDataRefreshKey((k) => k + 1);
+  }, []);
+
+  // الانتقال إلى «حجوزاتي» بعد السداد من حوار المنتج
+  const handleGoBookings = useCallback(() => {
+    setDialogProduct(null);
+    setTab("bookings");
     setDataRefreshKey((k) => k + 1);
   }, []);
 
@@ -466,7 +479,23 @@ export default function Page() {
             )}
             {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
             {tab === "vendors" && <VendorsView />}
-            {tab === "bookings" && <BookingsView refreshKey={dataRefreshKey} />}
+            {tab === "bookings" && (
+              <BookingsView
+                refreshKey={dataRefreshKey}
+                user={session}
+                onGoContracts={() => setTab("contracts")}
+                onBalanceChange={(bal) =>
+                  setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
+                }
+                onRequireRefresh={() => setDataRefreshKey((k) => k + 1)}
+              />
+            )}
+            {tab === "contracts" && (
+              <ContractsView
+                refreshKey={dataRefreshKey}
+                onGoBookings={() => setTab("bookings")}
+              />
+            )}
             {tab === "guides" && <GuidesView />}
             {tab === "justice" && (
               <JusticeView
@@ -685,6 +714,7 @@ export default function Page() {
         onWishlistToggle={toggleWishlist}
         wishlistBusy={wishlistBusyId !== null && dialogProduct?.id === wishlistBusyId}
         onBookingCreated={handleBookingCreated}
+        onGoBookings={handleGoBookings}
       />
 
       {/* ── العرّاف — المستشار الذكي العائم ─────────────────── */}

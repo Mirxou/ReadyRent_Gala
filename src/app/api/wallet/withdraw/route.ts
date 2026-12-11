@@ -1,0 +1,75 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+
+const MAX_WITHDRAW = 50_000; // سقف السحب الواحد — حرفي من القديم
+const METHODS = ["baridimob", "ccp", "bank_card"];
+
+/**
+ * POST /api/wallet/withdraw — سحب ذرّي (Serializable بالنية عبر شرط decrement).
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "سجّل الدخول للسحب" }, { status: 401 });
+    }
+
+    const body = await req.json().catch(() => null);
+    const amount = Number(body?.amount ?? 0);
+    const method = typeof body?.method === "string" ? body.method : "";
+
+    if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_WITHDRAW) {
+      return NextResponse.json(
+        { error: `مبلغ السحب يجب أن يكون بين 1 و ${MAX_WITHDRAW.toLocaleString("ar-DZ")} دج` },
+        { status: 400 }
+      );
+    }
+    if (!METHODS.includes(method)) {
+      return NextResponse.json(
+        { error: "وسيلة السحب غير صالحة (baridimob / ccp / bank_card)" },
+        { status: 400 }
+      );
+    }
+
+    const result = await db.$transaction(async (tx) => {
+      const fresh = await tx.user.findUnique({
+        where: { id: user.id },
+        select: { walletBalance: true },
+      });
+      if (!fresh || fresh.walletBalance < amount) {
+        throw new Error("INSUFFICIENT");
+      }
+      const updated = await tx.user.update({
+        where: { id: user.id, walletBalance: { gte: amount } },
+        data: { walletBalance: { decrement: amount } },
+      });
+      const record = await tx.transaction.create({
+        data: {
+          userId: user.id,
+          type: "WITHDRAWAL",
+          amount,
+          note: `سحب عبر ${method} — معالجة تحويل يدوي خلال 48 ساعة`,
+          hash: `wd_${Date.now().toString(36)}`,
+        },
+      });
+      await tx.notification.create({
+        data: {
+          userId: user.id,
+          type: "financial",
+          title: "طلب سحب مسجّل",
+          message: `طلب سحب ${amount.toLocaleString("ar-DZ")} دج قيد المعالجة — يُحوَّل خلال 48 ساعة.`,
+        },
+      });
+      return { walletBalance: updated.walletBalance, withdrawalId: record.id };
+    });
+
+    return NextResponse.json(result);
+  } catch (e) {
+    if (e instanceof Error && e.message === "INSUFFICIENT") {
+      return NextResponse.json({ error: "الرصيد غير كافٍ للسحب" }, { status: 402 });
+    }
+    console.error("wallet withdraw error:", e);
+    return NextResponse.json({ error: "تعذّر تنفيذ السحب" }, { status: 500 });
+  }
+}

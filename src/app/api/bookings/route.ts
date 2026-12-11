@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { computeDepositHeld, computeRefundPolicy, countDays } from "@/lib/escrow";
 
 const DZD = (n: number) => `${n.toLocaleString("ar-DZ")} دج`;
 
@@ -15,45 +16,83 @@ export async function GET(req: NextRequest) {
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       take: 40,
+      include: {
+        product: { select: { id: true, nameAr: true, rating: true, vendorId: true } },
+        contracts: { select: { id: true, status: true, signedAt: true } },
+      },
     });
 
+    const payments = await db.payment.findMany({
+      where: { bookingId: { in: bookings.map((b) => b.id) } },
+      orderBy: { createdAt: "desc" },
+    });
+    const paymentByBooking = new Map<string, (typeof payments)[number]>();
+    for (const p of payments) {
+      if (p.bookingId && !paymentByBooking.has(p.bookingId)) {
+        paymentByBooking.set(p.bookingId, p);
+      }
+    }
+
+    const myReviews = await db.review.findMany({
+      where: { userId: user.id, bookingId: { in: bookings.map((b) => b.id) } },
+      select: { bookingId: true, status: true },
+    });
+    const reviewedBookings = new Set(myReviews.map((r) => r.bookingId));
+
     return NextResponse.json({
-      bookings: bookings.map((b) => ({
-        id: b.id,
-        productName: b.productName,
-        productImage: b.productImage,
-        startDate: b.startDate,
-        endDate: b.endDate,
-        totalPrice: b.totalPrice,
-        status: b.status,
-        escrowStatus: b.escrowStatus,
-        quantity: b.quantity,
-        size: b.size,
-        color: b.color,
-        createdAt: b.createdAt,
-      })),
+      bookings: bookings.map((b) => {
+        const payment = paymentByBooking.get(b.id) ?? null;
+        const policy = computeRefundPolicy(b.startDate, b.totalPrice);
+        const contract = b.contracts[0] ?? null;
+        return {
+          id: b.id,
+          productName: b.productName,
+          productImage: b.productImage,
+          startDate: b.startDate,
+          endDate: b.endDate,
+          totalPrice: b.totalPrice,
+          status: b.status,
+          escrowStatus: b.escrowStatus,
+          quantity: b.quantity,
+          size: b.size,
+          color: b.color,
+          notes: b.notes,
+          createdAt: b.createdAt,
+          // معلومات الدفع والوديعة (مأخوذة من الدفعة الفعلية)
+          paidAmount: payment?.amount ?? 0,
+          depositAmount: payment ? Math.max(0, payment.amount - b.totalPrice) : 0,
+          paymentStatus: payment?.status ?? null,
+          // العقد
+          contract: contract
+            ? { id: contract.id, status: contract.status, signedAt: contract.signedAt }
+            : null,
+          // معاينة سياسة الإلغاء (حساب خادمي — لا ثقة بالعميل)
+          canCancel:
+            ["pending", "confirmed", "active"].includes(b.status) && policy.canCancel,
+          refundPercent: policy.refundPercent,
+          // هل قيّم المستخدم هذا الحجز؟
+          hasReviewed: reviewedBookings.has(b.id),
+        };
+      }),
     });
   } catch (e) {
     console.error("bookings GET error:", e);
-    return NextResponse.json(
-      { error: "تعذّر تحميل الحجوزات" },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "تعذّر تحميل الحجوزات" }, { status: 500 });
   }
 }
 
 /**
- * Create a booking with escrow hold:
- * - validates dates & product availability
- * - computes total = pricePerDay * days
- * - holds the amount from the wallet (ESCROW_HELD transaction)
- * - creates booking + notification
+ * إنشاء حجز — حرفي من القديم: يُنشأ pending/none بلا خصم مالي.
+ * السداد خطوة منفصلة (pay) تحاكي جلسة Chargily: confirmed + held + عقد.
  */
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser(req);
     if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول أولاً لإتمام الحجز" }, { status: 401 });
+      return NextResponse.json(
+        { error: "سجّل الدخول أولاً لإتمام الحجز" },
+        { status: 401 }
+      );
     }
 
     const body = await req.json().catch(() => null);
@@ -62,7 +101,8 @@ export async function POST(req: NextRequest) {
     const endDate = typeof body?.endDate === "string" ? body.endDate : "";
     const size = typeof body?.size === "string" && body.size ? body.size : null;
     const color = typeof body?.color === "string" && body.color ? body.color : null;
-    const notes = typeof body?.notes === "string" ? body.notes.slice(0, 500) : null;
+    const notes =
+      typeof body?.notes === "string" ? body.notes.slice(0, 500) : null;
 
     if (!productId || !startDate || !endDate) {
       return NextResponse.json(
@@ -80,21 +120,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const product = await db.product.findUnique({
-      where: { id: productId },
-    });
+    const product = await db.product.findUnique({ where: { id: productId } });
     if (!product) {
       return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
     }
     if (!product.isAvailable) {
       return NextResponse.json(
-        { error: "المنتج غير متاح حالياً — انضم لقائمة الانتظار" },
+        { error: "المنتج غير متاح حالياً — انضم لقائمة الانتظار", code: "UNAVAILABLE" },
         { status: 409 }
       );
     }
 
-    // ── Double-booking check (منطق مُستقدم من التطبيق القديم) ──
-    // أيام تقويمية شاملة → التداخل يُحسب بحدود مغلقة (lte/gte) لا مفتوحة
+    // فحص التأجير المزدوج — أيام تقويمية بحدود مغلقة (منطق القديم)
     const conflicting = await db.booking.count({
       where: {
         productId: product.id,
@@ -106,27 +143,17 @@ export async function POST(req: NextRequest) {
     if (conflicting > 0) {
       return NextResponse.json(
         {
-          error:
-            "المنتج محجوز مسبقاً ضمن هذه التواريخ — اختر تواريخ أخرى أو انضم لقائمة الانتظار",
+          error: "المنتج محجوز مسبقاً ضمن هذه التواريخ — اختر تواريخ أخرى أو انضم لقائمة الانتظار",
+          code: "DATE_CONFLICT",
         },
         { status: 409 }
       );
     }
 
-    const days = Math.max(
-      1,
-      Math.round((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000)) + 1
-    );
+    // سعر خادمي بالغ الأسبقية — عدد الأيام حرفي من القديم ceil(الفرق/يوم)
+    const days = countDays(start, end);
     const totalPrice = product.pricePerDay * days;
-
-    if (user.walletBalance < totalPrice) {
-      return NextResponse.json(
-        {
-          error: `رصيد المحفظة غير كافٍ — المطلوب ${DZD(totalPrice)} ورصيدك ${DZD(user.walletBalance)}`,
-        },
-        { status: 402 }
-      );
-    }
+    const deposit = computeDepositHeld(product.depositAmount, totalPrice);
 
     const booking = await db.booking.create({
       data: {
@@ -138,7 +165,7 @@ export async function POST(req: NextRequest) {
         endDate,
         totalPrice,
         status: "pending",
-        escrowStatus: "held",
+        escrowStatus: "none",
         quantity: 1,
         size,
         color,
@@ -146,30 +173,13 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Deduct from wallet + ledger the escrow hold, atomically
-    await db.$transaction([
-      db.user.update({
-        where: { id: user.id },
-        data: { walletBalance: { decrement: totalPrice } },
-      }),
-      db.transaction.create({
-        data: {
-          userId: user.id,
-          type: "ESCROW_HELD",
-          amount: totalPrice,
-          referenceId: booking.id,
-          note: `ضمان محتجز عن حجز «${product.nameAr}» لمدة ${days} يوم`,
-        },
-      }),
-    ]);
-
     await db.notification
       .create({
         data: {
           userId: user.id,
           type: "booking",
           title: "تم استلام طلب الحجز",
-          message: `تم احتجاز ${DZD(totalPrice)} في الضمان لمدة ${days} يوم — سيتم التأكيد من طرف البائع.`,
+          message: `حجز «${product.nameAr ?? "منتج"}» لمدة ${days} يوم بقيمة ${DZD(totalPrice)} — أكمل السداد من المحفظة لتأكيده.`,
         },
       })
       .catch(() => {});
@@ -182,7 +192,13 @@ export async function POST(req: NextRequest) {
         status: booking.status,
         escrowStatus: booking.escrowStatus,
       },
-      walletBalance: user.walletBalance - totalPrice,
+      quote: {
+        days,
+        rent: totalPrice,
+        deposit,
+        charge: totalPrice + deposit,
+      },
+      nextStep: "pay",
     });
   } catch (e) {
     console.error("booking POST error:", e);
