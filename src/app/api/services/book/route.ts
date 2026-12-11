@@ -1,0 +1,153 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
+
+// ═══════════════════════════════════════════════════════════════════
+// Service Booking API — إنشاء حجز لخدمة مناسبة (نقل من القديم)
+// القديم: /api/services/book — مصادمة جلسة + { serviceId, date, phone, notes }
+// الجديد: مصادقة sr_session + عقد ثابت:
+//   { serviceId: string, preferredDate?: string, notes?: string, artisanId?: string }
+// ينشئ صفاً في Booking (pending) بلا حركة مالية — مثل نواة bookings.
+// ═══════════════════════════════════════════════════════════════════
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function POST(req: NextRequest) {
+  try {
+    // المصادة (عقد ثابت: 401 برسالة عربية محددة)
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "سجّل الدخول أولاً" }, { status: 401 });
+    }
+
+    // درع المعدّل (نفس معرف القديم: 20 عملية إنشاء/دقيقة لكل IP)
+    const rl = await checkCreateRateLimit(getClientIp(req));
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "طلبات كثيرة جداً — انتظر قليلاً ثم أعد المحاولة" },
+        { status: 429 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    const serviceId = typeof body?.serviceId === "string" ? body.serviceId : "";
+    if (!serviceId) {
+      return NextResponse.json(
+        { error: "معرّف الخدمة مطلوب" },
+        { status: 400 }
+      );
+    }
+
+    const preferredDate =
+      typeof body?.preferredDate === "string" && body.preferredDate
+        ? body.preferredDate
+        : null;
+
+    // تحقق التاريخ (من القديم: التاريخ مطلوب — هنا اختياري لكن إن وُجد فليكن صالحاً)
+    if (preferredDate) {
+      if (!DATE_RE.test(preferredDate) || isNaN(new Date(`${preferredDate}T00:00:00`).getTime())) {
+        return NextResponse.json(
+          { error: "تاريخ غير صالح — استخدم صيغة YYYY-MM-DD" },
+          { status: 400 }
+        );
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (new Date(`${preferredDate}T00:00:00`) < today) {
+        return NextResponse.json(
+          { error: "لا يمكن حجز خدمة بتاريخ ماضٍ — اختر تاريخاً اليوم أو بعده" },
+          { status: 400 }
+        );
+      }
+    }
+
+    const notes =
+      typeof body?.notes === "string" && body.notes.trim()
+        ? body.notes.trim().slice(0, 500)
+        : null;
+
+    const artisanId =
+      typeof body?.artisanId === "string" && body.artisanId ? body.artisanId : null;
+    if (artisanId) {
+      const artisan = await db.artisan.findUnique({
+        where: { id: artisanId },
+        select: { id: true },
+      });
+      if (!artisan) {
+        return NextResponse.json(
+          { error: "الحرفي المحدد غير موجود" },
+          { status: 400 }
+        );
+      }
+    }
+
+    // البحث عن الخدمة (حرفي من القديم)
+    const service = await db.localGuideService.findUnique({
+      where: { id: serviceId },
+      include: { category: true },
+    });
+    if (!service) {
+      return NextResponse.json(
+        { error: "الخدمة المطلوبة غير موجودة" },
+        { status: 404 }
+      );
+    }
+
+    // إنشاء الحجز — productId فارغ (لا علاقة بمنتج كراء)
+    // ربط الخدمة/الحرفي داخل extraServices كما فعل القديم (JSON)
+    const booking = await db.booking.create({
+      data: {
+        userId: user.id,
+        productId: null,
+        productName: service.nameAr,
+        productImage: service.imageUrl,
+        startDate: preferredDate,
+        endDate: preferredDate,
+        notes,
+        status: "pending",
+        escrowStatus: "none",
+        totalPrice: 0,
+        quantity: 1,
+        extraServices: JSON.stringify({
+          type: "service",
+          service_id: service.id,
+          artisan_id: artisanId,
+        }),
+      },
+    });
+
+    // إشعار للمستخدم (من القديم — أفضل جهد، لا يفشل الطلب)
+    await db.notification
+      .create({
+        data: {
+          userId: user.id,
+          type: "booking",
+          title: "تم استلام طلب حجز الخدمة",
+          message: `تم استلام طلب حجز "${service.nameAr}"${
+            preferredDate ? ` بتاريخ ${preferredDate}` : ""
+          }. سنتواصل معك قريباً.`,
+        },
+      })
+      .catch(() => null);
+
+    return NextResponse.json({
+      booking: {
+        id: booking.id,
+        status: booking.status,
+        productName: booking.productName,
+        productImage: booking.productImage,
+        startDate: booking.startDate,
+        notes: booking.notes,
+        serviceId: service.id,
+        message: `تم تأكيد طلب حجز "${service.nameAr}" بنجاح — سنتواصل معك قريباً`,
+      },
+    });
+  } catch (e) {
+    console.error("service booking POST error:", e);
+    return NextResponse.json(
+      { error: "تعذّر معالجة الحجز — حاول لاحقاً" },
+      { status: 500 }
+    );
+  }
+}

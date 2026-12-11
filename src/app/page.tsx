@@ -12,13 +12,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
-import { SovereignSeal } from "@/shared/components/sovereign/sovereign-seal";
 import {
   Loader2,
   LogIn,
   LogOut,
   Wallet,
-  Gauge,
   ShieldCheck,
   Eye,
   EyeOff,
@@ -37,6 +35,9 @@ import {
   Crown,
   Newspaper,
   FileText,
+  HeartHandshake,
+  Hammer,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -129,6 +130,51 @@ const VendorView = dynamic(
   { ssr: false, loading: ViewLoading }
 );
 
+/* ═══ جسر الإكمال: ميزات القديم المعادة (1-a..1-f) ══════════════
+ * الخلاصة الاجتماعية، الحرفيون، الخدمات، صفحات CMS، التواصل،
+ * الدخول بالهاتف/غوغل — كلها كسول التحميل كال rest.
+ * ═════════════════════════════════════════════════════════════ */
+const SocialView = dynamic(
+  () => import("@/views/social-view").then((m) => m.SocialView),
+  { ssr: false, loading: ViewLoading }
+);
+const ArtisansView = dynamic(
+  () => import("@/views/artisans-view").then((m) => m.ArtisansView),
+  { ssr: false, loading: ViewLoading }
+);
+const ServicesView = dynamic(
+  () => import("@/views/services-view").then((m) => m.ServicesView),
+  { ssr: false, loading: ViewLoading }
+);
+const CmsPageView = dynamic(
+  () => import("@/views/cms-view").then((m) => m.CmsPageView),
+  { ssr: false, loading: ViewLoading }
+);
+const ContactForm = dynamic(
+  () => import("@/views/contact-view").then((m) => m.ContactForm),
+  { ssr: false }
+);
+const PhoneAuthForm = dynamic(
+  () => import("@/views/auth-phone-form").then((m) => m.PhoneAuthForm),
+  { ssr: false }
+);
+const GoogleAuthButton = dynamic(
+  () => import("@/views/auth-phone-form").then((m) => m.GoogleAuthButton),
+  { ssr: false }
+);
+const CatalogHero = dynamic(
+  () => import("@/views/catalog-hero").then((m) => m.CatalogHero),
+  { ssr: false }
+);
+const CustomerReviewsStrip = dynamic(
+  () => import("@/views/customer-reviews").then((m) => m.CustomerReviewsStrip),
+  { ssr: false }
+);
+const CtaSection = dynamic(
+  () => import("@/views/cta-section").then((m) => m.CtaSection),
+  { ssr: false }
+);
+
 type Tab =
   | "dashboard"
   | "catalog"
@@ -145,7 +191,11 @@ type Tab =
   | "vendors"
   | "plans"
   | "blog"
-  | "vendor";
+  | "vendor"
+  | "artisans"
+  | "services"
+  | "social"
+  | "cms";
 
 const DEMO_ACCOUNTS = [
   { email: "user@standard.dz", password: "password123", label: "زبون — محفظة 45,250 دج" },
@@ -170,6 +220,9 @@ const TABS: {
   { id: "bookings", label: "حجوزاتي", icon: CalendarDays, needsAuth: true, roles: ["customer", "admin"] },
   { id: "contracts", label: "عقودي", icon: FileText, needsAuth: true },
   { id: "guides", label: "الدليل المحلي", icon: Compass, needsAuth: false },
+  { id: "artisans", label: "الحرفيون", icon: Hammer, needsAuth: false },
+  { id: "services", label: "الخدمات", icon: Sparkles, needsAuth: false },
+  { id: "social", label: "الخلاصة", icon: HeartHandshake, needsAuth: false },
   { id: "justice", label: "العدالة", icon: Scale, needsAuth: false },
   { id: "identity", label: "الهوية", icon: Fingerprint, needsAuth: false },
   { id: "wallet", label: "المحفظة", icon: Wallet, needsAuth: true, roles: ["customer", "admin"] },
@@ -177,6 +230,14 @@ const TABS: {
   { id: "notifications", label: "الإشعارات", icon: Bell, needsAuth: true, roles: ["customer", "admin"] },
   { id: "blog", label: "المجلة", icon: Newspaper, needsAuth: false },
   { id: "system", label: "نبض النظام", icon: Activity, needsAuth: false },
+];
+
+/** صفحات CMS المتاحة من الفوتر (1-d) — تُعرض داخل تبويب مخفي "cms" */
+const CMS_LINKS = [
+  { slug: "about", label: "من نحن" },
+  { slug: "faq", label: "الأسئلة الشائعة" },
+  { slug: "terms", label: "الشروط والأحكام" },
+  { slug: "privacy", label: "سياسة الخصوصية" },
 ];
 
 /** التبويب الافتتاحي بعد تسجيل الدخول حسب الدور */
@@ -190,6 +251,8 @@ export default function Page() {
 
   // Login dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [cmsSlug, setCmsSlug] = useState<string>("about");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -199,7 +262,7 @@ export default function Page() {
 
   // Register mode state — حوار الدخول نفسه يتبدّل بين دخول وإنشاء حساب
   // (7-a) ووضع ثالث: نسيت كلمة المرور (forgot) بخطوتين — طلب الرمز ثم تعيين كلمة جديدة
-  const [authMode, setAuthMode] = useState<"login" | "register" | "forgot">("login");
+  const [authMode, setAuthMode] = useState<"login" | "register" | "forgot" | "phone">("login");
   const [regFirstName, setRegFirstName] = useState("");
   const [regLastName, setRegLastName] = useState("");
   const [regEmail, setRegEmail] = useState("");
@@ -357,6 +420,14 @@ export default function Page() {
       setSubmitting(false);
     }
   };
+
+  // الدخول بالهاتف (1-e): نجاح التحقّق = نفس مسار نجاح الدخول حرفياً
+  const handlePhoneAuthed = useCallback((user: SessionUser) => {
+    setSession(user);
+    setDialogOpen(false);
+    setTab(homeTabFor(user.role));
+    setDataRefreshKey((k) => k + 1);
+  }, []);
 
   // (7-a) الخطوة 1 — طلب رمز الاستعادة: POST /api/auth/forgot-password
   const handleForgotSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -666,6 +737,10 @@ export default function Page() {
               />
             )}
             {tab === "guides" && <GuidesView />}
+            {tab === "artisans" && <ArtisansView />}
+            {tab === "services" && <ServicesView />}
+            {tab === "social" && <SocialView />}
+            {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
             {tab === "justice" && (
               <JusticeView
                 session={session}
@@ -705,8 +780,14 @@ export default function Page() {
           <>
             {tab === "catalog" && (
               <>
-                <Hero onLogin={openLogin} onGoCatalog={() => setTab("catalog")} />
-                <div className="mt-14 w-full max-w-5xl">
+                <CatalogHero
+                  onBrowse={() =>
+                    document
+                      .getElementById("sr-catalog")
+                      ?.scrollIntoView({ behavior: "smooth" })
+                  }
+                />
+                <div id="sr-catalog" className="mt-14 w-full max-w-5xl">
                   <CatalogView
                     onOpenProduct={setDialogProduct}
                     onToggleWishlist={toggleWishlist}
@@ -714,11 +795,21 @@ export default function Page() {
                     wishlistPatch={wishlistPatch}
                   />
                 </div>
+                <div className="mt-14 w-full max-w-5xl">
+                  <CustomerReviewsStrip />
+                </div>
+                <div className="mt-14 w-full max-w-5xl">
+                  <CtaSection onCta={openLogin} />
+                </div>
               </>
             )}
             {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
             {tab === "vendors" && <VendorsView />}
             {tab === "guides" && <GuidesView />}
+            {tab === "artisans" && <ArtisansView />}
+            {tab === "services" && <ServicesView />}
+            {tab === "social" && <SocialView />}
+            {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
             {tab === "justice" && (
               <JusticeView
                 session={null}
@@ -745,7 +836,30 @@ export default function Page() {
 
       {/* ── Footer (sticky bottom) ────────────────────────────── */}
       <footer className="mt-auto border-t border-white/5 py-6">
-        <p className="px-4 text-center text-[11px] font-bold tracking-wider text-white/35">
+        <nav
+          aria-label="موارد المنصة"
+          className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-x-6 gap-y-1 px-4"
+        >
+          {CMS_LINKS.map((l) => (
+            <button
+              key={l.slug}
+              onClick={() => {
+                setCmsSlug(l.slug);
+                setTab("cms");
+              }}
+              className="min-h-[44px] px-1 text-[11px] font-bold text-white/45 transition hover:text-sovereign-gold"
+            >
+              {l.label}
+            </button>
+          ))}
+          <button
+            onClick={() => setContactOpen(true)}
+            className="min-h-[44px] px-1 text-[11px] font-bold text-white/45 transition hover:text-sovereign-gold"
+          >
+            تواصل معنا
+          </button>
+        </nav>
+        <p className="mt-3 px-4 text-center text-[11px] font-bold tracking-wider text-white/35">
           STANDARD.Rent — بنية ثقة سيادية للتجارة الجزائرية · إيجار + بيع © 2025
         </p>
       </footer>
@@ -762,17 +876,26 @@ export default function Page() {
                 ? "تسجيل الدخول"
                 : authMode === "register"
                   ? "إنشاء حساب جديد"
-                  : "استعادة كلمة المرور"}
+                  : authMode === "phone"
+                    ? "الدخول برقم الهاتف"
+                    : "استعادة كلمة المرور"}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-white/50">
               {authMode === "login"
                 ? "أدخل بيانات حسابك السيادي للوصول إلى لوحة الثقة والكتالوج والمحفظة"
                 : authMode === "register"
                   ? "أنشئ حسابك السيادي — الاسم والبريد وكلمة المرور، وستدخل مباشرة إلى لوحة الثقة"
-                  : "أدخل بريدك لتوليد رمز الاستعادة ثم عيّن كلمة مرور جديدة"}
+                  : authMode === "phone"
+                    ? "أدخل رقم هاتفك الجزائري — سنرسل لك رمز تحقق من ستة أرقام"
+                    : "أدخل بريدك لتوليد رمز الاستعادة ثم عيّن كلمة مرور جديدة"}
             </DialogDescription>
           </DialogHeader>
 
+          {authMode === "phone" ? (
+            <div className="space-y-5">
+              <PhoneAuthForm onAuthed={handlePhoneAuthed} />
+            </div>
+          ) : (
           <form
             onSubmit={
               authMode === "login"
@@ -1047,25 +1170,6 @@ export default function Page() {
               </>
             )}
 
-            {error && (
-              <div
-                role="alert"
-                className="flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-right"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-                <p className="text-xs font-bold leading-relaxed text-red-300">{error}</p>
-              </div>
-            )}
-
-            {notice && (
-              <div
-                role="status"
-                className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-right"
-              >
-                <p className="text-xs font-bold leading-relaxed text-emerald-300">{notice}</p>
-              </div>
-            )}
-
             <SovereignButton
               type="submit"
               variant="primary"
@@ -1083,23 +1187,42 @@ export default function Page() {
                     : "إعادة تعيين كلمة المرور"}
             </SovereignButton>
 
-            {/* مبدّل الوضع: دخول ⇄ إنشاء حساب */}
-            <div className="flex flex-col items-center gap-2">
-              {authMode === "login" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode("forgot");
-                    setForgotStep(1);
-                    setForgotToken(null);
-                    setNotice(null);
-                    setError(null);
-                  }}
-                  className="text-[11px] font-bold text-white/45 underline-offset-4 transition hover:text-sovereign-gold hover:underline"
-                >
-                  نسيت كلمة المرور؟
-                </button>
-              )}
+          </form>
+          )}
+
+          {/* مبدّل الوضع: دخول ⇄ هاتف ⇄ إنشاء حساب */}
+          <div className="mt-5 flex flex-col items-center gap-2">
+            {authMode === "login" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode("forgot");
+                  setForgotStep(1);
+                  setForgotToken(null);
+                  setNotice(null);
+                  setError(null);
+                }}
+                className="text-[11px] font-bold text-white/45 underline-offset-4 transition hover:text-sovereign-gold hover:underline"
+              >
+                نسيت كلمة المرور؟
+              </button>
+            )}
+            {(authMode === "login" || authMode === "phone") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode((m) => (m === "login" ? "phone" : "login"));
+                  setNotice(null);
+                  setError(null);
+                }}
+                className="text-[11px] font-bold text-white/45 underline-offset-4 transition hover:text-sovereign-gold hover:underline"
+              >
+                {authMode === "login"
+                  ? "الدخول برقم الهاتف"
+                  : "تسجيل الدخول بالبريد الإلكتروني"}
+              </button>
+            )}
+            {(authMode === "login" || authMode === "register") && (
               <button
                 type="button"
                 onClick={() => {
@@ -1113,11 +1236,45 @@ export default function Page() {
               >
                 {authMode === "login" ? "إنشاء حساب جديد" : "تسجيل الدخول"}
               </button>
-            </div>
+            )}
+          </div>
 
-            {/* Demo accounts quick-fill — وضع الدخول فقط */}
-            {authMode === "login" && (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+          {error && (
+            <div
+              role="alert"
+              className="mt-5 flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-right"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+              <p className="text-xs font-bold leading-relaxed text-red-300">{error}</p>
+            </div>
+          )}
+
+          {notice && (
+            <div
+              role="status"
+              className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-right"
+            >
+              <p className="text-xs font-bold leading-relaxed text-emerald-300">{notice}</p>
+            </div>
+          )}
+
+          {/* الدخول عبر Google (1-e) — وضعا الدخول والهاتف */}
+          {(authMode === "login" || authMode === "phone") && (
+            <div className="mt-5 space-y-3">
+              <div className="flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-white/10" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/35">
+                  أو
+                </span>
+                <span className="h-px flex-1 bg-white/10" />
+              </div>
+              <GoogleAuthButton onError={setError} />
+            </div>
+          )}
+
+          {/* Demo accounts quick-fill — وضع الدخول فقط */}
+          {authMode === "login" && (
+            <div className="mt-2 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
                 حسابات تجريبية — اضغط للتعبئة
               </p>
@@ -1143,8 +1300,25 @@ export default function Page() {
                 ))}
               </div>
             </div>
-            )}
-          </form>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* ── نموذج التواصل (1-d) ──────────────────────────────── */}
+      <Dialog open={contactOpen} onOpenChange={setContactOpen}>
+        <DialogContent
+          dir="rtl"
+          className="max-w-md rounded-[32px] border-sovereign-gold/20 bg-sovereign-obsidian/95 p-8 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)] backdrop-blur-2xl"
+        >
+          <DialogHeader className="text-right">
+            <DialogTitle className="text-lg font-black tracking-tight text-sovereign-gold">
+              تواصل معنا
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed text-white/50">
+              أرسل رسالتك — تصل مباشرة إلى فريق الإدارة ونرد خلال يوم عمل واحد.
+            </DialogDescription>
+          </DialogHeader>
+          <ContactForm />
         </DialogContent>
       </Dialog>
 
@@ -1171,55 +1345,3 @@ export default function Page() {
   );
 }
 
-/* ── Hero (logged out) ──────────────────────────────────────────── */
-
-function Hero({ onLogin, onGoCatalog }: { onLogin: () => void; onGoCatalog: () => void }) {
-  return (
-    <div className="flex w-full max-w-3xl flex-col items-center gap-8 text-center">
-      <SovereignSeal type="BALANCE_GOLD" refId="SR-DZ-001" size="md" />
-
-      <div className="space-y-4">
-        <h1 className="text-3xl font-black leading-tight tracking-tight sm:text-4xl">
-          <span className="text-sovereign-gold">STANDARD.Rent</span>
-          <span className="mx-2 text-white/20">·</span>
-          <span className="text-white">ثقة سيادية للتجارة الجزائرية</span>
-        </h1>
-        <p className="mx-auto max-w-xl text-sm leading-relaxed text-white/50">
-          منصة لإيجار وبيع الأزياء الراقية بضمان رقمي: 13 قسماً سيادياً بين يديك —
-          كتالوج موثّق، باقات قيمة، بائعون معتمدون، دليل حرفيين محلي، ميثاق عدالة،
-          توثيق هوية وتزكيات، محفظة واشتراكات ومجلة — تصفّحها جميعاً دون تسجيل.
-        </p>
-      </div>
-
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <SovereignButton variant="primary" size="lg" withShimmer onClick={onLogin}>
-          <LogIn className="h-5 w-5" />
-          تسجيل الدخول
-        </SovereignButton>
-        <SovereignButton variant="secondary" size="lg" onClick={onGoCatalog}>
-          <ShoppingBag className="h-5 w-5" />
-          تصفّح الكتالوج
-        </SovereignButton>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        {[
-          { icon: ShieldCheck, label: "حماية سيادية" },
-          { icon: Gauge, label: "درجات ثقة موثقة" },
-          { icon: Wallet, label: "محفظة مضمونة" },
-          { icon: Scale, label: "ميثاق عدالة مستقل" },
-          { icon: Fingerprint, label: "توثيق هوية وتزكيات" },
-          { icon: Newspaper, label: "مجلة سيادية" },
-        ].map((chip) => (
-          <div
-            key={chip.label}
-            className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-5 py-2.5"
-          >
-            <chip.icon className="h-4 w-4 text-sovereign-gold" />
-            <span className="text-[11px] font-bold text-white/60">{chip.label}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
