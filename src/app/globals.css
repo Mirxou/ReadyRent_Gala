@@ -3,10 +3,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* ══════════════════════════════════════════════════════════════
+   STANDARD.Rent — SOVEREIGN DESIGN SYSTEM (مُستعاد من التطبيق القديم)
+   Obsidian-Gold · IBM Plex Sans Arabic · Pill & Airy
+   نفس البصمة البصرية للنظام القديم مزروعة في الغلاف الحيّ.
+   ══════════════════════════════════════════════════════════════ */
+
 @theme inline {
+  /* ── shadcn token mappings ── */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-ibm-plex), var(--font-cairo), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -41,92 +48,245 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+
+  /* ── Sovereign Identity Colors (Obsidian-Gold) ── */
   --color-sovereign-gold: #C5A059;
-  --color-sovereign-gold-light: #DCC08A;
+  --color-sovereign-gold-light: #DFBD84;
   --color-sovereign-black: #0A0A0C;
   --color-sovereign-obsidian: #15151B;
+  --color-sovereign-white: #FDFDFD;
+  --color-sovereign-blue: #1E3A5F;
+
   --shadow-gold-pulse: 0 0 45px rgba(197, 160, 89, 0.18);
   --animate-gold-pulse: gold-pulse 3s ease-in-out infinite;
 }
 
+/* ══════════════════════════════════════════════════════════════
+   OBSIDIAN GOLD — التطبيق داكن بنيته الأصلية (bg-sovereign-black)
+   لذا رموز shadcn تأخذ قيم الأوبسيديان مباشرةً في :root كي لا تظهر
+   النوافذ المنبثقة بيضاء وسط الأسود (خلل كان قائماً قبل هذا الزرع).
+   ══════════════════════════════════════════════════════════════ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
+  --radius: 1rem; /* Airy — أوسع من الافتراضي بروح القديم */
+
+  --background: oklch(0.07 0 0);
+  --foreground: oklch(0.95 0.005 280);
+
+  --card: oklch(0.1 0 0 / 0.9);
+  --card-foreground: oklch(0.95 0.005 280);
+
+  --popover: oklch(0.09 0 0);
+  --popover-foreground: oklch(0.95 0.005 280);
+
+  --primary: oklch(0.75 0.15 85); /* Sovereign Gold */
+  --primary-foreground: oklch(0.05 0 0);
+
+  --secondary: oklch(0.14 0 0);
+  --secondary-foreground: oklch(0.95 0 0);
+
+  --muted: oklch(0.12 0 0);
+  --muted-foreground: oklch(0.6 0.005 280);
+
+  --accent: oklch(0.75 0.15 85);
+  --accent-foreground: oklch(0.05 0 0);
+
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(0.18 0 0);
+  --input: oklch(0.15 0 0);
+  --ring: oklch(0.75 0.15 85); /* حلقة التركيز ذهبية */
+
+  --chart-1: oklch(0.75 0.15 85);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+
+  --sidebar: oklch(0.09 0 0);
+  --sidebar-foreground: oklch(0.95 0 0);
+  --sidebar-primary: oklch(0.75 0.15 85);
+  --sidebar-primary-foreground: oklch(0.05 0 0);
+  --sidebar-accent: oklch(0.14 0 0);
+  --sidebar-accent-foreground: oklch(0.95 0 0);
+  --sidebar-border: oklch(0.18 0 0);
+  --sidebar-ring: oklch(0.75 0.15 85);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* نسخة .dark مطابقة — التطبيق داكن أصلاً، والفئة موجودة توافقاً */
+  --background: oklch(0.07 0 0);
+  --foreground: oklch(0.95 0.005 280);
+  --card: oklch(0.1 0 0 / 0.9);
+  --card-foreground: oklch(0.95 0.005 280);
+  --popover: oklch(0.09 0 0);
+  --popover-foreground: oklch(0.95 0.005 280);
+  --primary: oklch(0.75 0.15 85);
+  --primary-foreground: oklch(0.05 0 0);
+  --secondary: oklch(0.14 0 0);
+  --secondary-foreground: oklch(0.95 0 0);
+  --muted: oklch(0.12 0 0);
+  --muted-foreground: oklch(0.6 0.005 280);
+  --accent: oklch(0.75 0.15 85);
+  --accent-foreground: oklch(0.05 0 0);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --border: oklch(0.18 0 0);
+  --input: oklch(0.15 0 0);
+  --ring: oklch(0.75 0.15 85);
 }
 
+/* ══════════════════════════════════════════════════════════════
+   ELITE ARABIC TYPOGRAPHY — خط السيادة IBM Plex Sans Arabic
+   ══════════════════════════════════════════════════════════════ */
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-cairo), var(--font-geist-sans), system-ui, sans-serif;
+    @apply bg-background text-foreground antialiased selection:bg-sovereign-gold/30 selection:text-sovereign-gold-light;
+    font-family: var(--font-ibm-plex), var(--font-cairo), var(--font-geist-sans), system-ui, sans-serif;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply tracking-tight font-black italic;
+    font-family: var(--font-ibm-plex), var(--font-cairo), var(--font-geist-sans), sans-serif;
+  }
+  [dir="rtl"] {
+    font-family: var(--font-ibm-plex), var(--font-cairo), sans-serif;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   PINNACLE UTILITIES — مستعادَة حرفياً من النظام القديم
+   ══════════════════════════════════════════════════════════════ */
+
+/* Pill Container — الحاوية الدوّارة المطلقة */
+@utility container-pill {
+  @apply rounded-[999px] px-12 py-6 border border-sovereign-gold/20 bg-background/50 backdrop-blur-2xl;
+}
+
+/* Airy Section — القسم المتنفّس */
+@utility section-airy {
+  @apply py-32 md:py-48 px-10 md:px-20;
+}
+
+/* Obsidian Glow — توهج الذهب */
+@utility glow-gold {
+  box-shadow: 0 0 50px rgba(197, 160, 89, 0.15),
+              0 0 100px rgba(197, 160, 89, 0.05);
+}
+
+/* Shimmer Gold — بريق الذهب */
+@utility shimmer-gold {
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(197, 160, 89, 0.2) 50%,
+      transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer-gold 3s infinite;
+}
+
+/* Absolute Sovereignty Typography */
+@utility text-sovereign {
+  @apply font-black italic tracking-tighter leading-[0.8];
+  font-size: clamp(4rem, 12vw, 16rem);
+}
+
+/* Floating Animation */
+@utility animate-sovereign-float {
+  animation: float-sovereign 8s ease-in-out infinite;
+}
+
+/* Scrollbar Hide */
+@utility scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Card Glass */
+@utility card-glass {
+  background: color-mix(in srgb, var(--card) 70%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+}
+
+@utility animate-golden-spark {
+  animation: golden-spark 3s infinite ease-in-out;
+}
+
+@utility animate-soft-pulse {
+  animation: soft-pulse 4s infinite ease-in-out;
+}
+
+/* Hero Marquee Ticker */
+@utility animate-marquee {
+  animation: marquee-scroll 20s linear infinite;
+}
+
+/* JS-Free Entrance Animations */
+@utility animate-fade-up {
+  animation: css-fade-up 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+@utility stagger-child {
+  animation: css-fade-up 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+
+.stagger-child:nth-child(1) { animation-delay: 0s; }
+.stagger-child:nth-child(2) { animation-delay: 0.08s; }
+.stagger-child:nth-child(3) { animation-delay: 0.16s; }
+.stagger-child:nth-child(4) { animation-delay: 0.24s; }
+.stagger-child:nth-child(5) { animation-delay: 0.32s; }
+.stagger-child:nth-child(6) { animation-delay: 0.40s; }
+.stagger-child:nth-child(7) { animation-delay: 0.48s; }
+.stagger-child:nth-child(8) { animation-delay: 0.56s; }
+
+/* ══════════════════════════════════════════════════════════════
+   SOVEREIGN KEYFRAMES (القديمة + الحالية معاً)
+   ══════════════════════════════════════════════════════════════ */
+
+@keyframes gradient-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes pulse-glow-gold {
+  0%, 100% { opacity: 1; transform: scale(1); box-shadow: 0 0 20px rgba(197, 160, 89, 0.2); }
+  50% { opacity: 0.8; transform: scale(1.02); box-shadow: 0 0 40px rgba(197, 160, 89, 0.4); }
+}
+
+@keyframes shimmer-gold {
+  0% { background-position: -1000px 0; }
+  100% { background-position: 1000px 0; }
+}
+
+@keyframes float-sovereign {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(1deg); }
+}
+
+@keyframes golden-spark {
+  0%, 100% { opacity: 0.3; transform: scale(1); filter: brightness(1); }
+  50% { opacity: 1; transform: scale(1.1); filter: brightness(1.5) drop-shadow(0 0 15px rgba(184, 159, 103, 0.4)); }
+}
+
+@keyframes soft-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.05); }
+}
+
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes css-fade-up {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* الحركات الحالية للغلاف الحيّ (الختم + الإقلاع) — محفوظة */
 
 @keyframes gold-pulse {
   0%, 100% { box-shadow: 0 0 20px rgba(197, 160, 89, 0.12); }
@@ -137,10 +297,6 @@
   0% { transform: translateX(-100%); }
   100% { transform: translateX(100%); }
 }
-
-/* ══════════════════════════════════════════════════════════════
-   P0 — بدائل CSS لـ framer-motion في المسار الحرج (خفض حزمة JS الأولية ~815KB)
-   ══════════════════════════════════════════════════════════════ */
 
 /* الختم السيادي — دوران الحلقة الداخلية */
 @keyframes seal-rotate {
@@ -161,7 +317,7 @@
   100% { transform: translateX(-100%) skewX(-30deg); }
 }
 
-/* تلميح شاشة الإقلاع — يظهر بعد 12 ثانية إن ظل التحميل جارياً (CSS خالص، يعمل قبل الـ hydration) */
+/* تلميح شاشة الإقلاع — يظهر بعد 12 ثانية إن ظل التحميل جارياً */
 @keyframes boot-hint-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -172,10 +328,33 @@
 .seal-shine { animation: seal-shine 6s linear infinite; }
 .boot-hint { opacity: 0; animation: boot-hint-in 0.8s ease 12s forwards; }
 
-/* احترام تفضيل تقليل الحركة */
+/* ══════════════════════════════════════════════════════════════
+   NO-JS SAFETY NET — صمام أمان القديم (شبكات بطيئة جداً)
+   ══════════════════════════════════════════════════════════════ */
+html:not(.js) [style*="opacity:0"],
+html:not(.js) [style*="opacity: 0"] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html.js-stalled [style*="opacity:0"],
+html.js-stalled [style*="opacity: 0"] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   احترام تفضيل تقليل الحركة
+   ══════════════════════════════════════════════════════════════ */
 @media (prefers-reduced-motion: reduce) {
   .seal-ring-rotate,
   .seal-shine,
-  .seal-icon-in { animation: none; }
+  .seal-icon-in,
+  .animate-fade-up,
+  .stagger-child,
+  .animate-sovereign-float,
+  .animate-golden-spark,
+  .animate-soft-pulse,
+  .animate-marquee { animation: none; }
   .seal-icon-in { opacity: 1; transform: scale(1); }
 }

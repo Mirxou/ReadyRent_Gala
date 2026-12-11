@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Cairo } from "next/font/google";
+import { Geist, Geist_Mono, Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
@@ -15,6 +15,13 @@ const geistMono = Geist_Mono({
 
 const cairo = Cairo({
   variable: "--font-cairo",
+  subsets: ["arabic", "latin"],
+});
+
+/* خط السيادة العربي من النظام القديم — Elite Arabic Pairing */
+const ibmPlexArabic = IBM_Plex_Sans_Arabic({
+  variable: "--font-ibm-plex",
+  weight: ["400", "500", "600", "700"],
   subsets: ["arabic", "latin"],
 });
 
@@ -37,7 +44,7 @@ export default function RootLayout({
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body
-        className={`${cairo.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${ibmPlexArabic.variable} ${cairo.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
       >
         {children}
         <Toaster />
