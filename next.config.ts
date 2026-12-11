@@ -66,6 +66,11 @@ const nextConfig: NextConfig = {
                 protocol: 'https',
                 hostname: 'picsum.photos',
             },
+            // picsum redirects to its CDN subdomain — allow it so next/image stays usable
+            {
+                protocol: 'https',
+                hostname: 'fastly.picsum.photos',
+            },
         ],
     },
     turbopack: {
@@ -97,7 +102,7 @@ const nextConfig: NextConfig = {
                 ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
                 : "script-src 'self' 'unsafe-inline'",
             "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://images.unsplash.com blob:",
+            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://*.picsum.photos https://images.unsplash.com blob:",
             "font-src 'self' data:",
             isDev
                 // Dev: sandbox preview needs loose WS (mini-services on other ports).
@@ -133,7 +138,7 @@ const nextConfig: NextConfig = {
                             // Added back ONLY in development: Next.js 16.5.1 + Turbopack require eval() for React dev stack-trace reconstruction.
                             "script-src 'self' 'unsafe-inline'" + (process.env.NODE_ENV !== 'production' ? " 'unsafe-eval'" : ""),
                             "style-src 'self' 'unsafe-inline'",
-                            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://images.unsplash.com blob:",
+                            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://*.picsum.photos https://images.unsplash.com blob:",
                             "font-src 'self' data:",
                             // P2 fix: pin WS to app origin + known notifications service instead of wildcard ws:/wss:
                             "connect-src 'self' wss://standard.rent ws://localhost:3004 wss://localhost:3004",
