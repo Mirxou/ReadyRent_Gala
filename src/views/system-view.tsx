@@ -320,6 +320,58 @@ interface AdminBookingRow {
   createdAt: string;
 }
 
+/* ═══ واجهات التحليلات (جسر 7-c) — مطابقة لأشكال مسارات
+ * /api/analytics/* بنسختها camelCase الخالية من المغلف ═══ */
+
+interface AnalyticsDashboard {
+  totalUsers: number;
+  totalVendors: number;
+  totalProducts: number;
+  totalBookings: number;
+  completedRevenue: number;
+  pendingRevenue: number;
+  activeRevenue: number;
+  activeBookings: number;
+  pendingBookings: number;
+  completedBookings: number;
+  activeProducts: number;
+  thisMonthBookings: number;
+  lastMonthBookings: number;
+  growthPercent: number;
+}
+
+interface AnalyticsRevenuePoint {
+  date: string;
+  revenue: number;
+  bookings: number;
+}
+
+interface AnalyticsTopProduct {
+  id: string;
+  nameAr: string;
+  bookings: number;
+  revenue: number;
+  rating: number;
+}
+
+interface AnalyticsSalesCategory {
+  categoryId: string;
+  name: string;
+  slug: string;
+  revenue: number;
+  bookings: number;
+  revenuePercentage: number;
+}
+
+interface AnalyticsSalesReport {
+  periodDays: number;
+  startDate: string;
+  endDate: string;
+  totalRevenue: number;
+  totalBookings: number;
+  categories: AnalyticsSalesCategory[];
+}
+
 const ROLE_LABELS: Record<string, string> = {
   customer: "زبون",
   vendor: "بائع",
@@ -1034,6 +1086,268 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
           )}
         </GlassPanel>
       )}
+
+      {/* التحليلات والإيرادات — جسر 7-c (مدير/طاقم فقط) */}
+      <AnalyticsPanel refreshKey={refreshKey} />
     </>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * التحليلات والإيرادات (جسر 7-c): تجلب لوحة التحليلات وسلسلة الإيراد
+ * والمنتجات الأكثر طلباً وتقرير المبيعات بالتوازي من /api/analytics/*،
+ * وتعرضها كبلاطات إحصاء + قائمة إيراد آخر عشرة أيام + قائمة منتجات
+ * مقتضبة + رقائق ملخص المبيعات — بلا مكتبات رسوم. تُعرض داخل أقسام
+ * الإدارة فقط (البوابة في AdminSections أعلاه + الدور على الخادم).
+ * ═══════════════════════════════════════════════════════════════ */
+function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
+  const [dash, setDash] = useState<AnalyticsDashboard | null>(null);
+  const [revenue, setRevenue] = useState<AnalyticsRevenuePoint[]>([]);
+  const [topProducts, setTopProducts] = useState<AnalyticsTopProduct[]>([]);
+  const [sales, setSales] = useState<AnalyticsSalesReport | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // ── جلب التحليلات الأربعة بالتوازي ──
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      fetch("/api/analytics/admin/dashboard"),
+      fetch("/api/analytics/admin/revenue?days=30"),
+      fetch("/api/analytics/products/top_products"),
+      fetch("/api/analytics/admin/sales-report?days=30"),
+    ])
+      .then(async ([d, r, p, s]) => {
+        if (!alive) return;
+        if (!d.ok || !r.ok || !p.ok || !s.ok) {
+          throw new Error("fetch");
+        }
+        const [dj, rj, pj, sj] = await Promise.all([
+          d.json(),
+          r.json(),
+          p.json(),
+          s.json(),
+        ]);
+        setDash(dj);
+        setRevenue(Array.isArray(rj) ? rj : []);
+        setTopProducts(Array.isArray(pj) ? pj : []);
+        setSales(sj);
+        setError(null);
+      })
+      .catch(() => {
+        if (alive) setError("تعذّر تحميل التحليلات — حاول مجدداً");
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <Skeleton className="h-28 rounded-[28px] bg-white/5" />
+        <Skeleton className="h-64 rounded-[32px] bg-white/5" />
+      </div>
+    );
+  }
+
+  const dashTiles = dash
+    ? [
+        {
+          icon: Users,
+          label: "الأعضاء",
+          value: String(dash.totalUsers),
+          hint: "حسابات مسجّلة",
+        },
+        {
+          icon: Building2,
+          label: "البائعون",
+          value: String(dash.totalVendors),
+          hint: "متاجر مسجّلة",
+        },
+        {
+          icon: ShoppingBag,
+          label: "المنتجات",
+          value: String(dash.totalProducts),
+          hint: `متاح ${dash.activeProducts}`,
+        },
+        {
+          icon: CalendarDays,
+          label: "الحجوزات",
+          value: String(dash.totalBookings),
+          hint: `معلّق ${dash.pendingBookings} · مكتمل ${dash.completedBookings}`,
+        },
+        {
+          icon: Banknote,
+          label: "إيراد المكتمل",
+          value: formatDZD(dash.completedRevenue),
+          hint: "إجمالي محصّل",
+        },
+        {
+          icon: Banknote,
+          label: "إيراد معلّق",
+          value: formatDZD(dash.pendingRevenue),
+          hint: "بانتظار التأكيد",
+        },
+        {
+          icon: Activity,
+          label: "إيراد جارٍ",
+          value: formatDZD(dash.activeRevenue),
+          hint: "حجوزات نشطة",
+        },
+        {
+          icon: TrendingUp,
+          label: "نمو الشهر",
+          value: `${dash.growthPercent}%`,
+          hint: `${dash.thisMonthBookings} هذا الشهر · ${dash.lastMonthBookings} الفائت`,
+        },
+      ]
+    : [];
+
+  // آخر عشرة أيام — الأحدث أولاً
+  const last10 = revenue.slice(-10).reverse();
+
+  return (
+    <GlassPanel
+      variant="obsidian"
+      gradientBorder
+      className="rounded-[32px] p-6"
+    >
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="flex items-center gap-2 text-sm font-black text-white">
+          <TrendingUp className="h-4 w-4 text-sovereign-gold" />
+          التحليلات والإيرادات
+        </h3>
+        {sales && (
+          <span className="text-[10px] font-black text-white/40">
+            آخر {sales.periodDays} يوماً · {formatDZD(sales.totalRevenue)}
+          </span>
+        )}
+      </div>
+
+      {error && (
+        <div className="flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+          <p className="text-xs font-bold text-red-300">{error}</p>
+        </div>
+      )}
+
+      {dash && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {dashTiles.map((t) => (
+            <div
+              key={t.label}
+              className="flex flex-col items-center gap-1.5 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 text-center"
+            >
+              <t.icon className="h-4 w-4 text-sovereign-gold" />
+              <span className="text-base font-black text-white">{t.value}</span>
+              <span className="text-[10px] font-black text-white/40">
+                {t.label}
+              </span>
+              <span className="text-[8px] font-bold text-white/25">
+                {t.hint}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* سلسلة الإيراد اليومي — آخر عشرة أيام */}
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <h4 className="mb-3 flex items-center gap-2 text-xs font-black text-white">
+            <TrendingUp className="h-3.5 w-3.5 text-sovereign-gold" />
+            إيراد آخر عشرة أيام
+          </h4>
+          {last10.length > 0 ? (
+            <ol className="max-h-96 space-y-2 overflow-y-auto pr-1">
+              {last10.map((r) => (
+                <li
+                  key={r.date}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2.5"
+                >
+                  <div className="space-y-0.5 text-right">
+                    <p dir="ltr" className="text-[11px] font-black text-white/75">
+                      {new Date(r.date).toLocaleDateString("ar-DZ")}
+                    </p>
+                    <p className="text-[9px] font-bold text-white/30">
+                      {r.bookings} حجزاً مكتمل
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs font-black text-sovereign-gold">
+                    {formatDZD(r.revenue)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-center text-[11px] font-bold text-white/35">
+              لا إيراد مسجّل في النافذة الحالية
+            </p>
+          )}
+        </div>
+
+        {/* المنتجات الأكثر طلباً */}
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <h4 className="mb-3 flex items-center gap-2 text-xs font-black text-white">
+            <ShoppingBag className="h-3.5 w-3.5 text-sovereign-gold" />
+            المنتجات الأكثر طلباً
+          </h4>
+          {topProducts.length > 0 ? (
+            <ol className="max-h-96 space-y-2 overflow-y-auto pr-1">
+              {topProducts.map((p, i) => (
+                <li
+                  key={p.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2.5"
+                >
+                  <div className="space-y-0.5 text-right">
+                    <p className="text-[11px] font-black text-white/80">
+                      {i + 1}. {p.nameAr}
+                    </p>
+                    <p className="text-[9px] font-bold text-white/30">
+                      {p.bookings} حجزاً مكتمل · التقييم {" "}
+                      {p.rating.toFixed(1)}
+                    </p>
+                  </div>
+                  <span className="shrink-0 text-xs font-black text-sovereign-gold">
+                    {formatDZD(p.revenue)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="text-center text-[11px] font-bold text-white/35">
+              لا منتجات في الترتيب بعد
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* رقائق ملخص تقرير المبيعات */}
+      {sales && (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="rounded-full border border-sovereign-gold/30 bg-sovereign-gold/10 px-3 py-1.5 text-[10px] font-black text-sovereign-gold">
+            إجمالي الفترة {formatDZD(sales.totalRevenue)}
+          </span>
+          <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/60">
+            {sales.totalBookings} حجزاً مكتمل
+          </span>
+          <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/60">
+            نافذة {sales.periodDays} يوماً
+          </span>
+          {sales.categories.slice(0, 3).map((c) => (
+            <span
+              key={c.categoryId}
+              className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/60"
+            >
+              {c.name} · {c.revenuePercentage}%
+            </span>
+          ))}
+        </div>
+      )}
+    </GlassPanel>
   );
 }

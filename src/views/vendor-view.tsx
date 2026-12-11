@@ -16,6 +16,9 @@ import {
   PlayCircle,
   Power,
   Wallet,
+  Pencil,
+  Plus,
+  Trash2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,6 +30,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
@@ -62,6 +73,29 @@ interface VendorProduct {
   listingType: string;
   categoryName: string | null;
   primaryImage: string | null;
+}
+
+/* ── تصنيفات الكتالوج العام (لتعبئة نموذج المنتج) ── */
+interface CatalogCategoryOption {
+  id: string;
+  nameAr: string;
+  slug: string;
+}
+
+/** تفاصيل المنتج المملوءة من GET /api/products/admin/[id] */
+interface AdminProductDetail {
+  id: string;
+  name: string;
+  nameAr: string;
+  description: string | null;
+  pricePerDay: number;
+  depositAmount: number;
+  primaryImage: string | null;
+  locationName: string | null;
+  listingType: string;
+  isAvailable: boolean;
+  categoryId: string;
+  images: unknown[];
 }
 
 interface DashboardPayload {
@@ -187,6 +221,27 @@ export function VendorView({
   const [payoutDestination, setPayoutDestination] = useState("");
   const [payoutSubmitting, setPayoutSubmitting] = useState(false);
 
+  // ── إدارة منتجات المتجر (إضافة/تعديل/حذف عبر /api/products/admin) ──
+  const [categories, setCategories] = useState<CatalogCategoryOption[]>([]);
+  const [productDialogOpen, setProductDialogOpen] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [productDetailLoading, setProductDetailLoading] = useState(false);
+  const [productSubmitting, setProductSubmitting] = useState(false);
+  const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
+  const [productFlash, setProductFlash] = useState<string | null>(null);
+  const [productError, setProductError] = useState<string | null>(null);
+  const [productFormError, setProductFormError] = useState<string | null>(null);
+
+  const [pfNameAr, setPfNameAr] = useState("");
+  const [pfName, setPfName] = useState("");
+  const [pfDescription, setPfDescription] = useState("");
+  const [pfPrice, setPfPrice] = useState("");
+  const [pfDeposit, setPfDeposit] = useState("");
+  const [pfCategory, setPfCategory] = useState("");
+  const [pfListingType, setPfListingType] = useState("rental");
+  const [pfLocation, setPfLocation] = useState("");
+  const [pfImage, setPfImage] = useState("");
+
   const load = useCallback(() => {
     fetch("/api/vendors/dashboard")
       .then(async (res) => {
@@ -295,6 +350,169 @@ export function VendorView({
     },
     [load]
   );
+
+  // ── تصنيفات الكتالوج العام (تُجلب عند أول فتح للحوار) ──
+  const loadCategories = useCallback(() => {
+    fetch("/api/catalog")
+      .then(async (res) => {
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
+        setCategories(payload?.categories ?? []);
+      })
+      .catch(() => {
+        // فشل صامت — تُعاد المحاولة عند فتح الحوار مجدداً
+      });
+  }, []);
+
+  const resetProductForm = () => {
+    setPfNameAr("");
+    setPfName("");
+    setPfDescription("");
+    setPfPrice("");
+    setPfDeposit("");
+    setPfCategory("");
+    setPfListingType("rental");
+    setPfLocation("");
+    setPfImage("");
+  };
+
+  // فتح حوار إضافة منتج جديد
+  const openAddProduct = () => {
+    setEditingProductId(null);
+    setProductFormError(null);
+    resetProductForm();
+    setProductDialogOpen(true);
+    if (categories.length === 0) loadCategories();
+  };
+
+  // فتح حوار تعديل منتج — تُجلب التفاصيل من /api/products/admin/[id]
+  const openEditProduct = async (id: string) => {
+    setEditingProductId(id);
+    setProductFormError(null);
+    resetProductForm();
+    setProductDialogOpen(true);
+    setProductDetailLoading(true);
+    if (categories.length === 0) loadCategories();
+    try {
+      const res = await fetch(`/api/products/admin/${id}`);
+      const payload = (await res.json().catch(() => null)) as AdminProductDetail | { error?: string } | null;
+      if (!res.ok) {
+        setProductDialogOpen(false);
+        setProductError((payload as { error?: string } | null)?.error ?? "تعذّر تحميل بيانات المنتج");
+        return;
+      }
+      const p = payload as AdminProductDetail;
+      setPfNameAr(p.nameAr ?? "");
+      setPfName(p.name ?? "");
+      setPfDescription(p.description ?? "");
+      setPfPrice(String(p.pricePerDay ?? ""));
+      setPfDeposit(String(p.depositAmount ?? ""));
+      setPfCategory(p.categoryId ?? "");
+      setPfListingType(p.listingType === "sale" ? "sale" : "rental");
+      setPfLocation(p.locationName ?? "");
+      setPfImage(p.primaryImage ?? "");
+    } catch {
+      setProductDialogOpen(false);
+      setProductError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setProductDetailLoading(false);
+    }
+  };
+
+  // حفظ النموذج: إنشاء عبر POST أو تحديث عبر PUT
+  const submitProductForm = async () => {
+    setProductFormError(null);
+    setProductFlash(null);
+    const price = Number(pfPrice);
+    if (!pfNameAr.trim()) {
+      setProductFormError("اسم المنتج بالعربية مطلوب");
+      return;
+    }
+    if (!Number.isInteger(price) || price <= 0) {
+      setProductFormError("أدخل سعراً يومياً صحيحاً بالدينار (أكبر من صفر)");
+      return;
+    }
+    let deposit: number | null = null;
+    if (pfDeposit.trim() !== "") {
+      deposit = Number(pfDeposit);
+      if (!Number.isInteger(deposit) || deposit < 0) {
+        setProductFormError("الوديعة يجب أن تكون عدداً صحيحاً غير سالب");
+        return;
+      }
+    }
+    if (!pfCategory) {
+      setProductFormError("اختر تصنيفاً للمنتج");
+      return;
+    }
+    setProductSubmitting(true);
+    try {
+      const body = {
+        nameAr: pfNameAr.trim(),
+        name: pfName.trim(),
+        description: pfDescription.trim(),
+        pricePerDay: price,
+        depositAmount: deposit ?? undefined,
+        categoryId: pfCategory,
+        listingType: pfListingType,
+        locationName: pfLocation.trim(),
+        primaryImage: pfImage.trim() || null,
+      };
+      const res = editingProductId
+        ? await fetch(`/api/products/admin/${editingProductId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        : await fetch("/api/products/admin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setProductFormError(payload?.error ?? "تعذّر حفظ المنتج");
+        return;
+      }
+      setProductDialogOpen(false);
+      const savedName = payload?.nameAr ?? pfNameAr.trim();
+      setProductFlash(
+        editingProductId
+          ? `تم تحديث «${savedName}» بنجاح`
+          : `تمت إضافة «${savedName}» إلى متجرك بنجاح`
+      );
+      resetProductForm();
+      setEditingProductId(null);
+      load(); // إعادة تحميل كاملة (إحصائيات + منتجات)
+    } catch {
+      setProductFormError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setProductSubmitting(false);
+    }
+  };
+
+  // حذف منتج — تأكيد عربي ثم DELETE (409 من الخادم عند حجوزات نشطة)
+  const deleteProduct = async (id: string) => {
+    if (!window.confirm("حذف هذا المنتج نهائياً من متجرك؟ لا يمكن التراجع عن الحذف.")) {
+      return;
+    }
+    setDeletingProductId(id);
+    setProductError(null);
+    setProductFlash(null);
+    try {
+      const res = await fetch(`/api/products/admin/${id}`, { method: "DELETE" });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setProductError(payload?.error ?? "تعذّر حذف المنتج");
+        return;
+      }
+      setProductFlash("تم حذف المنتج من المتجر");
+      load();
+    } catch {
+      setProductError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setDeletingProductId(null);
+    }
+  };
 
   if (loading) {
     return (
@@ -690,15 +908,47 @@ export function VendorView({
         )}
       </div>
 
-      {/* ── منتجات المتجر ── */}
+      {/* ── منتجات المتجر (إتاحة + إضافة/تعديل/حذف) ── */}
       <div className="space-y-3">
-        <h2 className="flex items-center gap-3 text-lg font-black text-white">
-          <Package className="h-5 w-5 text-sovereign-gold" />
-          منتجات المتجر
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
-            {products.length}
-          </span>
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-3 text-lg font-black text-white">
+            <Package className="h-5 w-5 text-sovereign-gold" />
+            منتجات المتجر
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
+              {products.length}
+            </span>
+          </h2>
+          <SovereignButton variant="primary" size="sm" onClick={openAddProduct}>
+            <Plus className="h-4 w-4" />
+            إضافة منتج
+          </SovereignButton>
+        </div>
+
+        {productFlash && (
+          <p className="flex items-center justify-between gap-2 rounded-[24px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-300">
+            {productFlash}
+            <button
+              onClick={() => setProductFlash(null)}
+              aria-label="إغلاق الرسالة"
+              className="shrink-0 text-emerald-300/60 hover:text-emerald-200"
+            >
+              <XCircle className="h-4 w-4" />
+            </button>
+          </p>
+        )}
+
+        {productError && (
+          <p className="flex items-center justify-between gap-2 rounded-[24px] border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs font-bold text-red-300">
+            {productError}
+            <button
+              onClick={() => setProductError(null)}
+              aria-label="إغلاق رسالة الخطأ"
+              className="shrink-0 text-red-300/60 hover:text-red-200"
+            >
+              <XCircle className="h-4 w-4" />
+            </button>
+          </p>
+        )}
 
         <ul className="max-h-96 space-y-2 overflow-y-auto" role="list">
           {products.map((p) => (
@@ -725,29 +975,246 @@ export function VendorView({
                   {p.listingType === "sale" ? " · للبيع" : " · للإيجار"}
                 </p>
               </div>
-              <SovereignButton
-                variant={p.isAvailable ? "secondary" : "primary"}
-                size="sm"
-                disabled={busyProductId === p.id}
-                onClick={() => {
-                  setBusyProductId(p.id);
-                  void runAction(
-                    { action: "toggle-product", productId: p.id },
-                    setBusyProductId
-                  );
-                }}
-              >
-                {busyProductId === p.id ? (
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Power className="h-4 w-4" />
-                )}
-                {p.isAvailable ? "إيقاف العرض" : "إتاحة للعرض"}
-              </SovereignButton>
+              <div className="flex flex-wrap items-center gap-2">
+                <SovereignButton
+                  variant={p.isAvailable ? "secondary" : "primary"}
+                  size="sm"
+                  disabled={busyProductId === p.id || deletingProductId === p.id}
+                  onClick={() => {
+                    setBusyProductId(p.id);
+                    void runAction(
+                      { action: "toggle-product", productId: p.id },
+                      setBusyProductId
+                    );
+                  }}
+                >
+                  {busyProductId === p.id ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Power className="h-4 w-4" />
+                  )}
+                  {p.isAvailable ? "إيقاف العرض" : "إتاحة للعرض"}
+                </SovereignButton>
+                <SovereignButton
+                  variant="ghost"
+                  size="sm"
+                  disabled={busyProductId === p.id || deletingProductId === p.id}
+                  onClick={() => void openEditProduct(p.id)}
+                >
+                  <Pencil className="h-4 w-4" />
+                  تعديل
+                </SovereignButton>
+                <SovereignButton
+                  variant="danger"
+                  size="sm"
+                  disabled={busyProductId === p.id || deletingProductId === p.id}
+                  onClick={() => void deleteProduct(p.id)}
+                >
+                  {deletingProductId === p.id ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
+                  حذف
+                </SovereignButton>
+              </div>
             </li>
           ))}
         </ul>
       </div>
+
+      {/* ── حوار إضافة/تعديل منتج ── */}
+      <Dialog
+        open={productDialogOpen}
+        onOpenChange={(o) => {
+          setProductDialogOpen(o);
+          if (!o) {
+            setEditingProductId(null);
+            setProductFormError(null);
+          }
+        }}
+      >
+        <DialogContent
+          dir="rtl"
+          className="max-h-[90vh] max-w-lg overflow-y-auto rounded-[32px] border-sovereign-gold/20 bg-sovereign-obsidian/95 p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:p-8"
+        >
+          <DialogHeader dir="rtl">
+            <DialogTitle className="text-right text-lg font-black text-white">
+              {editingProductId ? "تعديل المنتج" : "إضافة منتج جديد"}
+            </DialogTitle>
+            <DialogDescription className="text-right text-xs font-bold text-white/40">
+              الحقول المعلّمة بنجمة مطلوبة — الأسعار بالدينار الجزائري الكامل.
+            </DialogDescription>
+          </DialogHeader>
+
+          {productFormError && (
+            <p className="flex items-center gap-2 rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs font-bold text-red-300">
+              <AlertCircle className="h-4 w-4" />
+              {productFormError}
+            </p>
+          )}
+
+          {productDetailLoading ? (
+            <Skeleton className="h-72 w-full rounded-[24px]" />
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="pf-name-ar" className="text-[11px] font-black text-white/60">
+                  الاسم بالعربية *
+                </Label>
+                <Input
+                  id="pf-name-ar"
+                  value={pfNameAr}
+                  onChange={(e) => setPfNameAr(e.target.value)}
+                  aria-label="اسم المنتج بالعربية"
+                  placeholder="مثال: خيمة قماشية أربع مقاعد"
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pf-name" className="text-[11px] font-black text-white/60">
+                  الاسم اللاتيني (اختياري)
+                </Label>
+                <Input
+                  id="pf-name"
+                  dir="ltr"
+                  value={pfName}
+                  onChange={(e) => setPfName(e.target.value)}
+                  aria-label="اسم المنتج اللاتيني"
+                  placeholder="Canvas Tent 4P"
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pf-price" className="text-[11px] font-black text-white/60">
+                  السعر اليومي (دج) *
+                </Label>
+                <Input
+                  id="pf-price"
+                  type="number"
+                  dir="ltr"
+                  inputMode="numeric"
+                  min={1}
+                  value={pfPrice}
+                  onChange={(e) => setPfPrice(e.target.value)}
+                  aria-label="السعر اليومي بالدينار"
+                  placeholder="2500"
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pf-deposit" className="text-[11px] font-black text-white/60">
+                  الوديعة (دج)
+                </Label>
+                <Input
+                  id="pf-deposit"
+                  type="number"
+                  dir="ltr"
+                  inputMode="numeric"
+                  min={0}
+                  value={pfDeposit}
+                  onChange={(e) => setPfDeposit(e.target.value)}
+                  aria-label="مبلغ الوديعة بالدينار"
+                  placeholder="5000"
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11px] font-black text-white/60">التصنيف *</Label>
+                <Select value={pfCategory} onValueChange={setPfCategory} dir="rtl">
+                  <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
+                    <SelectValue placeholder="اختر التصنيف" />
+                  </SelectTrigger>
+                  <SelectContent dir="rtl">
+                    {categories.map((c) => (
+                      <SelectItem key={c.id} value={c.id}>
+                        {c.nameAr}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11px] font-black text-white/60">نوع الإدراج</Label>
+                <Select value={pfListingType} onValueChange={setPfListingType} dir="rtl">
+                  <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent dir="rtl">
+                    <SelectItem value="rental">للإيجار</SelectItem>
+                    <SelectItem value="sale">للبيع</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pf-location" className="text-[11px] font-black text-white/60">
+                  الموقع (اختياري)
+                </Label>
+                <Input
+                  id="pf-location"
+                  value={pfLocation}
+                  onChange={(e) => setPfLocation(e.target.value)}
+                  aria-label="موقع المنتج"
+                  placeholder="الجزائر العاصمة"
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="pf-image" className="text-[11px] font-black text-white/60">
+                  رابط الصورة الرئيسية (اختياري)
+                </Label>
+                <Input
+                  id="pf-image"
+                  dir="ltr"
+                  value={pfImage}
+                  onChange={(e) => setPfImage(e.target.value)}
+                  aria-label="رابط صورة المنتج"
+                  placeholder="https://..."
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              <div className="space-y-1.5 md:col-span-2">
+                <Label htmlFor="pf-description" className="text-[11px] font-black text-white/60">
+                  الوصف (اختياري)
+                </Label>
+                <Textarea
+                  id="pf-description"
+                  value={pfDescription}
+                  onChange={(e) => setPfDescription(e.target.value)}
+                  aria-label="وصف المنتج"
+                  placeholder="وصف مختصر للمنتج وحالته وشروط الإيجار..."
+                  className="min-h-24 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <SovereignButton
+              variant="secondary"
+              size="sm"
+              disabled={productSubmitting || productDetailLoading}
+              onClick={() => {
+                setProductDialogOpen(false);
+                setEditingProductId(null);
+                setProductFormError(null);
+              }}
+            >
+              إلغاء
+            </SovereignButton>
+            <SovereignButton
+              variant="primary"
+              size="sm"
+              isLoading={productSubmitting}
+              disabled={productDetailLoading}
+              onClick={() => void submitProductForm()}
+            >
+              <Package className="h-4 w-4" />
+              {editingProductId ? "حفظ التعديلات" : "إضافة المنتج"}
+            </SovereignButton>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

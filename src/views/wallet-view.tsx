@@ -39,6 +39,14 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
   const [flash, setFlash] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // (7-a) حل المستقبِل بمعرّف بشري (بريد أو هاتف) قبل التحويل — GET resolve-recipient
+  const [resolvedRecipient, setResolvedRecipient] = useState<{
+    id: string;
+    name: string;
+    isVerified: boolean;
+  } | null>(null);
+  const [resolving, setResolving] = useState(false);
+
   const load = useCallback(() => {
     fetch("/api/wallet")
       .then(async (res) => {
@@ -60,6 +68,41 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
     load();
   }, [load, refreshKey]);
 
+  // (7-a) تحقق من المستقبِل بالبريد أو الهاتف ثم عرض اسمه قبل التحويل
+  const resolveRecipient = useCallback(async () => {
+    const identifier = recipient.trim();
+    if (identifier.length < 3) {
+      setActionError("المعرّف قصير جداً — أدخل بريداً أو هاتفاً");
+      return;
+    }
+    setResolving(true);
+    setActionError(null);
+    try {
+      const res = await fetch(
+        `/api/wallet/resolve-recipient?identifier=${encodeURIComponent(identifier)}`
+      );
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setResolvedRecipient(null);
+        setActionError(payload?.error ?? "تعذّر التحقق من المستقبِل");
+        return;
+      }
+      setResolvedRecipient(
+        payload?.recipient
+          ? {
+              id: payload.recipient.id as string,
+              name: payload.recipient.name as string,
+              isVerified: Boolean(payload.recipient.isVerified),
+            }
+          : null
+      );
+    } catch {
+      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setResolving(false);
+    }
+  }, [recipient]);
+
   const runWalletAction = useCallback(
     async (kind: "topup" | "withdraw" | "transfer") => {
       setBusy(true);
@@ -68,7 +111,9 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
         const body: Record<string, unknown> = { amount: Number(amount) };
         if (kind === "withdraw") body.method = method;
         if (kind === "transfer") {
-          body.recipientEmail = recipient.trim();
+          // (7-a) إن حُلّ المستقبِل بالمعرّف البشري نرسل المعرف، وإلا بريد مباشر
+          if (resolvedRecipient?.id) body.recipientId = resolvedRecipient.id;
+          else body.recipientEmail = recipient.trim();
           if (note.trim()) body.note = note.trim();
         }
         const res = await fetch(`/api/wallet/${kind}`, {
@@ -91,6 +136,7 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
         );
         setRecipient("");
         setNote("");
+        setResolvedRecipient(null);
         load();
       } catch {
         setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
@@ -98,7 +144,7 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
         setBusy(false);
       }
     },
-    [amount, method, recipient, note, load]
+    [amount, method, recipient, note, resolvedRecipient, load]
   );
 
   return (
@@ -327,17 +373,55 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
                   htmlFor="recipient"
                   className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55"
                 >
-                  بريد المستقبِل
+                  بريد أو هاتف المستقبِل
                 </label>
-                <input
-                  id="recipient"
-                  type="email"
-                  dir="ltr"
-                  value={recipient}
-                  onChange={(e) => setRecipient(e.target.value)}
-                  placeholder="user@standard.dz"
-                  className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                />
+                <div className="flex gap-2">
+                  <input
+                    id="recipient"
+                    type="text"
+                    dir="ltr"
+                    value={recipient}
+                    onChange={(e) => {
+                      setRecipient(e.target.value);
+                      setResolvedRecipient(null);
+                    }}
+                    placeholder="user@standard.dz أو 0770 000 000"
+                    className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => void resolveRecipient()}
+                    disabled={resolving || busy}
+                    aria-label="التحقق من المستقبِل"
+                    className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-sovereign-gold/30 bg-sovereign-gold/10 px-4 text-[11px] font-black text-sovereign-gold transition hover:bg-sovereign-gold/20 disabled:opacity-50"
+                  >
+                    {resolving ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <ShieldCheck className="h-4 w-4" />
+                    )}
+                    تحقّق
+                  </button>
+                </div>
+                {resolvedRecipient && (
+                  <div
+                    role="status"
+                    className="flex items-center justify-between rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5"
+                  >
+                    <span className="text-[11px] font-bold text-emerald-300">
+                      المستقبِل: {resolvedRecipient.name}
+                      {resolvedRecipient.isVerified ? " — موثّق" : ""}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setResolvedRecipient(null)}
+                      aria-label="إلغاء التحديد"
+                      className="text-emerald-300/60 transition hover:text-emerald-200"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
               </div>
             )}
 

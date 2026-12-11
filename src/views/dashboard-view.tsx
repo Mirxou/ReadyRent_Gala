@@ -1,16 +1,21 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Wallet as WalletIcon,
   Gauge,
   ShieldCheck,
   BadgeCheck,
+  KeyRound,
+  UserRound,
+  Loader2,
 } from "lucide-react";
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignSeal } from "@/shared/components/sovereign/sovereign-seal";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import type { SessionUser } from "./types";
 import { formatDZD } from "./types";
 
@@ -118,6 +123,299 @@ export function DashboardView({
           </div>
         </div>
       </GlassPanel>
+
+      {/* ── حسابي — منقول من لوحة الإعدادات القديمة (مهمة 7-a) ── */}
+      <AccountSection user={user} />
     </div>
+  );
+}
+
+/* ══ بطاقة الحساب: بيانات الملف الشخصي + تغيير كلمة المرور ══ */
+function AccountSection({ user }: { user: SessionUser }) {
+  // ── نموذج الملف الشخصي (PUT /api/auth/profile) ──
+  const [firstName, setFirstName] = useState(user.firstName ?? "");
+  const [lastName, setLastName] = useState(user.lastName ?? "");
+  const [phone, setPhone] = useState("");
+  const [username, setUsername] = useState(user.username ?? "");
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [profileFlash, setProfileFlash] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  // ── نموذج كلمة المرور (POST /api/auth/change-password) ──
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwFlash, setPwFlash] = useState<string | null>(null);
+  const [pwError, setPwError] = useState<string | null>(null);
+
+  // تعبئة الهاتف من الملف الشخصي الكامل (غير موجود في خاصية الجلسة)
+  useEffect(() => {
+    fetch("/api/auth/profile")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => {
+        if (p?.phone) setPhone(p.phone);
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveProfile = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setProfileBusy(true);
+    setProfileError(null);
+    setProfileFlash(null);
+    try {
+      const res = await fetch("/api/auth/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstName, lastName, phone, username }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setProfileError(data?.error ?? "تعذّر حفظ البيانات — حاول مجدداً");
+        return;
+      }
+      // تحديث الحقول من استجابة الخادم (تحديث محلي بعد الحفظ)
+      setFirstName(data?.firstName ?? "");
+      setLastName(data?.lastName ?? "");
+      setPhone(data?.phone ?? "");
+      setUsername(data?.username ?? "");
+      setProfileFlash("تم حفظ البيانات بنجاح");
+    } catch {
+      setProfileError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setProfileBusy(false);
+    }
+  };
+
+  const changePassword = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setPwError(null);
+    setPwFlash(null);
+    if (newPassword !== confirmPassword) {
+      setPwError("كلمة المرور الجديدة وتأكيدها غير متطابقتين");
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setPwError(data?.error ?? "تعذّر تغيير كلمة المرور — حاول مجدداً");
+        return;
+      }
+      setPwFlash(data?.message ?? "تم تغيير كلمة المرور بنجاح");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch {
+      setPwError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setPwBusy(false);
+    }
+  };
+
+  const fieldLabel =
+    "text-[10px] font-black uppercase tracking-[0.15em] text-white/50";
+  const fieldInput =
+    "h-11 rounded-2xl border-white/10 bg-white/5 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold";
+
+  return (
+    <GlassPanel
+      variant="obsidian"
+      className="w-full rounded-[32px] border-white/10 bg-sovereign-obsidian/60 p-6"
+    >
+      <div className="space-y-6">
+        <h3 className="flex items-center gap-2 text-sm font-black text-white/80">
+          <UserRound className="h-4 w-4 text-sovereign-gold" />
+          حسابي
+        </h3>
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          {/* ── بطاقة بيانات الملف الشخصي ── */}
+          <form
+            onSubmit={saveProfile}
+            className="space-y-4 rounded-[24px] border border-white/10 bg-white/[0.02] p-5"
+            noValidate
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="acct-first-name" className={fieldLabel}>
+                  الاسم الأول
+                </Label>
+                <Input
+                  id="acct-first-name"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="الاسم الأول"
+                  className={fieldInput}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="acct-last-name" className={fieldLabel}>
+                  الاسم الأخير
+                </Label>
+                <Input
+                  id="acct-last-name"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="الاسم الأخير"
+                  className={fieldInput}
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="acct-phone" className={fieldLabel}>
+                  الهاتف
+                </Label>
+                <Input
+                  id="acct-phone"
+                  dir="ltr"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="0770 000 000"
+                  className={fieldInput}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="acct-username" className={fieldLabel}>
+                  اسم المستخدم
+                </Label>
+                <Input
+                  id="acct-username"
+                  dir="ltr"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="3–30 حرفاً"
+                  className={fieldInput}
+                />
+              </div>
+            </div>
+
+            {profileError && (
+              <p
+                role="alert"
+                className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-[11px] font-bold text-red-300"
+              >
+                {profileError}
+              </p>
+            )}
+            {profileFlash && (
+              <p
+                role="status"
+                className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-[11px] font-bold text-emerald-300"
+              >
+                {profileFlash}
+              </p>
+            )}
+
+            <SovereignButton
+              type="submit"
+              variant="primary"
+              size="sm"
+              disabled={profileBusy}
+              className="w-full"
+            >
+              {profileBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <UserRound className="h-4 w-4" />
+              )}
+              حفظ البيانات
+            </SovereignButton>
+          </form>
+
+          {/* ── بطاقة تغيير كلمة المرور ── */}
+          <form
+            onSubmit={changePassword}
+            className="space-y-4 rounded-[24px] border border-white/10 bg-white/[0.02] p-5"
+            noValidate
+          >
+            <div className="space-y-1.5">
+              <Label htmlFor="acct-cur-pw" className={fieldLabel}>
+                كلمة المرور الحالية
+              </Label>
+              <Input
+                id="acct-cur-pw"
+                type="password"
+                dir="ltr"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="••••••••"
+                className={fieldInput}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="acct-new-pw" className={fieldLabel}>
+                كلمة المرور الجديدة
+              </Label>
+              <Input
+                id="acct-new-pw"
+                type="password"
+                dir="ltr"
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="8 أحرف على الأقل"
+                className={fieldInput}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="acct-conf-pw" className={fieldLabel}>
+                تأكيد كلمة المرور
+              </Label>
+              <Input
+                id="acct-conf-pw"
+                type="password"
+                dir="ltr"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="••••••••"
+                className={fieldInput}
+              />
+            </div>
+
+            {pwError && (
+              <p
+                role="alert"
+                className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-[11px] font-bold text-red-300"
+              >
+                {pwError}
+              </p>
+            )}
+            {pwFlash && (
+              <p
+                role="status"
+                className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-[11px] font-bold text-emerald-300"
+              >
+                {pwFlash}
+              </p>
+            )}
+
+            <SovereignButton
+              type="submit"
+              variant="secondary"
+              size="sm"
+              disabled={pwBusy}
+              className="w-full"
+            >
+              {pwBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="h-4 w-4" />
+              )}
+              تغيير كلمة المرور
+            </SovereignButton>
+          </form>
+        </div>
+      </div>
+    </GlassPanel>
   );
 }

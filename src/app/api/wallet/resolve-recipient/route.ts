@@ -1,0 +1,76 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+
+/**
+ * ═══════════════════════════════════════════════════════════════
+ * STANDARD.Rent — Resolve Recipient API Route (مهمة 7-a)
+ * GET /api/wallet/resolve-recipient?identifier=<بريد_أو_هاتف>
+ * ═══════════════════════════════════════════════════════════════
+ * منقول من _legacy_app/api/wallet/resolve-recipient/route.ts مع التكييف:
+ * - المغلف {success, data} ← JSON مجرّد بأسلوب camelCase للتطبيق النشط
+ * - getSessionFromRequest ← getSessionUser / logger ← console.error
+ * المنطق حرفياً: يحوّل معرّف بشري مقروء (بريد أو هاتف) إلى معرّف مستخدم
+ * (البريد بأحرف صغيرة، الهاتف مطابقة تامة، المستخدم النشط فقط).
+ * لا نكشف إن كان المستقبِل هو المرسل نفسه — مسار التحويل يتكفل بذلك.
+ */
+
+export async function GET(req: NextRequest) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json(
+        { error: "يجب تسجيل الدخول للاستعلام عن مستلم" },
+        { status: 401 }
+      );
+    }
+
+    const identifier = req.nextUrl.searchParams.get("identifier")?.trim();
+    if (!identifier || identifier.length < 3) {
+      return NextResponse.json(
+        { error: "المعرّف قصير جداً" },
+        { status: 400 }
+      );
+    }
+
+    // البريد أولاً (غير حساس للحالة) ثم الهاتف (مطابقة تامة) — كما في المانح
+    const found = await db.user.findFirst({
+      where: {
+        OR: [{ email: identifier.toLowerCase() }, { phone: identifier }],
+        isActive: true,
+      },
+      select: {
+        id: true,
+        username: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        isVerified: true,
+        trustScore: true,
+      },
+    });
+
+    if (!found) {
+      return NextResponse.json(
+        { error: "المستلم غير موجود" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({
+      recipient: {
+        id: found.id,
+        name:
+          [found.firstName, found.lastName].filter(Boolean).join(" ") ||
+          found.username ||
+          found.email.split("@")[0],
+        username: found.username,
+        isVerified: found.isVerified,
+        trustScore: found.trustScore,
+      },
+    });
+  } catch (e) {
+    console.error("wallet/resolve-recipient error:", e);
+    return NextResponse.json({ error: "خطأ داخلي" }, { status: 500 });
+  }
+}

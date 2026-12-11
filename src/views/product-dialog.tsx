@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BadgeCheck,
   CalendarDays,
@@ -9,6 +9,7 @@ import {
   Loader2,
   MapPin,
   ShieldCheck,
+  Sparkles,
   Star,
   AlertCircle,
   CheckCircle2,
@@ -49,6 +50,15 @@ interface ProductDialogProps {
 interface CreatedBooking {
   id: string;
   quote: { days: number; rent: number; deposit: number; charge: number };
+}
+
+/* ── التوصيات الذكية من /api/products/[id]/recommendations ── */
+interface RecommendationItem {
+  id: string;
+  nameAr: string;
+  pricePerDay: number;
+  primaryImage: string | null;
+  rating: number;
 }
 
 function todayISO(offset = 0) {
@@ -108,6 +118,32 @@ function ProductDialogBody({
   const [paying, setPaying] = useState(false);
   const [paid, setPaid] = useState<{ charge: number; walletBalance: number } | null>(null);
   const [addingToCart, setAddingToCart] = useState(false);
+
+  // ── توصيات ذكية: جلب كسول مرة واحدة لكل معرّف منتج (ذاكرة مؤقتة بالمعرّف) ──
+  const [recsByProduct, setRecsByProduct] = useState<Record<string, RecommendationItem[]>>({});
+  const recsFetchedRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const pid = product.id;
+    if (recsFetchedRef.current.has(pid)) return;
+    recsFetchedRef.current.add(pid);
+
+    // ملاحظة: لا استخدام لعلَم cancelled — في وضع React StrictMode يُركَّب
+    // التأثير مرتين على نفس النسخة: الجلب الأول يُلغى بالتنظيف والثاني يمنعه
+    // حارس المرجع، فتبقى التوصيات فارغة للأبد. تحديث حالة مُرَكَّبة آمن في React 18+.
+    fetch(`/api/products/${pid}/recommendations`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { recommendations?: RecommendationItem[] } | null) => {
+        const list = Array.isArray(data?.recommendations) ? data.recommendations : [];
+        setRecsByProduct((prev) => ({ ...prev, [pid]: list.slice(0, 4) }));
+      })
+      .catch(() => {
+        setRecsByProduct((prev) => ({ ...prev, [pid]: [] }));
+      });
+  }, [product.id]);
+
+  // فشل صامت: لا شيء أثناء التحميل/الخطأ/قائمة فارغة (سلوك الوصيّة)
+  const recommendations = recsByProduct[product.id];
 
   const resetFlow = () => {
     setCreated(null);
@@ -743,6 +779,47 @@ function ProductDialogBody({
           )}
         </div>
       </form>
+
+      {/* ── توصيات ذكية: بطاقات أفقية مدمجة (عرض فقط — الحوار مكتفٍ بذاته بلا onSelect) ── */}
+      {recommendations && recommendations.length > 0 && (
+        <section className="mt-5 border-t border-white/5 pt-4">
+          <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.15em] text-white/55">
+            <Sparkles className="h-3.5 w-3.5 text-sovereign-gold" />
+            توصيات ذكية
+          </h3>
+          <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1">
+            {recommendations.map((r) => (
+              <div
+                key={r.id}
+                className="w-36 shrink-0 rounded-2xl border border-white/10 bg-white/5 p-2"
+              >
+                <div className="flex h-20 items-center justify-center overflow-hidden rounded-xl bg-white/5">
+                  {r.primaryImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={r.primaryImage}
+                      alt={r.nameAr}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Sparkles className="h-5 w-5 text-white/20" />
+                  )}
+                </div>
+                <p className="mt-1.5 truncate text-[11px] font-bold text-white/80" title={r.nameAr}>
+                  {r.nameAr}
+                </p>
+                <p className="mt-0.5 text-[10px] font-black text-sovereign-gold">
+                  {formatDZD(r.pricePerDay)}/اليوم
+                </p>
+                <p className="mt-0.5 flex items-center gap-1 text-[10px] font-bold text-white/50">
+                  <Star className="h-3 w-3 fill-sovereign-gold text-sovereign-gold" />
+                  {r.rating.toFixed(1)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }
