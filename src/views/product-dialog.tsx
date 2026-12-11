@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   CreditCard,
   Clock3,
+  ShoppingCart,
 } from "lucide-react";
 import {
   Dialog,
@@ -39,6 +40,10 @@ interface ProductDialogProps {
   onBookingCreated: (walletBalance: number) => void;
   /** الانتقال إلى تبويب حجوزاتي بعد السداد الناجح */
   onGoBookings: () => void;
+  /** الانتقال إلى تبويب السلة بعد الإضافة الناجحة */
+  onGoCart: () => void;
+  /** إشعار الصفحة بتغيّر عدد عناصر السلة */
+  onCartChange: () => void;
 }
 
 interface CreatedBooking {
@@ -82,6 +87,8 @@ function ProductDialogBody({
   wishlistBusy,
   onBookingCreated,
   onGoBookings,
+  onGoCart,
+  onCartChange,
 }: Omit<ProductDialogProps, "product"> & {
   product: CatalogProduct;
 }) {
@@ -100,6 +107,7 @@ function ProductDialogBody({
   const [created, setCreated] = useState<CreatedBooking | null>(null);
   const [paying, setPaying] = useState(false);
   const [paid, setPaid] = useState<{ charge: number; walletBalance: number } | null>(null);
+  const [addingToCart, setAddingToCart] = useState(false);
 
   const resetFlow = () => {
     setCreated(null);
@@ -200,6 +208,51 @@ function ProductDialogBody({
       setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
     } finally {
       setPaying(false);
+    }
+  };
+
+  // ── إضافة للسلة (رحلة القديم: اجمع عدة منتجات ثم أخرجها دفعة واحدة) ──
+  const addToCart = async () => {
+    if (!user) {
+      onRequireLogin();
+      return;
+    }
+    if (product.listingType !== "rental") {
+      setError("البيع المباشر قيد التفعيل — تواصل مع البائع");
+      return;
+    }
+    if (days <= 0) {
+      setError("اختر نطاق تواريخ صالحاً قبل الإضافة للسلة");
+      return;
+    }
+    setAddingToCart(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/bookings/cart/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productId: product.id,
+          startDate,
+          endDate,
+          size: size || null,
+          color: color || null,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? "تعذّر إضافة العنصر للسلة — حاول مجدداً");
+        setErrorCode(data?.code ?? null);
+        return;
+      }
+      setSuccess(
+        `أُضيف «${product.nameAr}» إلى سلتك (${startDate} ← ${endDate}) — أكمل الإخراج من تبويب السلة`
+      );
+      onCartChange();
+    } catch {
+      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setAddingToCart(false);
     }
   };
 
@@ -659,6 +712,35 @@ function ProductDialogBody({
             )}
             {product.inWishlist ? "في المفضلة" : "أضف للمفضلة"}
           </button>
+        </div>
+
+        {/* ── إضافة للسلة: رحلة القديم للمنتجات المتعددة ── */}
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <SovereignButton
+            type="button"
+            variant="secondary"
+            size="md"
+            disabled={addingToCart || submitting}
+            onClick={() => void addToCart()}
+            className="flex-1"
+          >
+            {addingToCart ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <ShoppingCart className="h-4 w-4" />
+            )}
+            أضف إلى السلة
+          </SovereignButton>
+          {success && (
+            <button
+              type="button"
+              onClick={onGoCart}
+              className="flex min-h-14 items-center justify-center gap-2 rounded-full border border-sovereign-gold/40 bg-sovereign-gold/10 px-8 text-xs font-black text-sovereign-gold transition hover:border-sovereign-gold/70"
+            >
+              <ShoppingCart className="h-4 w-4" />
+              اذهب إلى السلة
+            </button>
+          )}
         </div>
       </form>
     </>

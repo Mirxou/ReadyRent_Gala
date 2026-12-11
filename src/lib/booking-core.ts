@@ -108,7 +108,7 @@ async function buildContractForBooking(
     vendorName,
     vendorEmail,
     productName: booking.productName || product?.nameAr || product?.name || "منتج",
-    productDescription: product?.descriptionAr || product?.description || null,
+    productDescription: product?.description || null,
     startDate: booking.startDate ?? "",
     endDate: booking.endDate ?? "",
     totalPrice: booking.totalPrice,

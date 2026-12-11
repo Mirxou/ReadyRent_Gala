@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { computeDepositHeld, computeRefundPolicy, countDays } from "@/lib/escrow";
-
-const DZD = (n: number) => `${n.toLocaleString("ar-DZ")} دج`;
+import { computeDepositHeld, computeRefundPolicy } from "@/lib/escrow";
+import { createBookingCore } from "@/lib/booking-create";
 
 export async function GET(req: NextRequest) {
   try {
@@ -17,7 +16,7 @@ export async function GET(req: NextRequest) {
       orderBy: { createdAt: "desc" },
       take: 40,
       include: {
-        product: { select: { id: true, nameAr: true, rating: true, vendorId: true } },
+        product: { select: { id: true, nameAr: true, rating: true, vendorId: true, depositAmount: true } },
         contracts: { select: { id: true, status: true, signedAt: true } },
       },
     });
@@ -57,11 +56,17 @@ export async function GET(req: NextRequest) {
           size: b.size,
           color: b.color,
           notes: b.notes,
+          hasInsurance: b.hasInsurance,
+          extraServices: safeParseExtra(b.extraServices),
           createdAt: b.createdAt,
-          // معلومات الدفع والوديعة (مأخوذة من الدفعة الفعلية)
+          // معلومات الدفع والوديعة (مأخوذة من الدفعة الفعلية — وإن لم تُسدد بعد
+          // فمعاينة وديعة المنتج بنفس معادلة السداد حتى لا يفاجئ المستخدم بالمبلغ)
           paidAmount: payment?.amount ?? 0,
-          depositAmount: payment ? Math.max(0, payment.amount - b.totalPrice) : 0,
+          depositAmount: payment
+            ? Math.max(0, payment.amount - b.totalPrice)
+            : computeDepositHeld(b.product?.depositAmount, b.totalPrice),
           paymentStatus: payment?.status ?? null,
+          paymentMethod: payment?.method ?? null,
           // العقد
           contract: contract
             ? { id: contract.id, status: contract.status, signedAt: contract.signedAt }
@@ -81,8 +86,18 @@ export async function GET(req: NextRequest) {
   }
 }
 
+function safeParseExtra(raw: string): string[] {
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
- * إنشاء حجز — حرفي من القديم: يُنشأ pending/none بلا خصم مالي.
+ * إنشاء حجز — عبر النواة الموحّدة (booking-create): منطق القديم الكامل
+ * (حد الاشتراك، التأمين، الكمية، الخدمات الإضافية، عقد تلقائي) + إشعار الجديد.
  * السداد خطوة منفصلة (pay) تحاكي جلسة Chargily: confirmed + held + عقد.
  */
 export async function POST(req: NextRequest) {
@@ -96,108 +111,38 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json().catch(() => null);
-    const productId = typeof body?.productId === "string" ? body.productId : "";
-    const startDate = typeof body?.startDate === "string" ? body.startDate : "";
-    const endDate = typeof body?.endDate === "string" ? body.endDate : "";
-    const size = typeof body?.size === "string" && body.size ? body.size : null;
-    const color = typeof body?.color === "string" && body.color ? body.color : null;
-    const notes =
-      typeof body?.notes === "string" ? body.notes.slice(0, 500) : null;
 
-    if (!productId || !startDate || !endDate) {
-      return NextResponse.json(
-        { error: "بيانات الحجز ناقصة (المنتج والتواريخ مطلوبة)" },
-        { status: 400 }
-      );
-    }
-
-    const start = new Date(`${startDate}T00:00:00`);
-    const end = new Date(`${endDate}T00:00:00`);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
-      return NextResponse.json(
-        { error: "تواريخ غير صالحة — تاريخ النهاية يجب أن يكون بعد البداية" },
-        { status: 400 }
-      );
-    }
-
-    const product = await db.product.findUnique({ where: { id: productId } });
-    if (!product) {
-      return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
-    }
-    if (!product.isAvailable) {
-      return NextResponse.json(
-        { error: "المنتج غير متاح حالياً — انضم لقائمة الانتظار", code: "UNAVAILABLE" },
-        { status: 409 }
-      );
-    }
-
-    // فحص التأجير المزدوج — أيام تقويمية بحدود مغلقة (منطق القديم)
-    const conflicting = await db.booking.count({
-      where: {
-        productId: product.id,
-        status: { in: ["pending", "confirmed", "active"] },
-        startDate: { lte: endDate },
-        endDate: { gte: startDate },
-      },
-    });
-    if (conflicting > 0) {
-      return NextResponse.json(
-        {
-          error: "المنتج محجوز مسبقاً ضمن هذه التواريخ — اختر تواريخ أخرى أو انضم لقائمة الانتظار",
-          code: "DATE_CONFLICT",
-        },
-        { status: 409 }
-      );
-    }
-
-    // سعر خادمي بالغ الأسبقية — عدد الأيام حرفي من القديم ceil(الفرق/يوم)
-    const days = countDays(start, end);
-    const totalPrice = product.pricePerDay * days;
-    const deposit = computeDepositHeld(product.depositAmount, totalPrice);
-
-    const booking = await db.booking.create({
-      data: {
-        userId: user.id,
-        productId: product.id,
-        productName: product.nameAr,
-        productImage: product.primaryImage,
-        startDate,
-        endDate,
-        totalPrice,
-        status: "pending",
-        escrowStatus: "none",
-        quantity: 1,
-        size,
-        color,
-        notes,
-      },
+    const result = await createBookingCore({
+      userId: user.id,
+      productId: typeof body?.productId === "string" ? body.productId : "",
+      startDate: typeof body?.startDate === "string" ? body.startDate : "",
+      endDate: typeof body?.endDate === "string" ? body.endDate : "",
+      quantity: Number.isInteger(body?.quantity) ? body.quantity : 1,
+      size: typeof body?.size === "string" && body.size ? body.size : null,
+      color: typeof body?.color === "string" && body.color ? body.color : null,
+      notes: typeof body?.notes === "string" ? body.notes.slice(0, 500) : null,
+      hasInsurance: body?.hasInsurance === true,
+      insurancePlanId:
+        typeof body?.insurancePlanId === "string" && body.insurancePlanId
+          ? body.insurancePlanId
+          : null,
+      extraServices: Array.isArray(body?.extraServices)
+        ? body.extraServices.filter(
+            (s: unknown): s is string => typeof s === "string" && s.length > 0
+          )
+        : [],
     });
 
-    await db.notification
-      .create({
-        data: {
-          userId: user.id,
-          type: "booking",
-          title: "تم استلام طلب الحجز",
-          message: `حجز «${product.nameAr ?? "منتج"}» لمدة ${days} يوم بقيمة ${DZD(totalPrice)} — أكمل السداد من المحفظة لتأكيده.`,
-        },
-      })
-      .catch(() => {});
+    if (!result.ok) {
+      return NextResponse.json(
+        { error: result.error, code: result.code ?? undefined },
+        { status: result.status }
+      );
+    }
 
     return NextResponse.json({
-      booking: {
-        id: booking.id,
-        productName: booking.productName,
-        totalPrice: booking.totalPrice,
-        status: booking.status,
-        escrowStatus: booking.escrowStatus,
-      },
-      quote: {
-        days,
-        rent: totalPrice,
-        deposit,
-        charge: totalPrice + deposit,
-      },
+      booking: result.booking,
+      quote: result.quote,
       nextStep: "pay",
     });
   } catch (e) {

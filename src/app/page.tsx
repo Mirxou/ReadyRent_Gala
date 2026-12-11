@@ -25,6 +25,7 @@ import {
   AlertCircle,
   LayoutDashboard,
   ShoppingBag,
+  ShoppingCart,
   CalendarDays,
   Bell,
   Package,
@@ -68,6 +69,10 @@ const ProductDialog = dynamic(
 );
 const BookingsView = dynamic(
   () => import("@/views/bookings-view").then((m) => m.BookingsView),
+  { ssr: false, loading: ViewLoading }
+);
+const CartView = dynamic(
+  () => import("@/views/cart-view").then((m) => m.CartView),
   { ssr: false, loading: ViewLoading }
 );
 const ContractsView = dynamic(
@@ -127,6 +132,7 @@ const VendorView = dynamic(
 type Tab =
   | "dashboard"
   | "catalog"
+  | "cart"
   | "bundles"
   | "bookings"
   | "contracts"
@@ -158,6 +164,7 @@ const TABS: {
   { id: "vendor", label: "لوحة البائع", icon: Store, needsAuth: true, roles: ["vendor", "admin"] },
   { id: "dashboard", label: "لوحة الثقة", icon: LayoutDashboard, needsAuth: true, roles: ["customer", "admin"] },
   { id: "catalog", label: "الكتالوج", icon: ShoppingBag, needsAuth: false },
+  { id: "cart", label: "السلة", icon: ShoppingCart, needsAuth: true, roles: ["customer", "admin"] },
   { id: "bundles", label: "الباقات", icon: Package, needsAuth: false },
   { id: "vendors", label: "البائعون", icon: Store, needsAuth: false },
   { id: "bookings", label: "حجوزاتي", icon: CalendarDays, needsAuth: true, roles: ["customer", "admin"] },
@@ -202,6 +209,20 @@ export default function Page() {
   // Cross-view refresh
   const [dataRefreshKey, setDataRefreshKey] = useState(0);
   const [unread, setUnread] = useState(0);
+  const [cartCount, setCartCount] = useState(0);
+
+  // تحديث شارة السلة (خفيف — فقط الملخص) عند دخول/تحديث جلسة
+  const refreshCartCount = useCallback(() => {
+    if (!session) return;
+    fetch("/api/bookings/cart")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => setCartCount(json?.summary?.count ?? 0))
+      .catch(() => {});
+  }, [session]);
+
+  useEffect(() => {
+    if (session) refreshCartCount();
+  }, [session, refreshCartCount, dataRefreshKey]);
 
   // Restore session on mount — مع مهلة أمان 15 ثانية: إن تعلّق الطلب
   // (شبكة بطيئة أو انقطاع) نُنهي الإقلاع وندخل بوضع الزائر بدلاً من
@@ -440,6 +461,11 @@ export default function Page() {
                 >
                   <t.icon className="h-4 w-4" />
                   {t.label}
+                  {t.id === "cart" && cartCount > 0 && session && (
+                    <span className="absolute -top-1 left-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-sovereign-gold px-1 text-[10px] font-black text-sovereign-black">
+                      {cartCount}
+                    </span>
+                  )}
                   {t.id === "notifications" && unread > 0 && session && (
                     <span className="absolute -top-1 left-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
                       {unread}
@@ -488,6 +514,16 @@ export default function Page() {
                   setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
                 }
                 onRequireRefresh={() => setDataRefreshKey((k) => k + 1)}
+              />
+            )}
+            {tab === "cart" && (
+              <CartView
+                refreshKey={dataRefreshKey}
+                onGoBookings={() => {
+                  setTab("bookings");
+                  setDataRefreshKey((k) => k + 1);
+                }}
+                onCartCountChange={setCartCount}
               />
             )}
             {tab === "contracts" && (
@@ -715,6 +751,11 @@ export default function Page() {
         wishlistBusy={wishlistBusyId !== null && dialogProduct?.id === wishlistBusyId}
         onBookingCreated={handleBookingCreated}
         onGoBookings={handleGoBookings}
+        onGoCart={() => {
+          setDialogProduct(null);
+          setTab("cart");
+        }}
+        onCartChange={refreshCartCount}
       />
 
       {/* ── العرّاف — المستشار الذكي العائم ─────────────────── */}
