@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { canManageBooking } from "@/lib/booking-core";
+import { canManageBooking, ensureContract } from "@/lib/booking-core";
 import { computeRefundPolicy } from "@/lib/escrow";
 
 /**
@@ -124,5 +124,178 @@ export async function GET(
   } catch (e) {
     console.error("booking detail GET error:", e);
     return NextResponse.json({ error: "تعذّر تحميل تفاصيل الحجز" }, { status: 500 });
+  }
+}
+
+/**
+ * PATCH /api/bookings/[id] — تحرير حجز معلّق (من القديم بتحسينات الجديد):
+ * • المالك فقط + الحالة `pending` فقط (الحجوزات المسددة/المؤكدة تحفظ اتساق الدفع).
+ * • السعر يُحسب خادميًا حصرًا (pricePerDay × أيام × كمية) — لا ثقة بالعميل.
+ * • فحص تعارض التواريخ ضد حجوزات أخرى مفتوحة لنفس المنتج (باستثناء هذا الحجز).
+ * • حجز الباقة (بلا productId): تعديل الملاحظات/المقاس/اللون فقط.
+ * • عقد المسودة يُحذف ويُعاد توليده ليعكس التواريخ الجديدة.
+ * status / escrowStatus لا يعدَّلان هنا أبدًا (مسارات مخصصة).
+ */
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    }
+    const { id } = await params;
+
+    const booking = await db.booking.findUnique({
+      where: { id },
+      include: {
+        product: { select: { id: true, pricePerDay: true, depositAmount: true, isAvailable: true } },
+      },
+    });
+    if (!booking || booking.userId !== user.id) {
+      return NextResponse.json({ error: "الحجز غير موجود" }, { status: 404 });
+    }
+    if (booking.status !== "pending") {
+      return NextResponse.json(
+        { error: "لا يمكن تعديل حجز غير معلّق — ألغِ الحجز وأعد حجزه من جديد" },
+        { status: 409 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object") {
+      return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 });
+    }
+
+    // حماية المسارات المخصصة للحالة والضمان
+    if (body.status !== undefined || body.escrowStatus !== undefined) {
+      return NextResponse.json(
+        { error: "تغيير الحالة/الضمان يتم عبر المسارات المخصصة لهما" },
+        { status: 400 }
+      );
+    }
+
+    const startDate = body.startDate ?? body.start_date;
+    const endDate = body.endDate ?? body.end_date;
+    const quantity = body.quantity;
+    const wantsSchedule = startDate !== undefined || endDate !== undefined || quantity !== undefined;
+
+    if (wantsSchedule && !booking.productId) {
+      return NextResponse.json(
+        { error: "حجز الباقة يُنشأ بتواريخه النهائية — يمكن تعديل الملاحظات فقط" },
+        { status: 409 }
+      );
+    }
+
+    // ── التحقق من التواريخ والكمية ──
+    const newStart = startDate ?? booking.startDate;
+    const newEnd = endDate ?? booking.endDate;
+    const newQty =
+      quantity !== undefined
+        ? Number.isInteger(quantity) && quantity >= 1 && quantity <= 20
+          ? quantity
+          : -1
+        : booking.quantity ?? 1;
+
+    if (newQty === -1) {
+      return NextResponse.json(
+        { error: "الكمية يجب أن تكون عددًا صحيحًا بين 1 و 20" },
+        { status: 400 }
+      );
+    }
+
+    const start = new Date(`${newStart}T00:00:00`);
+    const end = new Date(`${newEnd}T00:00:00`);
+    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+      return NextResponse.json(
+        { error: "تواريخ غير صالحة — النهاية بعد البداية" },
+        { status: 400 }
+      );
+    }
+
+    // ── فحص تعارض التواريخ (باستثناء هذا الحجز) ──
+    if (wantsSchedule && booking.productId) {
+      const conflicting = await db.booking.count({
+        where: {
+          productId: booking.productId,
+          status: { in: ["pending", "confirmed", "active"] },
+          startDate: { lt: newEnd },
+          endDate: { gt: newStart },
+          id: { not: booking.id },
+        },
+      });
+      if (conflicting > 0) {
+        return NextResponse.json(
+          { error: "المنتج محجوز ضمن هذه التواريخ — اختر تواريخ أخرى", code: "DATE_CONFLICT" },
+          { status: 409 }
+        );
+      }
+    }
+
+    // ── السعر خادميًا (السعر اليومي × عدد الأيام × الكمية) ──
+    let totalPrice = booking.totalPrice;
+    if (wantsSchedule && booking.productId && booking.product) {
+      const pricePerDay = booking.product.pricePerDay;
+      if (pricePerDay == null || pricePerDay < 0) {
+        return NextResponse.json({ error: "تسعير المنتج غير صالح" }, { status: 400 });
+      }
+      const days = Math.max(
+        1,
+        Math.ceil((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
+      );
+      totalPrice = pricePerDay * days * newQty;
+    }
+
+    const updateData: Record<string, unknown> = {
+      startDate: newStart,
+      endDate: newEnd,
+      quantity: newQty,
+      totalPrice,
+    };
+    if (body.notes !== undefined && typeof body.notes === "string") {
+      updateData.notes = body.notes.slice(0, 500);
+    }
+    if (typeof body.size === "string") updateData.size = body.size || null;
+    if (typeof body.color === "string") updateData.color = body.color || null;
+
+    const updated = await db.booking.update({
+      where: { id: booking.id },
+      data: updateData,
+    });
+
+    // ── إعادة توليد عقد المسودة ليعكس التواريخ الجديدة ──
+    const draftContracts = await db.contract.findMany({
+      where: { bookingId: booking.id, status: "draft" },
+      select: { id: true },
+    });
+    if (draftContracts.length > 0) {
+      await db.contract.deleteMany({ where: { id: { in: draftContracts.map((c) => c.id) } } });
+    }
+    await ensureContract(booking.id).catch(() => null);
+
+    await db.notification.create({
+      data: {
+        userId: user.id,
+        type: "booking_update",
+        title: "تم تعديل حجزك",
+        message: `عُدّل حجز «${updated.productName}» — السعر الآن ${totalPrice.toLocaleString("ar-DZ")} دج`,
+      },
+    }).catch(() => null);
+
+    return NextResponse.json({
+      booking: {
+        id: updated.id,
+        startDate: updated.startDate,
+        endDate: updated.endDate,
+        quantity: updated.quantity,
+        totalPrice: updated.totalPrice,
+        status: updated.status,
+      },
+      message: "تم تعديل الحجز بنجاح",
+    });
+  } catch (e) {
+    console.error("booking PATCH error:", e);
+    return NextResponse.json({ error: "تعذّر تعديل الحجز" }, { status: 500 });
   }
 }

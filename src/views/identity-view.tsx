@@ -11,8 +11,12 @@ import {
   Loader2,
   Vote,
   Sparkles,
+  Camera,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
@@ -41,10 +45,13 @@ interface IdentityData {
 const VERIF_STATUS: Record<string, { label: string; tone: string }> = {
   pending: { label: "قيد الانتظار", tone: "text-amber-400" },
   ai_approved: { label: "موافقة ذكية أولية", tone: "text-sovereign-gold" },
+  ai_rejected: { label: "مرفوضة من المراجعة الذكية", tone: "text-red-400" },
   community_review: { label: "مراجعة مجتمعية", tone: "text-sovereign-gold" },
   verified: { label: "هوية موثّقة", tone: "text-green-400" },
   rejected: { label: "مرفوضة", tone: "text-red-400" },
 };
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 /** قسم الهوية: التوثيق + التزكية المجتمعية + قائمة التصويت. */
 export function IdentityView({
@@ -62,6 +69,12 @@ export function IdentityView({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [busyVote, setBusyVote] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+
+  // نموذج تقديم التوثيق (يظهر عند غياب طلب جارٍ — أو بعد رفض سابق)
+  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     fetch("/api/identity")
@@ -141,8 +154,72 @@ export function IdentityView({
     }
   };
 
+  // اختيار صورة الوجه — فحص الحجم محلياً ثم قراءتها كـ data URL للمعاينة
+  const onPickPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setSubmitError(null);
+    const file = e.target.files?.[0] ?? null;
+    if (!file) {
+      setPhotoDataUrl(null);
+      return;
+    }
+    if (file.size > MAX_PHOTO_BYTES) {
+      setSubmitError("حجم الصورة يتجاوز 5 ميجابايت — اختر صورة أصغر");
+      setPhotoDataUrl(null);
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setPhotoDataUrl(String(reader.result));
+    reader.onerror = () =>
+      setSubmitError("تعذّرت قراءة الصورة — حاول مجدداً");
+    reader.readAsDataURL(file);
+  };
+
+  // تقديم طلب التوثيق → /api/identity/submit ثم تحديث منطقة الحالة
+  const submitVerification = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!session) {
+      onRequireLogin();
+      return;
+    }
+    setSubmitError(null);
+    if (!photoDataUrl) {
+      setSubmitError("اختر صورة الوجه أولاً");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/identity/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          photoDataUrl,
+          notes: notes.trim() || undefined,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setSubmitError(json?.error ?? "تعذّر تقديم الطلب — حاول مجدداً");
+        return;
+      }
+      setFlash("تم استلام طلب التوثيق بنجاح — قيد المراجعة اليدوية");
+      setPhotoDataUrl(null);
+      setNotes("");
+      load();
+      onTrustChanged();
+    } catch {
+      setSubmitError("تعذّر الاتصال بالخادم");
+    } finally {
+      setSubmitting(false);
+      setTimeout(() => setFlash(null), 3000);
+    }
+  };
+
   const ver = data?.verification;
   const verMeta = ver ? VERIF_STATUS[ver.status] ?? { label: ver.status, tone: "text-white/60" } : null;
+  // النموذج متاح حين لا يوجد طلب جارٍ (أو كان الأخير مرفوضاً — إعادة تقديم)
+  const canSubmit =
+    !!session &&
+    (!ver || ver.status === "rejected" || ver.status === "ai_rejected");
 
   return (
     <section aria-label="الهوية والتزكية" className="w-full max-w-4xl space-y-6">
@@ -275,6 +352,69 @@ export function IdentityView({
                     </div>
                   </div>
                 </div>
+              )}
+
+              {/* ── نموذج تقديم طلب التوثيق ── */}
+              {canSubmit && (
+                <form
+                  onSubmit={submitVerification}
+                  className="space-y-3 rounded-2xl border border-dashed border-white/15 p-4"
+                  noValidate
+                >
+                  <Label className="flex items-center gap-1.5 text-[11px] font-black text-white/60">
+                    <Camera className="h-3 w-3 text-sovereign-gold" />
+                    تقديم طلب توثيق الهوية
+                  </Label>
+                  <p className="text-[10px] leading-relaxed text-white/40">
+                    {ver
+                      ? "طلبك السابق رُفض — يمكنك إعادة التقديم بصورة أوضح."
+                      : "ارفع صورة واضحة لوجهك (JPG أو PNG أو WebP أو GIF — 5 ميجابايت كحد أقصى) لتخضع للمراجعة ثم التصويت المجتمعي."}
+                  </p>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    aria-label="اختيار صورة الوجه"
+                    onChange={onPickPhoto}
+                    className="h-11 rounded-2xl border-white/10 bg-white/5 text-xs text-white/70 file:ml-3 file:rounded-full file:border-0 file:bg-sovereign-gold/15 file:px-3 file:py-1 file:text-[10px] file:font-bold file:text-sovereign-gold"
+                  />
+                  {photoDataUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={photoDataUrl}
+                      alt="معاينة صورة الوجه المرفوعة"
+                      className="h-24 w-24 rounded-2xl border border-white/10 object-cover"
+                    />
+                  )}
+                  <Textarea
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={2}
+                    maxLength={500}
+                    placeholder="ملاحظات لفريق المراجعة (اختياري)"
+                    className="rounded-2xl border-white/10 bg-white/5 text-right text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                  />
+                  {submitError && (
+                    <div
+                      role="alert"
+                      className="flex items-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 p-3"
+                    >
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-400" />
+                      <p className="text-[11px] font-bold text-red-300">
+                        {submitError}
+                      </p>
+                    </div>
+                  )}
+                  <SovereignButton
+                    type="submit"
+                    variant="primary"
+                    size="sm"
+                    disabled={submitting || !photoDataUrl}
+                    isLoading={submitting}
+                  >
+                    <ShieldCheck className="h-4 w-4" />
+                    تقديم طلب التوثيق
+                  </SovereignButton>
+                </form>
               )}
             </div>
           )}

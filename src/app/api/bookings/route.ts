@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { computeDepositHeld, computeRefundPolicy } from "@/lib/escrow";
 import { createBookingCore } from "@/lib/booking-create";
+import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 export async function GET(req: NextRequest) {
   try {
@@ -107,6 +108,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "سجّل الدخول أولاً لإتمام الحجز" },
         { status: 401 }
+      );
+    }
+
+    // درع المعدّل (من القديم): 20 عملية إنشاء/دقيقة لكل IP
+    const rl = await checkCreateRateLimit(getClientIp(req));
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "طلبات كثيرة جداً — انتظر قليلاً ثم أعد المحاولة" },
+        { status: 429 }
       );
     }
 

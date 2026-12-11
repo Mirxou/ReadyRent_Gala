@@ -197,6 +197,15 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  // Register mode state — حوار الدخول نفسه يتبدّل بين دخول وإنشاء حساب
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [regFirstName, setRegFirstName] = useState("");
+  const [regLastName, setRegLastName] = useState("");
+  const [regEmail, setRegEmail] = useState("");
+  const [regUsername, setRegUsername] = useState("");
+  const [regPassword, setRegPassword] = useState("");
+  const [regConfirmPassword, setRegConfirmPassword] = useState("");
+
   // Product dialog + wishlist
   const [dialogProduct, setDialogProduct] = useState<CatalogProduct | null>(null);
   const [wishlistBusyId, setWishlistBusyId] = useState<string | null>(null);
@@ -296,6 +305,46 @@ export default function Page() {
       setLoggingOut(false);
       setTab("catalog");
       setDataRefreshKey((k) => k + 1);
+    }
+  };
+
+  // إنشاء حساب — نفس مسار نجاح الدخول حرفياً (جلسة + تبويب الدار + تحديث)
+  const handleRegisterSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError(null);
+    if (regPassword !== regConfirmPassword) {
+      setError("كلمة المرور وتأكيدها غير متطابقتين");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: regFirstName,
+          lastName: regLastName,
+          email: regEmail,
+          username: regUsername || undefined,
+          password: regPassword,
+          confirmPassword: regConfirmPassword,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? "تعذّر إنشاء الحساب — حاول مجدداً");
+        return;
+      }
+      setSession(data?.user ?? null);
+      setDialogOpen(false);
+      setRegPassword("");
+      setRegConfirmPassword("");
+      setTab(homeTabFor(data?.user?.role ?? "customer"));
+      setDataRefreshKey((k) => k + 1);
+    } catch {
+      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -625,14 +674,22 @@ export default function Page() {
         >
           <DialogHeader className="text-right">
             <DialogTitle className="text-lg font-black tracking-tight text-sovereign-gold">
-              تسجيل الدخول
+              {authMode === "login" ? "تسجيل الدخول" : "إنشاء حساب جديد"}
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed text-white/50">
-              أدخل بيانات حسابك السيادي للوصول إلى لوحة الثقة والكتالوج والمحفظة
+              {authMode === "login"
+                ? "أدخل بيانات حسابك السيادي للوصول إلى لوحة الثقة والكتالوج والمحفظة"
+                : "أنشئ حسابك السيادي — الاسم والبريد وكلمة المرور، وستدخل مباشرة إلى لوحة الثقة"}
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+          <form
+            onSubmit={authMode === "login" ? handleSubmit : handleRegisterSubmit}
+            className="space-y-5"
+            noValidate
+          >
+            {authMode === "login" && (
+              <>
             <div className="space-y-2">
               <Label
                 htmlFor="email"
@@ -688,6 +745,128 @@ export default function Page() {
                 </button>
               </div>
             </div>
+              </>
+            )}
+
+            {authMode === "register" && (
+              <>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="reg-first-name"
+                    className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+                  >
+                    الاسم الأول
+                  </Label>
+                  <Input
+                    id="reg-first-name"
+                    type="text"
+                    autoComplete="given-name"
+                    value={regFirstName}
+                    onChange={(e) => setRegFirstName(e.target.value)}
+                    placeholder="أمين"
+                    className="h-12 rounded-2xl border-white/10 bg-white/5 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label
+                    htmlFor="reg-last-name"
+                    className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+                  >
+                    الاسم الأخير
+                  </Label>
+                  <Input
+                    id="reg-last-name"
+                    type="text"
+                    autoComplete="family-name"
+                    value={regLastName}
+                    onChange={(e) => setRegLastName(e.target.value)}
+                    placeholder="بلحاج"
+                    className="h-12 rounded-2xl border-white/10 bg-white/5 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="reg-email"
+                  className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+                >
+                  البريد الإلكتروني
+                </Label>
+                <Input
+                  id="reg-email"
+                  type="email"
+                  dir="ltr"
+                  autoComplete="email"
+                  required
+                  value={regEmail}
+                  onChange={(e) => setRegEmail(e.target.value)}
+                  placeholder="user@standard.dz"
+                  className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="reg-username"
+                  className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+                >
+                  اسم المستخدم <span className="text-white/30">(اختياري)</span>
+                </Label>
+                <Input
+                  id="reg-username"
+                  type="text"
+                  dir="ltr"
+                  autoComplete="username"
+                  value={regUsername}
+                  onChange={(e) => setRegUsername(e.target.value)}
+                  placeholder="يُشتق من بريدك إن تركته فارغاً"
+                  className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="reg-password"
+                  className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+                >
+                  كلمة المرور
+                </Label>
+                <Input
+                  id="reg-password"
+                  type="password"
+                  dir="ltr"
+                  autoComplete="new-password"
+                  required
+                  value={regPassword}
+                  onChange={(e) => setRegPassword(e.target.value)}
+                  placeholder="8 أحرف على الأقل"
+                  className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label
+                  htmlFor="reg-confirm-password"
+                  className="text-[11px] font-black uppercase tracking-[0.15em] text-white/60"
+                >
+                  تأكيد كلمة المرور
+                </Label>
+                <Input
+                  id="reg-confirm-password"
+                  type="password"
+                  dir="ltr"
+                  autoComplete="new-password"
+                  required
+                  value={regConfirmPassword}
+                  onChange={(e) => setRegConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              </>
+            )}
 
             {error && (
               <div
@@ -707,10 +886,23 @@ export default function Page() {
               withShimmer
               className="w-full"
             >
-              دخول
+              {authMode === "login" ? "دخول" : "إنشاء الحساب"}
             </SovereignButton>
 
-            {/* Demo accounts quick-fill */}
+            {/* مبدّل الوضع: دخول ⇄ إنشاء حساب */}
+            <button
+              type="button"
+              onClick={() => {
+                setAuthMode((m) => (m === "login" ? "register" : "login"));
+                setError(null);
+              }}
+              className="w-full text-center text-[11px] font-bold text-sovereign-gold/80 underline-offset-4 transition hover:text-sovereign-gold hover:underline"
+            >
+              {authMode === "login" ? "إنشاء حساب جديد" : "تسجيل الدخول"}
+            </button>
+
+            {/* Demo accounts quick-fill — وضع الدخول فقط */}
+            {authMode === "login" && (
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
               <p className="mb-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
                 حسابات تجريبية — اضغط للتعبئة
@@ -737,6 +929,7 @@ export default function Page() {
                 ))}
               </div>
             </div>
+            )}
           </form>
         </DialogContent>
       </Dialog>

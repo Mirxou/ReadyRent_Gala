@@ -1,0 +1,154 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { canManageBooking } from "@/lib/booking-core";
+import {
+  checkCreateRateLimit,
+  getClientIp,
+} from "@/lib/rate-limiter";
+
+// ═══════════════════════════════════════════════════════════════
+// POST /api/disputes/[id]/evidence — إرفاق دليل بنزاع
+// التكيّف عن donor (كان multipart → files API غير منقول):
+//   • الجسم JSON { fileName, dataUrl, note } حيث dataUrl رابط بيانات
+//     base64 (data:...;base64,...) بحجم أقصى ~5 ميجابايت (بعد الشيفرنة).
+//   • آلية التخزين (المخطط مصدر الحقيقة — لا حقل ملفات في Dispute):
+//     يُخزّن الدليل كرسالة DisputeMessage من طرف المستخدم محتواها سلسلة
+//     JSON: { kind:"evidence", fileName, dataUrl, note } — والواجهة
+//     تفكّها وتعرض الدليل كبطاقة مرفق (parseEvidence في justice-view).
+//   • الصيغ المقبولة: JPG/PNG/WebP/GIF أو MP4 (روح القائمة القديمة؛
+//     SVG محجوب صراحةً لخطر السكربتات المخزّنة).
+// ═══════════════════════════════════════════════════════════════
+
+// 5 ميجابايت ثنائياً ≈ 6.7 مليون محرفاً بعد base64 — 7Mi محارف حداً أعلى
+const MAX_DATA_URL_LENGTH = 7 * 1024 * 1024;
+const MAX_FILE_NAME = 200;
+const MAX_NOTE = 500;
+
+const ALLOWED_DATA_URL_PREFIXES = [
+  "data:image/jpeg",
+  "data:image/png",
+  "data:image/webp",
+  "data:image/gif",
+  "data:video/mp4",
+];
+
+/** POST — طرف النزاع فقط (صاحبه / بائع المنتج / إدارة) + حد إنشاء عام. */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
+    }
+    const { id } = await params;
+
+    // حد الإنشاء العام (20/دقيقة/IP) — حماية من تضخيم قاعدة البيانات
+    const rateCheck = await checkCreateRateLimit(getClientIp(req));
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: "تجاوزت حد الإرفاق — انتظر قليلاً ثم حاول مجدداً" },
+        { status: 429 }
+      );
+    }
+
+    const dispute = await db.dispute.findUnique({
+      where: { id },
+      include: { booking: true },
+    });
+    if (!dispute) {
+      return NextResponse.json({ error: "النزاع غير موجود" }, { status: 404 });
+    }
+
+    // التفويض: صاحب النزاع / بائع منتج الحجز / إدارة
+    let myRole: "owner" | "vendor" | "admin" | "staff" | "none" = "none";
+    if (dispute.userId === user.id || dispute.booking?.userId === user.id) {
+      myRole = "owner";
+    } else {
+      const authz = await canManageBooking(
+        user.id,
+        dispute.booking ?? { userId: null, productId: null }
+      );
+      if (authz.allowed) {
+        if (authz.as === "vendor") myRole = "vendor";
+        else myRole = user.role === "staff" ? "staff" : "admin";
+      }
+    }
+    if (myRole === "none") {
+      return NextResponse.json(
+        { error: "غير مصرّح برفع أدلة إلى هذا النزاع" },
+        { status: 403 }
+      );
+    }
+
+    const body = await req.json().catch(() => null);
+    const fileName =
+      typeof body?.fileName === "string" ? body.fileName.trim() : "";
+    const dataUrl = typeof body?.dataUrl === "string" ? body.dataUrl : "";
+    const note = typeof body?.note === "string" ? body.note.trim().slice(0, MAX_NOTE) : "";
+
+    if (!fileName || fileName.length > MAX_FILE_NAME) {
+      return NextResponse.json(
+        { error: "اسم ملف الدليل مطلوب (200 حرفاً كحد أقصى)" },
+        { status: 400 }
+      );
+    }
+    if (!dataUrl.startsWith("data:") || !dataUrl.includes(";base64,")) {
+      return NextResponse.json(
+        { error: "رابط بيانات الدليل غير صالح — يلزم data URL بصيغة base64" },
+        { status: 400 }
+      );
+    }
+    if (!ALLOWED_DATA_URL_PREFIXES.some((p) => dataUrl.startsWith(p))) {
+      return NextResponse.json(
+        { error: "صيغة الدليل غير مدعومة — JPG أو PNG أو WebP أو GIF أو MP4" },
+        { status: 415 }
+      );
+    }
+    if (dataUrl.length > MAX_DATA_URL_LENGTH) {
+      return NextResponse.json(
+        { error: "حجم الدليل يتجاوز الحد الأقصى (5 ميجابايت تقريباً)" },
+        { status: 413 }
+      );
+    }
+
+    // الدليل رسالة طرفية محتواها JSON — الواجهة تفكّ kind:"evidence"
+    const payload = JSON.stringify({
+      kind: "evidence",
+      fileName,
+      dataUrl,
+      note: note || null,
+    });
+
+    const message = await db.disputeMessage.create({
+      data: {
+        disputeId: id,
+        senderId: user.id,
+        type: "message",
+        message: payload,
+      },
+    });
+
+    return NextResponse.json(
+      {
+        message: {
+          id: message.id,
+          disputeId: message.disputeId,
+          senderId: message.senderId,
+          type: message.type,
+          message: message.message,
+          createdAt: message.createdAt.toISOString(),
+        },
+      },
+      { status: 201 }
+    );
+  } catch (e) {
+    console.error("dispute evidence error:", e);
+    return NextResponse.json(
+      { error: "فشل إرفاق الدليل — حاول مجدداً" },
+      { status: 500 }
+    );
+  }
+}

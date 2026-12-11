@@ -1,0 +1,60 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { canManageBooking } from "@/lib/booking-core";
+import { computeRefundPolicy, computeDepositHeld } from "@/lib/escrow";
+
+/**
+ * GET /api/bookings/[id]/cancellation-policy — سياسة إلغاء الحجز (من القديم):
+ * نسبة الاسترداد حسب التوقيت المتبقي + الوديعة تُعاد كاملة دائمًا.
+ * القرار حساب خادمي — لا ثقة بطابع زمني من العميل.
+ */
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    }
+    const { id } = await params;
+
+    const booking = await db.booking.findUnique({
+      where: { id },
+      include: { product: { select: { depositAmount: true } } },
+    });
+    if (!booking) {
+      return NextResponse.json({ error: "الحجز غير موجود" }, { status: 404 });
+    }
+
+    const authz = await canManageBooking(user.id, booking);
+    if (!authz.allowed) {
+      return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
+    }
+
+    const policy = computeRefundPolicy(booking.startDate, booking.totalPrice);
+    const payment = await db.payment.findFirst({
+      where: { bookingId: booking.id },
+      orderBy: { createdAt: "desc" },
+    });
+    const depositHeld = payment
+      ? Math.max(0, payment.amount - booking.totalPrice)
+      : computeDepositHeld(booking.product?.depositAmount, booking.totalPrice);
+
+    return NextResponse.json({
+      policy: {
+        ...policy,
+        depositReturn: depositHeld, // الوديعة تُعاد كاملة دائمًا (ميزة الجديد)
+        refundTotal: policy.refundAmount + depositHeld,
+      },
+      status: booking.status,
+      escrowStatus: booking.escrowStatus,
+      cancellable:
+        ["pending", "confirmed", "active"].includes(booking.status) && policy.canCancel,
+    });
+  } catch (e) {
+    console.error("cancellation-policy GET error:", e);
+    return NextResponse.json({ error: "تعذّر حساب سياسة الإلغاء" }, { status: 500 });
+  }
+}
