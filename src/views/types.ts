@@ -341,6 +341,8 @@ export interface ContractSignatureData {
   signerEmail: string;
   signedAt: string;
   ip: string;
+  /** توقيع اليد المرسوم (PNG data URL) من لوحة الرسم عند إبرام العقد */
+  drawnSignature?: string | null;
 }
 
 export interface ContractDetail {

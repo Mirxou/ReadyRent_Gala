@@ -146,6 +146,20 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
                     <p dir="ltr" className="text-[10px] text-slate-400">
                       الموقِّع: {signature.signerEmail}
                     </p>
+                    {signature?.drawnSignature && (
+                      <div className="mt-3">
+                        <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+                          توقيع المستأجر — رسم يدوي على الشاشة:
+                        </p>
+                        <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-slate-400 bg-white px-4 py-2">
+                          <img
+                            src={signature.drawnSignature ?? undefined}
+                            alt="التوقيع اليدوي المرسوم للمستأجر"
+                            className="h-20 object-contain"
+                          />
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ) : contract.status === "signed" || contract.status === "finalized" ? (
                   <div className="space-y-1 text-[11px] text-slate-600">

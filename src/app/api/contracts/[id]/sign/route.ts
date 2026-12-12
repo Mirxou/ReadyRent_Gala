@@ -21,6 +21,31 @@ export async function POST(
     }
     const { id } = await params;
 
+    // رسم التوقيع باليد (PNG data URL) — اختياري؛ يُرفق مع التوثيق الإلكتروني
+    let signatureImage: string | null = null;
+    try {
+      const body = await req.json().catch(() => null);
+      if (body && typeof body.signatureImage === "string") {
+        signatureImage = body.signatureImage;
+      }
+    } catch {
+      signatureImage = null;
+    }
+    if (signatureImage !== null) {
+      const validImage =
+        /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(signatureImage) &&
+        signatureImage.length <= 600_000;
+      if (!validImage) {
+        return NextResponse.json(
+          {
+            error:
+              "صورة التوقيع غير صالحة — يجب أن تكون صورة PNG بحجم معقول (رسم من لوحة التوقيع)",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const contract = await db.contract.findUnique({
       where: { id },
       include: { booking: { select: { userId: true } } },
@@ -66,6 +91,7 @@ export async function POST(
         req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
         req.headers.get("x-real-ip") ??
         "local",
+      drawnSignature: signatureImage,
     });
 
     const updated = await db.$transaction(async (tx) => {

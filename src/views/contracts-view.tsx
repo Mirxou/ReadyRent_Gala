@@ -7,7 +7,6 @@ import {
   ShieldCheck,
   Fingerprint,
   PenLine,
-  Loader2,
   AlertCircle,
   XCircle,
   Scale,
@@ -22,6 +21,7 @@ import type { ContractDetail, ContractListItem, ContractSignatureData } from "./
 import { formatDZD } from "./types";
 import { ContractTimeline } from "./contract-timeline";
 import { ContractPrint } from "./contract-print";
+import { SignaturePad } from "./signature-pad";
 
 interface ContractsViewProps {
   refreshKey: number;
@@ -61,6 +61,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
+  const [signingPad, setSigningPad] = useState(false);
 
   const load = useCallback(() => {
     fetch("/api/contracts")
@@ -98,20 +99,26 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
   }, []);
 
   const sign = useCallback(
-    async (id: string) => {
+    async (id: string, signatureImage: string | null): Promise<boolean> => {
       setBusy(true);
       setActionError(null);
       try {
-        const res = await fetch(`/api/contracts/${id}/sign`, { method: "POST" });
+        const res = await fetch(`/api/contracts/${id}/sign`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(signatureImage ? { signatureImage } : {}),
+        });
         const data = await res.json();
         if (!res.ok) {
           setActionError(data?.error ?? "تعذّر التوقيع");
-          return;
+          return false;
         }
         await openDetail(id);
         load();
+        return true;
       } catch {
         setActionError("تعذّر الاتصال بالخادم");
+        return false;
       } finally {
         setBusy(false);
       }
@@ -329,6 +336,18 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                             </p>
                           </>
                         )}
+                        {signature?.drawnSignature && p.role === "renter" && (
+                          <div className="mt-2 rounded-xl bg-white p-2">
+                            <img
+                              src={signature.drawnSignature}
+                              alt="رسم توقيع المستأجر باليد"
+                              className="mx-auto h-14 w-full object-contain"
+                            />
+                            <p className="pt-1 text-center text-[8px] font-black text-slate-500">
+                              رسم توقيعك باليد — يُطبع في وثيقة إبرام العقد
+                            </p>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <p className="mt-1 text-[9px] font-black text-white/30">لم يوقّع بعد</p>
@@ -383,14 +402,10 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                   size="md"
                   className="flex-1"
                   disabled={busy}
-                  onClick={() => void sign(detail.id)}
+                  onClick={() => setSigningPad(true)}
                 >
-                  {busy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <PenLine className="h-4 w-4" />
-                  )}
-                  توقيع العقد إلكترونياً (توقيع حقيقي)
+                  <PenLine className="h-4 w-4" />
+                  إبرام العقد — توقيع بالرسم + إلكتروني
                 </SovereignButton>
               )}
               <SovereignButton
@@ -403,7 +418,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
               </SovereignButton>
               {detail.status === "draft" && (
                 <p className="w-full text-center text-[10px] leading-relaxed text-white/35">
-                  يُسجّل توقيعك مع عنوان IP والتاريخ ويُعتبر توقيعاً إلكترونياً معتمداً وفق القانون 18-05
+                  يُفتح مكان مخصّص لرسم توقيعك باليد؛ يُسجّل معه التوثيق الإلكتروني (IP + التاريخ) وفق القانون 18-05، وتُطبع وثيقة الإبرام برسمك
                 </p>
               )}
             </div>
@@ -412,6 +427,20 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
       )}
 
       {/* ═══ وثيقة إبرام العقد للطباعة ═══ */}
+      {detail && signingPad && (
+        <SignaturePad
+          contractId={detail.id}
+          busy={busy}
+          error={actionError}
+          onCancel={() => setSigningPad(false)}
+          onConfirm={(img) => {
+            void sign(detail.id, img).then((ok) => {
+              if (ok === true) setSigningPad(false);
+            });
+          }}
+        />
+      )}
+
       {detail && printing && (
         <ContractPrint contract={detail} onClose={() => setPrinting(false)} />
       )}
