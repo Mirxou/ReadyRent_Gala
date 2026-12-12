@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { ProductHeartbeat } from "@/features/analytics/components/product-heartbeat";
 import type { CatalogProduct, SessionUser } from "./types";
 import { formatDZD } from "./types";
 
@@ -513,6 +514,9 @@ function ProductDialogBody({
             ثقة {product.trustScore}
           </span>
         </div>
+
+        {/* نبض المنتج الحي — منقول من لمسات المانح (ProductHeartbeat) */}
+        <ProductHeartbeat productId={product.id} className="justify-start" />
       </div>
 
       {/* Booking form */}

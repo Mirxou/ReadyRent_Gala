@@ -1,45 +1,74 @@
 "use client";
 
-import { useQuery } from '@tanstack/react-query';
-import { analyticsApi } from '@/lib/api';
-import { motion, AnimatePresence } from 'framer-motion';
-import { Activity, Users } from 'lucide-react';
-import { cn, formatNumber } from '@/lib/utils';
+import { useEffect, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Activity, Users } from "lucide-react";
+import { cn, formatNumber } from "@/lib/utils";
 
 /**
  * ProductHeartbeat - Live Asset Activity Monitor.
  * Phase 13: Mastery Finalization.
- * 
+ *
  * Features:
- * - Real-time active viewer count (polling).
+ * - Real-time active viewer count (polling كل 10 ثوانٍ).
  * - "Elite Pulse" animation for high-traffic assets.
  * - Arabic/English bilingual transparency.
+ *
+ * إصلاح الغرس: كان يتيمًا يعتمد analyticsApi (عميل المانح) و
+ * useQuery — بلا QueryClientProvider في هذا التطبيق. الآن يجلب
+ * مباشرة من /api/analytics/live/activity/[productId] (المسار
+ * المنقول) بلا أي مكتبة وسيطة، فيعمل أينما رُكّب.
  */
 
 interface ProductHeartbeatProps {
-  productId: number;
+  productId: string | number;
   className?: string;
 }
 
-export function ProductHeartbeat({ productId, className }: ProductHeartbeatProps) {
-  const { data: activity, isLoading: _isLoading } = useQuery({
-    queryKey: ['product-activity', productId],
-    queryFn: () => analyticsApi.getProductActivity(productId).then(res => res.data),
-    refetchInterval: 10000, // 10s heartbeat
-    enabled: !!productId,
-  });
+interface LiveData {
+  activeUsers: number;
+  totalViews: number;
+}
 
-  const activeViewers = activity?.active_users || 0;
-  const totalViews = activity?.total_views || 0;
+export function ProductHeartbeat({ productId, className }: ProductHeartbeatProps) {
+  const [activity, setActivity] = useState<LiveData | null>(null);
+
+  // نبض 10 ثوانٍ — استطلاع مباشر من مسار النشاط الحي
+  useEffect(() => {
+    let alive = true;
+
+    const load = () => {
+      fetch(`/api/analytics/live/activity/${encodeURIComponent(String(productId))}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (alive && j && typeof j.activeUsers === "number") {
+            setActivity({ activeUsers: j.activeUsers, totalViews: j.totalViews ?? 0 });
+          }
+        })
+        .catch(() => {
+          /* النبض صامت: فشل الاستطلاع لا يُعكّر واجهة المنتج */
+        });
+    };
+
+    load();
+    const timer = setInterval(load, 10000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [productId]);
+
+  const activeViewers = activity?.activeUsers ?? 0;
+  const totalViews = activity?.totalViews ?? 0;
   const isHot = activeViewers > 3;
 
   return (
     <div className={cn("flex items-center gap-6", className)} dir="rtl">
-        
+
         {/* 1. The Pulse Orb */}
         <div className="relative flex items-center justify-center w-10 h-10">
-            <motion.div 
-                animate={{ 
+            <motion.div
+                animate={{
                     scale: isHot ? [1, 1.4, 1] : [1, 1.2, 1],
                     opacity: isHot ? [0.2, 0.5, 0.2] : [0.1, 0.3, 0.1]
                 }}
@@ -59,7 +88,7 @@ export function ProductHeartbeat({ productId, className }: ProductHeartbeatProps
         <div className="flex flex-col">
             <div className="flex items-center gap-3">
                 <AnimatePresence mode="wait">
-                    <motion.span 
+                    <motion.span
                         key={activeViewers}
                         initial={{ y: 5, opacity: 0 }}
                         animate={{ y: 0, opacity: 1 }}

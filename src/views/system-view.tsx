@@ -19,6 +19,9 @@ import {
   ClipboardList,
   Search,
   UserCog,
+  BrainCircuit,
+  MapPin,
+  Star,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -1093,6 +1096,25 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
   );
 }
 
+/* ═══ تقرير الذكاء السوقي — منقول من المانح (api/analytics/
+ * intelligence/report) بصيغته camelCase الجديدة ═══ */
+interface IntelligenceReport {
+  overview: {
+    totalProducts: number;
+    totalVendors: number;
+    totalUsers: number;
+    completedBookings: number;
+    totalRevenue: number;
+    averageRating: number;
+    premiumProducts: number;
+    verifiedProducts: number;
+  };
+  categories: { name: string; slug: string; productCount: number }[];
+  topCities: { city: string; productCount: number }[];
+  bookingStatus: { status: string; count: number }[];
+  generatedAt: string;
+}
+
 /* ═══════════════════════════════════════════════════════════════
  * التحليلات والإيرادات (جسر 7-c): تجلب لوحة التحليلات وسلسلة الإيراد
  * والمنتجات الأكثر طلباً وتقرير المبيعات بالتوازي من /api/analytics/*،
@@ -1105,6 +1127,7 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
   const [revenue, setRevenue] = useState<AnalyticsRevenuePoint[]>([]);
   const [topProducts, setTopProducts] = useState<AnalyticsTopProduct[]>([]);
   const [sales, setSales] = useState<AnalyticsSalesReport | null>(null);
+  const [intel, setIntel] = useState<IntelligenceReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -1139,6 +1162,22 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
       })
       .finally(() => {
         if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [refreshKey]);
+
+  // ── تقرير الذكاء السوقي — جلب مستقل لا يُسقط بقية اللوحة ──
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/analytics/intelligence/report")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: IntelligenceReport | null) => {
+        if (alive && j && j.overview) setIntel(j);
+      })
+      .catch(() => {
+        /* الذكاء السوقي ترف تحليلي: فشله لا يعطّل سائر اللوحة */
       });
     return () => {
       alive = false;
@@ -1325,6 +1364,110 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
           )}
         </div>
       </div>
+
+      {/* تقرير الذكاء السوقي — منقول من المانح (intelligence/report) */}
+      {intel && (
+        <div className="mt-5 space-y-4 rounded-2xl border border-white/10 bg-white/[0.02] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="flex items-center gap-2 text-xs font-black text-white">
+              <BrainCircuit className="h-3.5 w-3.5 text-sovereign-gold" />
+              تقرير الذكاء السوقي
+            </h4>
+            <span className="text-[9px] font-bold text-white/25">
+              وُلّد {new Date(intel.generatedAt).toLocaleString("ar-DZ")}
+            </span>
+          </div>
+
+          {/* رقائق النظرة العامة */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full border border-sovereign-gold/30 bg-sovereign-gold/10 px-3 py-1.5 text-[10px] font-black text-sovereign-gold">
+              متوسط التقييم {intel.overview.averageRating.toFixed(1)}
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/60">
+              {intel.overview.premiumProducts} منتجاً مميزاً
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/60">
+              {intel.overview.verifiedProducts} منتجاً موثقاً
+            </span>
+            <span className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/60">
+              إيراد المكتمل {formatDZD(intel.overview.totalRevenue)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* أقوى الفئات عرضاً */}
+            <div>
+              <h5 className="mb-2 flex items-center gap-1.5 text-[10px] font-black text-white/50">
+                <Star className="h-3 w-3 text-sovereign-gold" /> أقوى الفئات عرضاً
+              </h5>
+              {intel.categories.length > 0 ? (
+                <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                  {intel.categories.slice(0, 6).map((c) => (
+                    <li
+                      key={c.slug}
+                      className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-3 py-1.5"
+                    >
+                      <span className="text-[11px] font-bold text-white/70">
+                        {c.name}
+                      </span>
+                      <span className="text-[10px] font-black text-sovereign-gold">
+                        {c.productCount} منتجاً
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-center text-[11px] font-bold text-white/35">
+                  لا فئات بعد
+                </p>
+              )}
+            </div>
+
+            {/* المدن الأعلى عرضاً */}
+            <div>
+              <h5 className="mb-2 flex items-center gap-1.5 text-[10px] font-black text-white/50">
+                <MapPin className="h-3 w-3 text-sovereign-gold" /> المدن الأعلى عرضاً
+              </h5>
+              {intel.topCities.length > 0 ? (
+                <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                  {intel.topCities.slice(0, 6).map((c) => (
+                    <li
+                      key={c.city}
+                      className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.02] px-3 py-1.5"
+                    >
+                      <span className="text-[11px] font-bold text-white/70">
+                        {c.city}
+                      </span>
+                      <span className="text-[10px] font-black text-sovereign-gold">
+                        {c.productCount} منتجاً
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="text-center text-[11px] font-bold text-white/35">
+                  لا توزيع جغرافي بعد
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* توزيع حالات الحجز */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[10px] font-black text-white/40">
+              توزيع الحجوزات:
+            </span>
+            {intel.bookingStatus.map((s) => (
+              <span
+                key={s.status}
+                className="rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/60"
+              >
+                {STATUS_LABELS[s.status] ?? s.status} · {s.count}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* رقائق ملخص تقرير المبيعات */}
       {sales && (
