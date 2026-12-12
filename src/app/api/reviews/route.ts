@@ -17,11 +17,49 @@ async function recalcProductRating(productId: string) {
 }
 
 /**
- * GET /api/reviews?product_id= — التقييمات المعتمدة لمنتج.
+ * GET /api/reviews?product_id= — التقييمات المعتمدة لمنتج (عام).
+ * GET /api/reviews?status=pending — طابور إشراف التقييمات:
+ *   • admin/staff: كل التقييمات بانتظار الاعتماد
+ *   • بائع: تقييمات منتجاته فقط (جسر /admin/reviews + /reviews/moderation من القديم)
  */
 export async function GET(req: NextRequest) {
   try {
     const productId = req.nextUrl.searchParams.get("product_id");
+    const moderation = req.nextUrl.searchParams.get("status") === "pending";
+
+    // ── طابور الإشراف (بائع/إدارة) ──
+    if (moderation) {
+      const user = await getSessionUser(req);
+      if (!user) {
+        return NextResponse.json({ error: "سجّل الدخول لعرض طابور الإشراف" }, { status: 401 });
+      }
+      const isAdmin = user.role === "admin" || user.role === "staff";
+      if (isAdmin) {
+        const pending = await db.review.findMany({
+          where: { status: "pending" },
+          orderBy: { createdAt: "asc" },
+          take: 50,
+          include: { product: { select: { id: true, nameAr: true, vendorId: true } } },
+        });
+        return NextResponse.json({ reviews: pending.map(shapePending) });
+      }
+      // بائع: منتجاته فقط
+      const vendor = await db.vendor.findFirst({
+        where: { userId: user.id },
+        select: { id: true },
+      });
+      if (!vendor) {
+        return NextResponse.json({ reviews: [] });
+      }
+      const pending = await db.review.findMany({
+        where: { status: "pending", product: { vendorId: vendor.id } },
+        orderBy: { createdAt: "asc" },
+        take: 50,
+        include: { product: { select: { id: true, nameAr: true, vendorId: true } } },
+      });
+      return NextResponse.json({ reviews: pending.map(shapePending) });
+    }
+
     if (!productId) {
       return NextResponse.json({ error: "product_id مطلوب" }, { status: 400 });
     }
@@ -44,6 +82,22 @@ export async function GET(req: NextRequest) {
     console.error("reviews GET error:", e);
     return NextResponse.json({ error: "تعذّر تحميل التقييمات" }, { status: 500 });
   }
+}
+
+/** صياغة عنصر طابور الإشراف */
+function shapePending(
+  r: { id: string; reviewerName: string | null; rating: number; comment: string | null; createdAt: Date } & {
+    product: { id: string; nameAr: string | null } | null;
+  }
+) {
+  return {
+    id: r.id,
+    reviewerName: r.reviewerName,
+    rating: r.rating,
+    comment: r.comment,
+    createdAt: r.createdAt,
+    productName: r.product?.nameAr ?? "منتج",
+  };
 }
 
 /**

@@ -99,14 +99,25 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
   }, []);
 
   const sign = useCallback(
-    async (id: string, signatureImage: string | null): Promise<boolean> => {
+    async (
+      id: string,
+      result: { image: string; type: "drawn" | "typed"; typedName?: string } | null
+    ): Promise<boolean> => {
       setBusy(true);
       setActionError(null);
       try {
         const res = await fetch(`/api/contracts/${id}/sign`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(signatureImage ? { signatureImage } : {}),
+          body: JSON.stringify(
+            result
+          ? {
+              signatureImage: result.image,
+              signatureType: result.type,
+              typedName: result.typedName ?? null,
+            }
+          : {}
+          ),
         });
         const data = await res.json();
         if (!res.ok) {
@@ -340,11 +351,17 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                           <div className="mt-2 rounded-xl bg-white p-2">
                             <img
                               src={signature.drawnSignature}
-                              alt="رسم توقيع المستأجر باليد"
+                              alt={
+                                signature.signatureType === "typed"
+                                  ? `توقيع ${signature.typedName ?? "المستأجر"} الحقيقي المكتوب`
+                                  : "رسم توقيع المستأجر باليد"
+                              }
                               className="mx-auto h-14 w-full object-contain"
                             />
                             <p className="pt-1 text-center text-[8px] font-black text-slate-500">
-                              رسم توقيعك باليد — يُطبع في وثيقة إبرام العقد
+                              {signature.signatureType === "typed"
+                                ? `توقيع حقيقي مكتوب (${signature.typedName ?? ""}) — يُطبع في وثيقة الإبرام`
+                                : "رسم توقيعك باليد — يُطبع في وثيقة إبرام العقد"}
                             </p>
                           </div>
                         )}
@@ -405,7 +422,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                   onClick={() => setSigningPad(true)}
                 >
                   <PenLine className="h-4 w-4" />
-                  إبرام العقد — توقيع بالرسم + إلكتروني
+                  إبرام العقد — رسم باليد أو توقيع حقيقي مكتوب
                 </SovereignButton>
               )}
               <SovereignButton
@@ -418,7 +435,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
               </SovereignButton>
               {detail.status === "draft" && (
                 <p className="w-full text-center text-[10px] leading-relaxed text-white/35">
-                  يُفتح مكان مخصّص لرسم توقيعك باليد؛ يُسجّل معه التوثيق الإلكتروني (IP + التاريخ) وفق القانون 18-05، وتُطبع وثيقة الإبرام برسمك
+                  الطريقتان معًا: ترسم توقيعك باليد أو تكتب اسمك توقيعًا حقيقيًا في مكان مخصّص؛ يُسجّل معه التوثيق الإلكتروني (IP + التاريخ) وفق القانون 18-05، وتُطبع وثيقة الإبرام بتوقيعك
                 </p>
               )}
             </div>
@@ -433,8 +450,8 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
           busy={busy}
           error={actionError}
           onCancel={() => setSigningPad(false)}
-          onConfirm={(img) => {
-            void sign(detail.id, img).then((ok) => {
+          onConfirm={(result) => {
+            void sign(detail.id, result).then((ok) => {
               if (ok === true) setSigningPad(false);
             });
           }}

@@ -21,15 +21,30 @@ export async function POST(
     }
     const { id } = await params;
 
-    // رسم التوقيع باليد (PNG data URL) — اختياري؛ يُرفق مع التوثيق الإلكتروني
+    // توقيع المستأجر — الطريقتان معًا (رسم باليد أو كتابة حقيقية):
+    // • signatureImage (PNG data URL) — اختياري؛ يُرفق مع التوثيق الإلكتروني
+    // • signatureType "drawn" | "typed" — طريقة إبرام العقد
+    // • typedName — الاسم المكتوب في وضع «التوقيع الحقيقي المكتوب»
     let signatureImage: string | null = null;
+    let signatureType: "drawn" | "typed" = "drawn";
+    let typedName: string | null = null;
     try {
       const body = await req.json().catch(() => null);
       if (body && typeof body.signatureImage === "string") {
         signatureImage = body.signatureImage;
       }
+      if (body?.signatureType === "typed") signatureType = "typed";
+      if (typeof body?.typedName === "string" && body.typedName.trim()) {
+        typedName = body.typedName.trim().slice(0, 60);
+      }
     } catch {
       signatureImage = null;
+    }
+    if (signatureType === "typed" && !typedName) {
+      return NextResponse.json(
+        { error: "اسم التوقيع المكتوب مطلوب في وضع التوقيع الحقيقي" },
+        { status: 400 }
+      );
     }
     if (signatureImage !== null) {
       const validImage =
@@ -92,6 +107,8 @@ export async function POST(
         req.headers.get("x-real-ip") ??
         "local",
       drawnSignature: signatureImage,
+      signatureType,
+      typedName,
     });
 
     const updated = await db.$transaction(async (tx) => {

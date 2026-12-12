@@ -343,6 +343,10 @@ export interface ContractSignatureData {
   ip: string;
   /** توقيع اليد المرسوم (PNG data URL) من لوحة الرسم عند إبرام العقد */
   drawnSignature?: string | null;
+  /** طريقة التوقيع: رسم باليد أو كتابة حقيقية (الطريقتان معًا) */
+  signatureType?: "drawn" | "typed";
+  /** الاسم المكتوب في وضع «التوقيع الحقيقي المكتوب» */
+  typedName?: string | null;
 }
 
 export interface ContractDetail {

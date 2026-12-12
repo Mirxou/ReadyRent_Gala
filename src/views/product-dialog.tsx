@@ -62,6 +62,16 @@ interface RecommendationItem {
   rating: number;
 }
 
+/* ── تقييمات المستأجرين المعتمدة من /api/reviews?product_id= ── */
+interface ReviewItem {
+  id: string;
+  reviewerName: string | null;
+  rating: number;
+  comment: string | null;
+  isVerified: boolean;
+  createdAt: string;
+}
+
 function todayISO(offset = 0) {
   const d = new Date();
   d.setDate(d.getDate() + offset);
@@ -123,6 +133,28 @@ function ProductDialogBody({
   // ── توصيات ذكية: جلب كسول مرة واحدة لكل معرّف منتج (ذاكرة مؤقتة بالمعرّف) ──
   const [recsByProduct, setRecsByProduct] = useState<Record<string, RecommendationItem[]>>({});
   const recsFetchedRef = useRef<Set<string>>(new Set());
+
+  // ── تقييمات المعتمدين: نفس آلية الجلب الكسول بالمعرّف ──
+  const [reviewsByProduct, setReviewsByProduct] = useState<Record<string, ReviewItem[]>>({});
+  const reviewsFetchedRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const pid = product.id;
+    if (reviewsFetchedRef.current.has(pid)) return;
+    reviewsFetchedRef.current.add(pid);
+    fetch(`/api/reviews?product_id=${encodeURIComponent(pid)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { reviews?: ReviewItem[] } | null) => {
+        const list = Array.isArray(data?.reviews) ? data.reviews : [];
+        setReviewsByProduct((prev) => ({ ...prev, [pid]: list.slice(0, 6) }));
+      })
+      .catch(() => {
+        setReviewsByProduct((prev) => ({ ...prev, [pid]: [] }));
+      });
+  }, [product.id]);
+
+  // فشل صامت: لا شيء أثناء التحميل/الخطأ/قائمة فارغة (سلوك الوصيّة)
+  const productReviews = reviewsByProduct[product.id];
 
   useEffect(() => {
     const pid = product.id;
@@ -783,6 +815,54 @@ function ProductDialogBody({
           )}
         </div>
       </form>
+
+      {/* ── تقييمات المستأجرين المعتمدة (جسر منتجات القديم) ── */}
+      {productReviews && productReviews.length > 0 && (
+        <section className="mt-5 border-t border-white/5 pt-4">
+          <h3 className="mb-3 flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.15em] text-white/55">
+            <Star className="h-3.5 w-3.5 fill-sovereign-gold text-sovereign-gold" />
+            تقييمات المستأجرين ({product.rating.toFixed(1)})
+          </h3>
+          <ul className="max-h-72 space-y-2 overflow-y-auto pl-1">
+            {productReviews.map((rv) => (
+              <li
+                key={rv.id}
+                className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="truncate text-[11px] font-black text-white/85">
+                    {rv.reviewerName ?? "مستأجر"}
+                    {rv.isVerified && (
+                      <BadgeCheck className="mr-1 inline h-3.5 w-3.5 text-sovereign-gold/70" />
+                    )}
+                  </p>
+                  <div className="flex shrink-0 items-center gap-0.5" aria-label={`تقييم ${rv.rating} من 5`}>
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className={cn(
+                          "h-3 w-3",
+                          s <= rv.rating
+                            ? "fill-sovereign-gold text-sovereign-gold"
+                            : "text-white/20"
+                        )}
+                      />
+                    ))}
+                  </div>
+                </div>
+                {rv.comment && (
+                  <p className="mt-1.5 text-[11px] font-bold leading-relaxed text-white/60">
+                    {rv.comment}
+                  </p>
+                )}
+                <p className="mt-1 text-[9px] font-bold text-white/30">
+                  {new Date(rv.createdAt).toLocaleDateString("ar-DZ")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {/* ── توصيات ذكية: بطاقات أفقية مدمجة (عرض فقط — الحوار مكتفٍ بذاته بلا onSelect) ── */}
       {recommendations && recommendations.length > 0 && (

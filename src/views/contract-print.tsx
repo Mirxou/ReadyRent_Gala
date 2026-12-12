@@ -137,9 +137,11 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
               <div className="mt-3 border-t border-dashed border-slate-300 pt-3">
                 {signature ? (
                   <div className="space-y-1 text-[11px] text-slate-600">
-                    <p className="flex items-center gap-1 font-bold text-emerald-700">
+                <p className="flex items-center gap-1 font-bold text-emerald-700">
                       <ShieldCheck className="h-3.5 w-3.5" />
-                      موقّع إلكترونياً — توقيع حقيقي مسجّل على الخادم
+                      {signature?.signatureType === "typed"
+                        ? `موقّع حقيقةً بالكتابة (${signature.typedName ?? ""}) — توثيق إلكتروني مسجّل على الخادم`
+                        : "موقّع إلكترونياً — توقيع حقيقي مسجّل على الخادم"}
                     </p>
                     <p>زمن التوقيع: {fmtDateTime(signature.signedAt)}</p>
                     <p dir="ltr" className="font-mono">IP: {signature.ip}</p>
@@ -149,12 +151,18 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
                     {signature?.drawnSignature && (
                       <div className="mt-3">
                         <p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">
-                          توقيع المستأجر — رسم يدوي على الشاشة:
+                          {signature.signatureType === "typed"
+                            ? `توقيع المستأجر الحقيقي المكتوب (${signature.typedName ?? ""}):`
+                            : "توقيع المستأجر — رسم يدوي على الشاشة:"}
                         </p>
                         <div className="flex items-center justify-center rounded-lg border-2 border-dashed border-slate-400 bg-white px-4 py-2">
                           <img
                             src={signature.drawnSignature ?? undefined}
-                            alt="التوقيع اليدوي المرسوم للمستأجر"
+                            alt={
+                              signature.signatureType === "typed"
+                                ? `التوقيع الحقيقي المكتوب للمستأجر ${signature.typedName ?? ""}`
+                                : "التوقيع اليدوي المرسوم للمستأجر"
+                            }
                             className="h-20 object-contain"
                           />
                         </div>
