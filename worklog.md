@@ -3852,3 +3852,18 @@ Task: Comprehensive project audit + all critical bug fixes
 36. app/admin/dashboard/page.tsx
 
 **Lint Result**: 0 errors, 2 warnings (pre-existing)
+
+---
+
+Task ID: 2 (final bridge — graft completion, no duplication)
+Agent: Main Porting Agent
+
+Task: أُكمل آخر جسرين من القديم — بقايا الفجوات الوحيدة بعد جرد 86 صفحة قديم مقابل 24 عرضًا جديدًا.
+
+Work Log:
+
+- **Gap matrix verdict**: كل ميزات القديم مغطاة مسبقاً (الخلاصة/الحرفيون/الخدمات/CMS/التواصل/هاتف+غوجل 1-a..1-f، التتبع=StatusSteps، التأمين=plans-view، التوثيق/الثقة=identity-view، الإدارة=system-view، البائع=vendor-view). الفجوتان الحقيقيتان الوحيدتان: واجهة المرتجعات وواجهة قائمة الأماني (كلاهما APIs موجودة بلا مستهلك).
+- **2-b wishlist UI**: `GET /api/wishlist` أُضيف له `products` (إضافة تجميعية — `ids` كما هو للمستهلكين الحاليين) + قسم «سجل الأماني» في dashboard-view (بطاقات بصورة/سعر/توافر/تقييم + إزالة عبر نفس POST toggle + حالة فارغة). المرجع القديم: /panel/wishlist.
+- **2-c returns UI**: تبويب فرعي «الحجوزات ⇄ المرتجعات» في bookings-view + `ReturnsSection` (قائمة بحالات statusAr، نموذج طلب: اختيار حجز مؤهل confirmed/active/completed — نفس شرط الخادم حرفياً، 5 أسباب القديم نفسها، وصف اختياري). يستهلك GET/POST /api/returns الموجودين. المرجع القديم: /returns.
+- **No duplication**: صفر مسارات API جديدة، صفر مكوّنات مكررة — الأقسام الجديدة تقرأ حالة bookings المحمّلة أصلاً (لا طلب إضافي).
+- **Verification**: lint 0 errors (17 تحذيرًا كلها مسبقة)؛ متصفح: تسجيل دخول → سجل الأماني (بطاقة + إزالة + إعادة إضافة من الكتالوج)؛ المرتجعات (نموذج → POST 200 → يظهر في القائمة «قيد المراجعة»)؛ dev.log صفر أخطاء؛ بيانات الاختبار نُظّفت (deleteMany: 1).

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Wallet as WalletIcon,
   Gauge,
@@ -9,6 +9,9 @@ import {
   KeyRound,
   UserRound,
   Loader2,
+  Heart,
+  Star,
+  PackageOpen,
 } from "lucide-react";
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
@@ -126,7 +129,176 @@ export function DashboardView({
 
       {/* ── حسابي — منقول من لوحة الإعدادات القديمة (مهمة 7-a) ── */}
       <AccountSection user={user} />
+
+      {/* ── سجل الأماني — آخر جسر ترحيل من القديم (2-b) ── */}
+      <WishlistSection onGoCatalog={onGoCatalog} />
     </div>
+  );
+}
+
+/* ══ سجل الأماني: القطع التي أعجبتك من الكتالوج ══
+ * المرجع القديم: /panel/wishlist — نفس البيانات (صورة، سعر، توافر)
+ * لكن عبر GET /api/wishlist الموسّط (ids + products) دون مسار جديد.
+ */
+interface WishProduct {
+  id: string;
+  name: string;
+  pricePerDay: number;
+  image: string | null;
+  isAvailable: boolean;
+  listingType: string;
+  rating: number;
+}
+
+function WishlistSection({ onGoCatalog }: { onGoCatalog: () => void }) {
+  const [items, setItems] = useState<WishProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    fetch("/api/wishlist")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error ?? "خطأ");
+        setItems(Array.isArray(data?.products) ? data.products : []);
+        setError(null);
+      })
+      .catch(() => setError("تعذّر تحميل قائمة الأماني — حاول مجدداً"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const remove = async (p: WishProduct) => {
+    setRemovingId(p.id);
+    try {
+      const res = await fetch("/api/wishlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: p.id }),
+      });
+      if (res.ok) {
+        setItems((list) => list.filter((x) => x.id !== p.id));
+      }
+    } catch {
+      /* صامت — القائمة تُعاد تحميلها عند التحديث */
+    } finally {
+      setRemovingId(null);
+    }
+  };
+
+  return (
+    <GlassPanel
+      variant="obsidian"
+      className="w-full rounded-[32px] border-white/10 bg-sovereign-obsidian/60 p-6"
+    >
+      <div className="space-y-5">
+        <h3 className="flex items-center gap-2 text-sm font-black text-white/80">
+          <Heart className="h-4 w-4 text-sovereign-gold" />
+          سجل الأماني
+          <span className="rounded-full bg-white/10 px-3 py-0.5 text-[10px] font-bold text-white/60">
+            {items.length}
+          </span>
+        </h3>
+
+        {loading && (
+          <div className="flex items-center justify-center gap-3 py-8">
+            <Loader2 className="h-5 w-5 animate-spin text-sovereign-gold" />
+            <span className="text-[11px] font-bold text-white/40">جارٍ جلب الأماني…</span>
+          </div>
+        )}
+
+        {error && !loading && (
+          <p
+            role="alert"
+            className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-[11px] font-bold text-red-300"
+          >
+            {error}
+          </p>
+        )}
+
+        {!loading && !error && items.length === 0 && (
+          <div className="flex flex-col items-center gap-3 rounded-[24px] border border-white/10 bg-white/[0.02] p-8 text-center">
+            <Heart className="h-8 w-8 text-sovereign-gold/40" />
+            <p className="text-xs font-bold text-white/60">قائمة الأماني فارغة</p>
+            <p className="max-w-xs text-[11px] leading-relaxed text-white/40">
+              اضغط على رمز القلب في أي بطاقة بالكتالوج لتُضاف القطعة هنا — تتبّع توافرها وسعرها دائماً.
+            </p>
+            <SovereignButton variant="secondary" size="sm" onClick={onGoCatalog}>
+              تصفّح الكتالوج
+            </SovereignButton>
+          </div>
+        )}
+
+        {!loading && items.length > 0 && (
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-h-96 overflow-y-auto pb-1">
+            {items.map((p) => (
+              <li
+                key={p.id}
+                className="flex items-center gap-3 rounded-[20px] border border-white/10 bg-white/[0.02] p-3 transition hover:border-sovereign-gold/30"
+              >
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl bg-white/5">
+                  {p.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={p.image}
+                      alt={p.name}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                      <PackageOpen className="h-5 w-5 text-white/20" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="truncate text-xs font-black text-white">{p.name}</p>
+                  <p className="text-[11px] font-black text-sovereign-gold">
+                    {formatDZD(p.pricePerDay)}
+                    <span className="text-white/35"> / يوم</span>
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    <span
+                      className={
+                        p.isAvailable
+                          ? "rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-black text-emerald-300"
+                          : "rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-0.5 text-[9px] font-black text-amber-300"
+                      }
+                    >
+                      {p.isAvailable ? "متوفرة الآن" : "مشغولة مؤقتاً"}
+                    </span>
+                    {p.rating > 0 && (
+                      <span className="flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[9px] font-black text-white/55">
+                        <Star className="h-2.5 w-2.5 text-sovereign-gold" />
+                        {p.rating.toFixed(1)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => remove(p)}
+                  disabled={removingId === p.id}
+                  aria-label={`إزالة ${p.name} من الأماني`}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-white/40 transition hover:border-red-400/40 hover:text-red-300 disabled:opacity-40"
+                >
+                  {removingId === p.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Heart className="h-4 w-4 fill-current" />
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </GlassPanel>
   );
 }
 

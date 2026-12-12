@@ -15,6 +15,8 @@ import {
   FileText,
   Loader2,
   XCircle,
+  Undo2,
+  Plus,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
@@ -74,6 +76,9 @@ export function BookingsView({
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+
+  // ── تبويب فرعي: الحجوزات ⇄ المرتجعات (جسر القديم /returns) ──
+  const [mode, setMode] = useState<"bookings" | "returns">("bookings");
 
   // حوارات الإجراءات
   const [payFor, setPayFor] = useState<BookingItem | null>(null);
@@ -205,24 +210,62 @@ export function BookingsView({
 
   return (
     <section aria-label="حجوزاتي" className="w-full max-w-4xl space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-3 text-lg font-black text-white">
           <CalendarDays className="h-5 w-5 text-sovereign-gold" />
-          حجوزاتي
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
-            {items.length}
-          </span>
+          {mode === "bookings" ? "حجوزاتي" : "مرتجعاتي"}
+          {mode === "bookings" && (
+            <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
+              {items.length}
+            </span>
+          )}
         </h2>
-        <button
-          onClick={() => {
-            setLoading(true);
-            load();
-          }}
-          aria-label="تحديث الحجوزات"
-          className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-white/50 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
-        >
-          <RefreshCw className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <div
+            role="tablist"
+            aria-label="أقسام حجوزاتي"
+            className="flex rounded-full border border-white/10 bg-white/[0.03] p-1"
+          >
+            <button
+              role="tab"
+              aria-selected={mode === "bookings"}
+              onClick={() => setMode("bookings")}
+              className={cn(
+                "flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[11px] font-black transition",
+                mode === "bookings"
+                  ? "bg-sovereign-gold/15 text-sovereign-gold"
+                  : "text-white/45 hover:text-white/80"
+              )}
+            >
+              <CalendarDays className="h-3.5 w-3.5" />
+              الحجوزات
+            </button>
+            <button
+              role="tab"
+              aria-selected={mode === "returns"}
+              onClick={() => setMode("returns")}
+              className={cn(
+                "flex min-h-9 items-center gap-1.5 rounded-full px-4 text-[11px] font-black transition",
+                mode === "returns"
+                  ? "bg-sovereign-gold/15 text-sovereign-gold"
+                  : "text-white/45 hover:text-white/80"
+              )}
+            >
+              <Undo2 className="h-3.5 w-3.5" />
+              المرتجعات
+            </button>
+          </div>
+          <button
+            onClick={() => {
+              setLoading(true);
+              load();
+            }}
+            aria-label="تحديث الحجوزات"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/10 text-white/50 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
+          >
+            <RefreshCw className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       {flash && (
@@ -251,7 +294,15 @@ export function BookingsView({
         </div>
       )}
 
-      {loading && items.length === 0 && (
+      {mode === "returns" && (
+        <ReturnsSection
+          bookings={items}
+          bookingsLoading={loading}
+          onFlash={setFlash}
+        />
+      )}
+
+      {mode === "bookings" && loading && items.length === 0 && (
         <div className="space-y-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <Skeleton key={i} className="h-32 w-full rounded-[24px] bg-white/10" />
@@ -259,14 +310,14 @@ export function BookingsView({
         </div>
       )}
 
-      {error && (
+      {mode === "bookings" && error && (
         <div className="flex items-center gap-3 rounded-[24px] border border-red-500/30 bg-red-500/10 p-6">
           <AlertCircle className="h-5 w-5 text-red-400" />
           <p className="text-sm font-bold text-red-300">{error}</p>
         </div>
       )}
 
-      {!loading && !error && items.length === 0 && (
+      {mode === "bookings" && !loading && !error && items.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-[28px] border border-white/10 bg-white/[0.02] p-12 text-center">
           <PackageOpen className="h-10 w-10 text-sovereign-gold/50" />
           <p className="text-sm font-bold text-white/60">لا توجد حجوزات بعد</p>
@@ -276,7 +327,7 @@ export function BookingsView({
         </div>
       )}
 
-      {items.length > 0 && (
+      {mode === "bookings" && items.length > 0 && (
         <ul className="space-y-3">
           {items.map((b) => (
             <li
@@ -631,6 +682,307 @@ export function BookingsView({
         </ConfirmShell>
       )}
     </section>
+  );
+}
+
+/* ══ المرتجعات — آخر جسر من القديم (2-c) ════════════════════════
+ * المرجع القديم: /returns — نفس الأسباب والحالات وآلة «طلب نشط
+ * واحد لكل حجز». يستهلك GET/POST /api/returns الموجودين مسبقاً،
+ * ويقرأ الحجوزات المؤهلة من حالة هذا العرض نفسها (بلا طلب إضافي).
+ * ═════════════════════════════════════════════════════════════ */
+const RETURN_REASONS = [
+  "تلف المنتج",
+  "منتج خاطئ",
+  "عدم مطابقة الوصف",
+  "تأخر التسليم",
+  "أخرى",
+];
+
+const returnStatusStyle: Record<string, string> = {
+  pending: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  approved: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+  rejected: "border-red-400/30 bg-red-400/10 text-red-300",
+  completed: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
+};
+
+interface ReturnRow {
+  id: string;
+  bookingId: string | null;
+  bookingRef: string | null;
+  productName: string | null;
+  reason: string | null;
+  description: string | null;
+  status: string;
+  statusAr: string;
+  createdAt: string;
+}
+
+function ReturnsSection({
+  bookings,
+  bookingsLoading,
+  onFlash,
+}: {
+  bookings: BookingItem[];
+  bookingsLoading: boolean;
+  onFlash: (msg: string | null) => void;
+}) {
+  const [returns, setReturns] = useState<ReturnRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [bookingId, setBookingId] = useState("");
+  const [reason, setReason] = useState(RETURN_REASONS[0]);
+  const [description, setDescription] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    fetch("/api/returns")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error ?? "خطأ");
+        setReturns(Array.isArray(data?.returns) ? data.returns : []);
+        setError(null);
+      })
+      .catch(() => setError("تعذّر تحميل المرتجعات — حاول مجدداً"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // الحجوزات المؤهلة للإرجاع (نفس شرط الخادم حرفياً)
+  const eligible = bookings.filter((b) =>
+    ["confirmed", "active", "completed"].includes(b.status)
+  );
+
+  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setFormError(null);
+    if (!bookingId) {
+      setFormError("اختر الحجز الذي تريد إرجاعه");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/returns", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          bookingId,
+          reason,
+          description: description.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setFormError(data?.error ?? "تعذّر إرسال طلب الإرجاع — حاول مجدداً");
+        return;
+      }
+      setShowForm(false);
+      setBookingId("");
+      setDescription("");
+      onFlash("تم استلام طلب الإرجاع — سيتواصل معك فريق المنصة مع البائع.");
+      load();
+    } catch {
+      setFormError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const fieldLabel =
+    "text-[10px] font-black uppercase tracking-[0.15em] text-white/50";
+  const fieldInput =
+    "h-11 w-full rounded-2xl border border-white/10 bg-white/5 text-sm text-white focus-visible:ring-sovereign-gold";
+
+  return (
+    <div className="space-y-4">
+      {/* ── الترويسة + زر طلب جديد ── */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-white/10 bg-white/[0.02] p-4">
+        <p className="flex items-center gap-2 text-xs font-bold leading-relaxed text-white/50">
+          <Undo2 className="h-4 w-4 shrink-0 text-sovereign-gold" />
+          طلبات الإرجاع الخاصة بحجوزاتك — تُعالج بالتنسيق مع البائع وفريق المنصة.
+        </p>
+        <SovereignButton
+          variant="secondary"
+          size="sm"
+          disabled={bookingsLoading || eligible.length === 0}
+          onClick={() => {
+            setFormError(null);
+            setShowForm((v) => !v);
+          }}
+        >
+          <Plus className="h-4 w-4" />
+          طلب إرجاع
+        </SovereignButton>
+      </div>
+      {!bookingsLoading && eligible.length === 0 && (
+        <p className="px-1 text-[11px] font-bold leading-relaxed text-white/35">
+          لا توجد حجوزات مؤهلة للإرجاع حالياً — الإرجاع متاح للحجوزات المؤكدة
+          والنشطة والمكتملة فقط.
+        </p>
+      )}
+
+      {/* ── نموذج طلب إرجاع جديد ── */}
+      {showForm && (
+        <form
+          onSubmit={submit}
+          noValidate
+          className="space-y-4 rounded-[24px] border border-sovereign-gold/25 bg-sovereign-obsidian/60 p-5"
+        >
+          <div className="space-y-1.5">
+            <label htmlFor="ret-booking" className={fieldLabel}>
+              الحجز
+            </label>
+            <select
+              id="ret-booking"
+              value={bookingId}
+              onChange={(e) => setBookingId(e.target.value)}
+              className={cn(fieldInput, "appearance-none")}
+              dir="rtl"
+            >
+              <option value="" disabled className="bg-sovereign-black">
+                اختر حجزاً…
+              </option>
+              {eligible.map((b) => (
+                <option key={b.id} value={b.id} className="bg-sovereign-black">
+                  {b.productName ?? "منتج"} · {formatDZD(b.totalPrice)} ·{" "}
+                  {STATUS_LABELS[b.status] ?? b.status}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="ret-reason" className={fieldLabel}>
+              سبب الإرجاع
+            </label>
+            <select
+              id="ret-reason"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              className={cn(fieldInput, "appearance-none")}
+              dir="rtl"
+            >
+              {RETURN_REASONS.map((r) => (
+                <option key={r} value={r} className="bg-sovereign-black">
+                  {r}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="ret-desc" className={fieldLabel}>
+              تفاصيل إضافية <span className="text-white/30">(اختياري)</span>
+            </label>
+            <textarea
+              id="ret-desc"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={3}
+              placeholder="اشرح المشكلة لنعالجها أسرع…"
+              className="w-full rounded-2xl border border-white/10 bg-white/5 p-3 text-xs text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+            />
+          </div>
+
+          {formError && (
+            <p
+              role="alert"
+              className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-[11px] font-bold text-red-300"
+            >
+              {formError}
+            </p>
+          )}
+
+          <SovereignButton
+            type="submit"
+            variant="primary"
+            size="sm"
+            disabled={submitting}
+            className="w-full"
+          >
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Undo2 className="h-4 w-4" />
+            )}
+            إرسال طلب الإرجاع
+          </SovereignButton>
+        </form>
+      )}
+
+      {/* ── قائمة المرتجعات ── */}
+      {loading && returns.length === 0 && (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-[24px] bg-white/10" />
+          ))}
+        </div>
+      )}
+
+      {error && !loading && (
+        <div className="flex items-center gap-3 rounded-[24px] border border-red-500/30 bg-red-500/10 p-6">
+          <AlertCircle className="h-5 w-5 text-red-400" />
+          <p className="text-sm font-bold text-red-300">{error}</p>
+        </div>
+      )}
+
+      {!loading && !error && returns.length === 0 && !showForm && (
+        <div className="flex flex-col items-center gap-3 rounded-[28px] border border-white/10 bg-white/[0.02] p-12 text-center">
+          <Undo2 className="h-10 w-10 text-sovereign-gold/50" />
+          <p className="text-sm font-bold text-white/60">لا توجد طلبات إرجاع</p>
+          <p className="text-xs leading-relaxed text-white/40">
+            إن واجهت مشكلة في منتج مستأجَر (تلف أو عدم مطابقة) افتح طلب إرجاع
+            وسنتولى الباقي بالتنسيق مع البائع.
+          </p>
+        </div>
+      )}
+
+      {returns.length > 0 && (
+        <ul className="space-y-3">
+          {returns.map((r) => (
+            <li
+              key={r.id}
+              className="space-y-2 rounded-[24px] border border-white/10 bg-sovereign-obsidian/60 p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-black text-white">
+                  {r.productName ?? "منتج"}
+                </p>
+                <span
+                  className={cn(
+                    "rounded-full border px-3 py-0.5 text-[10px] font-black",
+                    returnStatusStyle[r.status] ??
+                      "border-white/20 bg-white/5 text-white/60"
+                  )}
+                >
+                  {r.statusAr ?? r.status}
+                </span>
+              </div>
+              <p className="text-[11px] font-bold text-white/50">
+                السبب: {r.reason ?? "—"}
+              </p>
+              {r.description && (
+                <p className="text-[11px] leading-relaxed text-white/40">
+                  {r.description}
+                </p>
+              )}
+              <p
+                dir="ltr"
+                className="flex items-center gap-1.5 text-[10px] font-bold text-white/35"
+              >
+                <Clock className="h-3 w-3" />
+                {r.bookingRef ? `#${r.bookingRef}` : ""} ·{" "}
+                {new Date(r.createdAt).toLocaleString("ar-DZ")}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 

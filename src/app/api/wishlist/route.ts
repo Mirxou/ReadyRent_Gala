@@ -6,18 +6,50 @@ export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser(req);
     if (!user) {
-      return NextResponse.json({ ids: [] });
+      return NextResponse.json({ ids: [], products: [] });
     }
 
+    // إضافة تجميعية (2-b): مع بقاء «ids» كما هو لكل المستهلكين الحاليين،
+    // نضمّن بطاقات المنتجات الكاملة لقسم «سجل الأماني» في لوحة الثقة —
+    // حتى لا يضطر الواجهة لطلب الكتالوج كاملاً لرسم قائمة صغيرة.
     const wl = await db.wishlist.findMany({
       where: { userId: user.id },
-      select: { productId: true },
+      select: {
+        productId: true,
+        product: {
+          select: {
+            id: true,
+            name: true,
+            nameAr: true,
+            pricePerDay: true,
+            primaryImage: true,
+            isAvailable: true,
+            listingType: true,
+            rating: true,
+          },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 60,
     });
 
-    return NextResponse.json({ ids: wl.map((w) => w.productId) });
+    const products = wl
+      .map((w) => w.product)
+      .filter((p): p is NonNullable<typeof p> => p !== null)
+      .map((p) => ({
+        id: p.id,
+        name: p.nameAr || p.name,
+        pricePerDay: p.pricePerDay,
+        image: p.primaryImage,
+        isAvailable: p.isAvailable,
+        listingType: p.listingType,
+        rating: p.rating,
+      }));
+
+    return NextResponse.json({ ids: wl.map((w) => w.productId), products });
   } catch (e) {
     console.error("wishlist GET error:", e);
-    return NextResponse.json({ ids: [] });
+    return NextResponse.json({ ids: [], products: [] });
   }
 }
 
