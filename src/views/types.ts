@@ -331,6 +331,16 @@ export interface ContractParty {
   name: string;
   email: string;
   signed?: boolean;
+  signedAt?: string;
+  ipAddress?: string;
+}
+
+/** التوقيع الحقيقي — يُسجّل على الخادم (ليس مجرد رسم) */
+export interface ContractSignatureData {
+  signerId: string;
+  signerEmail: string;
+  signedAt: string;
+  ip: string;
 }
 
 export interface ContractDetail {
@@ -342,6 +352,7 @@ export interface ContractDetail {
   contractHash: string | null;
   verified: boolean | null;
   parties: ContractParty[];
+  renterSignature: string | null;
   signedAt: string | null;
   createdAt: string;
   booking: {

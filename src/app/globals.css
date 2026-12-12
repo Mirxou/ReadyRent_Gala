@@ -378,3 +378,59 @@ html.js-stalled [style*="opacity: 0"] {
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up-section { animation: none; }
 }
+
+/* ══════════════════════════════════════════════════════════════
+   وثيقة إبرام العقد — قواعد الطباعة (window.print)
+   تطبع .print-root وحدها كوثيقة A4 بيضاء، وتخفي كل ما عداها
+   ══════════════════════════════════════════════════════════════ */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .print-root,
+  .print-root * {
+    visibility: visible !important;
+  }
+
+  .no-print,
+  .no-print * {
+    display: none !important;
+    visibility: hidden !important;
+  }
+
+  .print-root {
+    position: absolute !important;
+    inset: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .print-root section,
+  .print-root footer,
+  .print-root header {
+    break-inside: avoid;
+  }
+}
+
+/* حاوية معاينة الطباعة: تتدفق طبيعياً على الورق متعدد الصفحات */
+@media print {
+  .print-overlay {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    z-index: auto !important;
+  }
+}

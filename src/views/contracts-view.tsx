@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   FileText,
   RefreshCw,
@@ -11,12 +11,17 @@ import {
   AlertCircle,
   XCircle,
   Scale,
+  Printer,
+  Globe,
+  Clock,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
-import type { ContractDetail, ContractListItem } from "./types";
+import type { ContractDetail, ContractListItem, ContractSignatureData } from "./types";
 import { formatDZD } from "./types";
+import { ContractTimeline } from "./contract-timeline";
+import { ContractPrint } from "./contract-print";
 
 interface ContractsViewProps {
   refreshKey: number;
@@ -30,7 +35,24 @@ const statusStyle: Record<string, string> = {
   expired: "border-red-400/30 bg-red-400/10 text-red-300",
 };
 
-/** عرض العقود — نقل حرفي لدورة العقد من القديم: مسودة → توقيع → إبرام. */
+const statusLabel: Record<string, string> = {
+  draft: "مسودة",
+  signed: "موقّع",
+  finalized: "مُبرم — إبرام العقد",
+  expired: "منتهي",
+};
+
+/** تفسير حِمل التوقيع الحقيقي (IP + زمن) من الحقل الخام */
+function parseSignature(raw: string | null): ContractSignatureData | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as ContractSignatureData;
+  } catch {
+    return null;
+  }
+}
+
+/** عرض العقود — دورة العقد الكاملة من القديم: مسودة → توقيع حقيقي → إبرام + طباعة الوثيقة */
 export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) {
   const [items, setItems] = useState<ContractListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +60,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
   const [detail, setDetail] = useState<ContractDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
 
   const load = useCallback(() => {
     fetch("/api/contracts")
@@ -96,8 +119,20 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
     [load, openDetail]
   );
 
+  const rawSignature = detail?.renterSignature ?? null;
+  const signature = useMemo(() => parseSignature(rawSignature), [rawSignature]);
+
+  const rawTerms = detail?.terms ?? null;
+  const termSections = useMemo(() => {
+    if (!rawTerms) return [];
+    return rawTerms
+      .split("\n\n---\n\n")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }, [rawTerms]);
+
   return (
-    <section aria-label="عقود الإيجار" className="w-full max-w-4xl space-y-4">
+    <section aria-label="عقود الإيجار وإبرام العقد" className="w-full max-w-4xl space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-3 text-lg font-black text-white">
           <FileText className="h-5 w-5 text-sovereign-gold" />
@@ -185,7 +220,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                         statusStyle[c.status] ?? "border-white/20 bg-white/5 text-white/60"
                       )}
                     >
-                      {c.statusAr}
+                      {statusLabel[c.status] ?? c.status}
                     </span>
                     {c.hasHash && (
                       <span className="flex items-center gap-1 text-[9px] font-black text-white/35">
@@ -198,7 +233,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                 {c.canSign && (
                   <span className="mt-2 flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[10px] font-black text-amber-300">
                     <PenLine className="h-3 w-3" />
-                    بانتظار توقيعك — اضغط للتوقيع
+                    بانتظار توقيعك — اضغط للتفاصيل والتوقيع
                   </span>
                 )}
               </button>
@@ -207,24 +242,29 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
         </ul>
       )}
 
-      {/* ═══ نص العقد الكامل ═══ */}
-      {detail && (
+      {/* ═══ العرض الموسّع للعقد: الوثيقة + الخط الزمني ═══ */}
+      {detail && !printing && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="نص العقد"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-sovereign-black/80 p-4 backdrop-blur-sm"
+          aria-label="نص العقد وإبرامه"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-sovereign-black/80 p-4 backdrop-blur-sm"
           onClick={() => setDetail(null)}
         >
           <div
             dir="rtl"
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-[28px] border border-sovereign-gold/25 bg-sovereign-obsidian/95 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)]"
+            className="my-6 flex w-full max-w-4xl flex-col rounded-[28px] border border-sovereign-gold/25 bg-sovereign-obsidian/95 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/5 p-5">
-              <h3 className="text-base font-black text-sovereign-gold">
-                عقد إيجار «{detail.booking.productName ?? "منتج"}»
-              </h3>
+              <div>
+                <h3 className="text-base font-black text-sovereign-gold">
+                  عقد إيجار «{detail.booking.productName ?? "منتج"}»
+                </h3>
+                <p className="mt-1 text-[10px] font-bold text-white/40">
+                  {statusLabel[detail.status] ?? detail.status} · وثيقة قانونية ببصمة SHA-256
+                </p>
+              </div>
               <button
                 onClick={() => setDetail(null)}
                 aria-label="إغلاق العقد"
@@ -234,8 +274,8 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
               </button>
             </div>
 
-            <div className="flex-1 space-y-4 overflow-y-auto p-5">
-              {/* حالة + بصمة */}
+            <div className="flex-1 space-y-5 overflow-y-auto p-5">
+              {/* حالة + بصمة + توقيع */}
               <div className="flex flex-wrap items-center gap-2">
                 <span
                   className={cn(
@@ -243,13 +283,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                     statusStyle[detail.status] ?? "border-white/20 bg-white/5 text-white/60"
                   )}
                 >
-                  {detail.status === "draft"
-                    ? "مسودة"
-                    : detail.status === "signed"
-                      ? "موقّع"
-                      : detail.status === "finalized"
-                        ? "مُبرم"
-                        : "منتهي"}
+                  {statusLabel[detail.status] ?? detail.status}
                 </span>
                 {detail.verified === true && (
                   <span className="flex items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-0.5 text-[10px] font-black text-emerald-300">
@@ -258,13 +292,14 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                   </span>
                 )}
                 {detail.signedAt && (
-                  <span className="text-[10px] font-bold text-white/40">
-                    وُقّع في {new Date(detail.signedAt).toLocaleDateString("ar-DZ")}
+                  <span className="flex items-center gap-1 text-[10px] font-bold text-white/40">
+                    <Clock className="h-3 w-3" />
+                    وُقّع في {new Date(detail.signedAt).toLocaleString("ar-DZ")}
                   </span>
                 )}
               </div>
 
-              {/* الأطراف */}
+              {/* الأطراف — مع تفاصيل التوقيع الحقيقي */}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {detail.parties.map((p) => (
                   <div
@@ -276,21 +311,53 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                     </p>
                     <p className="text-xs font-black text-white/85">{p.name}</p>
                     <p dir="ltr" className="text-[10px] text-white/40">{p.email}</p>
-                    {p.signed && (
-                      <p className="mt-1 flex items-center gap-1 text-[9px] font-black text-emerald-300">
-                        <PenLine className="h-3 w-3" />
-                        وقّع إلكترونياً
-                      </p>
+                    {p.signed ? (
+                      <div className="mt-2 space-y-0.5 border-t border-white/5 pt-2 text-[9px] font-black text-emerald-300/90">
+                        <p className="flex items-center gap-1">
+                          <PenLine className="h-3 w-3" />
+                          توقيع حقيقي — إلكتروني مسجّل
+                        </p>
+                        {signature && p.role === "renter" && (
+                          <>
+                            <p className="flex items-center gap-1 text-white/40">
+                              <Clock className="h-3 w-3" />
+                              {new Date(signature.signedAt).toLocaleString("ar-DZ")}
+                            </p>
+                            <p dir="ltr" className="flex items-center gap-1 font-mono text-white/40">
+                              <Globe className="h-3 w-3" />
+                              IP: {signature.ip}
+                            </p>
+                          </>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="mt-1 text-[9px] font-black text-white/30">لم يوقّع بعد</p>
                     )}
                   </div>
                 ))}
               </div>
 
-              {/* نص البنود */}
-              {detail.terms && (
-                <pre className="whitespace-pre-wrap rounded-2xl border border-white/10 bg-sovereign-black/50 p-4 font-sans text-[11px] font-bold leading-relaxed text-white/70">
-                  {detail.terms}
-                </pre>
+              {/* البنود منظمة (9 بنود) */}
+              {termSections.length > 0 && (
+                <div className="space-y-3">
+                  {termSections.map((section, i) => {
+                    const lines = section.split("\n");
+                    const title = lines[0];
+                    const body = lines.slice(1).join("\n").trim();
+                    return (
+                      <div key={i} className="rounded-2xl border border-white/10 bg-sovereign-black/40 p-4">
+                        <h4 className="mb-1.5 inline-block rounded-full bg-white/10 px-3 py-0.5 text-[11px] font-black text-sovereign-gold">
+                          {title}
+                        </h4>
+                        {body && (
+                          <p className="whitespace-pre-line text-[11px] font-bold leading-relaxed text-white/65">
+                            {body}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               )}
 
               {/* البصمة */}
@@ -303,15 +370,18 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                   SHA-256: {detail.contractHash}
                 </p>
               )}
+
+              {/* الخط الزمني — من القديم */}
+              <ContractTimeline contract={detail} />
             </div>
 
-            {/* توقيع */}
-            {detail.status === "draft" && (
-              <div className="border-t border-white/5 p-5">
+            {/* الإجراءات: توقيع (مسودة) + إبرام/طباعة دائماً */}
+            <div className="flex flex-wrap gap-3 border-t border-white/5 p-5">
+              {detail.status === "draft" && (
                 <SovereignButton
                   variant="primary"
                   size="md"
-                  className="w-full"
+                  className="flex-1"
                   disabled={busy}
                   onClick={() => void sign(detail.id)}
                 >
@@ -320,16 +390,30 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                   ) : (
                     <PenLine className="h-4 w-4" />
                   )}
-                  توقيع العقد إلكترونياً
+                  توقيع العقد إلكترونياً (توقيع حقيقي)
                 </SovereignButton>
-                <p className="mt-2 text-center text-[10px] leading-relaxed text-white/35">
-                  يُسجّل توقيعك مع عنوان IP والتاريخ ويُعتبر توقيعاً إلكترونياً معتمداً
-                  وفق القانون 18-05
+              )}
+              <SovereignButton
+                variant="secondary"
+                size="md"
+                onClick={() => setPrinting(true)}
+              >
+                <Printer className="h-4 w-4" />
+                {detail.status === "draft" ? "طباعة المسودة" : "إبرام العقد — طباعة الوثيقة"}
+              </SovereignButton>
+              {detail.status === "draft" && (
+                <p className="w-full text-center text-[10px] leading-relaxed text-white/35">
+                  يُسجّل توقيعك مع عنوان IP والتاريخ ويُعتبر توقيعاً إلكترونياً معتمداً وفق القانون 18-05
                 </p>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
+      )}
+
+      {/* ═══ وثيقة إبرام العقد للطباعة ═══ */}
+      {detail && printing && (
+        <ContractPrint contract={detail} onClose={() => setPrinting(false)} />
       )}
     </section>
   );
