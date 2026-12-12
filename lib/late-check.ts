@@ -12,7 +12,7 @@ import { db } from '@/lib/db';
 import {
   computeLateFeePerDay,
   formatDZD,
-} from './escrow';
+} from '@/lib/escrow';
 import { queueEmail, renderEmailHtml } from './email-outbox';
 
 export interface LateCheckSummary {

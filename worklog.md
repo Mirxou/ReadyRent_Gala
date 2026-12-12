@@ -3867,3 +3867,20 @@ Work Log:
 - **2-c returns UI**: تبويب فرعي «الحجوزات ⇄ المرتجعات» في bookings-view + `ReturnsSection` (قائمة بحالات statusAr، نموذج طلب: اختيار حجز مؤهل confirmed/active/completed — نفس شرط الخادم حرفياً، 5 أسباب القديم نفسها، وصف اختياري). يستهلك GET/POST /api/returns الموجودين. المرجع القديم: /returns.
 - **No duplication**: صفر مسارات API جديدة، صفر مكوّنات مكررة — الأقسام الجديدة تقرأ حالة bookings المحمّلة أصلاً (لا طلب إضافي).
 - **Verification**: lint 0 errors (17 تحذيرًا كلها مسبقة)؛ متصفح: تسجيل دخول → سجل الأماني (بطاقة + إزالة + إعادة إضافة من الكتالوج)؛ المرتجعات (نموذج → POST 200 → يظهر في القائمة «قيد المراجعة»)؛ dev.log صفر أخطاء؛ بيانات الاختبار نُظّفت (deleteMany: 1).
+
+---
+
+Task ID: 3 (neutral one-by-one review + duplicate purge)
+Agent: Main Porting Agent
+
+Task: مراجعة محايدة واحدة-بواحدة للميزات وAPIs والصفحات ثم حذف المكررات دون فقدان أي وظيفة.
+
+Work Log:
+
+- **جرد طازج**: أعيد توليد جرد APIs (122 مسارًا حيًّا في الجديد مقابل 142 بالقديم)؛ الجرد القديم في /tmp كان متخلّفًا (intelligence/live/score-[userId] كانت مُهاجرة فعلًا).
+- **تحليل حل المسارات (سكربت scripts/audit-imports.mjs)**: tsconfig يحل `@/*` إلى src أولًا ثم الجذر؛ بنى غلوزور BFS كاملًا من كل استيرادات src/ + scripts/ + mini-services/ + e2e/ + ملفات الجذر (instrumentation/proxy/seed/sentry).
+- **الحيّ في الجذر (29 وحدة فقط)**: contexts/SovereignContext.tsx، lib/api/* (15)، lib/{email,email-outbox,late-check,logger,scheduler,startup-checks,store,token-store,trust-score}.ts، lib/i18n (index+3 json)، types/sovereign.ts.
+- **المحذوف (~196 ملفًا ميتًا)**: مجلدات components (103)/features (9)/hooks (3)/shared (22) بالكامل، و58 ملفًا من lib/ + lib/escrow.ts (بعد التوحيد) + lib/api/innovation.ts (بلا أي مستورد). استُرجع أثناء التدقيق: lib/api (من git — كان حيًّا وخلل السكربت الأول عدّه ملفًا)، lib/trust-score.ts (type حقيقي في reviews.ts)، lib/i18n/index.ts (استيراد حقيقي في store.ts). appeals/logistics = تعليقان محذوفان عمدًا في commit 13ceccb — لم يُسترجعا.
+- **توحيد escrow**: formatDZD نُقل إلى src/lib/escrow.ts؛ lib/late-check.ts أعيد توجيهه من './escrow' إلى '@/lib/escrow' — نسخة واحدة لرياضيات المال.
+- **components.json**: css path صُحّح من app/globals.css إلى src/app/globals.css.
+- **التحقق**: lint 0 أخطاء (21 تحذيرًا كلها مسبقة)؛ dev.log سليم؛ متصفح: تحميل / → دخول تجريبي → عقودي (6 عقود) → فتح عقد مسودة → زر «إبرام العقد — توقيع بالرسم + إلكتروني» → لوحة الرسم (رسم فعلي بالمؤشر) → اعتماد → العقد صار «موقّع» → وثيقة الطباعة تعرض الرسمة + IP + ختم «إبرام العقد ✓»؛ جوال 390px بلا تمرير أفقي، والفوتر يُدفع طبيعيًا.

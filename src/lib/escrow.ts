@@ -92,3 +92,10 @@ export function computeRefundPolicy(
   }
   return { refundPercent: 0, refundAmount: 0, canCancel: true };
 }
+
+/**
+ * تنسيق مبلغ بالدينار الجزائري — موحَّد هنا (كان في نسخة الجذر المكررة).
+ */
+export function formatDZD(amount: number): string {
+  return `${new Intl.NumberFormat("fr-DZ").format(Math.round(amount))} دج`;
+}
