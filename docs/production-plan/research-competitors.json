@@ -1,0 +1,153 @@
+{
+  "topic": "Competitive landscape — fashion rental & resale (Algeria + MENA + global)",
+  "scope": "Neutral competitive audit for STANDARD.Rent (Algerian luxury/traditional fashion rental+sale with trust layer)",
+  "researched_at": "2026",
+  "method": "16 live web searches (Arabic/French/English) via web_search; sources recorded below",
+  "layers": {
+    "algeria_informal": {
+      "players": [
+        {
+          "name": "Instagram/Facebook/TikTok rental micro-sellers",
+          "examples": [
+            "سارة لكراء الفساتين (Algiers, ~22.8K followers)",
+            "Hayet location des robes mariée",
+            "La Bourgeoisie Wedding (Algiers)",
+            "el amiral luxury caftan / Randja Dress",
+            "FB group: كراء وبيع فساتين وكل مايتعلق بجهاز العروس في الجزائر"
+          ],
+          "model": "DM/phone booking, home delivery, cash on delivery",
+          "signal": "TikTok content teaching 'how to start a كراء فساتين business from home' = market growing and fragmenting",
+          "strengths": "Zero overhead, existing trust networks, price flexibility, reach via reels",
+          "weaknesses": "No guarantees, no deposits, no ID verification, no condition documentation, disputes unresolved, scam exposure"
+        },
+        {
+          "name": "Ouedkniss (ouedkniss.com / .dz)",
+          "model": "Classifieds leader, dedicated categories for فساتين سهرة/زفاف incl. بيع و كراء listings",
+          "strengths": "Huge organic traffic, nationwide, free/cheap listings, trusted brand for discovery",
+          "weaknesses": "Classifieds ≠ managed marketplace: no escrow, no calendar/availability, no delivery/returns, no KYC, no dispute system"
+        },
+        {
+          "name": "fostane.fr",
+          "model": "Self-styled 'Le premier site de location des robes en Algérie' — rental+sale of bridal/evening/engagement/traditional dresses, delivery to several wilayas, +213 phones",
+          "strengths": "First formal online rental site in-country, bilingual, delivery coverage",
+          "weaknesses": "Catalog site with phone ordering; no P2P layer, no trust infrastructure, France-hosted domain"
+        },
+        {
+          "name": "Diaspora rental houses (adjacent, France-based)",
+          "examples": [
+            "maisonzayrine.com (Location Caftan €100–€350)",
+            "locationcaftanrichard.com (karakou €95)",
+            "aupaysdumariage.com (Lyon, Algerian attire location+sale)",
+            "maison-zirya.fr, machtadeluxe.com"
+          ],
+          "signal": "Proves professional online rental of Algerian traditional wear has real pricing power (€95–350/rental) where payments/logistics work (France)"
+        }
+      ]
+    },
+    "algeria_emerging": [
+      {
+        "name": "9achna.com",
+        "model": "'Le Vinted algérien' — P2P secondhand clothing marketplace in Algeria",
+        "relevance": "Sale-side competitor; classic expansion path would be rental vertical; early stage"
+      },
+      {
+        "name": "SHOPO (shopodz.com)",
+        "model": "Algerian marketplace connecting local/national stores to customers, safe shopping across wilayas"
+      },
+      {
+        "name": "Zawwali (Algiers, founded 2013, ~$100K raised)",
+        "model": "Leading Algerian e-commerce/fashion & lifestyle marketplace (1,500+ brands claimed)",
+        "signal": "Wamda 2017: operates offshore because of 'crusty postal system, lack of addresses, minimal online payments' — documents the exact headwinds"
+      }
+    ],
+    "mena_formal": [
+      {
+        "name": "Designer-24 (Dubai; UAE/Lebanon/Jordan)",
+        "status": "Alive & leading; featured in Vogue Arabia 'Top Arab Fashion Rental Services 2025'",
+        "model": "Owned-inventory luxury rental + 'Rental Club' membership + same-day try-at-home; Dubai Design District showroom"
+      },
+      {
+        "name": "La Reina (Cairo, founded 2015/2016)",
+        "status": "DEAD (~2022-2023, per liners.com graveyard)",
+        "model": "P2P evening/bridal gown rental; raised $1M+ from Algebra Ventures & 500 Startups; launched subscription 'The Box'",
+        "lesson": "Closest MENA analog to STANDARD.Rent — it shut down; strongest cautionary datapoint"
+      },
+      {
+        "name": "Veil KSA (veilksa.com)",
+        "status": "Early stage",
+        "model": "'أول منصة سعودية لتأجير مستلزمات الزفاف بين الأفراد' — P2P wedding attire rental across main Saudi cities; conceptually the closest twin in the Gulf"
+      },
+      {
+        "name": "Monsbah مناسبة (Gulf)",
+        "model": "Women-only app for sell/rent/buy; privacy features (screenshot blocking); free, zero commissions"
+      },
+      {
+        "name": "Renter.net (KSA) / E3arah (e3arah.sa) / نظام فستان (sot.om, Oman)",
+        "model": "General rental marketplaces incl. clothing; regional SaaS for dress rental ops"
+      },
+      {
+        "name": "Dabchy (Tunisia + Egypt)",
+        "status": "Scaling — Feb 2025 pre-Series A (Janngo Capital, 500 Global, Orange Ventures; $1.34M total)",
+        "model": "Women's secondhand fashion marketplace; 500K+ users; expanding across North Africa & ME",
+        "lesson": "Proof a women's fashion marketplace scales in the Maghreb; most likely regional entrant into Algeria"
+      }
+    ],
+    "global_benchmarks": [
+      {
+        "name": "Rent the Runway (US, 2009)",
+        "status": "Survived multiple near-death events; WSJ Jan 2024: 'Renting clothes was supposed to be the future — then...'",
+        "lesson": "Asset-heavy subscription rental = brutal unit economics (logistics, dry-cleaning, returns, inventory risk); subscription fatigue"
+      },
+      {
+        "name": "By Rotation (UK, P2P)",
+        "status": "Thrived through COVID",
+        "lesson": "Asset-light P2P with trust layer is the resilient model (no owned inventory)"
+      },
+      {
+        "name": "HURR (UK)",
+        "model": "Rental + resale hybrid, 80,000+ designer items"
+      },
+      { "name": "Pickle (US), Armoire, Nuuly", "model": "US niches: on-demand rental, unlimited swap subscriptions" }
+    ]
+  },
+  "neutral_conclusions": [
+    "No formal managed rental marketplace currently exists inside Algeria; the market runs on Ouedkniss + social media + phone calls + COD.",
+    "STANDARD.Rent's #1 competitor today is the informal ecosystem (IG/FB sellers + Ouedkniss), not another startup.",
+    "Realistic future threat ranking: (1) informal sellers consolidating, (2) Ouedkniss adding managed-transaction features, (3) Dabchy expanding from Tunisia, (4) 9achna adding a rental vertical, (5) diaspora rental houses entering.",
+    "Category evidence: asset-heavy rental (RTR) nearly died; owned-inventory P2P analog in Egypt (La Reina) died; asset-light P2P with trust layer (By Rotation) survived. This aligns with STANDARD.Rent's thin-layer delegated-custody architecture (Chargily/eCCP escrow).",
+    "Differentiators nobody in Algeria has: contracts with digital signature, escrow, trust grades, KYC, dispute flow — defensible only if executed end-to-end.",
+    "Hard truths: cold-start inventory (dresses are scarce/seasonal), damage-dispute liability (a torn caftan), delivery/try-on logistics, payment adoption, and users whose current expectation is Facebook-first, app-later."
+  ],
+  "sources": [
+    "https://fostane.fr",
+    "https://www.ouedkniss.com (robe-soiree categories, بيع و كراء listings)",
+    "https://www.ouedkniss.dz",
+    "https://www.facebook.com/groups/336842111137464",
+    "https://www.instagram.com/hayetlocationdesrobesmariee",
+    "https://maisonzayrine.com/collections/bride",
+    "https://locationcaftanrichard.com/category/robes-orientales-caftan-takchita/robe-algerienne-location",
+    "https://www.aupaysdumariage.com/nos-robes-orientales-robe-algerienne-w1",
+    "https://9achna.com",
+    "https://www.shopodz.com",
+    "https://www.wamda.com/2017/02/algerian-ecommerce-zawwali",
+    "https://www.startuplist.africa/startups/zawwali",
+    "https://designer-24.me",
+    "https://www.voguearabia.com/article/fashion-rental-services-to-try",
+    "https://www.menabytes.com/la-reina-1-million",
+    "https://thestartupscene.me/INVESTMENTS/Fashion-Rental-Platform-La-Reina-to-Launch-Subscription-Service-The-Box-After-Raising-Seed-Round",
+    "https://liners.com/graveyard/la-reina",
+    "https://www.veilksa.com",
+    "https://x.com/monsbah",
+    "https://renter.net/ar/fashion-and-clothes/",
+    "https://e3arah.sa",
+    "https://sot.om/a3mal/fostan",
+    "https://www.janngo.com/dabchy-closes-its-pre-series-a-funding-round",
+    "https://www.menabytes.com/dabchy-pre-series-a",
+    "https://www.renewcapital.com/newsroom/press-release-dabchy-enables-individuals-to-monetize-their-wardrobes-and-promote-circular-fashion",
+    "https://www.wsj.com/business/retail/rent-runway-stitch-fix-business-models-6db18bbd",
+    "https://byrotation.com",
+    "https://www.hurrcollective.com",
+    "https://www.businessinsider.com/startup-by-rotation-bucks-trend-rent-the-runway-struggles-covid-2020-7",
+    "https://gadallon.substack.com/p/rent-the-runway-when-complexity-collides"
+  ]
+}
