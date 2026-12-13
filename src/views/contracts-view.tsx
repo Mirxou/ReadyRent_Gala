@@ -266,9 +266,10 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
           role="dialog"
           aria-modal="true"
           aria-label="نص العقد وإبرامه"
-          className="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-sovereign-black/80 p-4 pt-32 backdrop-blur-sm"
+          className="fixed inset-0 z-50 overflow-y-auto bg-sovereign-black/80 backdrop-blur-sm"
           onClick={() => setDetail(null)}
         >
+          <div className="flex min-h-full items-start justify-center p-4 sm:items-center sm:p-6">
           <div
             dir="rtl"
             className="flex w-full max-w-4xl flex-col rounded-[28px] border border-sovereign-gold/25 bg-sovereign-obsidian/95 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)]"
@@ -439,6 +440,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                 </p>
               )}
             </div>
+          </div>
           </div>
         </div>
       )}

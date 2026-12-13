@@ -351,9 +351,10 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-30 flex items-center justify-center bg-sovereign-black/80 p-4 pt-28 backdrop-blur-sm"
+          className="fixed inset-0 z-50 overflow-y-auto bg-sovereign-black/80 backdrop-blur-sm"
           onClick={() => setDialog(null)}
         >
+          <div className="flex min-h-full items-center justify-center p-4">
           <div
             dir="rtl"
             className="w-full max-w-md rounded-[28px] border border-sovereign-gold/25 bg-sovereign-obsidian/95 p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)]"
@@ -533,6 +534,7 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
                   ? "السقف 50,000 دج للطلب — تحويل يدوي خلال 48 ساعة"
                   : "السقف 10,000 دج للتحويل"}
             </p>
+          </div>
           </div>
         </div>
       )}
