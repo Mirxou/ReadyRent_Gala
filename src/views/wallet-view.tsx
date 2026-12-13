@@ -22,6 +22,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { cn } from "@/lib/utils";
 import type { WalletData } from "./types";
 import { formatDZD } from "./types";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 interface WalletViewProps {
   refreshKey: number;
@@ -74,6 +75,10 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
 
   // إجراءات المحفظة: تعبئة (قضيبان) / سحب / تحويل
   const [dialog, setDialog] = useState<"topup" | "withdraw" | "transfer" | null>(null);
+
+  // قفل تمرير الخلفية طالما حوار عملية مالية مفتوح
+  useBodyScrollLock(dialog !== null);
+
   const [amount, setAmount] = useState("5000");
   const [recipient, setRecipient] = useState("");
   const [note, setNote] = useState("");

@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   try {
-    const token = req.cookies.get("sr_session")?.value;
+    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
     if (token) {
       const session = await db.session
         .findUnique({ where: { token } })
@@ -13,12 +14,7 @@ export async function POST(req: NextRequest) {
       }
     }
     const res = NextResponse.json({ ok: true });
-    res.cookies.set("sr_session", "", {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 0,
-    });
+    res.cookies.set(SESSION_COOKIE_NAME, "", sessionCookieOptions(0));
     return res;
   } catch (e) {
     console.error("logout error:", e);

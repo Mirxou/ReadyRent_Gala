@@ -32,7 +32,11 @@ export function runStartupChecks(): { fatal: CheckResult[]; warnings: CheckResul
   checks.length = 0;
 
   // ─── FATAL: app cannot safely operate without these ───
-  checkEnv('NEXTAUTH_SECRET', 'fatal', 'Session token signing key (without it, anyone can forge sessions)');
+  // NEXTAUTH_SECRET: سر NextAuth.js-compatible — لا تدخل في خوارزمية الجلسة
+  // (جلساتنا رموز عشوائية معتمة مخزّنة في قاعدة البيانات كما في استراتيجية
+  // database الرسمية لـ v4)، لكن الفحص يبقى fail-fast لمطابقة عقد بيئة
+  // الإنتاج (Auth.js نفسه يرمي بلا سر في الإنتاج).
+  checkEnv('NEXTAUTH_SECRET', 'fatal', 'Required in production — NextAuth.js-compatible secret (Auth.js throws without it)');
   checkEnv('DATABASE_URL', 'fatal', 'Prisma database connection string');
 
   // CHARGILY_API_KEY: fatal in PRODUCTION only. In dev/test the payment layer
@@ -78,29 +82,4 @@ export function runStartupChecks(): { fatal: CheckResult[]; warnings: CheckResul
   }
 
   return { fatal, warnings };
-}
-
-/**
- * Get the AUTH_SECRET, throwing if it's missing instead of silently using ''.
- * Replaces the dangerous `process.env.NEXTAUTH_SECRET || ''` pattern.
- */
-export function getAuthSecret(): string {
-  const secret = process.env.NEXTAUTH_SECRET;
-  if (!secret || secret.trim() === '') {
-    throw new Error(
-      'NEXTAUTH_SECRET is not set. Session token signing is disabled — ' +
-      'an attacker can forge any user session. Set NEXTAUTH_SECRET in your .env file.'
-    );
-  }
-  return secret;
-}
-
-/**
- * Same as getAuthSecret but returns null instead of throwing.
- * Use this only in code paths that can gracefully degrade (e.g. notifications service).
- */
-export function tryGetAuthSecret(): string | null {
-  const secret = process.env.NEXTAUTH_SECRET;
-  if (!secret || secret.trim() === '') return null;
-  return secret;
 }

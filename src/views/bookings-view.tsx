@@ -21,6 +21,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import type { BookingItem, SessionUser } from "./types";
 import { formatDZD, STATUS_LABELS, ESCROW_LABELS, CONTRACT_STATUS_LABELS } from "./types";
 
@@ -1007,6 +1008,9 @@ function ConfirmShell({
   children: React.ReactNode;
   onClose: () => void;
 }) {
+  // قفل تمرير الخلفية — يُركّب المكون فقط حين يكون الحوار مفتوحاً
+  useBodyScrollLock(true);
+
   return (
     <div
       role="dialog"

@@ -6,8 +6,10 @@ import { db } from "@/lib/db";
  * and returns the full user record (or null).
  * Shared by all authenticated API routes.
  */
+export const SESSION_COOKIE_NAME = "sr_session";
+
 export async function getSessionUser(req: NextRequest) {
-  const token = req.cookies.get("sr_session")?.value;
+  const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
   const session = await db.session
@@ -25,6 +27,21 @@ export async function getSessionUser(req: NextRequest) {
   }
 
   return session.user;
+}
+
+/**
+ * خيارات كوكي الجلسة — متطابقة مع سياسة كوكيز NextAuth.js الرسمية
+ * (defaultCookies): httpOnly + sameSite lax + path / + secure في
+ * الإنتاج (HTTPS). المصدر: nextauthjs/next-auth v4 — src/core/lib/cookie.ts.
+ */
+export function sessionCookieOptions(maxAgeSeconds: number) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: maxAgeSeconds,
+    secure: process.env.NODE_ENV === "production",
+  };
 }
 
 /** Safely parses a JSON array column stored as a JSON string. */

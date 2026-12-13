@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { db } from "@/lib/db";
+import { SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/session";
 import { checkLoginRateLimit, getClientIp } from "@/lib/rate-limiter";
 import { normalizeDzPhone, verifyOtp } from "../_otp-store";
 
@@ -152,12 +153,7 @@ export async function POST(req: NextRequest) {
         isVerified: user.isVerified,
       },
     });
-    res.cookies.set("sr_session", token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: SESSION_DAYS * 24 * 60 * 60,
-    });
+    res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60));
     return res;
   } catch (e) {
     console.error("auth/phone/verify error:", e);

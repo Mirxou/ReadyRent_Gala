@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 import { AlertCircle, Eraser, Keyboard, PenLine, ShieldCheck, XCircle } from "lucide-react";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
@@ -99,6 +100,9 @@ export function SignaturePad({ contractId, busy, error, onCancel, onConfirm }: S
   const [drawn, setDrawn] = useState(false);
   const [typedName, setTypedName] = useState("");
   const [emptyError, setEmptyError] = useState(false);
+
+  // لوحة التوقيع حوار ملء الشاشة (z-70) — قفل تمرير الخلفية
+  useBodyScrollLock(true);
 
   // Escape يغلق اللوحة (وصول لوحة المفاتيح)
   useEffect(() => {

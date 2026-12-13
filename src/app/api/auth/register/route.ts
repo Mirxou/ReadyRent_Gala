@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { db } from "@/lib/db";
+import { SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/session";
 import { checkRegisterRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 /**
@@ -171,12 +172,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-    res.cookies.set("sr_session", token, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: SESSION_DAYS * 24 * 60 * 60,
-    });
+    res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60));
     return res;
   } catch (e) {
     console.error("register error:", e);

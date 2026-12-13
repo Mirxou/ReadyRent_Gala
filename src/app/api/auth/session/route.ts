@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { SESSION_COOKIE_NAME } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
   try {
-    const token = req.cookies.get("sr_session")?.value;
+    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
     if (!token) {
       return NextResponse.json({ user: null });
     }

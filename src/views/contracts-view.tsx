@@ -22,6 +22,7 @@ import { formatDZD } from "./types";
 import { ContractTimeline } from "./contract-timeline";
 import { ContractPrint } from "./contract-print";
 import { SignaturePad } from "./signature-pad";
+import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 interface ContractsViewProps {
   refreshKey: number;
@@ -62,6 +63,9 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
   const [actionError, setActionError] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [signingPad, setSigningPad] = useState(false);
+
+  // قفل تمرير الخلفية طالما حوار العقد مفتوح (التوقيع والطباعة بقفل خاص أعلى)
+  useBodyScrollLock(Boolean(detail) && !printing);
 
   const load = useCallback(() => {
     fetch("/api/contracts")
