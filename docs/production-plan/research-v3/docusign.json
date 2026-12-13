@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "docusign",
+    "query": "DocuSign eSignature pricing plans features 2025",
+    "fetched_at": "2026-12-13T15:31:34.044Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://ecom.docusign.com/plans-and-pricing/esignature",
+      "name": "Docusign Pricing | eSignature Plans for Personal & Business",
+      "snippet": "$ 10 /month billed annually. Send 5 envelopes per month … $ 40 /month per user $480. All Personal plan features $10 /month Buy Now Standard All Standard plan ...",
+      "host_name": "ecom.docusign.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.docusign.com/blog/how-to-choose-the-right-docusign-esignature-plan",
+      "name": "Updated Oct 21, 2025",
+      "snippet": "Docusign's eSignature plans are designed with ease, efficiency and ROI in mind. Explore the three plans to find one that aligns with your business needs.",
+      "host_name": "www.docusign.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://ecom.docusign.com/plans-and-pricing/real-estate",
+      "name": "Choose your real estate plan",
+      "snippet": "All REALTORS® plan features. $25. $20 /month per user. Buy Now. Enhanced plans. All Enhanced plans plan features. Contact Sales. Feature icon. Accelerate your ...",
+      "host_name": "ecom.docusign.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://verdocs.com/blog/docusign-pricing",
+      "name": "DocuSign Pricing 2026",
+      "snippet": "DocuSign pricing ranges from $10/month for a single-user Personal plan to custom enterprise quotes exceeding $50,000/year.",
+      "host_name": "verdocs.com",
+      "date": "Apr 14, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://certinal.com/blog/docusign-pricing",
+      "name": "Is DocuSign Worth It in 2025?",
+      "snippet": "eSignature needs. Send up to 5 envelopes per month Basic fields like signature, date, initials No access to shared templates or advanced ...",
+      "host_name": "certinal.com",
+      "date": "Dec 12, 2024",
+      "rank": 4
+    },
+    {
+      "url": "https://www.reddit.com/r/LawFirm/comments/1csmqw8/i_cant_justify_the_price_of_docusign_over_other",
+      "name": "I can't justify the price of Docusign",
+      "snippet": "e-signature is included even on the lower tiers, plus you get document workflows, templates, and audit trails",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}

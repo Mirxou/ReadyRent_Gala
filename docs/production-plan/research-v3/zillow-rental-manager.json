@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "zillow-rental-manager",
+    "query": "Zillow Rental Manager payments lease builder screening features pricing",
+    "fetched_at": "2026-12-13T15:31:53.497Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.zillow.com/rental-manager",
+      "name": "Zillow Rental Manager - Online Property Management Tools",
+      "snippet": "Manage your properties for free with Zillow Rental Manager, an easy-to-use tool for landlords to list rental properties, screen tenants, create leases and ...",
+      "host_name": "www.zillow.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.avail.com/education/articles/zillow-rental-manager-vs-avail-how-do-they-compare",
+      "name": "Zillow Rental Manager Review: How It Compares to Avail",
+      "snippet": "There is a $29 fee to request tenant screening reports, 2.95% for credit card payments and $9.95 for debit card payments — when paying rent and ...",
+      "host_name": "www.avail.com",
+      "date": "Oct 15, 2026",
+      "rank": 1
+    },
+    {
+      "url": "https://www.zillow.com/rental-manager/tenant-screening",
+      "name": "Free Online Tenant Screening | Zillow Rental Manager",
+      "snippet": "The application and tenant screening reports are free for landlords. Renters pay a $40 application fee, which includes tenant screening reports, and allows them ...",
+      "host_name": "www.zillow.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/Landlord/comments/1dn1st5/landlorduswa_any_reason_i_shouldnt_use_zillow",
+      "name": "[Landlord-US-Wa] any reason I shouldn't use Zillow Rental Manager",
+      "snippet": "Hi all, I’m going to be renting half of my new duplex (I’m living in one unit) and I’m just wondering if I’m making the right decision here. I’m ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://theclose.com/zillow-rental-manager-vs-avail",
+      "name": "Avail vs Zillow Rental Manager: Best for Landlords?",
+      "snippet": "Its $35 application fee covers 30 days of service, and the platform includes credit and background screening alongside income-verification ...",
+      "host_name": "theclose.com",
+      "date": "Sep 28, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://www.turbotenant.com/reviews/zillow-rental-manager-review",
+      "name": "Zillow Rental Manager Review: Features, Cost & an Alternative",
+      "snippet": "The platform's basic features are free of charge, including listing your property, collecting rent, and creating and signing an online lease.",
+      "host_name": "www.turbotenant.com",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}

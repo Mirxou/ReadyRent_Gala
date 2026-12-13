@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "paypal",
+    "query": "PayPal buyer seller protection fees wallet 2025",
+    "fetched_at": "2026-12-13T15:32:08.579Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.paypal.com/us/digital-wallet/buyer-purchase-protection",
+      "name": "PayPal Purchase Protection | Secure Shopping",
+      "snippet": "Shop confidently with PayPal Purchase Protection. Get covered if an eligible item doesn't arrive or isn't as described, so you can shop smart and secure.",
+      "host_name": "www.paypal.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.paypal.com/us/legalhub/paypal/seller-protection",
+      "name": "PayPal's Seller Protection Program",
+      "snippet": "If you sell a good or service to a buyer, you may be eligible for PayPal's Seller Protection program, which terms and conditions are set ...",
+      "host_name": "www.paypal.com",
+      "date": "Jan 26, 2026",
+      "rank": 1
+    },
+    {
+      "url": "https://www.reddit.com/r/paypal/comments/ef2a9d/goods_and_services_fee_for_sellers",
+      "name": "Goods and Services Fee for Sellers : r/paypal",
+      "snippet": "When making payments you would get buyer protection, but there is no fee for that as a buyer, and there is no additional fee to include that ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.tipsandtricks-hq.com/factoring-in-paypal-fees-when-sending-money-using-the-goods-and-services-option-11983",
+      "name": "Factoring In PayPal Fees When Sending Money Using the Goods",
+      "snippet": "When a buyer uses the 'Goods and Services' option to send money to a seller, the fee will be incurred at the seller's end. The seller is forced ...",
+      "host_name": "www.tipsandtricks-hq.com",
+      "date": "May 18, 2021",
+      "rank": 3
+    },
+    {
+      "url": "https://www.facebook.com/groups/1094925724179389/posts/2554835821521698",
+      "name": "New rule for sellers using PayPal for goods and services",
+      "snippet": "I added a new rule. Due to lots of fraud, sellers that want PayPal should accept it for goods and services. Not friends and family, which offers ...",
+      "host_name": "www.facebook.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.paypal.com/us/legalhub/paypal/buyer-protection",
+      "name": "PayPal's Purchase Protection Program",
+      "snippet": "When you buy something from a seller who accepts PayPal, you may be eligible for a refund under PayPal's Purchase Protection program, ...",
+      "host_name": "www.paypal.com",
+      "date": "Jan 26, 2026",
+      "rank": 5
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "hurr",
+    "query": "HURR fashion rental platform UK features how it works",
+    "fetched_at": "2026-12-13T15:32:14.364Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.hurrcollective.com",
+      "name": "HURR: Rent or Buy Designer Dresses, Bags and Clothes UK",
+      "snippet": "Join HURR, the UK's leading rental and resale fashion marketplace. Rent or buy pre-loved from 80000+ designer dresses, bags and more. Explore How it works FAQS",
+      "host_name": "www.hurrcollective.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.instagram.com/hurr/?hl=en",
+      "name": "HURR - Fashion's Favourite Rental & Resale Platform",
+      "snippet": "Find pieces in your neighbourhood using 'Filter Near Me' in the App! The secret? They're both rented.",
+      "host_name": "www.instagram.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.vogue.co.uk/article/hurr-flex-rental-fashion-vogue-verdict",
+      "name": "I Rented (Almost) All Of My Outfits For A Week – Here's What I Learned",
+      "snippet": "rental platform Hurr is now encouraging its users to borrow “elevated everyday” pieces to mix into their wardrobes, Customers are able to ...",
+      "host_name": "www.vogue.co.uk",
+      "date": "Jun 14, 2024",
+      "rank": 2
+    },
+    {
+      "url": "https://www.hurrcollective.com/how-to-rent",
+      "name": "Discover How Renting Works",
+      "snippet": "Learn how renting empowers sustainable fashion choices. From browsing to returning, HURR makes it easy to rent pre-loved clothing guilt-free.",
+      "host_name": "www.hurrcollective.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.forbes.com/sites/angelalei/2021/08/11/hurr-the-tech-start-up-leading-uks-fashion-rental-revolution",
+      "name": "HURR: The Tech Start-Up Leading The UK's Fashion Rental Revolution",
+      "snippet": "HURR is the first to launch a multi-brand platform rental-as-a-service offering in the UK, with fully integrated logistics and fulfilment.",
+      "host_name": "www.forbes.com",
+      "date": "Aug 11, 2021",
+      "rank": 4
+    },
+    {
+      "url": "https://lifesacatwalk.com/2021/03/10/hurr-collective-the-platform-for-fashion-rental",
+      "name": "Rent Fashion | HURR Collective: \"The Platform For Fashion Rental\" -",
+      "snippet": "How it works. Firstly you need to start by creating an account. Then you need to have your I.D verified. HURR want to be a safe place to lend ...",
+      "host_name": "lifesacatwalk.com",
+      "date": "Mar 10, 2021",
+      "rank": 5
+    }
+  ]
+}

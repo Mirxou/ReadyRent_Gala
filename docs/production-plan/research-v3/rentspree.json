@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "rentspree",
+    "query": "RentSpree rental applications leases screening pricing features",
+    "fetched_at": "2026-12-13T15:31:58.198Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.rentspree.com",
+      "name": "RentSpree: Online Tenant Screening & Rent Payment",
+      "snippet": "Rent collection is free for tenants who pay by bank transfer, with a small $3 per transaction fee for landlords to move funds into their account. Customers who ...",
+      "host_name": "www.rentspree.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.rentspree.com/pricing",
+      "name": "Pricing information",
+      "snippet": "A tenant screening report carries a low fee, and you choose who pays it, you or the applicant, where local rules allow. You can optionally upgrade to Landlord ...",
+      "host_name": "www.rentspree.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://support.brightmls.com/s/article/RentSpree",
+      "name": "RentSpree FAQ's",
+      "snippet": "RentSpree is free for Bright MLS subscribers. However, applicants pay a screening fee of $49.99 for a package that includes: Credit report; Criminal background ...",
+      "host_name": "support.brightmls.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.rentspree.com/blog",
+      "name": "Blog articles",
+      "snippet": "Its $0 plan covers listings, applications, screening, rent collection, and maintenance requests. Essentials plan (from $12.42/mo) to access lease agreements ...",
+      "host_name": "www.rentspree.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://support.mlslistings.com/s/article/RentSpree-New-Rental-Application-Tenant-Screening",
+      "name": "RentSpree: New Rental Application & Tenant Screening - MLS Support",
+      "snippet": "The tenant's screening reports and rental applications are available 24/7. Plus, you and applicants can access RentSpree on the go from any mobile device.",
+      "host_name": "support.mlslistings.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://research.com/software/reviews/rentspree",
+      "name": "RentSpree Review 2027: Pricing, Features, Pros & Cons, Ratings & More",
+      "snippet": "RentSpree operates on a pay-per-use basis, charging approximately $39.99 for each rental application processed. This fee includes tenant ...",
+      "host_name": "research.com",
+      "date": "Aug 5, 2026",
+      "rank": 5
+    }
+  ]
+}

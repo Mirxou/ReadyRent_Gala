@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "upwork",
+    "query": "Upwork escrow milestone payment protection how it works",
+    "fetched_at": "2026-12-13T15:31:51.689Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://support.upwork.com/hc/en-us/articles/211063748-How-Fixed-Price-Payment-Protection-works-for-freelancers-on-Upwork",
+      "name": "How Fixed-Price Payment Protection works for freelancers on Upwork",
+      "snippet": "Fixed-Price Payment Protection helps ensure you are paid for work that aligns with a funded milestone. This happens through a system called project funds — ...",
+      "host_name": "support.upwork.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://support.upwork.com/hc/en-us/articles/211062568-How-Upwork-protects-your-payments",
+      "name": "How Upwork protects your payments",
+      "snippet": "Upwork's Payment Protection keeps freelancers and clients secure with hourly tracking, milestone payments, and dispute assistance for safe collaboration.",
+      "host_name": "support.upwork.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.upwork.com/agency-direct-contracts",
+      "name": "Secure Agency Payments with Escrow | Upwork Direct Contracts",
+      "snippet": "The client accepts and “funds” the milestone, placing the capital into escrow where it is committed to the project. Once you deliver and the client approves",
+      "host_name": "www.upwork.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/Upwork/comments/1keagmb/what_is_escrow_how_it_work_for_fixed_project",
+      "name": "What is escrow how it work for fixed project : r/Upwork",
+      "snippet": "Unprefunded milestones mean nothing. If client will reject to pay (things happening) then upwork will release escrow ($5) for you after dispute.",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://support.upwork.com/hc/en-us/articles/211063718-How-payments-for-milestones-and-fixed-price-contracts-work",
+      "name": "How payments for milestones and fixed-price contracts work",
+      "snippet": "Once payment is approved or auto-released, the funds move to Pending for a five-day security hold. This step helps protect freelancers and clients from fraud ...",
+      "host_name": "support.upwork.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.facebook.com/fb-answers/upwork-payment-protection-official-escrow-hourly-protection",
+      "name": "Upwork Payment Protection Official Escrow Hourly Protection Explained",
+      "snippet": "For fixed-price contracts, the client must fund the milestone in escrow before you start. Once you deliver and the client approves, Upwork releases the funds.",
+      "host_name": "www.facebook.com",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}

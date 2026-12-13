@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "wise",
+    "query": "Wise multi-currency account features fees 2025",
+    "fetched_at": "2026-12-13T15:32:10.856Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://wise.com/us/account",
+      "name": "Multi-currency account",
+      "snippet": "The Wise Multi-Currency Card is available to eligible consumers and commercial entities. Not available in all countries. Fees vary based on type of transaction.",
+      "host_name": "wise.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://wise.com/us/pricing",
+      "name": "Wise Fees & Pricing: Only Pay for What You Use",
+      "snippet": "No subscription fees 9 USD Converting money Fee varies by currency From 0.23% Pay with the Wise Multi-Currency Card Spend funds in your account in the same ...",
+      "host_name": "wise.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://wise.com/help/articles/2897226/what-is-a-wise-account",
+      "name": "What is a Wise Account? | Wise Help Centre",
+      "snippet": "It's free to sign up, and there are no monthly fees. You can get account details for USD*, GBP, EUR, AUD*, NZD, CAD, HUF, RON*, We'll charge a fixed fee and a ...",
+      "host_name": "wise.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://wise.com/us/card",
+      "name": "Multi-Currency Card",
+      "snippet": "You pay only a super-low fee on withdrawals after the first $250* a contactless payment with a smartwatch … saving on currency conversion fees, with the extra ...",
+      "host_name": "wise.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://wise.com/us/blog/december-fee-review-2025",
+      "name": "December fee review — here's what's changed",
+      "snippet": "See the full summary of the December 2025 fee review. Find out how specific adjustments affect the cost of transfers on a range of routes.",
+      "host_name": "wise.com",
+      "date": "Dec 3, 2025",
+      "rank": 4
+    },
+    {
+      "url": "https://sites.google.com/view/wiseonlinebank/Blog-articles/wise-review-2025-update-pros-cons",
+      "name": "Wise Review 2026 Update Pros & Cons",
+      "snippet": "After that, they ask for 1.50 USD per withdrawal and a 1.75% fee for anything over your allowance. The rate makes fewer large withdrawals less expensive than ...",
+      "host_name": "sites.google.com",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}

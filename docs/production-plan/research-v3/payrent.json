@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "payrent",
+    "query": "PayRent rent collection payments pricing features",
+    "fetched_at": "2026-12-13T15:32:04.933Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.avail.com/education/articles/how-do-i-collect-rent-online",
+      "name": "The Best Way to Collect Rent Payments from Tenants [2025]",
+      "snippet": "PayRent: A platform that offers fee-free rent collection for landlords, automated late fees, and rent payment reporting to credit bureaus.",
+      "host_name": "www.avail.com",
+      "date": "Oct 27, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://www.applyconnect.com/collect-rent-online",
+      "name": "Report Rent Payments with PayRent",
+      "snippet": "The tools and features included with your PayRent account allow you to setup each property with ways of automating the way you collect rent each month. This ...",
+      "host_name": "www.applyconnect.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.rentecdirect.com/blog/online-rent-payment-systems/?srsltid=AY6E962VPQN87XVD_aE3rYxsyFhwD8vdvze4eaJQVAAuW_RGZcesfyzQ",
+      "name": "9 Best Online Rent Payment Systems",
+      "snippet": "PayRent has a monthly fee of $24 a month for the basic plan and $59 per month for the premium plan. It also charges $5 per bank transfer,",
+      "host_name": "www.rentecdirect.com",
+      "date": "Feb 26, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://www.tenantcloud.com/rent-collection/best-rent-payment-apps",
+      "name": "9 Best Rent Payment Apps for Tenants: 2026 Comparison",
+      "snippet": "Explore the best rent payment apps for landlords and tenants in 2026. Compare features, pricing, deposit speeds, and automation across top platforms.",
+      "host_name": "www.tenantcloud.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.appfolio.com/blog/paying-rent-online",
+      "name": "11 Ways Online Rent Payments Benefit Property Management",
+      "snippet": "Paying rent online via a fully integrated, self-service system allows residents to access their full payment history, review any fees and ...",
+      "host_name": "www.appfolio.com",
+      "date": "Oct 12, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://members.aagla.org/news/payrents-latest-platform-update-helps-landlords-collect-rent-during-the-pandemic",
+      "name": "PayRent's Latest Platform Update Helps Landlords Collect Rent",
+      "snippet": "Automated Late Fees – Automatically assess a fee when rent is past due, which helps landlords consistently apply rent collection policies without any additional ...",
+      "host_name": "members.aagla.org",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}

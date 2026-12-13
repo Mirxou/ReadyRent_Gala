@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "stripe-connect",
+    "query": "Stripe Connect escrow delayed payouts hold funds marketplace payments",
+    "fetched_at": "2026-12-13T15:32:07.002Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://zeroic.in/blog/marketplace-escrow-payments-stripe-connect",
+      "name": "Marketplace escrow payments Stripe Connect setup guide",
+      "snippet": "Manual payouts hold money in the seller's own balance after the transfer. Stripe's manual payouts guide suggests delayed payouts “when a ...",
+      "host_name": "zeroic.in",
+      "date": "Nov 19, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://forum.bubble.io/t/a-guide-to-delayed-marketplace-payments-like-upwork-or-fiverr-with-bubble-and-stripe-connect/332060",
+      "name": "A guide to delayed marketplace payments (like Upwork or Fiverr) with",
+      "snippet": "Manual payouts allow you to control the timing of when funds are released from the seller's connected Stripe account to their bank account. A ...",
+      "host_name": "forum.bubble.io",
+      "date": "Jul 22, 2024",
+      "rank": 1
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=dw-y9XuKJaw",
+      "name": "Stripe Connect Escrow: Hold Funds Until the Job Is Done (2026)",
+      "snippet": "How to set up escrow on Stripe Connect and hold the buyer's money on your platform and pay the seller only when the job is done.",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/stripe/comments/uu80jz/will_stripe_hold_funds_for_your_twosided",
+      "name": "Will Stripe hold funds for your two-sided marketplace to avoid escrow",
+      "snippet": "This gives you influence over payout timing, with the ability to delay payouts to Express and Custom accounts for up to 90 days; though, for the ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://docs.stripe.com/connect/manual-payouts",
+      "name": "Using manual payouts",
+      "snippet": "When using manual payouts, you must pay out funds within the time frame for the business's country. Use delayed payouts when a delivery is delayed or when you ...",
+      "host_name": "docs.stripe.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://softwarecrafting.in/blog/architecting-compliant-multi-sided-marketplace-managing-escrow",
+      "name": "Stripe Connect Escrow: Hold Funds and Split Seller Payouts",
+      "snippet": "Implement Stripe's \"Separate Charges and Transfers\" flow to safely handle delayed fulfillment, multi-vendor shopping carts, and partial refunds.",
+      "host_name": "softwarecrafting.in",
+      "date": "Apr 4, 2026",
+      "rank": 5
+    }
+  ]
+}

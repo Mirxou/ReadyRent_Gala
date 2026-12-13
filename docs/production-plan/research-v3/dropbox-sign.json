@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "dropbox-sign",
+    "query": "Dropbox Sign HelloSign pricing plans features 2025",
+    "fetched_at": "2026-12-13T15:31:38.633Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://sign.dropbox.com/products/dropbox-sign/pricing",
+      "name": "Plans & Pricing | Dropbox Sign",
+      "snippet": "Sign Pricing Unlimited signature requests with no hidden fees $17.50 USD / user / mo Start free trial. Reminders and notifications. Admin console and team ...",
+      "host_name": "sign.dropbox.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://help.dropbox.com/plans/dropbox-sign-free-plan",
+      "name": "Can I use Dropbox Sign for free?",
+      "snippet": "Discover more about the Dropbox Sign Free plan, which lets you send 3 free signature requests per month and includes unlimited self-signing.",
+      "host_name": "help.dropbox.com",
+      "date": "Dec 4, 2025",
+      "rank": 1
+    },
+    {
+      "url": "https://sign.dropbox.com",
+      "name": "Dropbox Sign eSignature Agreements — Work Smarter - Dropbox",
+      "snippet": "Starts at $15 / user / month (billed yearly) Starts at $75 / 50 requests / month",
+      "host_name": "sign.dropbox.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://signaturely.com/hellosign-pricing",
+      "name": "HelloSign Pricing & Plans 2026 (Now Dropbox Sign)",
+      "snippet": "Free with 3 signature requests per month, Essentials at $15 per month for one user, Standard at $25 per user per month with a two-user minimum,",
+      "host_name": "signaturely.com",
+      "date": "Nov 18, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://certinal.com/blog/dropbox-sign-pricing",
+      "name": "DropBox Sign Pricing, Plan, and Features: Is it Worth It?",
+      "snippet": "Improved Budget Planning: Transaction-based pricing. No fees for bulk downloads Bulk downloads with Dropbox Sign are very expensive, Free ...",
+      "host_name": "certinal.com",
+      "date": "Dec 13, 2024",
+      "rank": 4
+    },
+    {
+      "url": "https://verdocs.com/blog/hellosign-pricing",
+      "name": "HelloSign (Dropbox Sign) Pricing: Complete Guide",
+      "snippet": "Free Plan, $0/month. The free plan gives you 3 signature requests every 30 days. Self-signing doesn't count against that cap, so it's unlimited.",
+      "host_name": "verdocs.com",
+      "date": "Apr 14, 2026",
+      "rank": 5
+    }
+  ]
+}

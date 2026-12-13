@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "turbotenant",
+    "query": "TurboTenant pricing rent collection tenant screening features 2025",
+    "fetched_at": "2026-12-13T15:31:55.314Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.turbotenant.com/pricing",
+      "name": "TurboTenant Pricing: Free & Premium Plans for Landlords",
+      "snippet": "Manage your entire portfolio with TurboTenant for $0/month, or upgrade to our Premium plans at any time. Try Now!",
+      "host_name": "www.turbotenant.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.turbotenant.com",
+      "name": "TurboTenant | Rental Property Management",
+      "snippet": "Software for the hands-on landlord. Get leads, screen tenants, create leases, and collect rent yourself – all in one place. Get started for free.",
+      "host_name": "www.turbotenant.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.turbotenant.com/property-management-software/pricing-payment-management",
+      "name": "TurboTenant Pricing and Payment Management",
+      "snippet": "TurboTenant offers free rent collection with automatic rent reminders, late fee tracking, rent reporting, direct deposit, and more. Tenants can pay securely ...",
+      "host_name": "www.turbotenant.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://theclose.com/finance-lending/avail-vs-turbotenant-pricing-features-compared",
+      "name": "Avail vs. TurboTenant: Pricing & Features Compared",
+      "snippet": "Compare Avail vs. TurboTenant for rent collection, screening, leases, accounting, and mobile access to find the right fit for your rentals.",
+      "host_name": "theclose.com",
+      "date": "Nov 19, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://aitoolsbakery.com/blog/turbotenant-review",
+      "name": "TurboTenant Review 2026: Features, Fees, Pros and Cons",
+      "snippet": "Pay $149/yr (annual only) and your tenant's screening drops to $45; free ACH for tenants requires the $199/yr Pro plan per the feature grid on ...",
+      "host_name": "aitoolsbakery.com",
+      "date": "Jul 22, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://nomadlease.com/blog/nomad-vs-turbotenant",
+      "name": "Nomad vs. TurboTenant: Pricing, Features & Support (2026)",
+      "snippet": "TurboTenant's Free plan costs $0 and covers listing, applications, screening and online rent collection. Essentials starts at $12.42 a month and ...",
+      "host_name": "nomadlease.com",
+      "date": "Nov 3, 2026",
+      "rank": 5
+    }
+  ]
+}

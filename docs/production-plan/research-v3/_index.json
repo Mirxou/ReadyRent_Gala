@@ -1,0 +1,106 @@
+{
+  "generated": "2026-12-13T15:32:14.665Z",
+  "queries": 20,
+  "summary": [
+    {
+      "key": "docusign",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "adobe-acrobat-sign",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "dropbox-sign",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "pandadoc",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "signnow",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "airbnb",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "ebay",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "upwork",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "zillow-rental-manager",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "turbotenant",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "avail",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "rentspree",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "doorloop",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "tenantcloud",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "payrent",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "stripe-connect",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "paypal",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "wise",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "grover",
+      "results": 6,
+      "attempt": 1
+    },
+    {
+      "key": "hurr",
+      "results": 6,
+      "attempt": 1
+    }
+  ]
+}

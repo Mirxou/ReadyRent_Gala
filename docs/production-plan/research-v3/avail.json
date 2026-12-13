@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "avail",
+    "query": "Avail landlord tenant features rent payments pricing 2025",
+    "fetched_at": "2026-12-13T15:31:56.735Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.avail.com/pricing",
+      "name": "Avail Pricing Plans: Free Property Management Software Options",
+      "snippet": "With Unlimited (free), tenants pay $2.50 per bank transfer. If a credit or debit card is used, a 3.5% processing fee is added to tenant payments regardless of ...",
+      "host_name": "www.avail.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.avail.com/education/articles/how-do-i-collect-rent-online",
+      "name": "The Best Way to Collect Rent Payments from Tenants [2025]",
+      "snippet": "10 Platform Options to Collect Rent Online · Pro: Starts at ~$45–$50/mo; PM: Starts at ~$55–$65/mo · ACH: Free ($0); Credit / Debit: 2.95% ...",
+      "host_name": "www.avail.com",
+      "date": "Oct 27, 2026",
+      "rank": 1
+    },
+    {
+      "url": "https://support.avail.com/article/what-fees-do-tenants-pay-when-using-avail",
+      "name": "What Fees Do Tenants Pay When Using Avail?",
+      "snippet": "Tenants can opt-in to Avail CreditBoost for a monthly subscription fee of $3.95. This feature reports your on-time rent payments directly to TransUnion,",
+      "host_name": "support.avail.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=1MtNQ90cizM",
+      "name": "Payment Feature | Avail Landlord Software",
+      "snippet": "Collect rent from tenants and have it deposited straight to your bank account with hassle free payment tools. Avail offers custom automation ...",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://theclose.com/avail-reviews",
+      "name": "Avail Review 2026: Pricing, Features, Pros & Cons",
+      "snippet": "Unlimited Plus $9 per unit per month FastPay Waived ACH fees Customizable leases Additional costs may include: Tenant screening reports $2.50 ...",
+      "host_name": "theclose.com",
+      "date": "Sep 25, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://www.avail.com",
+      "name": "Avail | Landlord Software & Property Management Software for Rental",
+      "snippet": "Simplify rental property management with Avail. Use free landlord software to screen tenants, create leases, and collect rent with our DIY landlord tools.",
+      "host_name": "www.avail.com",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}

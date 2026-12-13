@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "airbnb",
+    "query": "Airbnb AirCover host protection guest refund policy how it works",
+    "fetched_at": "2026-12-13T15:31:45.135Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.airbnb.com/help/article/3218",
+      "name": "AirCover for guests - Airbnb Help Center",
+      "snippet": "AirCover for hosts is a program that includes guest identity verification, reservation screening, $3M host damage protection, $1M host liability insurance, $1M ...",
+      "host_name": "www.airbnb.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.airbnb.com/help/article/3227",
+      "name": "AirCover for guests and travel or stay protection insurance",
+      "snippet": "AirCover for guests provides support if your host cancels prior to check-in, you're unable to check-in, or the listing is significantly different than ...",
+      "host_name": "www.airbnb.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.airbnb.com/help/article/279",
+      "name": "Host damage protection - Airbnb Help Center",
+      "snippet": "Host damage protection, part of AirCover for Hosts, reimburses hosts up to $3 million in the rare event your place or belongings are damaged by a guest ...",
+      "host_name": "www.airbnb.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.airbnb.com/resources/hosting-homes/a/how-aircover-for-hosts-works-469",
+      "name": "How AirCover for Hosts works - Resource Center",
+      "snippet": "AirCover for Hosts provides protection every time you welcome guests. It includes guest identity verification, reservation screening, ...",
+      "host_name": "www.airbnb.com",
+      "date": "Mar 31, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://www.redawning.com/pm/post/airbnb-aircover-claims-property-managers",
+      "name": "Airbnb AirCover Claims: A Guide for Property Managers",
+      "snippet": "AirCover for Hosts includes up to $3 million in host damage protection and $1 million in host liability insurance, but a damage reimbursement is ...",
+      "host_name": "www.redawning.com",
+      "date": "Sep 23, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://www.airbnb.com/help/article/3142",
+      "name": "Getting protected through AirCover for Hosts",
+      "snippet": "You're reimbursed for certain damages a guest causes to your home or belongings if they don't pay for the repairs needed. Damage protection also covers for the ...",
+      "host_name": "www.airbnb.com",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}

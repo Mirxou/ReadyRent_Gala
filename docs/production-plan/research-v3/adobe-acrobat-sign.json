@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "adobe-acrobat-sign",
+    "query": "Adobe Acrobat Sign pricing plans e-signature features 2025",
+    "fetched_at": "2026-12-13T15:31:36.653Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.adobe.com/acrobat/business/pricing-plans.html",
+      "name": "PDF and e-signature pricing and plans for business | Adobe Acrobat",
+      "snippet": "Adobe Acrobat offers PDF and e-signature solutions. Regularly at US$11.99/mo Alternatively at US$8.26/moper license Fee applies. Collect e-signatures and track ...",
+      "host_name": "www.adobe.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.adobe.com/acrobat/plans.html",
+      "name": "Adobe Acrobat plans and pricing",
+      "snippet": "US$24.99/mo Fee applies up … e-signatures. Create, edit, and sign PDFs with secure document and e-signature workflows, US$23.99/moper license. Fill out forms, ...",
+      "host_name": "www.adobe.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.esign.ai/blog/adobe-acrobat-sign-pricing-plans-esignglobal",
+      "name": "Adobe Acrobat Sign Pricing Plans",
+      "snippet": "Adobe Acrobat Sign's base plans include core eSignature features, typically ranging from $5 to $20 per user per month. Overage fees apply for ...",
+      "host_name": "www.esign.ai",
+      "date": "Sep 19, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://www.adobe.com/acrobat/business/sign.html",
+      "name": "Adobe Acrobat for business",
+      "snippet": "US$28.98/mo for the annual, billed monthly plan. Free trial … 23.99/mo per license Annual, billed monthly. Up to 10 licenses with free trial. e-signature ...",
+      "host_name": "www.adobe.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.adobe.com/acrobat/pricing/compare-versions.html",
+      "name": "Compare Acrobat plans",
+      "snippet": "e-signature solution. Fill out forms, sign documents, and request e-signatures. Receive and track multiple e-signatures by sending in bulk.",
+      "host_name": "www.adobe.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://eversign.com/blog/adobe-acrobat-sign-plans-and-costs-compared",
+      "name": "Adobe Acrobat Sign Pricing: 2026",
+      "snippet": "$14.99 per month for individual Acrobat plans with basic e‑signature features; $16.99 per user per month for teams plans; Custom pricing for ...",
+      "host_name": "eversign.com",
+      "date": "May 29, 2026",
+      "rank": 5
+    }
+  ]
+}

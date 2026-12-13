@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "key": "tenantcloud",
+    "query": "TenantCloud pricing features rent collection landlord software",
+    "fetched_at": "2026-12-13T15:32:03.154Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GLOBAL APPS research v3 — raw input for 13-GLOBAL-APPS-MATRIX.md"
+  },
+  "results": [
+    {
+      "url": "https://www.tenantcloud.com/pricing",
+      "name": "Property Management Software Pricing",
+      "snippet": "Start managing your rentals for free with TenantCloud. Paid plans start at $12.42/month. Compare Free, Essentials, Pro, and Business plans.",
+      "host_name": "www.tenantcloud.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.tenantcloud.com",
+      "name": "TenantCloud: Property Management Software",
+      "snippet": "Cloud-based property management software for Landlords, Our Features Rent Collection Collect. Accept credit, debit, ACH, cash, or checks Reduce late payments ...",
+      "host_name": "www.tenantcloud.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.tenantcloud.com/property-management/property-management-software-costs",
+      "name": "What Does Property Management",
+      "snippet": "TenantCloud offers a Free plan, so you can explore its tools with your own properties before deciding if it is the right fit. Which property ...",
+      "host_name": "www.tenantcloud.com",
+      "date": "Mar 18, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://www.tenantcloud.com/updates",
+      "name": "TenantCloud Software Updates",
+      "snippet": "Features​. Rent Collection · Tenant Screening​ · Rental Applications​ · Accounting​ · Listing Website​ · Automatic Listing Syndication​ · Online Leases​.",
+      "host_name": "www.tenantcloud.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://softwarefinder.com/property-management-software/tenantcloud",
+      "name": "Tenant Cloud: Pricing, Free Demo",
+      "snippet": "TenantCloud pricing starts at $25/month. This basic plan, known as Starter, includes online rent payments, maintenance management, and listings ...",
+      "host_name": "softwarefinder.com",
+      "date": "Nov 11, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://www.tenantcloud.com/rent-collection",
+      "name": "Collect Rent Online for Free",
+      "snippet": "Collect rent online and enable ACH, debit, and credit card payments. Plus, automatically send rent receipts and get funds deposited directly to you.",
+      "host_name": "www.tenantcloud.com",
+      "date": "",
+      "rank": 5
+    }
+  ]
+}
