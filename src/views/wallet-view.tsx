@@ -12,6 +12,10 @@ import {
   Receipt,
   Loader2,
   Plus,
+  CreditCard,
+  Landmark,
+  Copy,
+  Check,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
@@ -24,12 +28,51 @@ interface WalletViewProps {
   onLoaded?: (walletBalance: number) => void;
 }
 
+// ═══════ قضيب التعبئة: بطاقة Chargily أو حوالة بريدية e-CCP ═══════
+type TopupMethod = "card" | "eccp";
+type TopupStage = "form" | "sandbox_card" | "eccp_instructions";
+
+interface PendingTopup {
+  paymentId: string;
+  amount: number;
+}
+
+interface EccpDetails {
+  reference: string;
+  holder: string;
+  accountNumber: string;
+  ripKey: string;
+  railMode: string;
+  note: string;
+}
+
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
   const [data, setData] = useState<WalletData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // إجراءات المحفظة (نقل من القديم): تعبئة / سحب / تحويل
+  // إجراءات المحفظة: تعبئة (قضيبان) / سحب / تحويل
   const [dialog, setDialog] = useState<"topup" | "withdraw" | "transfer" | null>(null);
   const [amount, setAmount] = useState("5000");
   const [recipient, setRecipient] = useState("");
@@ -38,6 +81,14 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  // ── مسار التعبئة عبر المزوّدين المختصين ──
+  const [topupMethod, setTopupMethod] = useState<TopupMethod>("card");
+  const [topupStage, setTopupStage] = useState<TopupStage>("form");
+  const [pendingTopup, setPendingTopup] = useState<PendingTopup | null>(null);
+  const [eccpDetails, setEccpDetails] = useState<EccpDetails | null>(null);
+  const [transferRef, setTransferRef] = useState("");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // (7-a) حل المستقبِل بمعرّف بشري (بريد أو هاتف) قبل التحويل — GET resolve-recipient
   const [resolvedRecipient, setResolvedRecipient] = useState<{
@@ -67,6 +118,16 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
   useEffect(() => {
     load();
   }, [load, refreshKey]);
+
+  const closeDialog = useCallback(() => {
+    setDialog(null);
+    setTopupStage("form");
+    setPendingTopup(null);
+    setEccpDetails(null);
+    setTransferRef("");
+    setCopiedKey(null);
+    setActionError(null);
+  }, []);
 
   // (7-a) تحقق من المستقبِل بالبريد أو الهاتف ثم عرض اسمه قبل التحويل
   const resolveRecipient = useCallback(async () => {
@@ -103,15 +164,89 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
     }
   }, [recipient]);
 
+  // ── بدء التعبئة لدى المزوّد (لا قيد هنا — التسوية عند حدث المزوّد) ──
+  const initiateTopup = useCallback(async () => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/wallet/topup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ amount: Number(amount), method: topupMethod }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setActionError(payload?.error ?? "تعذّر بدء عملية التعبئة");
+        return;
+      }
+      if (payload.mode === "chargily_redirect" && payload.checkoutUrl) {
+        window.location.href = payload.checkoutUrl as string;
+        return;
+      }
+      if (payload.mode === "sandbox_card") {
+        setPendingTopup({ paymentId: payload.paymentId, amount: payload.amount });
+        setTopupStage("sandbox_card");
+        return;
+      }
+      if (payload.mode === "eccp_instructions" && payload.eccp) {
+        setPendingTopup({ paymentId: payload.paymentId, amount: payload.amount });
+        setEccpDetails(payload.eccp as EccpDetails);
+        setTopupStage("eccp_instructions");
+        return;
+      }
+      setActionError("استجابة مزوّد غير معروفة");
+    } catch {
+      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setBusy(false);
+    }
+  }, [amount, topupMethod]);
+
+  // ── تأكيد المزوّد: محاكاة sandbox للبطاقة، أو وصل e-CCP ──
+  const confirmTopup = useCallback(async () => {
+    if (!pendingTopup) return;
+    setBusy(true);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/wallet/topup/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          paymentId: pendingTopup.paymentId,
+          ...(transferRef.trim() ? { transferRef: transferRef.trim() } : {}),
+        }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setActionError(payload?.error ?? "تعذّر تأكيد التعبئة");
+        return;
+      }
+      if (payload.mode === "eccp_manual_review") {
+        closeDialog();
+        setFlash(
+          "قُدّم وصل التحويل البريدي — يُضاف الرصيد بعد تحقق الإدارة من كشف الحساب"
+        );
+        load();
+        return;
+      }
+      closeDialog();
+      setFlash(`تمت التعبئة — رصيدك الآن ${formatDZD(payload.walletBalance)}`);
+      load();
+    } catch {
+      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setBusy(false);
+    }
+  }, [pendingTopup, transferRef, closeDialog, load]);
+
   const runWalletAction = useCallback(
-    async (kind: "topup" | "withdraw" | "transfer") => {
+    async (kind: "withdraw" | "transfer") => {
       setBusy(true);
       setActionError(null);
       try {
         const body: Record<string, unknown> = { amount: Number(amount) };
         if (kind === "withdraw") body.method = method;
         if (kind === "transfer") {
-          // (7-a) إن حُلّ المستقبِل بالمعرّف البشري نرسل المعرف، وإلا بريد مباشر
           if (resolvedRecipient?.id) body.recipientId = resolvedRecipient.id;
           else body.recipientEmail = recipient.trim();
           if (note.trim()) body.note = note.trim();
@@ -126,13 +261,11 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
           setActionError(payload?.error ?? "تعذّر تنفيذ العملية");
           return;
         }
-        setDialog(null);
+        closeDialog();
         setFlash(
-          kind === "topup"
-            ? `تمت التعبئة — رصيدك الآن ${formatDZD(payload.walletBalance)}`
-            : kind === "withdraw"
-              ? `طلب سحب ${formatDZD(Number(amount))} مسجّل — التحويل خلال 48 ساعة`
-              : `تم التحويل بنجاح إلى ${recipient.trim()}`
+          kind === "withdraw"
+            ? `طلب سحب ${formatDZD(Number(amount))} مسجّل — التحويل خلال 48 ساعة`
+            : `تم التحويل بنجاح إلى ${recipient.trim()}`
         );
         setRecipient("");
         setNote("");
@@ -144,7 +277,18 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
         setBusy(false);
       }
     },
-    [amount, method, recipient, note, resolvedRecipient, load]
+    [amount, method, recipient, note, resolvedRecipient, load, closeDialog]
+  );
+
+  const copyField = useCallback(
+    async (key: string, value: string) => {
+      const ok = await copyToClipboard(value);
+      if (ok) {
+        setCopiedKey(key);
+        setTimeout(() => setCopiedKey(null), 1600);
+      }
+    },
+    []
   );
 
   return (
@@ -213,13 +357,14 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
             </div>
           </div>
 
-          {/* ── أزرار العمليات المالية (نقل من القديم + إصلاح خلل التحويل) ── */}
+          {/* ── أزرار العمليات المالية ── */}
           <div className="flex flex-wrap items-center gap-3">
             <SovereignButton
               variant="primary"
               size="sm"
               onClick={() => {
                 setActionError(null);
+                setTopupStage("form");
                 setDialog("topup");
               }}
             >
@@ -352,7 +497,7 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
           role="dialog"
           aria-modal="true"
           className="fixed inset-0 z-50 overflow-y-auto bg-sovereign-black/80 backdrop-blur-sm"
-          onClick={() => setDialog(null)}
+          onClick={() => closeDialog()}
         >
           <div className="flex min-h-full items-center justify-center p-4">
           <div
@@ -362,11 +507,199 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
           >
             <h3 className="mb-4 text-base font-black tracking-tight text-sovereign-gold">
               {dialog === "topup"
-                ? "تعبئة المحفظة عبر البطاقة"
+                ? "تعبئة المحفظة عبر مزوّد الدفع"
                 : dialog === "withdraw"
                   ? "سحب من المحفظة"
                   : "تحويل إلى مستخدم"}
             </h3>
+
+            {/* ═══════════════════════════════════════════════════════
+                مسار التعبئة: نموذج البدء → جلسة المزوّد (بطاقة/بريدية)
+                ═══════════════════════════════════════════════════════ */}
+            {dialog === "topup" && topupStage === "form" && (
+              <>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="amount"
+                    className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55"
+                  >
+                    المبلغ (دج)
+                  </label>
+                  <input
+                    id="amount"
+                    type="number"
+                    dir="ltr"
+                    min={500}
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-sm text-white focus-visible:ring-sovereign-gold"
+                  />
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {[1000, 5000, 10000, 25000].map((v) => (
+                      <button
+                        key={v}
+                        type="button"
+                        onClick={() => setAmount(String(v))}
+                        className="rounded-xl border border-white/10 px-4 py-1.5 text-[11px] font-bold text-white/60 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
+                      >
+                        {v.toLocaleString("ar-DZ")} دج
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-4 space-y-2">
+                  <span className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55">
+                    قضيب الدفع
+                  </span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setTopupMethod("card")}
+                      aria-pressed={topupMethod === "card"}
+                      className={cn(
+                        "flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-bold transition",
+                        topupMethod === "card"
+                          ? "border-sovereign-gold bg-sovereign-gold/15 text-sovereign-gold"
+                          : "border-white/10 text-white/60 hover:border-sovereign-gold/40"
+                      )}
+                    >
+                      <CreditCard className="h-4 w-4" />
+                      بطاقة CIB / EDAHABIA
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTopupMethod("eccp")}
+                      aria-pressed={topupMethod === "eccp"}
+                      className={cn(
+                        "flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 text-xs font-bold transition",
+                        topupMethod === "eccp"
+                          ? "border-sovereign-gold bg-sovereign-gold/15 text-sovereign-gold"
+                          : "border-white/10 text-white/60 hover:border-sovereign-gold/40"
+                      )}
+                    >
+                      <Landmark className="h-4 w-4" />
+                      حوالة بريدية e-CCP
+                    </button>
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-white/35">
+                    {topupMethod === "card"
+                      ? "الدفع عبر بوابة Chargily Pay — القيد يتم عبر تأكيد البوابة الموقّع (webhook)"
+                      : "تحويل عبر BaridiMob أو مكتب البريد إلى حساب المنصة بمرجع فريد — ثم تقديم رقم وصل التحويل"}
+                  </p>
+                </div>
+              </>
+            )}
+
+            {/* ── بطاقة sandbox: جلسة محاكاة حدث المزوّد ── */}
+            {dialog === "topup" && topupStage === "sandbox_card" && pendingTopup && (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-sovereign-gold/25 bg-sovereign-gold/5 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-[0.15em] text-white/50">
+                    جلسة دفع تجريبية
+                  </p>
+                  <p className="mt-1 text-lg font-black text-sovereign-gold" dir="ltr">
+                    {formatDZD(pendingTopup.amount)}
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-white/50">
+                    بوابة Chargily غير مهيّأة في هذه البيئة — التالي محاكاة مصرّح بها لحدث
+                    المزوّد، ويُقيَّد الرصيد عبر نفس مسار التسوية الموحد (لا قيد مباشر).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTopupStage("form")}
+                  className="text-[11px] font-bold text-white/50 underline underline-offset-4 transition hover:text-white/80"
+                >
+                  رجوع — تغيير المبلغ أو القضيب
+                </button>
+              </div>
+            )}
+
+            {/* ── e-CCP: تعليمات الحوالة البريدية + وصل التحويل ── */}
+            {dialog === "topup" && topupStage === "eccp_instructions" && eccpDetails && (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-sovereign-gold/25 bg-sovereign-gold/5 p-4">
+                  <p className="text-[10px] font-black uppercase tracking-[0.15em] text-white/50">
+                    حوّل المبلغ إلى حساب المنصة البريدي
+                  </p>
+                  <p className="mt-1 text-lg font-black text-sovereign-gold" dir="ltr">
+                    {formatDZD(pendingTopup?.amount ?? 0)}
+                  </p>
+
+                  <div className="mt-3 space-y-2">
+                    {[
+                      { key: "reference", label: "مرجع الدفع (ضعه في بيان الحوالة)", value: eccpDetails.reference, ltr: true },
+                      { key: "holder", label: "اسم صاحب الحساب", value: eccpDetails.holder, ltr: false },
+                      { key: "account", label: "رقم الحساب البريدي (CCP)", value: eccpDetails.accountNumber, ltr: true },
+                      { key: "rip", label: "مفتاح RIP (BaridiMob)", value: eccpDetails.ripKey, ltr: true },
+                    ].map((f) => (
+                      <div
+                        key={f.key}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold text-white/40">{f.label}</p>
+                          <p
+                            className="truncate text-xs font-black text-white/90"
+                            dir={f.ltr ? "ltr" : "rtl"}
+                          >
+                            {f.value}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void copyField(f.key, f.value)}
+                          aria-label={`نسخ ${f.label}`}
+                          className={cn(
+                            "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition",
+                            copiedKey === f.key
+                              ? "border-emerald-400/40 bg-emerald-400/10 text-emerald-300"
+                              : "border-white/10 text-white/50 hover:border-sovereign-gold/40 hover:text-sovereign-gold"
+                          )}
+                        >
+                          {copiedKey === f.key ? (
+                            <Check className="h-4 w-4" />
+                          ) : (
+                            <Copy className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <p className="mt-3 text-[10px] leading-relaxed text-white/45">
+                    {eccpDetails.note}
+                  </p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="transferRef"
+                    className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55"
+                  >
+                    رقم وصل التحويل (من BaridiMob أو مكتب البريد)
+                  </label>
+                  <input
+                    id="transferRef"
+                    type="text"
+                    dir="ltr"
+                    value={transferRef}
+                    onChange={(e) => setTransferRef(e.target.value)}
+                    placeholder="مثال: 0123456789"
+                    className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTopupStage("form")}
+                  className="text-[11px] font-bold text-white/50 underline underline-offset-4 transition hover:text-white/80"
+                >
+                  رجوع — تغيير المبلغ أو القضيب
+                </button>
+              </div>
+            )}
 
             {dialog === "transfer" && (
               <div className="mb-3 space-y-1.5">
@@ -426,37 +759,25 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="amount"
-                className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55"
-              >
-                المبلغ (دج)
-              </label>
-              <input
-                id="amount"
-                type="number"
-                dir="ltr"
-                min={1}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-sm text-white focus-visible:ring-sovereign-gold"
-              />
-              {dialog === "topup" && (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {[1000, 5000, 10000, 25000].map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => setAmount(String(v))}
-                      className="rounded-xl border border-white/10 px-4 py-1.5 text-[11px] font-bold text-white/60 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
-                    >
-                      {v.toLocaleString("ar-DZ")} دج
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            {dialog !== "topup" && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="amount"
+                  className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55"
+                >
+                  المبلغ (دج)
+                </label>
+                <input
+                  id="amount"
+                  type="number"
+                  dir="ltr"
+                  min={1}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-sm text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+            )}
 
             {dialog === "withdraw" && (
               <div className="mt-3 space-y-2">
@@ -504,32 +825,56 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
               </p>
             )}
 
-            <SovereignButton
-              variant="primary"
-              size="md"
-              className="mt-4 w-full"
-              disabled={busy}
-              onClick={() => void runWalletAction(dialog)}
-            >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : dialog === "topup" ? (
-                <Plus className="h-4 w-4" />
-              ) : dialog === "withdraw" ? (
-                <ArrowUpRight className="h-4 w-4" />
-              ) : (
-                <ArrowLeftRight className="h-4 w-4" />
-              )}
-              {dialog === "topup"
-                ? "تعبئة الآن"
-                : dialog === "withdraw"
-                  ? "تقديم طلب السحب"
-                  : "تحويل الآن"}
-            </SovereignButton>
+            {/* زر التنفيذ حسب المسار */}
+            {dialog === "topup" ? (
+              <SovereignButton
+                variant="primary"
+                size="md"
+                className="mt-4 w-full"
+                disabled={busy}
+                onClick={() =>
+                  void (topupStage === "form"
+                    ? initiateTopup()
+                    : confirmTopup())
+                }
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : topupStage === "form" ? (
+                  <Plus className="h-4 w-4" />
+                ) : (
+                  <ShieldCheck className="h-4 w-4" />
+                )}
+                {topupStage === "form"
+                  ? "المتابعة لدى المزوّد"
+                  : topupStage === "sandbox_card"
+                    ? "تأكيد الدفع — محاكاة المزوّد"
+                    : "أجريتُ التحويل — تأكيد بالوصل"}
+              </SovereignButton>
+            ) : (
+              <SovereignButton
+                variant="primary"
+                size="md"
+                className="mt-4 w-full"
+                disabled={busy}
+                onClick={() => void runWalletAction(dialog)}
+              >
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : dialog === "withdraw" ? (
+                  <ArrowUpRight className="h-4 w-4" />
+                ) : (
+                  <ArrowLeftRight className="h-4 w-4" />
+                )}
+                {dialog === "withdraw" ? "تقديم طلب السحب" : "تحويل الآن"}
+              </SovereignButton>
+            )}
 
             <p className="mt-2 text-center text-[10px] leading-relaxed text-white/35">
               {dialog === "topup"
-                ? "دفع تجريبي عبر CIB/EDAHABIA (وضع الاختبار) — يُستبدل بجلسة Chargily حقيقية عند توفر المفتاح"
+                ? topupStage === "form"
+                  ? "السقف 100,000 دج للدفعة — القيد يتم فقط عند تأكيد المزوّد المختص"
+                  : "لا يُقيَّد أي رصيد قبل حدث المزوّد — مسار التسوية موحّد ومُدقَّق"
                 : dialog === "withdraw"
                   ? "السقف 50,000 دج للطلب — تحويل يدوي خلال 48 ساعة"
                   : "السقف 10,000 دج للتحويل"}

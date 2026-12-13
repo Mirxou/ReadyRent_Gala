@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyChargilyWebhookSignature } from "@/lib/chargily";
 import { ensureContract } from "@/lib/booking-core";
+import { settlePaymentToWallet } from "@/lib/payments/settle";
 
 /**
  * POST /api/payments/webhook — أحداث Chargily Pay (نقل من القديم).
@@ -40,7 +41,8 @@ export async function POST(request: Request) {
     const checkoutStatus = (eventData?.status as string) || "";
     const metadata = eventData?.metadata as Record<string, string> | undefined;
     const paymentId = metadata?.payment_id || "";
-    const bookingId = metadata?.booking_id || "";
+    const _bookingId = metadata?.booking_id || ""; // للمعلومات فقط — التوجيه بغرض الدفعة
+    const purpose = metadata?.purpose || "";
 
     // 4) معالجة أحداث الدفع فقط
     if (!eventType.startsWith("checkout")) {
@@ -57,9 +59,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ received: true });
     }
 
-    // 6) التنفيذ حسب حالة الجلسة
+    // 6) التنفيذ حسب حالة الجلسة — التوجيه بغرض الدفعة:
+    //    wallet_topup → مسار تسوية المحفظة الموحد، وإلا مسار الحجز
     if (checkoutStatus === "paid" && payment.status !== "completed") {
-      await handlePaymentSuccess(payment.id, payment.bookingId ?? bookingId ?? null);
+      if (!payment.bookingId || purpose === "wallet_topup") {
+        await handleWalletTopupSuccess(payment.id);
+      } else {
+        await handlePaymentSuccess(payment.id, payment.bookingId);
+      }
     } else if (
       (checkoutStatus === "failed" || checkoutStatus === "canceled") &&
       payment.status !== "failed"
@@ -77,7 +84,15 @@ export async function POST(request: Request) {
 }
 
 // ═══════════════════════════════════════════════════════════════
-// الأثر الجانبي: نجاح الدفع (مرآة الدفع من المحفظة — بلا خصم محفظة)
+// تعبئة المحفظة (wallet_topup): التسوية عبر المسار الموحد المُدقَّق —
+// webhook موقّعة → settlePaymentToWallet (ذاته وidempotent) — لا قيد يدها
+// ═══════════════════════════════════════════════════════════════
+async function handleWalletTopupSuccess(paymentId: string) {
+  await settlePaymentToWallet(paymentId, { source: "chargily_webhook" });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// الأثر الجانبي: نجاح دفع الحجز (مرآة الدفع من المحفظة — بلا خصم محفظة)
 // ═══════════════════════════════════════════════════════════════
 async function handlePaymentSuccess(paymentId: string, bookingId: string | null) {
   await db.payment.update({

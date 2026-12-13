@@ -42,6 +42,7 @@ export async function createChargilyCheckout(params: {
   paymentId: string;
   bookingId: string;
   description: string;
+  purpose?: string; // "booking_payment" (افتراضي) أو "wallet_topup" — يوجّه الويبهوك
   customerName?: string;
   customerEmail?: string;
   customerPhone?: string;
@@ -65,6 +66,7 @@ export async function createChargilyCheckout(params: {
       metadata: {
         payment_id: params.paymentId,
         booking_id: params.bookingId,
+        purpose: params.purpose ?? "booking_payment",
       },
     });
 
