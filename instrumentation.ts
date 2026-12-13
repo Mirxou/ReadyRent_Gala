@@ -8,7 +8,7 @@
 export async function register() {
   // Only run on the server (not in the Edge runtime or during build SSG)
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    const { runStartupChecks } = await import('./lib/startup-checks');
+    const { runStartupChecks } = await import('@/lib/startup-checks');
     try {
       runStartupChecks();
       // eslint-disable-next-line no-console
@@ -16,7 +16,7 @@ export async function register() {
 
       // GRAFT: escrow-trust-engine — start the late-return sweep (every 30s).
       // Idempotent + build-phase guarded inside startScheduler().
-      const { startScheduler } = await import('./lib/scheduler');
+      const { startScheduler } = await import('@/lib/scheduler');
       startScheduler();
     } catch (err) {
       console.error('[Startup] FATAL:', err);

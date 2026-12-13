@@ -550,7 +550,7 @@ model PayoutRequest {
 }
 
 // ──── Email Log (سجل البريد الصادر) ────
-// Durable audit trail for outbound emails. Used by lib/email-outbox.ts queueEmail().
+// Durable audit trail for outbound emails. Used by src/lib/email-outbox.ts queueEmail().
 model EmailLog {
   id        String   @id @default(cuid())
   to        String

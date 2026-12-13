@@ -1,15 +1,8 @@
 import type { NextConfig } from "next";
-import withSerwistInit from "@serwist/next";
 
-const withSerwist = withSerwistInit({
-  swSrc: "app/sw.ts",
-  swDest: "public/sw.js",
-  cacheOnNavigation: true,
-  // NOTE: `disablePrecacheWarmup` was removed — not a valid option in
-  // @serwist/next 9.5 (it silently stripped unknown keys, so this is a no-op).
-  // Disable in dev when using Turbopack (not supported yet)
-  disable: process.env.NODE_ENV !== 'production',
-});
+// NOTE: withSerwistInit removed — PWA/offline was deliberately dropped in the
+// sovereign app (see GAP-MATRIX §4 "offline"), and swSrc pointed at a
+// non-existent app/sw.ts (dead config, serwist was disabled in dev anyway).
 
 const nextConfig: NextConfig = {
     // Team's production deployment mode (harmless in `next dev`,
@@ -24,7 +17,7 @@ const nextConfig: NextConfig = {
         ignoreBuildErrors: true, // TODO: fix remaining unknown→string JSX casts in cart, bundles, artisans pages
     },
     // NOTE (team P2-42): `experimental.serverActions.bodySizeLimit` removed —
-    // verified 0 'use server' usages across src/ and _legacy_app/, dead config.
+    // verified 0 'use server' usages across src/, dead config.
     experimental: {
         // Sandbox OOM protection: the dev Turbopack process was ballooning
         // to ~2.5GB RSS during normal multi-route browsing until the kernel
@@ -157,4 +150,4 @@ const nextConfig: NextConfig = {
     },
 };
 
-export default withSerwist(nextConfig);
+export default nextConfig;

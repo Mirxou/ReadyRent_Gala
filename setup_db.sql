@@ -1,3 +1,0 @@
-CREATE USER "user" WITH PASSWORD 'password' SUPERUSER;
-CREATE DATABASE standard_rent OWNER "user";
-GRANT ALL PRIVILEGES ON DATABASE standard_rent TO "user";
