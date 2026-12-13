@@ -34,7 +34,20 @@ export function runStartupChecks(): { fatal: CheckResult[]; warnings: CheckResul
   // ─── FATAL: app cannot safely operate without these ───
   checkEnv('NEXTAUTH_SECRET', 'fatal', 'Session token signing key (without it, anyone can forge sessions)');
   checkEnv('DATABASE_URL', 'fatal', 'Prisma database connection string');
-  checkEnv('CHARGILY_API_KEY', 'fatal', 'Chargily Pay API key — required for webhook signature verification');
+
+  // CHARGILY_API_KEY: fatal in PRODUCTION only. In dev/test the payment layer
+  // gracefully degrades to wallet fallback by design (see lib/chargily.ts —
+  // «CHARGILY_API_KEY غائب → السداد يتحول للمحفظة»), and a fake key would
+  // actually *break* that fallback by attempting real API calls. Production
+  // env must still supply the real key (fail-fast is preserved there).
+  const isProduction = process.env.NODE_ENV === 'production';
+  checkEnv(
+    'CHARGILY_API_KEY',
+    isProduction ? 'fatal' : 'warn',
+    isProduction
+      ? 'Chargily Pay API key — required for webhook signature verification'
+      : 'Chargily Pay API key absent — payment checkout falls back to wallet (expected dev behavior)'
+  );
 
   // ─── WARN: app runs but features are degraded ───
   checkEnv('RESEND_API_KEY', 'warn', 'Resend transactional email service — password reset + welcome emails will be disabled');

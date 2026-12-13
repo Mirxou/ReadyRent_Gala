@@ -266,12 +266,12 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
           role="dialog"
           aria-modal="true"
           aria-label="نص العقد وإبرامه"
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-sovereign-black/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-sovereign-black/80 p-4 pt-32 backdrop-blur-sm"
           onClick={() => setDetail(null)}
         >
           <div
             dir="rtl"
-            className="my-6 flex w-full max-w-4xl flex-col rounded-[28px] border border-sovereign-gold/25 bg-sovereign-obsidian/95 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)]"
+            className="flex w-full max-w-4xl flex-col rounded-[28px] border border-sovereign-gold/25 bg-sovereign-obsidian/95 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-white/5 p-5">

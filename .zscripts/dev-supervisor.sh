@@ -50,11 +50,11 @@ while true; do
   while kill -0 "$CHILD" 2>/dev/null; do
     RSS_KB=$(max_next_rss_kb)
     AVAIL_KB=$(mem_available_kb)
-    if [ "${RSS_KB:-0}" -gt $((DEV_RSS_LIMIT_MB * 1024)); then
+    if [ "${RSS_KB:-0}" -gt $((DEV_RSS_LIMIT_MB * 1024)) ]; then
       echo "=== [SUPERVISOR] next-server RSS ${RSS_KB}KB > ${DEV_RSS_LIMIT_MB}MB — recycling at $(date) ===" >> "$LOG"
       break
     fi
-    if [ "${AVAIL_KB:-999999999}" -lt $((DEV_MEMAVAIL_MB * 1024)); then
+    if [ "${AVAIL_KB:-999999999}" -lt $((DEV_MEMAVAIL_MB * 1024)) ]; then
       echo "=== [SUPERVISOR] MemAvailable ${AVAIL_KB}KB < ${DEV_MEMAVAIL_MB}MB (next-server RSS ${RSS_KB}KB) — recycling at $(date) ===" >> "$LOG"
       break
     fi
