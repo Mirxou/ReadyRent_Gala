@@ -251,6 +251,10 @@ model Booking {
   size          String?
   color         String?
   notes         String?
+  // خيار «من يدفع رسوم الخدمة» (درس RentSpree/Avail): توزيع عمولة
+  // المنصة بين الطرفين — vendor (الوضع التاريخي: المؤجر يتحمّلها)،
+  // renter (المستأجر يتحمّلها كاملة)، split (مناصفة).
+  feePayer      String   @default("vendor") @map("fee_payer")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 

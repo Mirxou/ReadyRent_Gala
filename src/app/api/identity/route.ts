@@ -1,6 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { recomputeTrustScore } from "@/lib/trust-score";
+
+/** استخراج ملاحظات الفحص الذكي من aiAnalysis (JSON نصي). */
+function parseAiFindings(aiAnalysis: string | null): string[] {
+  if (!aiAnalysis) return [];
+  try {
+    const parsed = JSON.parse(aiAnalysis);
+    if (parsed?.kind === "vlm_analysis" && Array.isArray(parsed.findings)) {
+      return parsed.findings
+        .filter((f: unknown): f is string => typeof f === "string")
+        .slice(0, 3);
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
 
 /** GET /api/identity — حالة التوثيق + مجتمع التزكية */
 export async function GET(req: NextRequest) {
@@ -71,6 +88,9 @@ export async function GET(req: NextRequest) {
             approvalCount: verification.approvalCount,
             requiredApprovals: verification.requiredApprovals,
             createdAt: verification.createdAt.toISOString(),
+            // فحص VLM (عند وجوده) — ملاحظات عربية قابلة للعرض
+            aiFindings: parseAiFindings(verification.aiAnalysis),
+            rejectionReason: verification.rejectionReason,
           }
         : null,
       members: members.map((m) => ({
@@ -131,12 +151,9 @@ export async function POST(req: NextRequest) {
       await db.socialVouch.create({
         data: { senderId: user.id, receiverId: targetId },
       });
-      // التزكية ترفع درجة ثقة المتزكّى (حد أقصى 100)
-      await db.user.update({
-        where: { id: targetId },
-        data: { trustScore: { increment: 3 } },
-      });
-      return NextResponse.json({ ok: true, inWishlist: true });
+      // إعادة اشتقاق درجة الثقة المتزكّى (خوارزمية حتمية — لا زيادات يدوية)
+      const newScore = await recomputeTrustScore(targetId);
+      return NextResponse.json({ ok: true, trustScore: newScore });
     }
 
     // تصويت موثّق على طلب توثيق في قائمة المراجعة المجتمعية
@@ -186,8 +203,10 @@ export async function POST(req: NextRequest) {
         status = "verified";
         await db.user.update({
           where: { id: verification.userId },
-          data: { isVerified: true, trustScore: { increment: 15 } },
+          data: { isVerified: true },
         });
+        // التوثيق مكوّن في الخوارزمية — إعادة الاشتقاق بعد تفعيله
+        await recomputeTrustScore(verification.userId);
       } else if (rejectionCount >= 3) {
         status = "rejected";
       }

@@ -1,32 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { computeTrustBreakdown, trustTier } from "@/lib/trust-score";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/social/score/me — تفصيل نقاط ثقتي (توجب الجلسة)
-// منقول من donor (api/social/score/me) مع تكييفين موثّقين:
-//   • recalcAndSyncTrustScore غير موجود في التطبيق الجديد ولا في
-//     المانح (lib/trust-score-sync مفقود من كليهما) — فالمصدر
-//     الوحيد للحقيقة هنا هو User.trustScore المخزّنة، تُرفع فعلياً
-//     عند أحداث الكارما (+3 لكل تزكية، +15 للتوثيق — انظر
-//     api/identity). overallScore = القيمة المخزّنة كما هي.
-//   • في المخطط الجديد المنتجات تُملك عبر Vendor → User (وليس
-//     Product.vendorId = userId كما في القديم) — فتُجمع تقييمات
-//     منتجات بائعي المستخدم عبر سلسلة user → vendors → products.
-// مكونات التقسيم (verification/vouches/rating) تُحتسب من قواعد
-// الكارما الحقيقية المطبّقة في هذا التطبيق، لا من مكتبة مفقودة.
+// موحّد الآن مع محرك الخوارزمية الحتمية src/lib/trust-score.ts
+// (إحكام S7): القيمة المخزّنة تُشتق بعد كل حدث كارما من مكوّنات
+// حقيقية — التوثيق 15 / التزكيات ×3 حتى 45 / التقييم حتى 40 /
+// حجوزات مكتملة ×2 حتى 10 (مكوّن جديد) — والمكوّنات هنا تُقرأ من
+// المحرك نفسه فلا انفصال بين المخزّن والمعروض.
 // ═══════════════════════════════════════════════════════════════
-
-const MAX_TRUST = 100;
-
-/** طبقة الثقة من النقاط المخزّنة (عتبات بديلة getTrustLevel القديم). */
-function trustTier(score: number): { tier: string; label: string } {
-  if (score >= 80) return { tier: "fully_trusted", label: "ثقة سيادية كاملة" };
-  if (score >= 60) return { tier: "highly_trusted", label: "موثوق جداً" };
-  if (score >= 40) return { tier: "trusted", label: "عضو موثوق" };
-  if (score >= 20) return { tier: "beginner", label: "ثقة ناشئة" };
-  return { tier: "untrusted", label: "ثقة قيد البناء" };
-}
 
 /** GET — نقاطي الكلية + الإحصاءات + مكونات التقسيم + الطبقة. */
 export async function GET(req: NextRequest) {
@@ -36,11 +20,12 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
     }
 
-    // التزكيات: مستلمة ومرسلة
-    const [vouchCount, sentVouchCount] = await Promise.all([
-      db.socialVouch.count({ where: { receiverId: user.id } }),
-      db.socialVouch.count({ where: { senderId: user.id } }),
-    ]);
+    const sentVouchCount = await db.socialVouch.count({
+      where: { senderId: user.id },
+    });
+    const vouchCount = await db.socialVouch.count({
+      where: { receiverId: user.id },
+    });
 
     // تقييمات منتجات بائعيّ (سلسلة user → vendors → products → reviews)
     const vendorRows = await db.vendor.findMany({
@@ -59,7 +44,7 @@ export async function GET(req: NextRequest) {
       const productIds = productRows.map((p) => p.id);
       if (productIds.length > 0) {
         const reviewStats = await db.review.aggregate({
-          where: { productId: { in: productIds } },
+          where: { productId: { in: productIds }, status: "approved" },
           _avg: { rating: true },
           _count: true,
         });
@@ -68,13 +53,8 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    // مكونات التقسيم من قواعد كارما هذا التطبيق:
-    //   +15 للتوثيق، +3 لكل تزكية (بسقف 45)، والتقييم حتى 40 نقطة
-    const verificationComponent = user.isVerified ? 15 : 0;
-    const vouchesComponent = Math.min(vouchCount * 3, 45);
-    const ratingComponent =
-      reviewCount > 0 ? Math.round((avgRating / 5) * 40) : 0;
-
+    // المكوّنات الحتمية من المحرك الموحّد (S7)
+    const breakdown = await computeTrustBreakdown(user.id);
     const { tier, label } = trustTier(user.trustScore);
 
     return NextResponse.json({
@@ -85,13 +65,22 @@ export async function GET(req: NextRequest) {
       reviewCount,
       avgRating: Math.round(avgRating * 10) / 10,
       components: {
-        verification: verificationComponent,
-        vouches: vouchesComponent,
-        rating: ratingComponent,
+        verification: breakdown.verification,
+        vouches: breakdown.vouches,
+        rating: breakdown.rating,
+        completedBookings: breakdown.completedBookings,
+      },
+      weights: {
+        verification: 15,
+        perVouch: 3,
+        maxVouches: 45,
+        maxRating: 40,
+        perCompletedBooking: 2,
+        maxCompleted: 10,
       },
       tier,
       tierLabel: label,
-      maxTrust: MAX_TRUST,
+      maxTrust: 100,
     });
   } catch (e) {
     console.error("social score me error:", e);

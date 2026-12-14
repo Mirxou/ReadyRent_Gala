@@ -60,7 +60,7 @@ interface SocialScore {
   sentVouchCount: number;
   reviewCount: number;
   avgRating: number;
-  components: { verification: number; vouches: number; rating: number };
+  components: { verification: number; vouches: number; rating: number; completedBookings?: number };
   tier: string;
   tierLabel: string;
 }
@@ -304,6 +304,7 @@ export function SocialView() {
               { label: "التوثيق", value: score.components.verification },
               { label: "التزكيات", value: score.components.vouches },
               { label: "التقييمات", value: score.components.rating },
+              { label: "حجوزات مكتملة", value: score.components.completedBookings ?? 0 },
             ].map((c) => (
               <span
                 key={c.label}

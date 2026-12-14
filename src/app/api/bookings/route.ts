@@ -141,6 +141,11 @@ export async function POST(req: NextRequest) {
             (s: unknown): s is string => typeof s === "string" && s.length > 0
           )
         : [],
+      // خيار «من يدفع رسوم الخدمة» (درس RentSpree) — vendor/renter/split
+      feePayer:
+        body?.feePayer === "renter" || body?.feePayer === "split"
+          ? body.feePayer
+          : "vendor",
     });
 
     if (!result.ok) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { recomputeTrustScore } from "@/lib/trust-score";
 
 /** إعادة حساب تقييم المنتج من التقييمات المعتمدة (إصلاح فجوة القديم). */
 async function recalcProductRating(productId: string) {
@@ -229,6 +230,17 @@ export async function PATCH(req: NextRequest) {
     const status = action === "approve" ? "approved" : "rejected";
     await db.review.update({ where: { id: review.id }, data: { status } });
     const ratingInfo = await recalcProductRating(review.productId);
+
+    // اعتماد/رفض تقييم يغيّر متوسط المنتج — إعادة اشتقاق درجة مالك المتجر (S7)
+    if (review.product?.vendorId) {
+      const vendorOwner = await db.vendor.findUnique({
+        where: { id: review.product.vendorId },
+        select: { userId: true },
+      });
+      if (vendorOwner?.userId) {
+        await recomputeTrustScore(vendorOwner.userId);
+      }
+    }
 
     await db.notification
       .create({

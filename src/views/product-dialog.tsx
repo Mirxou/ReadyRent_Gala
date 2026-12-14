@@ -28,6 +28,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
 import { ProductHeartbeat } from "@/features/analytics/components/product-heartbeat";
 import type { CatalogProduct, SessionUser } from "./types";
 import { formatDZD } from "./types";
@@ -50,7 +51,15 @@ interface ProductDialogProps {
 
 interface CreatedBooking {
   id: string;
-  quote: { days: number; rent: number; deposit: number; charge: number };
+  quote: {
+    days: number;
+    rent: number;
+    deposit: number;
+    charge: number;
+    serviceFee?: number;
+    feePayer?: "vendor" | "renter" | "split";
+    renterFeeShare?: number;
+  };
 }
 
 /* ── التوصيات الذكية من /api/products/[id]/recommendations ── */
@@ -118,6 +127,8 @@ function ProductDialogBody({
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
   const [notes, setNotes] = useState("");
+  // خيار «من يدفع رسوم الخدمة» (درس RentSpree) — الافتراضي التاريخي: المؤجر
+  const [feePayer, setFeePayer] = useState<"vendor" | "renter" | "split">("vendor");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -240,6 +251,7 @@ function ProductDialogBody({
           size: size || null,
           color: color || null,
           notes: notes || null,
+          feePayer,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -407,6 +419,8 @@ function ProductDialogBody({
           </DialogDescription>
         </DialogHeader>
         <div className="mt-4 space-y-2 text-xs font-bold text-white/60">
+          {/* درع المعاملة — بنود الحماية الثلاثة عند السداد */}
+          <TransactionShield size="sm" showPillars />
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2">
               <Clock3 className="h-4 w-4 text-sovereign-gold" />
@@ -424,6 +438,15 @@ function ProductDialogBody({
             <span>وديعة العناية (تُسترد)</span>
             <span className="text-white">{formatDZD(q.deposit)}</span>
           </div>
+          {/* رسوم الخدمة بشفافية (Vinted/Wise) — حصة المستأجر عند اختيارها */}
+          {(q.renterFeeShare ?? 0) > 0 && (
+            <div className="flex items-center justify-between">
+              <span className="text-white/50">
+                رسوم خدمة الحماية (حصّتك — خيار «من يدفع»)
+              </span>
+              <span className="text-white/80">{formatDZD(q.renterFeeShare ?? 0)}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between rounded-2xl border border-sovereign-gold/15 bg-sovereign-gold/[0.04] p-3">
             <span className="text-white/80">الإجمالي المحتجز في الضمان</span>
             <span className="text-base font-black text-sovereign-gold">
@@ -432,20 +455,26 @@ function ProductDialogBody({
           </div>
           <div className="flex items-center justify-between">
             <span>رصيد محفظتك</span>
-            <span className={cn(insufficient ? "text-red-300" : "text-white")}>
+            <span
+              className={cn(
+                user && user.walletBalance < q.charge + (q.renterFeeShare ?? 0)
+                  ? "text-red-300"
+                  : "text-white"
+              )}
+            >
               {formatDZD(user?.walletBalance ?? 0)}
             </span>
           </div>
         </div>
 
-        {insufficient && (
+        {user && user.walletBalance < q.charge + (q.renterFeeShare ?? 0) && (
           <div
             role="alert"
             className="mt-3 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4"
           >
             <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
             <p className="text-xs font-bold leading-relaxed text-amber-300">
-              الرصيد لا يكفي (المطلوب {formatDZD(q.charge)}) — عبّئ المحفظة من تبويب
+              الرصيد لا يكفي (المطلوب {formatDZD(q.charge + (q.renterFeeShare ?? 0))}) — عبّئ المحفظة من تبويب
               «المحفظة» ثم أكمل السداد من «حجوزاتي».
             </p>
           </div>
@@ -465,7 +494,10 @@ function ProductDialogBody({
           <SovereignButton
             variant="primary"
             size="md"
-            disabled={paying || insufficient}
+            disabled={
+              paying ||
+              (user ? user.walletBalance < q.charge + (q.renterFeeShare ?? 0) : false)
+            }
             onClick={() => void payNow()}
           >
             {paying ? (
@@ -661,6 +693,8 @@ function ProductDialogBody({
 
         {/* Price breakdown */}
         <div className="space-y-2 rounded-[24px] border border-sovereign-gold/15 bg-sovereign-gold/[0.04] p-4">
+          {/* درع المعاملة — عبارة حماية واحدة على مستوى المنتج (درس eBay/Airbnb) */}
+          <TransactionShield size="sm" />
           <div className="flex items-center justify-between text-xs font-bold text-white/60">
             <span className="flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-sovereign-gold" />
@@ -684,6 +718,55 @@ function ProductDialogBody({
             <span className="text-white/80">الإجمالي المحتجز في الضمان</span>
             <span className="text-sovereign-gold">{formatDZD(chargePreview)}</span>
           </div>
+
+          {/* ── خيار «من يدفع رسوم الخدمة» (درس RentSpree) + شفافية الرسوم (درس Vinted/Wise) ── */}
+          <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-[10px] font-black text-white/60">
+                رسوم خدمة المنصة (≈ 10% من الكراء) — من يتحمّلها؟
+              </p>
+              <p className="text-[10px] font-bold text-sovereign-gold">
+                {formatDZD(Math.round(total * 0.1))}
+              </p>
+            </div>
+            <div
+              role="radiogroup"
+              aria-label="من يدفع رسوم الخدمة"
+              className="grid grid-cols-3 gap-1.5"
+            >
+              {(
+                [
+                  { v: "vendor", l: "المؤجر (الوضع الافتراضي)" },
+                  { v: "renter", l: "أتحمّلها أنا" },
+                  { v: "split", l: "مناصفة" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.v}
+                  type="button"
+                  role="radio"
+                  aria-checked={feePayer === opt.v}
+                  onClick={() => setFeePayer(opt.v)}
+                  className={
+                    "min-h-[44px] rounded-xl border px-1 text-[10px] font-black leading-tight transition " +
+                    (feePayer === opt.v
+                      ? "border-sovereign-gold/60 bg-sovereign-gold/15 text-sovereign-gold"
+                      : "border-white/10 text-white/45 hover:border-white/25 hover:text-white/70")
+                  }
+                >
+                  {opt.l}
+                </button>
+              ))}
+            </div>
+            <p className="mt-2 text-[9.5px] leading-relaxed text-white/35">
+              {feePayer === "vendor"
+                ? "تُقتطع من صافي المؤجر عند تحرير الضمان — لا تُضاف على حسابك إطلاقاً."
+                : feePayer === "renter"
+                  ? "تُضاف على حسابك وقت السداد (خارج المبلغ المحتجز — رسم خدمة غير محتجز، لا يُسترد بالإلغاء)."
+                  : "النصف يُضاف على حسابك وقت السداد، والنصف الآخر يُقتطع من صافي المؤجر عند التحرير."}
+            </p>
+          </div>
+
           {product.listingType === "rental" && (
             <p className="text-[10px] leading-relaxed text-white/40">
               وديعة صريحة للمنتج أو 30% سيادية — يُحسم الوديعة والكراء معاً من المحفظة،

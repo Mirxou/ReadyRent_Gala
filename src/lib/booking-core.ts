@@ -9,6 +9,7 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { recomputeTrustScore } from "@/lib/trust-score";
 import {
   computeDepositHeld,
   computeRefundPolicy,
@@ -175,7 +176,25 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
 
   const rent = booking.totalPrice;
   const deposit = computeDepositHeld(booking.product?.depositAmount, rent);
+  // حصة المستأجر من رسوم الخدمة (خيار RentSpree «من يدفع») — رسم
+  // خدمة غير محتجز: يُحصّل خارج الضمان ويُقيَّد إيراد منصة فوراً.
+  // يُعاد حسابها خادميّاً من نفس نسبة التحرير (اتساق لا ثقة للعميل).
+  const feePayer = (booking.feePayer === "renter" || booking.feePayer === "split")
+    ? booking.feePayer
+    : "vendor";
+  const vendorProfileForFee = booking.productId
+    ? await db.vendor.findFirst({
+        where: { products: { some: { id: booking.productId } } },
+        select: { commissionRate: true },
+      })
+    : null;
+  const commissionRate = vendorProfileForFee?.commissionRate ?? 10;
+  const serviceFee = Math.round((rent * commissionRate) / 100);
+  const renterFeeShare =
+    feePayer === "renter" ? serviceFee : feePayer === "split" ? Math.round(serviceFee / 2) : 0;
+
   const charge = rent + deposit;
+  const totalDue = charge + renterFeeShare;
 
   try {
     const result = await db.$transaction(async (tx) => {
@@ -183,13 +202,13 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
         where: { id: user.id },
         select: { walletBalance: true },
       });
-      if (!fresh || fresh.walletBalance < charge) {
+      if (!fresh || fresh.walletBalance < totalDue) {
         throw new Error("INSUFFICIENT_FUNDS");
       }
 
       await tx.user.update({
         where: { id: user.id },
-        data: { walletBalance: { decrement: charge } },
+        data: { walletBalance: { decrement: totalDue } },
       });
 
       const payment = await tx.payment.create({
@@ -228,12 +247,38 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
         ],
       });
 
+      // حصة المستأجر من رسوم الخدمة — إيراد منصة فوري (خارج الضمان)
+      if (renterFeeShare > 0) {
+        await tx.transaction.create({
+          data: {
+            userId: user.id,
+            type: "EXPENDITURE",
+            amount: renterFeeShare,
+            referenceId: booking.id,
+            note: `رسوم خدمة الحماية (حصة المستأجر — خيار «من يدفع الرسوم»: ${
+              feePayer === "renter" ? "يتحمّلها المستأجر" : "مناصفة"
+            })`,
+          },
+        });
+        await tx.platformRevenue.create({
+          data: {
+            source: "commission_renter_share",
+            amount: renterFeeShare,
+            bookingId: booking.id,
+            rate: commissionRate,
+            note: `حصة المستأجر من عمولة الخدمة — feePayer=${feePayer}`,
+          },
+        });
+      }
+
       await tx.notification.create({
         data: {
           userId: user.id,
           type: "financial",
           title: "تم تأكيد الحجز",
-          message: `تم سداد ${charge.toLocaleString("ar-DZ")} دج (كراء + وديعة) واحتجازها في الضمان — مسودة عقدك جاهزة للتوقيع.`,
+          message: `تم سداد ${totalDue.toLocaleString("ar-DZ")} دج (كراء + وديعة${
+            renterFeeShare > 0 ? ` + رسوم خدمة ${renterFeeShare.toLocaleString("ar-DZ")} دج` : ""
+          }) واحتجاز ${charge.toLocaleString("ar-DZ")} دج في الضمان — مسودة عقدك جاهزة للتوقيع.`,
         },
       });
 
@@ -252,16 +297,21 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
       charge,
       rent,
       deposit,
-      walletBalance: user.walletBalance - charge,
+      renterFeeShare,
+      serviceFee,
+      feePayer,
+      walletBalance: user.walletBalance - totalDue,
       contractId: contract?.id ?? null,
     });
   } catch (e) {
     if (e instanceof Error && e.message === "INSUFFICIENT_FUNDS") {
       return json(
         {
-          error: `رصيد المحفظة غير كافٍ — المطلوب ${charge.toLocaleString("ar-DZ")} دج (كراء + وديعة)`,
+          error: `رصيد المحفظة غير كافٍ — المطلوب ${totalDue.toLocaleString("ar-DZ")} دج (كراء + وديعة${
+            renterFeeShare > 0 ? " + رسوم خدمة" : ""
+          })`,
           code: "INSUFFICIENT_FUNDS",
-          charge,
+          charge: totalDue,
         },
         402
       );
@@ -508,8 +558,23 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
     : null;
 
   // العمولة: نسبة البائع (Vendor.commissionRate) وإلا 10% — حرفي من القديم
+  // توزيعها يتبع خيار «من يدفع رسوم الخدمة» (درس RentSpree):
+  //   vendor (الافتراضي التاريخي): المؤجر يتحمّلها كاملة عند التحرير
+  //   renter: المستأجر حصّلها كاملة وقت السداد (إيراد مسجّل) → المؤجر يستلم صافي الكراء كاملاً
+  //   split: مناصفة — نصف مسجّل وقت السداد، والنصف الآخر يُقتطع هنا
   const commissionRate = vendorProfile?.commissionRate ?? 10;
-  const platformFeeRounded = Math.round((booking.totalPrice * commissionRate) / 100);
+  const fullCommission = Math.round((booking.totalPrice * commissionRate) / 100);
+  const bookingFeePayer =
+    booking.feePayer === "renter" || booking.feePayer === "split"
+      ? booking.feePayer
+      : "vendor";
+  // حصة المؤجر فقط هي ما يُقتطع الآن (الباقي حُصّل مسبقاً وقت السداد)
+  const platformFeeRounded =
+    bookingFeePayer === "renter"
+      ? 0
+      : bookingFeePayer === "split"
+        ? fullCommission - Math.round(fullCommission / 2)
+        : fullCommission;
   const vendorNetAmount = booking.totalPrice - platformFeeRounded;
 
   // الوديعة المحتجزة = المدفوع − الكراء — تُعاد كاملة لمحفظة المستأجر
@@ -598,13 +663,26 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
           amount: platformFeeRounded,
           bookingId: booking.id,
           rate: commissionRate,
-          note: `عمولة حجز #${booking.id} (${commissionRate}%) — إجمالي ${booking.totalPrice} دج`,
+          note: `عمولة حجز #${booking.id} (${commissionRate}%) — إجمالي ${booking.totalPrice} دج | خيار «من يدفع»: ${
+            bookingFeePayer === "vendor"
+              ? "المؤجر يتحمّلها"
+              : bookingFeePayer === "split"
+                ? "مناصفة (نصف المستأجر حُصّل وقت السداد)"
+                : "المستأجر (حُصّلت وقت السداد)"
+          }`,
         },
       });
     }
 
     return { updatedBooking, payoutRecord };
   });
+
+  // إتمام حجز نظيف مكوّن ثقة (S7): إعادة اشتقاق درجة المستأجر
+  // بعد الصيرورة إلى «مكتمل» — خارج المعاملة عمدًا حتى لا يعلّقها فشل
+  const renterId = result.updatedBooking.userId;
+  if (renterId) {
+    await recomputeTrustScore(renterId);
+  }
 
   return json({
     booking: {

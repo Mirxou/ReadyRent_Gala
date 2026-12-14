@@ -1,13 +1,18 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { Printer, X, ShieldCheck, FileText } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Printer, X, ShieldCheck, FileText, Award } from "lucide-react";
 import type { ContractDetail, ContractSignatureData } from "./types";
 
 /**
  * وثيقة «إبرام العقد» القابلة للطباعة — استعادة ميزة القديم:
  * عقد الحجز يُطبع كوثيقة رسمية كاملة (أطراف + توقيع حقيقي + بنود + بصمة).
  * الطباعة عبر window.print() مع قواعد @media print في globals.css.
+ *
+ * إضافة «شهادة الإتمام» (13-GLOBAL-APPS §9 بند 3 — درس DocuSign):
+ * وضع طباعة ثانٍ مستقل يلخّص سجل التدقيق: بصمة SHA-256، IP، زمن
+ * التوقيعين، نوع التوقيع، وصورة PNG — وثيقة قائمة بذاتها تُطبع
+ * جوار العقد وتُستعمل إثباتاً عند التسليم/النزاع.
  */
 
 function parseSignature(raw: string | null): ContractSignatureData | null {
@@ -34,6 +39,7 @@ interface ContractPrintProps {
 }
 
 export function ContractPrint({ contract, onClose }: ContractPrintProps) {
+  const [mode, setMode] = useState<"contract" | "certificate">("contract");
   const signature = useMemo(() => parseSignature(contract.renterSignature), [contract.renterSignature]);
   // العقد مُبرم إذا وُجد توقيع حقيقي أو الحالة موقّعة/مكتملة (بيانات التوقيع القديمة قد تكون ناقصة)
   const isConcluded = Boolean(signature) || contract.status === "signed" || contract.status === "finalized";
@@ -57,18 +63,47 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
       className="print-overlay no-print-scrollbar fixed inset-0 z-[60] overflow-y-auto bg-sovereign-black/90 p-4 pt-site-header backdrop-blur-sm sm:p-8 sm:pt-site-header"
     >
       {/* شريط التحكم — لا يُطبع */}
-      <div className="no-print mx-auto mb-6 flex max-w-3xl items-center justify-between gap-3">
+      <div className="no-print mx-auto mb-6 flex max-w-3xl flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 text-white/70">
           <FileText className="h-4 w-4 text-sovereign-gold" />
-          <p className="text-sm font-black">معاينة وثيقة إبرام العقد</p>
+          <p className="text-sm font-black">
+            {mode === "contract"
+              ? "معاينة وثيقة إبرام العقد"
+              : "شهادة الإتمام — سجل التدقيق المستقل"}
+          </p>
         </div>
         <div className="flex items-center gap-2">
+          {/* مبدّل الوضع — عقد ⇄ شهادة (درس DocuSign) */}
+          <div
+            role="tablist"
+            aria-label="وضع الوثيقة"
+            className="flex overflow-hidden rounded-full border border-white/15"
+          >
+            <button
+              role="tab"
+              aria-selected={mode === "contract"}
+              onClick={() => setMode("contract")}
+              className={"h-10 px-4 text-[10px] font-black transition " + (mode === "contract" ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80")}
+            >
+              <FileText className="ml-1 inline h-3.5 w-3.5" />
+              العقد
+            </button>
+            <button
+              role="tab"
+              aria-selected={mode === "certificate"}
+              onClick={() => setMode("certificate")}
+              className={"h-10 px-4 text-[10px] font-black transition " + (mode === "certificate" ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80")}
+            >
+              <Award className="ml-1 inline h-3.5 w-3.5" />
+              شهادة الإتمام
+            </button>
+          </div>
           <button
             onClick={() => window.print()}
             className="flex h-12 items-center gap-2 rounded-full bg-sovereign-gold px-6 text-xs font-black uppercase tracking-[0.2em] text-sovereign-black transition hover:bg-sovereign-gold-light"
           >
             <Printer className="h-4 w-4" />
-            طباعة العقد
+            {mode === "contract" ? "طباعة العقد" : "طباعة الشهادة"}
           </button>
           <button
             onClick={onClose}
@@ -81,6 +116,14 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
       </div>
 
       {/* ═══════════ الوثيقة الرسمية (تُطبع وحدها) ═══════════ */}
+      {mode === "certificate" ? (
+        <CompletionCertificate
+          contract={contract}
+          signature={signature}
+          renterName={renter?.name ?? "—"}
+          vendorName={vendor?.name ?? "STANDARD.Rent"}
+        />
+      ) : (
       <div
         dir="rtl"
         className="print-root mx-auto max-w-3xl bg-white text-slate-900 shadow-2xl"
@@ -261,6 +304,194 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
           </div>
         </footer>
       </div>
+      )}
+    </div>
+  );
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * شهادة الإتمام — وثيقة تدقيق مستقلة (درس DocuSign «Certificate of
+ * Completion»): تلخّص بصمة السلامة SHA-256، زمن التوقيع، عنوان IP
+ * الموقِّع، نوع التوقيع (مكتوب/مرسوم)، وصورة التوقيع — تُطبع وحدها
+ * وتُرفق بالعقد كإثبات تسليم/نزاع.
+ * ═══════════════════════════════════════════════════════════════ */
+function CompletionCertificate({
+  contract,
+  signature,
+  renterName,
+  vendorName,
+}: {
+  contract: ContractDetail;
+  signature: ContractSignatureData | null;
+  renterName: string;
+  vendorName: string;
+}) {
+  const concluded =
+    Boolean(signature) ||
+    contract.status === "signed" ||
+    contract.status === "finalized";
+
+  const auditRows: { k: string; v: React.ReactNode; ltr?: boolean }[] = [
+    {
+      k: "رقم العقد",
+      v: contract.id,
+      ltr: true,
+    },
+    {
+      k: "رقم الحجز المرتبط",
+      v: contract.bookingId,
+      ltr: true,
+    },
+    {
+      k: "المستأجر (الطرف الأول)",
+      v: renterName,
+    },
+    {
+      k: "المؤجر (الطرف الثاني)",
+      v: vendorName,
+    },
+    {
+      k: "حالة العقد",
+      v:
+        contract.status === "finalized"
+          ? "مُبرم ومكتمل"
+          : contract.status === "signed"
+            ? "موقّع إلكترونياً"
+            : "مسودة — لم تُبرم بعد",
+    },
+    {
+      k: "زمن التوقيع",
+      v: fmtDateTime(signature?.signedAt ?? contract.signedAt),
+    },
+    {
+      k: "نوع التوقيع",
+      v: signature
+        ? signature.signatureType === "typed"
+          ? `توقيع حقيقي مكتوب (${signature.typedName ?? ""})`
+          : "رسم يدوي على الشاشة"
+        : "— (مسودة)",
+    },
+    {
+      k: "عنوان IP للموقِّع",
+      v: signature?.ip ?? "—",
+      ltr: true,
+    },
+    {
+      k: "الموقِّع المسجّل",
+      v: signature?.signerEmail ?? "—",
+      ltr: true,
+    },
+  ];
+
+  return (
+    <div
+      dir="rtl"
+      className="print-root mx-auto max-w-3xl bg-white text-slate-900 shadow-2xl"
+      style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
+    >
+      {/* ترويسة الشهادة */}
+      <header className="border-b-4 border-double border-amber-600 px-10 pb-6 pt-10 text-center">
+        <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.3em] text-slate-400" dir="ltr">
+          STANDARD.Rent — Contract Completion Certificate
+        </p>
+        <h1 className="text-3xl font-black tracking-tight text-slate-900">
+          شهادة إتمام عقد رقمي
+        </h1>
+        <p className="mt-2 text-sm font-bold text-amber-700">
+          سجل تدقيق مستقل ملخّص لإبرام العقد — وفق القانون الجزائري 18-05
+        </p>
+      </header>
+
+      {/* جدول التدقيق */}
+      <section className="px-10 py-8">
+        <h2 className="mb-4 border-r-4 border-amber-600 pr-3 text-base font-black text-slate-900">
+          سجل التدقيق
+        </h2>
+        <div className="overflow-hidden rounded-lg border-2 border-slate-300">
+          {auditRows.map((row, i) => (
+            <div
+              key={row.k}
+              className={
+                "grid grid-cols-[40%_60%] " +
+                (i % 2 === 0 ? "bg-slate-50" : "bg-white")
+              }
+            >
+              <p className="border-l border-slate-200 px-4 py-2.5 text-[11px] font-bold text-slate-500">
+                {row.k}
+              </p>
+              <p
+                dir={row.ltr ? "ltr" : "rtl"}
+                className={
+                  "px-4 py-2.5 text-[12px] font-black text-slate-800 " +
+                  (row.ltr ? "text-left font-mono text-[11px]" : "")
+                }
+              >
+                {row.v}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* صورة التوقيع */}
+      {signature?.drawnSignature && (
+        <section className="border-t border-slate-200 px-10 py-6 text-center">
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+            {signature.signatureType === "typed"
+              ? "التوقيع الحقيقي المكتوب للمستأجر"
+              : "التوقيع اليدوي المرسوم للمستأجر"}
+          </p>
+          <div className="mx-auto inline-flex items-center justify-center rounded-lg border-2 border-dashed border-slate-400 bg-white px-8 py-3">
+            <img
+              src={signature.drawnSignature}
+              alt="صورة التوقيع المعتمد في الشهادة"
+              className="h-24 object-contain"
+            />
+          </div>
+        </section>
+      )}
+
+      {/* الختم + البصمة */}
+      <footer className="border-t-4 border-double border-slate-800 px-10 pb-10 pt-6">
+        <div className="flex flex-col items-center gap-4">
+          {concluded ? (
+            <div className="rotate-[-2deg] rounded-xl border-4 border-emerald-700/70 px-8 py-4 text-center">
+              <p className="text-lg font-black tracking-wide text-emerald-800">
+                شهادة صادرة ✓
+              </p>
+              <p className="mt-1 text-[10px] font-bold text-emerald-700">
+                وثيقة مكتملة التوقيع — {fmtDateTime(signature?.signedAt ?? contract.signedAt)}
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-xl border-4 border-dashed border-amber-600 px-8 py-4 text-center">
+              <p className="text-lg font-black tracking-wide text-amber-700">
+                مسودة — الشهادة تُصدر بعد إبرام العقد
+              </p>
+            </div>
+          )}
+
+          {contract.contractHash && (
+            <div className="w-full text-center">
+              <p className="text-[10px] font-bold text-slate-400">
+                بصمة سلامة الوثيقة الأصلية (SHA-256) — مطابقتها تُثبت صحة العقد:
+              </p>
+              <p dir="ltr" className="mt-1 break-all font-mono text-[9px] leading-relaxed text-slate-600">
+                {contract.contractHash}
+              </p>
+            </div>
+          )}
+
+          <p className="text-center text-[10px] leading-relaxed text-slate-400">
+            هذه الشهادة مُولّدة إلكترونياً من منصة STANDARD.Rent وتلخّص سجل التدقيق
+            الكامل لإبرام العقد المرتبط (زمن التوقيع، عنوان IP، نوع التوقيع، البصمة).
+            تُطبع كوثيقة مستقلة جوار العقد وتصلح إثباتاً عند التسليم أو النزاع.
+          </p>
+          <p className="text-center font-mono text-[9px] uppercase tracking-widest text-slate-300" dir="ltr">
+            Certificate generated {new Date().toISOString().slice(0, 10)} · STANDARD.Rent Audit
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

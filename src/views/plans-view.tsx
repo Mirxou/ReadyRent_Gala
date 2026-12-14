@@ -425,6 +425,67 @@ export function PlansView({
           </div>
         </div>
       )}
+
+      {/* ═══ الرسوم بشفافية كاملة (12-COMPETITIVE §7 بند 6 — درس Vinted/Wise) ═══
+          «ادفع فقط لما تستعمل — ولا رسوم خفية» — جدول كل رسوم المنصة في مكان
+          واحد: العمولة وخيار «من يدفع» (RentSpree)، الوديعة، رسوم التأخير
+          المسقفة، التأمين، والاشتراكات. تُقرأ قبل أي حجز بلا مفاجآت. */}
+      {!loading && (
+        <GlassPanel variant="obsidian" className="rounded-[28px] p-5">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="h-4 w-4 text-sovereign-gold" />
+            <h3 className="text-sm font-black text-white">
+              الرسوم بشفافية كاملة — لا رسوم خفية
+            </h3>
+          </div>
+          <p className="mt-1 text-[10px] leading-relaxed text-white/40">
+            نعرض كل رسم قبل السداد بلا استثناء (درس Vinted/Wise: الشفافية تُبنى
+            بها الثقة). كل المبالغ بالدينار الجزائري وقابلة للمراجعة وقت الحجز.
+          </p>
+          <ul className="mt-3 divide-y divide-white/5">
+            {[
+              {
+                t: "عمولة خدمة المنصة",
+                v: "≈ 10% من الكراء",
+                d: "قابلة لإعادة التوزيع بخيار «من يدفع» وقت الحجز: المؤجر / المستأجر / مناصفة (درس RentSpree)",
+              },
+              {
+                t: "وديعة العناية (الضمان)",
+                v: "وديعة المنتج أو ≈ 30% من الكراء",
+                d: "محتجزة في الضمان وتُسترد كاملة عند سلامة الإرجاع — ليست رسمًا",
+              },
+              {
+                t: "رسوم التأخير اليومي",
+                v: "30% من السعر اليومي",
+                d: "عند تجاوز موعد الإرجاع — مسقفة بسقف الوديعة المحتجزة فقط، بلا فوائد فوقها",
+              },
+              {
+                t: "تأمين التلف",
+                v: "حسب خطة التأمين المختارة",
+                d: "اختياري تمامًا — يُعرض سعره صراحةً قبل إتمام الحجز",
+              },
+              {
+                t: "الاشتراكات",
+                v: "حسب الخطة (المجانية متاحة)",
+                d: "تُحدّ حجوزات الخطة لا تُقيد الميزات الأساسية — والإلغاء بضغطة",
+              },
+              {
+                t: "السحب/التحويل بين المحافظ",
+                v: "0 دج داخل المنصة",
+                d: "لا رسوم سحب من محفظتك إلى حسابك البريدي (CCP) في حدود سياسات التسوية",
+              },
+            ].map((row) => (
+              <li key={row.t} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
+                <p className="text-[11.5px] font-black text-white/85">
+                  {row.t}
+                  <span className="mr-2 text-[10px] font-bold text-sovereign-gold">{row.v}</span>
+                </p>
+                <p className="w-full text-[9.5px] leading-relaxed text-white/40">{row.d}</p>
+              </li>
+            ))}
+          </ul>
+        </GlassPanel>
+      )}
     </section>
   );
 }

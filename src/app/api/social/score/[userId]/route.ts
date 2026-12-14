@@ -1,28 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { computeTrustBreakdown, trustTier } from "@/lib/trust-score";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/social/score/[userId] — نقاط ثقة عضو آخر (عام للمسجّلين)
-// منقول من المانح (api/social/score/[userId]) مع تكييفين موثّقين
-// (نفس منهج score/me المجاور):
-//   • لا calculateTrustBreakdown هنا — الحقيقة المخزّنة هي
-//     User.trustScore (ترتفع بكارما هذا التطبيق: +3 لكل تزكية،
-//     +15 للتوثيق)، والمكونات تُحتسب من نفس القواعد.
-//   • المنتجات تُملك عبر Vendor → User (لا Product.vendorId =
-//     userId كما في القديم) فتُجمع التقييمات عبر السلسلة.
-// الفرق عن score/me: الاستعلام عن أي userId (شريكك في التزكية/
-// الحجز) وليس فقط صاحب الجلسة.
+// موحّد مع محرك الخوارزمية الحتمية src/lib/trust-score.ts (S7):
+// المكوّنات تُقرأ من المحرك نفسه (توثيق/تزكيات/تقييم/حجوزات
+// مكتملة) فلا انفصال بين المخزّن والمعروض. الفرق عن score/me:
+// الاستعلام عن أي userId (شريكك في التزكية/الحجز).
 // ═══════════════════════════════════════════════════════════════
-
-/** طبقة الثقة من النقاط المخزّنة (نفس عتبات score/me). */
-function trustTier(score: number): { tier: string; label: string } {
-  if (score >= 80) return { tier: "fully_trusted", label: "ثقة سيادية كاملة" };
-  if (score >= 60) return { tier: "highly_trusted", label: "موثوق جداً" };
-  if (score >= 40) return { tier: "trusted", label: "عضو موثوق" };
-  if (score >= 20) return { tier: "beginner", label: "ثقة ناشئة" };
-  return { tier: "untrusted", label: "ثقة قيد البناء" };
-}
 
 export async function GET(
   req: NextRequest,
@@ -61,8 +48,9 @@ export async function GET(
       );
     }
 
-    // تزكياته المستلمة + تقييمات منتجاته (سلسلة user → vendors → products)
-    const [vouchCount, vendorRows] = await Promise.all([
+    // المكوّنات الحتمية من المحرك الموحّد (S7) + تزكياته/تقييماته للعرض
+    const [breakdown, vouchCount, vendorRows] = await Promise.all([
+      computeTrustBreakdown(userId),
       db.socialVouch.count({ where: { receiverId: member.id } }),
       db.vendor.findMany({
         where: { userId: member.id },
@@ -82,7 +70,7 @@ export async function GET(
       const productIds = productRows.map((p) => p.id);
       if (productIds.length > 0) {
         const reviewStats = await db.review.aggregate({
-          where: { productId: { in: productIds } },
+          where: { productId: { in: productIds }, status: "approved" },
           _avg: { rating: true },
           _count: true,
         });
@@ -90,12 +78,6 @@ export async function GET(
         reviewCount = reviewStats._count;
       }
     }
-
-    // مكونات التقسيم من قواعد كارما هذا التطبيق (نفس score/me)
-    const verificationComponent = member.isVerified ? 15 : 0;
-    const vouchesComponent = Math.min(vouchCount * 3, 45);
-    const ratingComponent =
-      reviewCount > 0 ? Math.round((avgRating / 5) * 40) : 0;
 
     const { tier, label } = trustTier(member.trustScore);
 
@@ -108,9 +90,10 @@ export async function GET(
       reviewCount,
       avgRating: Math.round(avgRating * 10) / 10,
       components: {
-        verification: verificationComponent,
-        vouches: vouchesComponent,
-        rating: ratingComponent,
+        verification: breakdown.verification,
+        vouches: breakdown.vouches,
+        rating: breakdown.rating,
+        completedBookings: breakdown.completedBookings,
       },
       tier,
       tierLabel: label,

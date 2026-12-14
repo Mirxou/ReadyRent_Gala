@@ -201,7 +201,22 @@ export function IdentityView({
         setSubmitError(json?.error ?? "تعذّر تقديم الطلب — حاول مجدداً");
         return;
       }
-      setFlash("تم استلام طلب التوثيق بنجاح — قيد المراجعة اليدوية");
+      // رسالة تتبع نتيجة الفحص الذكي (VLM) عند توفرها
+      const verdict = json?.aiAnalysis?.verdict;
+      const findings: string[] = Array.isArray(json?.aiAnalysis?.findings)
+        ? json.aiAnalysis.findings
+        : [];
+      if (verdict === "pass") {
+        setFlash(
+          "اجتازت صورتك الفحص الذكي — دخلت قائمة التصويت المجتمعي مباشرة"
+        );
+      } else if (verdict === "fail") {
+        setSubmitError(
+          `لم تجتز صورتك الفحص الذكي${findings.length ? ": " + findings.join(" · ") : ""} — حسّن الصورة وأعد التقديم`
+        );
+      } else {
+        setFlash("تم استلام طلب التوثيق — قيد المراجعة");
+      }
       setPhotoDataUrl(null);
       setNotes("");
       load();
@@ -351,6 +366,38 @@ export function IdentityView({
                       </p>
                     </div>
                   </div>
+
+                  {/* ملاحظات الفحص الذكي (VLM) — درس Airbnb/HURR */}
+                  {(ver.aiFindings?.length || ver.rejectionReason) && (
+                    <div className="rounded-2xl border border-sovereign-gold/25 bg-sovereign-gold/[0.06] p-4">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-3.5 w-3.5 shrink-0 text-sovereign-gold" />
+                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sovereign-gold">
+                          الفحص الذكي للهوية (رؤية حاسوبية)
+                        </p>
+                      </div>
+                      <ul className="mt-2 space-y-1.5">
+                        {(ver.aiFindings?.length
+                          ? ver.aiFindings
+                          : [String(ver.rejectionReason)]
+                        ).map((f, i) => (
+                          <li
+                            key={i}
+                            className="flex items-start gap-2 text-[11px] leading-relaxed text-white/70"
+                          >
+                            <span className="mt-1 h-1 w-1 shrink-0 rounded-full bg-sovereign-gold/70" />
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                      {ver.aiScore > 0 && (
+                        <p className="mt-2 text-[10px] font-bold text-white/40">
+                          درجة ثقة الفحص: {ver.aiScore}/100 — تُحتسب ضمن مسار
+                          المراجعة ولا تُصدر حكمًا نهائيًا بذاتها
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -368,7 +415,7 @@ export function IdentityView({
                   <p className="text-[10px] leading-relaxed text-white/40">
                     {ver
                       ? "طلبك السابق رُفض — يمكنك إعادة التقديم بصورة أوضح."
-                      : "ارفع صورة واضحة لوجهك (JPG أو PNG أو WebP أو GIF — 5 ميجابايت كحد أقصى) لتخضع للمراجعة ثم التصويت المجتمعي."}
+                      : "ارفع صورة واضحة لوجهك (JPG أو PNG أو WebP أو GIF — 5 ميجابايت كحد أقصى). تُفحص الصورة فورًا بالرؤية الحاسوبية (فحص ذكي للجودة دون قراءة بيانات الهوية) — الاجتياز يدخلك التصويت المجتمعي مباشرة."}
                   </p>
                   <Input
                     type="file"

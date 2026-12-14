@@ -24,6 +24,8 @@ export interface CreateBookingInput {
   hasInsurance?: boolean;
   insurancePlanId?: string | null;
   extraServices?: string[];
+  /** خيار «من يدفع رسوم الخدمة» (درس RentSpree) — vendor/renter/split */
+  feePayer?: "vendor" | "renter" | "split";
 }
 
 export type CreateBookingResult =
@@ -44,6 +46,10 @@ export type CreateBookingResult =
         insuranceFee: number;
         deposit: number;
         charge: number;
+        /** عمولة خدمة المنصة (10% افتراضياً) ومَن يتحمّلها — شفافية كاملة */
+        serviceFee: number;
+        feePayer: "vendor" | "renter" | "split";
+        renterFeeShare: number;
       };
     }
   | { ok: false; status: number; error: string; code?: string };
@@ -225,6 +231,25 @@ export async function createBookingCore(
 
   const deposit = computeDepositHeld(product.depositAmount, totalPrice);
 
+  // ── خيار «من يدفع رسوم الخدمة» (درس RentSpree) ──
+  // العمولة المرجعية: نسبة البائع أو 10% (نفس منطق التحرير) — تُعرض
+  // للطرفين في الواجهة قبل السداد (شفافية Vinted/Wise).
+  const feePayer: "vendor" | "renter" | "split" =
+    input.feePayer === "renter" || input.feePayer === "split"
+      ? input.feePayer
+      : "vendor"; // الافتراضي التاريخي: المؤجر يتحمّل العمولة
+
+  const vendorProfileForFee = await db.vendor.findFirst({
+    where: { products: { some: { id: product.id } } },
+    select: { commissionRate: true },
+  });
+  const commissionRate = vendorProfileForFee?.commissionRate ?? 10;
+  const rentPortion = product.pricePerDay * days * quantity;
+  const serviceFee = Math.round((rentPortion * commissionRate) / 100);
+  // حصة المستأجر تُحصّل وقت السداد (خارج الضمان — رسم خدمة غير قابلة للاسترداد)
+  const renterFeeShare =
+    feePayer === "renter" ? serviceFee : feePayer === "split" ? Math.round(serviceFee / 2) : 0;
+
   const extraServicesJson = JSON.stringify(
     Array.isArray(input.extraServices) ? input.extraServices.slice(0, 12) : []
   );
@@ -246,6 +271,7 @@ export async function createBookingCore(
       size: input.size || null,
       color: input.color || null,
       notes: input.notes?.slice(0, 500) ?? null,
+      feePayer,
     },
   });
 
@@ -278,10 +304,13 @@ export async function createBookingCore(
     },
     quote: {
       days,
-      rent: product.pricePerDay * days * quantity,
+      rent: rentPortion,
       insuranceFee,
       deposit,
       charge: totalPrice + deposit,
+      serviceFee,
+      feePayer,
+      renterFeeShare,
     },
   };
 }

@@ -2,19 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
+import {
+  analyzeIdPhoto,
+  statusFromVerdict,
+  type KycAnalysis,
+} from "@/lib/kyc-vlm";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/identity/submit — تقديم طلب توثيق هوية (صورة وجه)
-// منقول من donor (api/verification/submit) مع تكييفين موثّقين:
-//   • الصورة تُخزَّن مباشرة في IdentityVerification.facePhoto كـ data URL
-//     base64 — لا Cloudinary في هذه البيئة (الحقل نصي حرّ فيستوعبها؛
-//     كان يحمل base64 تاريخياً قبل رفعه للسحابة).
-//   • لا تحليل VLM متاحاً — الحالة "pending" لمراجعة يدوية/مجتمعية،
-//     aiScore = 0 (حرفي القديم). الملاحظات notes اختيارية وتُحفظ في
-//     aiAnalysis كسلسلة JSON { kind:"submission_notes", notes } لأنه
-//     الحقل النصي JSON الوحيد الحرّ (لا عمود notes في المخطط).
-//   • قيم الحالة متطابقة مع GET /api/identity (pending/community_review/
-//     verified/rejected/...) كي تظهر القائمة والنموذج بمنطق واحد.
+// تفعيل VLM (13-GLOBAL-APPS §9 بند 6 — درس HURR/Airbnb «توثيق
+// قبل الإعارة»): الصورة تُفحص آليًا بنموذج الرؤية glm-4.6v فور
+// التقديم:
+//   • pass (≥70) → community_review مباشرة (مسار سريع للتصويت)
+//   • fail (≤40) → ai_rejected بأسباب — إعادة التقديم متاحة
+//   • ما بينهما/فشل VLM → pending (مراجعة يدوية/مجتمعية كما سابقًا)
+// الصورة تُخزَّن data URL base64 (بديل Cloudinary المحلي)، aiAnalysis
+// يحمل JSON {kind:"vlm_analysis", score, verdict, findings}، والملاحظات
+// الاختيارية تُدمج في الحقل نفسه.
 // ═══════════════════════════════════════════════════════════════
 
 // 5 ميجابايت ثنائياً ≈ 6.7 مليون محرفاً بعد base64 — 7Mi حداً أعلى
@@ -105,17 +109,39 @@ export async function POST(req: NextRequest) {
         .catch(() => {});
     }
 
+    // الفحص الذكي بالرؤية (glm-4.6v) — آمن الفشل: أي خطأ يعيد "review"
+    const analysis: KycAnalysis = await analyzeIdPhoto(photoDataUrl);
+    const status = statusFromVerdict(analysis.verdict);
+
+    const aiAnalysis: Record<string, unknown> = {
+      kind: "vlm_analysis",
+      score: analysis.score,
+      verdict: analysis.verdict,
+      findings: analysis.findings,
+      at: new Date().toISOString(),
+    };
+    if (notes) aiAnalysis.notes = notes;
+
     const verification = await db.identityVerification.create({
       data: {
         userId: user.id,
         facePhoto: photoDataUrl, // data URL base64 (بديل Cloudinary المحلي)
-        status: "pending", // مراجعة يدوية/مجتمعية — لا VLM في هذه البيئة
-        aiAnalysis: notes
-          ? JSON.stringify({ kind: "submission_notes", notes })
-          : null,
-        aiScore: 0,
+        status,
+        aiAnalysis: JSON.stringify(aiAnalysis),
+        aiScore: analysis.score,
+        // الرفض الآلي يحمل سببًا مقروءًا لإعادة التقديم الواعية
+        rejectionReason:
+          analysis.verdict === "fail" ? analysis.findings.join(" · ") : null,
       },
     });
+
+    // رسالة الحالة تتبع نتيجة الفحص الذكي
+    const verdictMsg =
+      analysis.verdict === "pass"
+        ? "اجتازت صورتك الفحص الذكي — دخلت قائمة التصويت المجتمعي مباشرة (موافقات 5 أعضاء موثّقين تفصلك عن التوثيق)."
+        : analysis.verdict === "fail"
+          ? `لم تجتز صورتك الفحص الذكي: ${analysis.findings.join(" · ")} — يمكنك تحسين الصورة وإعادة التقديم.`
+          : "تم استلام صورتك وستُراجع يدويًا/مجتمعيًا (تعذّر الفحص الذكي التلقائي).";
 
     await db.notification
       .create({
@@ -124,8 +150,8 @@ export async function POST(req: NextRequest) {
           type: "trust",
           title: "تم استلام طلب التحقق",
           message: notes
-            ? `تم استلام صورتك بنجاح مع ملاحظاتك وسيتم مراجعتها يدوياً من قبل فريقنا.`
-            : "تم استلام صورتك بنجاح وسيتم مراجعتها يدوياً من قبل فريقنا.",
+            ? `${verdictMsg} (ملاحظاتك مرفقة بالطلب)`
+            : verdictMsg,
         },
       })
       .catch(() => {});
@@ -138,6 +164,11 @@ export async function POST(req: NextRequest) {
           aiScore: verification.aiScore,
           requiredApprovals: verification.requiredApprovals,
           createdAt: verification.createdAt.toISOString(),
+        },
+        aiAnalysis: {
+          score: analysis.score,
+          verdict: analysis.verdict,
+          findings: analysis.findings,
         },
       },
       { status: 201 }

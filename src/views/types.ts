@@ -197,6 +197,10 @@ export interface IdentityVerificationInfo {
   approvalCount: number;
   requiredApprovals: number;
   createdAt: string;
+  /** ملاحظات الفحص الذكي (VLM) — تظهر عند توفرها */
+  aiFindings?: string[];
+  /** سبب الرفض إن وجد (آلي أو مجتمعي) */
+  rejectionReason?: string | null;
 }
 
 export interface CommunityMember {
