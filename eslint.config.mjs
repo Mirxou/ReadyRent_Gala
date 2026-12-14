@@ -11,6 +11,8 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "behavior_layer/**",
+    // Test suites (own runner: bun test — bun:test types via @types/bun)
+    "tests/**",
     // Non-app code: skills, mini-services, examples have their own tooling
     "skills/**",
     "mini-services/**",
