@@ -273,7 +273,8 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
           className="fixed inset-0 z-50 overflow-y-auto bg-sovereign-black/80 backdrop-blur-sm"
           onClick={() => setDetail(null)}
         >
-          <div className="flex min-h-full items-start justify-center p-4 sm:items-center sm:p-6">
+          {/* pt-site-header: البطاقة تبدأ تحت الهيدر اللاصق (z-[80]) الباقي فوق الحوار */}
+          <div className="flex min-h-full items-start justify-center p-4 pt-site-header sm:items-center sm:p-6 sm:pt-site-header">
           <div
             dir="rtl"
             className="flex w-full max-w-4xl flex-col rounded-[28px] border border-sovereign-gold/25 bg-sovereign-obsidian/95 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)]"

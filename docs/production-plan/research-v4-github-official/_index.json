@@ -1,0 +1,46 @@
+{
+  "generated": "2026-12-14T12:32:39.211Z",
+  "queries": 8,
+  "summary": [
+    {
+      "key": "chargily-github-org",
+      "results": 8,
+      "attempt": 1
+    },
+    {
+      "key": "chargily-pay-js-sdk",
+      "results": 8,
+      "attempt": 1
+    },
+    {
+      "key": "chargily-pay-api-v2-docs",
+      "results": 8,
+      "attempt": 1
+    },
+    {
+      "key": "chargily-satim-edahabia",
+      "results": 8,
+      "attempt": 1
+    },
+    {
+      "key": "eccp-poste-api",
+      "results": 8,
+      "attempt": 1
+    },
+    {
+      "key": "baridimob-api-developers",
+      "results": 8,
+      "attempt": 1
+    },
+    {
+      "key": "poste-algerie-open-api",
+      "results": 8,
+      "attempt": 1
+    },
+    {
+      "key": "chargily-community-adoption",
+      "results": 8,
+      "attempt": 1
+    }
+  ]
+}

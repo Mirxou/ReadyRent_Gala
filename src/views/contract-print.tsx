@@ -54,7 +54,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
       role="dialog"
       aria-modal="true"
       aria-label="وثيقة إبرام العقد"
-      className="print-overlay no-print-scrollbar fixed inset-0 z-[60] overflow-y-auto bg-sovereign-black/90 p-4 backdrop-blur-sm sm:p-8"
+      className="print-overlay no-print-scrollbar fixed inset-0 z-[60] overflow-y-auto bg-sovereign-black/90 p-4 pt-site-header backdrop-blur-sm sm:p-8 sm:pt-site-header"
     >
       {/* شريط التحكم — لا يُطبع */}
       <div className="no-print mx-auto mb-6 flex max-w-3xl items-center justify-between gap-3">

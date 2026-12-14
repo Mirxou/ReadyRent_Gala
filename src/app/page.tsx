@@ -572,8 +572,8 @@ export default function Page() {
 
   return (
     <div className="flex min-h-screen flex-col bg-sovereign-black text-white">
-      {/* ── Nav Bar ─────────────────────────────────────────── */}
-      <header className="sticky top-0 z-40 border-b border-white/5 bg-sovereign-black/90 backdrop-blur-xl">
+      {/* ── Nav Bar (z-[80]: يبقى حيًّا فوق كل الحوارات z-50/60/70؛ التوست z-[100] وحده أعلى) ── */}
+      <header className="sticky top-0 z-[80] border-b border-white/5 bg-sovereign-black/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <button
             onClick={() => setTab(session ? "dashboard" : "catalog")}

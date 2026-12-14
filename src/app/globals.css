@@ -49,6 +49,10 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
 
+  /* ── Layering: ارتفاع الهيدر اللاصق (h-16 شريط + min-h-12 تبويبات + border = 113px؛ 7.5rem يترك خلوص نفس) ──
+     يستعمله كل تراكب inset-0 لإزاحة بطاقات الحوارات تحت الهيدر الباقي فوقها (z-[80]) */
+  --spacing-site-header: 7.5rem;
+
   /* ── Sovereign Identity Colors (Obsidian-Gold) ── */
   --color-sovereign-gold: #C5A059;
   --color-sovereign-gold-light: #DFBD84;

@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "chargily-pay-api-v2-docs",
+    "query": "Chargily Pay API v2 documentation checkout webhooks test mode",
+    "fetched_at": "2026-12-14T12:32:28.054Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GITHUB OFFICIAL SOURCES AUDIT — raw input for 14-PAYMENT-DELEGATION-AUDIT.md"
+  },
+  "results": [
+    {
+      "url": "https://dev.chargily.com/pay-v2/webhooks",
+      "name": "Webhooks | Chargily Pay API - Edahabia API - Satim CIB Web API",
+      "snippet": "Chargily Pay can't send webhooks to your local server, so to test your webhook endpoint locally, you can use a tool like ngrok to make your local endpoint ...",
+      "host_name": "dev.chargily.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://dev.chargily.com/pay-v2/the-full-guide/create-a-checkout",
+      "name": "3. Create a checkout",
+      "snippet": "--url https://pay.chargily.net/test/api/v2/checkouts \\ --header ... Learn how to handle Chargily Pay's webhooks in your application. Next. Ctrl+I. github ...",
+      "host_name": "dev.chargily.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://docs.stripe.com/webhooks",
+      "name": "Receive Stripe events in your webhook endpoint",
+      "snippet": "Before you go live with your webhook endpoint function, we recommend testing your application integration by triggering events in a sandbox or sending test ...",
+      "host_name": "docs.stripe.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://dev.chargily.com/pay-v2/account-verification",
+      "name": "Account verification | Chargily Pay API - Edahabia API - Satim CIB Web API",
+      "snippet": "You can start using your Chargily Pay account in Test Mode immediately after creating it. In this mode, you can simulate all of Chargily Pay's features ...",
+      "host_name": "dev.chargily.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://pub.dev/documentation/chargily_pay/latest",
+      "name": "Chargily Pay Flutter SDK - Dart API docs",
+      "snippet": "A production-ready Flutter SDK for integrating Chargily Pay V2, the leading payment gateway in Algeria. ... Test Mode: Built-in support for Chargily's Test API ...",
+      "host_name": "pub.dev",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://dev.chargily.com/pay-v2/handle-webhooks",
+      "name": "Handle webhooks | Chargily Pay API - Edahabia API - Satim CIB Web API",
+      "snippet": "Whenever a Checkout gets paid, Chargily Pay will send a webhook to your application to notify you about the payment, so you need to set up a webhook ...",
+      "host_name": "dev.chargily.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://github.com/Chargily/chargily-pay-go",
+      "name": "chargily-pay-go",
+      "snippet": "This Go package provides a client to interact with the Chargily API, allowing you to manage balances, customers, products, prices, checkouts, and payment links.",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://docs.partnerstack.com/docs/troubleshooting-webhooks",
+      "name": "Testing and Troubleshooting Payment Tracking",
+      "snippet": "Please ensure only a test webhook is used in the Payment provider. In Stripe, ensure that only Test mode is used while operating with a test webhook. 2.",
+      "host_name": "docs.partnerstack.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

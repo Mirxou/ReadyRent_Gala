@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "chargily-github-org",
+    "query": "github.com/Chargily organization official open source repositories",
+    "fetched_at": "2026-12-14T12:32:24.656Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GITHUB OFFICIAL SOURCES AUDIT — raw input for 14-PAYMENT-DELEGATION-AUDIT.md"
+  },
+  "results": [
+    {
+      "url": "https://github.com/Chargily/chargily-pay-java",
+      "name": "chargily-pay-java",
+      "snippet": "Chargily Pay™, an open source project by Chargily, a leading fintech company in Algeria. This repository is EMPTY! and is open to contributions from developers ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://github.com",
+      "name": "GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub",
+      "snippet": "Join the world's most widely adopted, AI-powered developer platform where millions of developers, businesses, and the largest open source community build ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/collections/open-source-organizations",
+      "name": "Collection: Open source organizations",
+      "snippet": "A showcase of organizations showcasing their open source projects. A simple, static portal which outlines our open source offerings. open source geospatial.",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://github.com/pricing",
+      "name": "GitHub plans and pricing",
+      "snippet": "Host open source projects in public GitHub repositories, accessible via web or command line. Public repositories are accessible to anyone at GitHub.com.",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://github.com/Chargily/chargily-pay-python",
+      "name": "Python Package of Chargily Pay™, the easiest and free way to integrate e-",
+      "snippet": "Chargily Pay™ packages/plugins are a collection of open source projects published by Chargily to facilitate the integration of our payment gateway into ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://github.com/google",
+      "name": "Google",
+      "snippet": "Open Source. Google has 2968 repositories available. We've verified that the organization google controls the domains: opensource.google google.com",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://github.com/Chargily/chargily-pay-csharp",
+      "name": "C# Package of Chargily Pay™, the easiest and free way to integrate e-",
+      "snippet": "Chargily Pay™ packages/plugins are a collection of open source projects published by Chargily to facilitate the integration of our payment gateway into ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://github.com/topics/chargily",
+      "name": "chargily · GitHub Topics",
+      "snippet": "Here are 29 public repositories matching this topic... ; chargily-epay-php · PHP Library for Chargily ePay Gateway · on May 31, 2023 ; chargily-epay-django · Django ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

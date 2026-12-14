@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "chargily-community-adoption",
+    "query": "Chargily Pay integration recommendation Algerian startups 2025",
+    "fetched_at": "2026-12-14T12:32:38.909Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GITHUB OFFICIAL SOURCES AUDIT — raw input for 14-PAYMENT-DELEGATION-AUDIT.md"
+  },
+  "results": [
+    {
+      "url": "https://devcloud.dz/chargily-partnership",
+      "name": "Chargily Partnership — Payment Integration Services - DevCloud",
+      "snippet": "DevCloud is an official Chargily integration partner. We build and integrate Chargily Pay and Chargily Pro payment solutions for businesses across Algeria.",
+      "host_name": "devcloud.dz",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://chargily.com",
+      "name": "Chargily: Digital Payments & Fintech Solutions Worldwide",
+      "snippet": "Pay Online, Send & Receive Money And Earn Loyalty Points With A Digital Wallet Used By Thousands To Accept And Make Payment Everywhere around the world.",
+      "host_name": "chargily.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/chargily",
+      "name": "Chargily",
+      "snippet": "Chargily Pay™, the easiest and free way to integrate e-payment API through widespread payment methods in Algeria such as EDAHABIA (Algerie Post) and CIB (SATIM)",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/algeriatech/comments/1ygmmow/looking_for_honest_feedback_on_algerian_payment",
+      "name": "Looking for honest feedback on Algerian payment gateways",
+      "snippet": "Looking for honest feedback on Algerian payment gateways (Chargily Pay, slick-pay, sofizPay, SATIM/CIB, etc.) Which provider are you using, and ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://symloop.com/top-startups-algeriennes",
+      "name": "Top Algerian startups 2027: 24 verified tech startups",
+      "snippet": "Which are the fintech and payment startups in Algeria? Chargily, Gifty, Guiddini Pay, MyTPE and SlickPay. Which startups do delivery in Algeria?",
+      "host_name": "symloop.com",
+      "date": "Nov 29, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://mcpmarket.com/server/chargily",
+      "name": "Chargily: Manage Payments, Customers & Products in Algeria",
+      "snippet": "Integrate Chargily Pay in Algeria effortlessly. Manage payment gateway operations, create checkouts, track statuses, handle customer profiles, and define ...",
+      "host_name": "mcpmarket.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://chargily.com/company/news",
+      "name": "Chargily Company",
+      "snippet": "Chargily participates in the African Startup Conference in Algiers. A quick look back at Chargily's participation in the African Startup Conference 2025 ...",
+      "host_name": "chargily.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://www.facebook.com/Chargily/posts/-built-in-algeria-ready-for-the-worldour-journey-started-in-algeria-where-weve-s/1558277526324792",
+      "name": "Chargily",
+      "snippet": "Algerian Startups Shine at Web Summit Qatar 2025! Algeria's entrepreneurial ecosystem took a bold step forward yesterday at Web Summit Qatar ...",
+      "host_name": "www.facebook.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

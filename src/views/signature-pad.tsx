@@ -268,7 +268,7 @@ export function SignaturePad({ contractId, busy, error, onCancel, onConfirm }: S
       role="dialog"
       aria-modal="true"
       aria-label="مكان مخصص لتوقيع العقد — رسم باليد أو توقيع حقيقي مكتوب"
-      className="no-print fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-sovereign-black/85 p-4 backdrop-blur-sm sm:p-6"
+      className="no-print fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-sovereign-black/85 p-4 pt-site-header backdrop-blur-sm sm:p-6 sm:pt-site-header"
       onClick={onCancel}
     >
       <div

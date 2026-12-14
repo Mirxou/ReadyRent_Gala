@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "baridimob-api-developers",
+    "query": "BaridiMob Algerie Poste API integration developers paiement",
+    "fetched_at": "2026-12-14T12:32:33.824Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GITHUB OFFICIAL SOURCES AUDIT — raw input for 14-PAYMENT-DELEGATION-AUDIT.md"
+  },
+  "results": [
+    {
+      "url": "https://wadieapay.com",
+      "name": "WadieaPay: BaridiMob API & Free Payment Gateway for Algeria",
+      "snippet": "WadieaPay is a free, open-source way to accept BaridiMob payments. Its core, the baridimob SDK, runs in your own code: it signs in to your BaridiMob account, ...",
+      "host_name": "wadieapay.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://dzbuild.com/blog/accept-online-payment-algeria",
+      "name": "How to Accept Online Payment in Algeria — CIB, Dahabia, and",
+      "snippet": "Generate a payment link per order or integrate via Algérie Poste's API for developers. Limitation: Still requires manual link generation per ...",
+      "host_name": "dzbuild.com",
+      "date": "May 30, 2026",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/topics/baridimob",
+      "name": "baridimob · GitHub Topics",
+      "snippet": "The easiest way to integrate e-payment API through EDAHABIA of Algerie Poste and CIB of SATIM into your Go/Gin project. go api integration payment gin poste ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://sofizpay.com/en/features",
+      "name": "Most Integrated Payment Gateway Features in Algeria",
+      "snippet": "Full compatibility with Algérie Poste CCP, BaridiMob, and all banks; Zero ... Our SDK and API are designed for developers. Complete documentation, code ...",
+      "host_name": "sofizpay.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://dev.chargily.com/pay-v2/introduction",
+      "name": "Introduction - Satim CIB Web API | Chargily for Developers - Chargily",
+      "snippet": "The easiest way to integrate e-payment API through EDAHABIA of Algerie Poste and CIB of SATIM into your App, Website or any project. Chargily Pay, a gateway ...",
+      "host_name": "dev.chargily.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.reddit.com/r/algeria/comments/1310bo8/is_there_a_baridimob_api_application_programming/?tl=fr",
+      "name": "Y a-t-il une API Baridimob (Interface de Programmation d'Application) à",
+      "snippet": "Salut, je travaille actuellement sur un projet et j'ai besoin d'intégrer les services Baridimob dans mon code. Cependant, j'ai du mal à trouver ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://devupai.com/blog/fr/api-ia-algerie-payer-en-dinars",
+      "name": "API d'IA en Algérie : payez en dinars, sans Visa | DEVUP AI",
+      "snippet": "Payez en dinars. Rechargez avec BaridiMob, CIB ou Edahabia. · Payez uniquement ce que vous utilisez. · Plus de 200 modèles, une seule clé.",
+      "host_name": "devupai.com",
+      "date": "Oct 28, 2026",
+      "rank": 6
+    },
+    {
+      "url": "https://dzrouter.tech",
+      "name": "DZRouter — AI API Gateway for Algeria | Pay in Dinar",
+      "snippet": "Access ChatGPT, Claude, Gemini & 60+ AI models via one API. Pay securely in Algerian Dinar (DZD) with Edahabia (BaridiMob), CIB, or Chargily Pay.",
+      "host_name": "dzrouter.tech",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

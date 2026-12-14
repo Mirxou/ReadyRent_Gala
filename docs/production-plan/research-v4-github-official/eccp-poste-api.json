@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "eccp-poste-api",
+    "query": "eCCP Algerie Poste paiement electronique API developpeurs integration",
+    "fetched_at": "2026-12-14T12:32:32.296Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GITHUB OFFICIAL SOURCES AUDIT — raw input for 14-PAYMENT-DELEGATION-AUDIT.md"
+  },
+  "results": [
+    {
+      "url": "https://www.xtransfer.com/newsroom/architecting-b2b-financial-flows-the-mechanics-behind-send-money-to-algeria-api-international-payment-integration",
+      "name": "Architecting B2B Financial Flows: The Mechanics Behind Send Money To",
+      "snippet": "Designing a Send Money To Algeria Api International Payment Integration requires adherence to strict architectural paradigms to ensure data ...",
+      "host_name": "www.xtransfer.com",
+      "date": "Apr 26, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://dev.chargily.com/pay-v2/introduction",
+      "name": "Introduction - Satim CIB Web API | Chargily for Developers - Chargily",
+      "snippet": "The easiest way to integrate e-payment API through EDAHABIA of Algerie Poste and CIB of SATIM into your App, Website or any project.",
+      "host_name": "dev.chargily.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/Chargily/chargily-pay-go",
+      "name": "chargily-pay-go",
+      "snippet": "The easiest way to integrate e-payment API through EDAHABIA of Algerie Poste and CIB of SATIM into your Go/Gin project. dev.chargily.com/pay-v2. Topics. algerie ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://dzbuild.com/blog/accept-online-payment-algeria",
+      "name": "How to Accept Online Payment in Algeria — CIB, Dahabia, and",
+      "snippet": "Generate a payment link per order or integrate via Algérie Poste's API for developers. Limitation: Still requires manual link generation per ...",
+      "host_name": "dzbuild.com",
+      "date": "May 30, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://complyance.io/blog/france-e-invoicing-api-integration-requirements",
+      "name": "France E-Invoicing API: Integration Requirements for Developers",
+      "snippet": "France e-invoicing is an integration project as much as a finance project. ERP systems, billing applications, accounting platforms and other ...",
+      "host_name": "complyance.io",
+      "date": "Oct 16, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://guiddini.com/en/guides/paiement-electronique-algerie",
+      "name": "Where does electronic payment stand in Algeria?",
+      "snippet": "Electronic payment relies on two families of domestic. Poste's card for holders of a CCP (postal) account. These cards are used to withdraw ...",
+      "host_name": "guiddini.com",
+      "date": "Nov 17, 2026",
+      "rank": 5
+    },
+    {
+      "url": "https://www.centralpay.com/en/solutions/connect",
+      "name": "Integrated payment (API, plugins, etc.)",
+      "snippet": "Synchronize your orders and payment data with your ERP and CMS tools using CentralPay's integrated payment system. Simplify your daily operations.",
+      "host_name": "www.centralpay.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://symloop.com/blog/developpement-api-integration-algerie",
+      "name": "Développement API Algérie | REST, GraphQL, Intégrations",
+      "snippet": "En bref : Symloop développe des API et intégrations pour les entreprises algériennes. REST, GraphQL, paiement CIB/SATIM, SMS, géolocalisation. Basé à Sétif.",
+      "host_name": "symloop.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

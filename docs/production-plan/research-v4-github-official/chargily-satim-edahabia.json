@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "chargily-satim-edahabia",
+    "query": "Chargily SATIM CIB eDAHABIA payment gateway Algeria licensed PSP",
+    "fetched_at": "2026-12-14T12:32:30.149Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "GITHUB OFFICIAL SOURCES AUDIT — raw input for 14-PAYMENT-DELEGATION-AUDIT.md"
+  },
+  "results": [
+    {
+      "url": "https://dev.chargily.com/pay-v2/introduction",
+      "name": "Introduction | Chargily Pay API - Edahabia API - Satim CIB Web API",
+      "snippet": "Chargily Pay, a gateway that allows you to accept online payments with many payment methods in Algeria such as EDAHABIA and CIB cards.",
+      "host_name": "dev.chargily.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://chargily.com/business/pay",
+      "name": "Global Online Payment Gateway for Payment Acceptance through Visa &",
+      "snippet": "Chargily Pay™ offers extensive support for popular payment methods in Algeria and around the world. Accept payments easily using CIB and EDAHABIA cards, with ...",
+      "host_name": "chargily.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.reddit.com/r/algeriatech/comments/1ygmmow/looking_for_honest_feedback_on_algerian_payment",
+      "name": "Looking for honest feedback on Algerian payment gateways",
+      "snippet": "Looking for honest feedback on Algerian payment gateways (Chargily Pay, slick-pay, sofizPay, SATIM/CIB, etc.) · Which provider are you using, and ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://github.com/Chargily/chargily-pay-java",
+      "name": "chargily-pay-java",
+      "snippet": "The easiest and free way to integrate e-payment API through EDAHABIA of Algerie Poste and CIB of SATIM into your Java/Android project.",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://devcloud.dz/chargily-partnership",
+      "name": "Chargily Partnership — Payment Integration Services - DevCloud",
+      "snippet": "Chargily Pay is an electronic payment gateway that enables your business to accept CIB and EDAHABIA card payments through your website, app, or simple payment ...",
+      "host_name": "devcloud.dz",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://dzbuild.com/blog/accept-online-payment-algeria",
+      "name": "How to Accept Online Payment in Algeria — CIB, Dahabia, and",
+      "snippet": "SATIM: Algeria's national payment switch infrastructure — the system that connects all banks and authorizes CIB/Dahabia card transactions. Every ...",
+      "host_name": "dzbuild.com",
+      "date": "May 30, 2026",
+      "rank": 5
+    },
+    {
+      "url": "https://berkati.xyz/en/case-studies/satim-cib-edahabia-integration",
+      "name": "SATIM CIB & Edahabia: Certification, API, Logos - Abdelbaki Berkati",
+      "snippet": "SATIM runs the payment platform. It gives you test credentials, runs the certification session with you, and eventually issues your production ...",
+      "host_name": "berkati.xyz",
+      "date": "Oct 4, 2026",
+      "rank": 6
+    },
+    {
+      "url": "https://chargily.com/app/payment",
+      "name": "QR Code Payments, Utility Bill Payments & In-Store Purchases",
+      "snippet": "Chargily Scan to Pay is the easiest way to pay your bills in Algeria. Accept payments with CIB and Edahabia cards. Fast, secure, and convenient.",
+      "host_name": "chargily.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}
