@@ -1,20 +1,16 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — مسار تسوية المزوّد (Sovereign Payment Rails)
-// المبدأ: النظام لا يقرر وحده أن مالاً قد وصل. كل دينار يدخل المحفظة
+// STANDARD.Rent — مسار تسوية بوابة الدفع الوحيدة (Chargily Pay)
+// المبدأ: بوابة واحدة لكل وسائل الدفع — لا تشتيت في المال.
+// النظام لا يقرر وحده أن مالاً قد وصل. كل دينار يدخل المحفظة
 // لا يُقيَّد إلا عبر settlePaymentToWallet — المسار الوحيد المُدقَّق،
 // ويُستدعى حصراً من:
 //   (1) webhook Chargily موقّعة (HMAC) — بطاقات CIB/EDAHABIA
-//   (2) تأكيد e-CCP — حوالة بريدية بمرجع فريد + وصل تحويل
-//   (3) تأكيد مزوّد وضع الاختبار (مصنّف صريحاً — ممنوع في الإنتاج)
+//   (2) تأكيد مزوّد وضع الاختبار (مصنّف صريحاً — ممنوع في الإنتاج)
 // المبلغ يُقرأ دائماً من سجل الدفعة الخادمي، لا من العميل.
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
 
-export type SettleSource =
-  | "chargily_webhook"
-  | "eccp_auto"
-  | "eccp_admin"
-  | "sandbox_card";
+export type SettleSource = "chargily_webhook" | "sandbox_card";
 
 export type SettleResult =
   | { outcome: "settled"; paymentId: string; amount: number; walletBalance: number }
@@ -23,34 +19,25 @@ export type SettleResult =
 
 const SOURCE_LABELS: Record<SettleSource, string> = {
   chargily_webhook: "Chargily Pay (بطاقة CIB/EDAHABIA)",
-  eccp_auto: "حوالة بريدية e-CCP — تحقق تلقائي (وضع تجريبي)",
-  eccp_admin: "حوالة بريدية e-CCP — تحقق إداري",
   sandbox_card: "حدث مزوّد محاكى (بيئة تجريبية)",
 };
 
-function buildNote(
-  source: SettleSource,
-  providerRef: string | null,
-  transferRef: string | null
-): string {
+function buildNote(source: SettleSource, providerRef: string | null): string {
   const parts = [`تعبئة المحفظة عبر ${SOURCE_LABELS[source]}`];
   if (providerRef) parts.push(`مرجع ${providerRef}`);
-  if (transferRef) parts.push(`وصل ${transferRef}`);
   return parts.join(" · ");
 }
 
 /**
- * قيد رصيد المحفظة من دفعة مزوّد — ذرّي ومُتماثل (idempotent):
+ * قيد رصيد المحفظة من دفعة البوابة — ذرّي ومُتماثل (idempotent):
  * حارس `status: "pending"` داخل المعاملة يضمن أن تسليمات webhook
  * المتزامنة/المكرّرة تُقيَّد مرة واحدة فقط، وأن أي دفعة خارج حالة
  * القيد لا تلمس المحفظة أبداً.
  */
 export async function settlePaymentToWallet(
   paymentId: string,
-  context: { source: SettleSource; transferRef?: string | null }
+  context: { source: SettleSource }
 ): Promise<SettleResult> {
-  const transferRef = context.transferRef?.trim() || null;
-
   return db.$transaction(async (tx) => {
     // 1) استئثار الدفعة: pending → completed (الشرط ذاته هو القفل)
     const claimed = await tx.payment.updateMany({
@@ -58,7 +45,6 @@ export async function settlePaymentToWallet(
       data: {
         status: "completed",
         verifiedAt: new Date(),
-        ...(transferRef ? { transferRef } : {}),
       },
     });
 
@@ -97,7 +83,7 @@ export async function settlePaymentToWallet(
         type: "DEPOSIT",
         amount: payment.amount,
         referenceId: paymentId,
-        note: buildNote(context.source, payment.providerPaymentId, transferRef),
+        note: buildNote(context.source, payment.providerPaymentId),
         hash: `${context.source}_${paymentId}`,
       },
     });

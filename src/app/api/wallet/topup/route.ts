@@ -2,19 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isChargilyConfigured, createChargilyCheckout } from "@/lib/chargily";
-import { getEccpAccount, generateEccpReference } from "@/lib/payments/eccp";
 
 const MIN_TOPUP = 500;
 const MAX_TOPUP = 100_000; // سقف الدفعة الواحدة
 
 /**
- * POST /api/wallet/topup — بدء تعبئة عبر المزوّد المختص فقط.
- * ── مبدأ قضبان الدفع: هذا المسار لا يقيد رصيداً إطلاقاً ──
- * الدفعة تُفتح pending ثم لا تُسوّى إلا عبر حدث المزوّد:
- *   • بطاقة CIB/EDAHABIA → checkout_url من Chargily → webhook موقّعة
- *   • حوالة بريدية e-CCP → حساب المنصة + مرجع فريد → وصل تحويل
- * بطاقة بلا مفتاح في بيئة الاختبار → جلسة محاكاة مصنّفة (confirm
- * منفصل يمر بنفس مسار التسوية). في الإنتاج بلا مفتاح → فشل صريح.
+ * POST /api/wallet/topup — بدء تعبئة عبر البوابة الوحيدة: Chargily Pay.
+ * ── مبدأ البوابة الواحدة: لا قضيب موازٍ إطلاقاً ──
+ * الدفعة تُفتح pending ثم لا تُسوّى إلا عبر حدث البوابة الموقّع
+ * (webhook HMAC). في بيئة الاختبار بلا مفتاح → جلسة محاكاة مصرّح بها
+ * (confirm منفصل يمر بنفس مسار التسوية). في الإنتاج بلا مفتاح →
+ * فشل صريح.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -25,7 +23,6 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json().catch(() => null);
     const amount = Number(body?.amount ?? 0);
-    const method = body?.method === "eccp" ? "eccp" : body?.method === "card" ? "card" : "";
 
     if (!Number.isInteger(amount) || amount < MIN_TOPUP || amount > MAX_TOPUP) {
       return NextResponse.json(
@@ -33,52 +30,8 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    if (!method) {
-      return NextResponse.json(
-        { error: "اختر وسيلة التعبئة: بطاقة (card) أو حوالة بريدية (eccp)" },
-        { status: 400 }
-      );
-    }
 
-    // ─────────── القضيب البريدي e-CCP ───────────
-    if (method === "eccp") {
-      const account = getEccpAccount();
-      if (!account) {
-        return NextResponse.json(
-          { error: "القضيب البريدي e-CCP غير مهيّأ في هذه البيئة" },
-          { status: 503 }
-        );
-      }
-      const reference = generateEccpReference();
-      const payment = await db.payment.create({
-        data: {
-          userId: user.id,
-          amount,
-          method: "eccp",
-          status: "pending",
-          escrowStatus: null,
-          providerPaymentId: reference,
-        },
-      });
-      return NextResponse.json({
-        mode: "eccp_instructions",
-        paymentId: payment.id,
-        amount,
-        eccp: {
-          reference,
-          holder: account.holder,
-          accountNumber: account.accountNumber,
-          ripKey: account.ripKey,
-          railMode: account.mode,
-          note:
-            account.mode === "live"
-              ? "حوّل المبلغ عبر BaridiMob أو مكتب البريد بوضع المرجع في البيان، ثم قدّم رقم وصل التحويل — يُضاف الرصيد بعد تحقق الإدارة من كشف الحساب."
-              : "بيئة تجريبية: حوّل وهمياً بوضع المرجع في البيان ثم قدّم أي رقم وصل — التحقق تلقائي محاكى.",
-        },
-      });
-    }
-
-    // ─────────── قضيب البطاقة Chargily ───────────
+    // ─────────── البوابة الوحيدة: Chargily Pay ───────────
     if (isChargilyConfigured()) {
       const me = await db.user.findUnique({
         where: { id: user.id },
@@ -137,7 +90,7 @@ export async function POST(req: NextRequest) {
     // Chargily غير مهيّأ: محاكاة مصرّح بها في بيئة الاختبار فقط
     if (process.env.NODE_ENV === "production") {
       return NextResponse.json(
-        { error: "بوابة Chargily غير مهيّأة — تعذّر بدء التعبئة بالبطاقة" },
+        { error: "بوابة Chargily غير مهيّأة — تعذّر بدء التعبئة" },
         { status: 503 }
       );
     }
