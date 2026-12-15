@@ -60,6 +60,14 @@ export async function GET(req: NextRequest) {
           hasInsurance: b.hasInsurance,
           extraServices: safeParseExtra(b.extraServices),
           createdAt: b.createdAt,
+          // الكراء المتكرر (درس PayRent)
+          recurrence: b.recurrence,
+          renewalsLeft: b.renewalsLeft,
+          cyclePrice: b.cyclePrice,
+          autoRenew: b.autoRenew,
+          parentBookingId: b.parentBookingId,
+          // هل توجد دورة تالية في السلسلة (تجديد سبق إنشاؤه)
+          hasRenewalChild: bookings.some((x) => x.parentBookingId === b.id),
           // معلومات الدفع والوديعة (مأخوذة من الدفعة الفعلية — وإن لم تُسدد بعد
           // فمعاينة وديعة المنتج بنفس معادلة السداد حتى لا يفاجئ المستخدم بالمبلغ)
           paidAmount: payment?.amount ?? 0,
@@ -146,6 +154,13 @@ export async function POST(req: NextRequest) {
         body?.feePayer === "renter" || body?.feePayer === "split"
           ? body.feePayer
           : "vendor",
+      // الكراء المتكرر (درس PayRent) — none/weekly/monthly
+      recurrence:
+        body?.recurrence === "weekly" || body?.recurrence === "monthly"
+          ? body.recurrence
+          : "none",
+      cycles: Number.isInteger(body?.cycles) ? body.cycles : 1,
+      autoRenew: body?.autoRenew === true,
     });
 
     if (!result.ok) {

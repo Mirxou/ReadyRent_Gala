@@ -16,6 +16,7 @@ import {
   CreditCard,
   Clock3,
   ShoppingCart,
+  Repeat,
 } from "lucide-react";
 import {
   Dialog,
@@ -59,6 +60,11 @@ interface CreatedBooking {
     serviceFee?: number;
     feePayer?: "vendor" | "renter" | "split";
     renterFeeShare?: number;
+    /* ── الكراء المتكرر — تُعاد من الخادم عند recurrence ≠ none ── */
+    recurrence?: string;
+    cycles?: number;
+    cyclePrice?: number;
+    projectedRental?: number;
   };
 }
 
@@ -129,6 +135,10 @@ function ProductDialogBody({
   const [notes, setNotes] = useState("");
   // خيار «من يدفع رسوم الخدمة» (درس RentSpree) — الافتراضي التاريخي: المؤجر
   const [feePayer, setFeePayer] = useState<"vendor" | "renter" | "split">("vendor");
+  // ── الكراء المتكرر (درس PayRent) — none/weekly/monthly ──
+  const [recurrence, setRecurrence] = useState<"none" | "weekly" | "monthly">("none");
+  const [cycles, setCycles] = useState(3);
+  const [autoRenew, setAutoRenew] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -207,7 +217,20 @@ function ProductDialogBody({
     return Math.max(1, Math.ceil((e - s) / 86_400_000));
   }, [startDate, endDate]);
 
-  const total = product.pricePerDay * Math.max(0, days);
+  // ── الكراء المتكرر: الدورة الأولى 7 أيام (أسبوعي) أو 30 يوماً (شهري)،
+  // وتاريخ النهاية يُشتق تلقائياً (UTC-آمن) — المستخدم يختار البداية فقط.
+  const recurring = recurrence !== "none";
+  const cycleDays = recurrence === "weekly" ? 7 : recurrence === "monthly" ? 30 : 0;
+  const derivedEnd = useMemo(() => {
+    if (!recurring || !startDate) return "";
+    const d = new Date(`${startDate}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + cycleDays);
+    return d.toISOString().slice(0, 10);
+  }, [recurring, startDate, cycleDays]);
+  // أيام العرض الفعلية: طول الدورة الأولى عند التكرار، وإلا نطاق التواريخ
+  const effDays = recurring ? cycleDays : days;
+
+  const total = product.pricePerDay * Math.max(0, effDays);
   const sizes = product.sizeOptions as string[];
   const colors = product.colorOptions as string[];
 
@@ -219,6 +242,9 @@ function ProductDialogBody({
   }, [product.depositAmount, total]);
   const chargePreview = total + depositPreview;
   const insufficient = user ? user.walletBalance < chargePreview : false;
+
+  const cyclePrice = recurring ? product.pricePerDay * cycleDays : 0;
+  const projectedRental = recurring ? cyclePrice * cycles : 0;
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -234,7 +260,7 @@ function ProductDialogBody({
       setError("البيع المباشر قيد التفعيل — تواصل مع البائع");
       return;
     }
-    if (days <= 0) {
+    if (!startDate || (recurring ? cycleDays <= 0 : days <= 0)) {
       setError("اختر نطاق تواريخ صالحاً");
       return;
     }
@@ -247,11 +273,15 @@ function ProductDialogBody({
         body: JSON.stringify({
           productId: product.id,
           startDate,
-          endDate,
+          endDate: recurring ? derivedEnd : endDate,
           size: size || null,
           color: color || null,
           notes: notes || null,
           feePayer,
+          // الكراء المتكرر (درس PayRent) — الخادم يشتق النهاية ويهمل endDate
+          recurrence,
+          cycles: recurring ? cycles : 1,
+          autoRenew: recurring ? autoRenew : false,
         }),
       });
       const data = await res.json().catch(() => null);
@@ -386,6 +416,22 @@ function ProductDialogBody({
             <span>الوديعة</span>
             <span className="text-white/60">تُسترد إلى محفظتك عند سلامة الإرجاع</span>
           </div>
+          {/* الكراء المتكرر: الإجمالي المتوقع عبر الدورات (درس PayRent) */}
+          {created?.quote?.recurrence &&
+            created.quote.recurrence !== "none" &&
+            created.quote.cycles &&
+            created.quote.cyclePrice != null && (
+              <div className="flex items-center justify-between border-t border-white/5 pt-2">
+                <span className="flex items-center gap-2">
+                  <Repeat className="h-3.5 w-3.5 text-sovereign-gold" />
+                  عقد متكرر
+                </span>
+                <span className="font-black text-sovereign-gold">
+                  {created.quote.cycles} دورة × {formatDZD(created.quote.cyclePrice)} — الدورة
+                  الأولى مؤكدة
+                </span>
+              </div>
+            )}
         </div>
         <div className="mt-4 flex flex-col gap-2">
           <SovereignButton variant="primary" size="md" onClick={onGoBookings}>
@@ -615,14 +661,132 @@ function ProductDialogBody({
               id="endDate"
               type="date"
               dir="ltr"
-              required
+              required={!recurring}
+              disabled={recurring}
               min={startDate}
-              value={endDate}
+              value={recurring ? derivedEnd : endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-11 rounded-2xl border-white/10 bg-white/5 text-sm text-white focus-visible:ring-sovereign-gold"
+              className="h-11 rounded-2xl border-white/10 bg-white/5 text-sm text-white focus-visible:ring-sovereign-gold disabled:cursor-not-allowed disabled:opacity-60"
             />
+            {recurring && (
+              <p className="text-[9px] font-bold leading-relaxed text-sovereign-gold/80">
+                تاريخ النهاية: يُشتق تلقائياً (الدورة {cycleDays} يوماً)
+              </p>
+            )}
           </div>
         </div>
+
+        {/* ── الكراء المتكرر (درس PayRent: التحصيل الدوري المتكرر) — نفس أسلوب مجموعة «من يدفع الرسوم» ── */}
+        {product.listingType === "rental" && (
+          <div className="space-y-1.5">
+            <Label className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.15em] text-white/55">
+              <Repeat className="h-3.5 w-3.5 text-sovereign-gold" />
+              الكراء المتكرر
+            </Label>
+            <div
+              role="radiogroup"
+              aria-label="الكراء المتكرر"
+              className="grid grid-cols-3 gap-1.5"
+            >
+              {(
+                [
+                  { v: "none", l: "مرة واحدة" },
+                  { v: "weekly", l: "أسبوعي متكرر" },
+                  { v: "monthly", l: "شهري متكرر" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.v}
+                  type="button"
+                  role="radio"
+                  aria-checked={recurrence === opt.v}
+                  onClick={() => setRecurrence(opt.v)}
+                  className={
+                    "min-h-[44px] rounded-xl border px-1 text-[10px] font-black leading-tight transition " +
+                    (recurrence === opt.v
+                      ? "border-sovereign-gold/60 bg-sovereign-gold/15 text-sovereign-gold"
+                      : "border-white/10 text-white/45 hover:border-white/25 hover:text-white/70")
+                  }
+                >
+                  {opt.l}
+                </button>
+              ))}
+            </div>
+
+            {recurring && (
+              <div className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.02] p-3">
+                {/* عدد الدورات 2-12 */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="cycles"
+                    className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55"
+                  >
+                    عدد الدورات
+                  </label>
+                  <select
+                    id="cycles"
+                    value={cycles}
+                    onChange={(e) => setCycles(Number(e.target.value))}
+                    className="h-11 w-full appearance-none rounded-2xl border border-white/10 bg-white/5 text-sm font-bold text-white focus-visible:ring-sovereign-gold"
+                    dir="rtl"
+                  >
+                    {Array.from({ length: 11 }, (_, i) => i + 2).map((n) => (
+                      <option key={n} value={n} className="bg-sovereign-black">
+                        {n === 2 ? "دورتان" : `${n} دورات`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* تجديد تلقائي من المحفظة */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoRenew}
+                  aria-label="تجديد تلقائي من المحفظة"
+                  onClick={() => setAutoRenew((v) => !v)}
+                  className={
+                    "flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border px-3 text-right transition " +
+                    (autoRenew
+                      ? "border-sovereign-gold/60 bg-sovereign-gold/10"
+                      : "border-white/10 bg-white/[0.02] hover:border-white/25")
+                  }
+                >
+                  <span
+                    className={
+                      "text-[11px] font-black leading-tight " +
+                      (autoRenew ? "text-sovereign-gold" : "text-white/55")
+                    }
+                  >
+                    تجديد تلقائي من المحفظة
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    dir="ltr"
+                    className={cn(
+                      "flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5 transition",
+                      autoRenew
+                        ? "border-sovereign-gold/60 bg-sovereign-gold/25"
+                        : "border-white/15 bg-white/5"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "h-4 w-4 rounded-full transition-all",
+                        autoRenew
+                          ? "ml-auto bg-sovereign-gold"
+                          : "mr-auto bg-white/40"
+                      )}
+                    />
+                  </span>
+                </button>
+                <p className="text-[9.5px] leading-relaxed text-white/35">
+                  يُحصّل دورة الكراء التالية تلقائياً من رصيد محفظتك قبل نهاية الدورة — بلا رسوم خفية.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {sizes.length > 0 && (
           <div className="space-y-1.5">
@@ -700,7 +864,7 @@ function ProductDialogBody({
               <CalendarDays className="h-4 w-4 text-sovereign-gold" />
               عدد الأيام
             </span>
-            <span className="text-white">{days || "—"}</span>
+            <span className="text-white">{recurring ? cycleDays : days || "—"}</span>
           </div>
           <div className="flex items-center justify-between text-xs font-bold text-white/60">
             <span>السعر لكل يوم</span>
@@ -718,6 +882,30 @@ function ProductDialogBody({
             <span className="text-white/80">الإجمالي المحتجز في الضمان</span>
             <span className="text-sovereign-gold">{formatDZD(chargePreview)}</span>
           </div>
+
+          {/* ── الكراء المتكرر: بنود الدورات المقبلة (درس PayRent) ── */}
+          {recurring && (
+            <div className="space-y-2 border-t border-white/5 pt-2">
+              <div className="flex items-center justify-between text-xs font-bold text-white/60">
+                <span className="flex items-center gap-2">
+                  <Repeat className="h-4 w-4 text-sovereign-gold" />
+                  سعر الدورة الواحدة
+                </span>
+                <span className="text-white">{formatDZD(cyclePrice)}</span>
+              </div>
+              <div className="flex items-center justify-between text-xs font-bold text-white/60">
+                <span>عدد الدورات</span>
+                <span className="text-white">{cycles}</span>
+              </div>
+              <div className="flex items-center justify-between text-sm font-black">
+                <span className="text-white/80">إجمالي الكراء عبر الدورات</span>
+                <span className="text-sovereign-gold">{formatDZD(projectedRental)}</span>
+              </div>
+              <p className="text-[9.5px] leading-relaxed text-white/35">
+                العرض أعلاه للدورة الأولى — كل دورة تُسدد وتُحرر وديعتها مستقلة.
+              </p>
+            </div>
+          )}
 
           {/* ── خيار «من يدفع رسوم الخدمة» (درس RentSpree) + شفافية الرسوم (درس Vinted/Wise) ── */}
           <div className="rounded-2xl border border-white/10 bg-white/[0.02] p-3">

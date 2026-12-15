@@ -15,6 +15,10 @@ import {
   computeRefundPolicy,
 } from "@/lib/escrow";
 import {
+  RECURRENCE_CYCLE_DAYS,
+  shiftDate,
+} from "@/lib/escrow";
+import {
   generateContractTerms,
   computeContractHash,
 } from "@/lib/contract-terms";
@@ -156,23 +160,59 @@ export async function ensureContract(bookingId: string) {
 }
 
 // ── 1) السداد من المحفظة (بديل Chargily — نفس الحالة النهائية) ──
-export async function payBookingFromWallet(req: NextRequest, bookingId: string) {
-  const user = await getSessionUser(req);
-  if (!user) return json({ error: "سجّل الدخول لإتمام السداد" }, 401);
 
+/** ناتج عملية السداد الموحّدة (النواة + غلاف HTTP). */
+export type ChargeOutcome =
+  | {
+      ok: true;
+      booking: { id: string; status: string; escrowStatus: string };
+      charge: number;
+      rent: number;
+      deposit: number;
+      renterFeeShare: number;
+      serviceFee: number;
+      feePayer: string;
+      walletBalance: number;
+      contractId: string | null;
+    }
+  | {
+      ok: false;
+      status: number;
+      error: string;
+      code?: string;
+      charge?: number;
+    };
+
+/**
+ * نواة السداد من المحفظة (userId → bookingId): pending/none →
+ * confirmed/held + دفعة wallet + قيود محاسبية + عقد مسودة.
+ * تُستدعى من مسار /pay ومن تجديد الكراء المتكرر (درس PayRent —
+ * تحصيل الدورات الدورية منتج بحد ذاته) — لا منطق مالي مكرر.
+ */
+export async function chargeBookingFromWallet(
+  userId: string,
+  bookingId: string
+): Promise<ChargeOutcome> {
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
     include: { product: { select: { id: true, nameAr: true, depositAmount: true, pricePerDay: true } } },
   });
-  if (!booking) return json({ error: "الحجز غير موجود" }, 404);
-  if (booking.userId !== user.id) return json({ error: "غير مصرّح بالسداد عن هذا الحجز" }, 403);
+  if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
+  if (booking.userId !== userId)
+    return { ok: false, status: 403, error: "غير مصرّح بالسداد عن هذا الحجز" };
 
   if (booking.status !== "pending" || booking.escrowStatus !== "none") {
-    return json(
-      { error: `حالة الحجز "${STATUS_LABELS_AR[booking.status] ?? booking.status}" لا تسمح بالسداد` },
-      400
-    );
+    return {
+      ok: false,
+      status: 400,
+      error: `حالة الحجز "${STATUS_LABELS_AR[booking.status] ?? booking.status}" لا تسمح بالسداد`,
+    };
   }
+
+  const payer = await db.user.findUnique({
+    where: { id: userId },
+    select: { walletBalance: true },
+  });
 
   const rent = booking.totalPrice;
   const deposit = computeDepositHeld(booking.product?.depositAmount, rent);
@@ -199,7 +239,7 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
   try {
     const result = await db.$transaction(async (tx) => {
       const fresh = await tx.user.findUnique({
-        where: { id: user.id },
+        where: { id: userId },
         select: { walletBalance: true },
       });
       if (!fresh || fresh.walletBalance < totalDue) {
@@ -207,13 +247,13 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
       }
 
       await tx.user.update({
-        where: { id: user.id },
+        where: { id: userId },
         data: { walletBalance: { decrement: totalDue } },
       });
 
       const payment = await tx.payment.create({
         data: {
-          userId: user.id,
+          userId,
           bookingId: booking.id,
           amount: charge,
           method: "wallet",
@@ -228,21 +268,26 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
         data: { status: "confirmed", escrowStatus: "held" },
       });
 
+      const cycleLabel =
+        booking.recurrence !== "none"
+          ? ` — دورة كراء متكرر (${booking.recurrence === "weekly" ? "أسبوعية" : "شهرية"})`
+          : "";
+
       await tx.transaction.createMany({
         data: [
           {
-            userId: user.id,
+            userId,
             type: "EXPENDITURE",
             amount: charge,
             referenceId: booking.id,
-            note: `سداد حجز «${booking.productName ?? "منتج"}» — كراء ${rent} دج + وديعة ${deposit} دج`,
+            note: `سداد حجز «${booking.productName ?? "منتج"}»${cycleLabel} — كراء ${rent} دج + وديعة ${deposit} دج`,
           },
           {
-            userId: user.id,
+            userId,
             type: "ESCROW_HELD",
             amount: charge,
             referenceId: booking.id,
-            note: `احتجاز ${charge} دج في الضمان لحجز «${booking.productName ?? "منتج"}»`,
+            note: `احتجاز ${charge} دج في الضمان لحجز «${booking.productName ?? "منتج"}»${cycleLabel}`,
           },
         ],
       });
@@ -251,7 +296,7 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
       if (renterFeeShare > 0) {
         await tx.transaction.create({
           data: {
-            userId: user.id,
+            userId,
             type: "EXPENDITURE",
             amount: renterFeeShare,
             referenceId: booking.id,
@@ -273,12 +318,12 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
 
       await tx.notification.create({
         data: {
-          userId: user.id,
+          userId,
           type: "financial",
           title: "تم تأكيد الحجز",
           message: `تم سداد ${totalDue.toLocaleString("ar-DZ")} دج (كراء + وديعة${
             renterFeeShare > 0 ? ` + رسوم خدمة ${renterFeeShare.toLocaleString("ar-DZ")} دج` : ""
-          }) واحتجاز ${charge.toLocaleString("ar-DZ")} دج في الضمان — مسودة عقدك جاهزة للتوقيع.`,
+          }) واحتجاز ${charge.toLocaleString("ar-DZ")} دج في الضمان${cycleLabel} — مسودة عقدك جاهزة للتوقيع.`,
         },
       });
 
@@ -288,7 +333,8 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
     // توليد العقد خارج المعاملة (عملية قراءة صافية — آمنة)
     const contract = await ensureContract(booking.id).catch(() => null);
 
-    return json({
+    return {
+      ok: true,
       booking: {
         id: booking.id,
         status: result.updated.status,
@@ -300,25 +346,245 @@ export async function payBookingFromWallet(req: NextRequest, bookingId: string) 
       renterFeeShare,
       serviceFee,
       feePayer,
-      walletBalance: user.walletBalance - totalDue,
+      walletBalance: (payer?.walletBalance ?? 0) - totalDue,
       contractId: contract?.id ?? null,
-    });
+    };
   } catch (e) {
     if (e instanceof Error && e.message === "INSUFFICIENT_FUNDS") {
-      return json(
-        {
-          error: `رصيد المحفظة غير كافٍ — المطلوب ${totalDue.toLocaleString("ar-DZ")} دج (كراء + وديعة${
-            renterFeeShare > 0 ? " + رسوم خدمة" : ""
-          })`,
-          code: "INSUFFICIENT_FUNDS",
-          charge: totalDue,
-        },
-        402
-      );
+      return {
+        ok: false,
+        status: 402,
+        error: `رصيد المحفظة غير كافٍ — المطلوب ${totalDue.toLocaleString("ar-DZ")} دج (كراء + وديعة${
+          renterFeeShare > 0 ? " + رسوم خدمة" : ""
+        })`,
+        code: "INSUFFICIENT_FUNDS",
+        charge: totalDue,
+      };
     }
-    console.error("payBookingFromWallet error:", e);
-    return json({ error: "تعذّر إتمام السداد — حاول لاحقاً" }, 500);
+    console.error("chargeBookingFromWallet error:", e);
+    return { ok: false, status: 500, error: "تعذّر إتمام السداد — حاول لاحقاً" };
   }
+}
+
+/** غلاف HTTP للسداد من المحفظة (مسار /api/bookings/[id]/pay). */
+export async function payBookingFromWallet(req: NextRequest, bookingId: string) {
+  const user = await getSessionUser(req);
+  if (!user) return json({ error: "سجّل الدخول لإتمام السداد" }, 401);
+
+  const outcome = await chargeBookingFromWallet(user.id, bookingId);
+  if (!outcome.ok) {
+    return json(
+      { error: outcome.error, code: outcome.code ?? undefined, charge: outcome.charge },
+      outcome.status
+    );
+  }
+  return json({
+    booking: outcome.booking,
+    charge: outcome.charge,
+    rent: outcome.rent,
+    deposit: outcome.deposit,
+    renterFeeShare: outcome.renterFeeShare,
+    serviceFee: outcome.serviceFee,
+    feePayer: outcome.feePayer,
+    walletBalance: outcome.walletBalance,
+    contractId: outcome.contractId,
+  });
+}
+
+// ── 2ب) تجديد دورة الكراء المتكرر (درس PayRent) ──
+
+/** ناتج عملية التجديد الموحّدة (تُستدعى من المسار + كنسة التجديد التلقائي). */
+export type RenewOutcome =
+  | {
+      ok: true;
+      renewal: {
+        id: string;
+        startDate: string;
+        endDate: string;
+        cyclePrice: number;
+        status: string;
+        escrowStatus: string;
+        renewalsLeft: number;
+      };
+      payment: ChargeOutcome | null;
+      /** true إذا اُنشئت الدورة ولم يُسدد بعد (رصيد غير كافٍ أو بلا chargeNow) */
+      needsPayment: boolean;
+    }
+  | { ok: false; status: number; error: string; code?: string };
+
+/**
+ * تجديد كراء متكرر: ينشئ حجز الدورة التالية (pending/none) مرتبطاً
+ * بسلسلة parentBookingId، وبنفس شروط العقد الأصلي (الكمية/المقاس/
+ * اللون/خيار الرسوم) — بلا تأمين (تجديد = كراء صافٍ). إن طُلب
+ * chargeNow وطلب المستأجر نفسه → سداد فوري من المحفظة عبر نواة
+ * السداد نفسها (لا ازدواجية مالية).
+ * ملاحظة العقد: حد الاشتراك لا يُفحص في التجديد — العقد المتكرر وُقّع
+ * أصلاً على عدد دوراته (درس PayRent: التحصيل الدوري منتج بحد ذاته).
+ */
+export async function renewBookingCycle(
+  userId: string,
+  bookingId: string,
+  opts: { chargeNow?: boolean } = {}
+): Promise<RenewOutcome> {
+  const booking = await db.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      product: {
+        select: { id: true, nameAr: true, name: true, primaryImage: true, isAvailable: true, pricePerDay: true, depositAmount: true },
+      },
+    },
+  });
+  if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
+
+  const authz = await canManageBooking(userId, booking);
+  if (!authz.allowed)
+    return { ok: false, status: 403, error: "غير مصرّح بتجديد هذا الحجز" };
+
+  if (booking.recurrence === "none") {
+    return {
+      ok: false,
+      status: 400,
+      code: "RECURRENCE_REQUIRED",
+      error: "هذا الحجز ليس كراءً متكرراً — وضع أسبوعي/شهري عند الحجز أولاً",
+    };
+  }
+  if (booking.renewalsLeft <= 0) {
+    return {
+      ok: false,
+      status: 400,
+      code: "RENEWALS_EXHAUSTED",
+      error: "استُهلكت كل دورات العقد المتكرر المتعاقد عليها",
+    };
+  }
+  // حارس التفرد: دورة تالية واحدة لكل دورة حالية (منع الازدواج عبر
+  // مسار الـ API والكنسة التلقائية معاً)
+  const existingChild = await db.booking.findFirst({
+    where: { parentBookingId: booking.id },
+    select: { id: true },
+  });
+  if (existingChild) {
+    return {
+      ok: false,
+      status: 409,
+      code: "RENEWAL_EXISTS",
+      error: "دورة التجديد التالية موجودة أصلاً لهذا الحجز",
+    };
+  }
+  if (!booking.product || !booking.product.isAvailable) {
+    return {
+      ok: false,
+      status: 409,
+      code: "UNAVAILABLE",
+      error: "المنتج غير متاح حالياً — لا يمكن تجديد الكراء",
+    };
+  }
+  if (
+    booking.status !== "confirmed" &&
+    booking.status !== "active" &&
+    booking.status !== "completed"
+  ) {
+    return {
+      ok: false,
+      status: 400,
+      code: "INVALID_STATUS",
+      error: `حالة الحجز "${STATUS_LABELS_AR[booking.status] ?? booking.status}" لا تسمح بالتجديد — العقد جارٍ أو مكتمل فقط`,
+    };
+  }
+
+  const cycleDays = RECURRENCE_CYCLE_DAYS[booking.recurrence as "weekly" | "monthly"];
+  // بداية الدورة التالية: نهاية الحالية (أو اليوم إن تأخرت — الحتمية
+  // من بيانات الحجز لا من ساعة العميل)
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const nextStart = booking.endDate && booking.endDate > todayStr ? booking.endDate : todayStr;
+  const nextEnd = shiftDate(nextStart, cycleDays);
+
+  // فحص التعارض لنافذة الدورة التالية (نفس حدود الحجز العادي)
+  const conflicting = await db.booking.count({
+    where: {
+      productId: booking.product.id,
+      status: { in: ["pending", "confirmed", "active"] },
+      startDate: { lt: nextEnd },
+      endDate: { gt: nextStart },
+    },
+  });
+  if (conflicting > 0) {
+    return {
+      ok: false,
+      status: 409,
+      code: "DATE_CONFLICT",
+      error: "المنتج محجوز مسبقاً ضمن تواريخ الدورة التالية — اختر تجديداً يدوياً بتواريخ أخرى",
+    };
+  }
+
+  const cyclePrice =
+    booking.product.pricePerDay * cycleDays * (booking.quantity || 1);
+
+  const renewal = await db.booking.create({
+    data: {
+      userId: booking.userId,
+      productId: booking.product.id,
+      productName: booking.product.nameAr ?? booking.product.name ?? null,
+      productImage: booking.product.primaryImage,
+      startDate: nextStart,
+      endDate: nextEnd,
+      totalPrice: cyclePrice,
+      status: "pending",
+      escrowStatus: "none",
+      hasInsurance: false,
+      quantity: booking.quantity || 1,
+      size: booking.size,
+      color: booking.color,
+      feePayer: booking.feePayer,
+      recurrence: booking.recurrence,
+      renewalsLeft: Math.max(0, booking.renewalsLeft - 1),
+      parentBookingId: booking.id,
+      cyclePrice,
+      autoRenew: booking.autoRenew,
+    },
+  });
+
+  // مسودة عقد للدورة الجديدة (نفس مولّد الشروط)
+  await ensureContract(renewal.id).catch(() => null);
+
+  await db.notification
+    .create({
+      data: {
+        userId: booking.userId!,
+        type: "booking",
+        title: "دورة كراء متكرر جديدة",
+        message: `دورة جديدة (${booking.recurrence === "weekly" ? "أسبوعية" : "شهرية"}) لحجز «${renewal.productName ?? "منتج"}» من ${nextStart} إلى ${nextEnd} بقيمة ${cyclePrice.toLocaleString("ar-DZ")} دج — تتوفر دورات متبقية: ${renewal.renewalsLeft}.${
+          booking.autoRenew ? " التجديد التلقائي مفعّل من محفظتك." : " أكمل السداد لتأكيدها."
+        }`,
+      },
+    })
+    .catch(() => null);
+
+  // السداد الفوري: المستأجر صاحب الحجز حصراً (المحفظة محفظته)
+  let payment: ChargeOutcome | null = null;
+  let needsPayment = true;
+  if (opts.chargeNow && booking.userId === userId) {
+    payment = await chargeBookingFromWallet(userId, renewal.id);
+    if (payment.ok) needsPayment = false;
+  } else if (booking.userId === userId && booking.autoRenew) {
+    // تجديد تلقائي (كنسة): يسدد إن توفر الرصيد — وإلا تبقى الدورة pending
+    payment = await chargeBookingFromWallet(booking.userId!, renewal.id);
+    if (payment.ok) needsPayment = false;
+  }
+
+  return {
+    ok: true,
+    renewal: {
+      id: renewal.id,
+      startDate: renewal.startDate ?? nextStart,
+      endDate: renewal.endDate ?? nextEnd,
+      cyclePrice,
+      status: payment?.ok ? payment.booking.status : renewal.status,
+      escrowStatus: payment?.ok ? payment.booking.escrowStatus : renewal.escrowStatus,
+      renewalsLeft: renewal.renewalsLeft,
+    },
+    payment,
+    needsPayment,
+  };
 }
 
 // ── 2) انتقال الحالة (آلة الحالات الحرفية من القديم) ──

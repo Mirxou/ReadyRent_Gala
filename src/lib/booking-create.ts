@@ -7,10 +7,12 @@
 // تُستدعى من: POST /api/bookings + إخراج السلة (cart checkout).
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
-import { computeDepositHeld, countDays } from "@/lib/escrow";
+import { computeDepositHeld, countDays, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, shiftDate } from "@/lib/escrow";
 import { ensureContract } from "@/lib/booking-core";
 
 const DZD = (n: number) => `${n.toLocaleString("ar-DZ")} دج`;
+
+// ── الكراء المتكرر (درس PayRent) — المعرفات في escrow.ts (رياضيات خالصة) ──
 
 export interface CreateBookingInput {
   userId: string;
@@ -26,6 +28,12 @@ export interface CreateBookingInput {
   extraServices?: string[];
   /** خيار «من يدفع رسوم الخدمة» (درس RentSpree) — vendor/renter/split */
   feePayer?: "vendor" | "renter" | "split";
+  /** الكراء المتكرر (درس PayRent) — none/weekly/monthly */
+  recurrence?: "none" | "weekly" | "monthly";
+  /** عدد الدورات المتعاقدة (1-12) — الدورة الأولى تسدد فوراً والبقية تجديدات */
+  cycles?: number;
+  /** تحصيل الدورات التالية تلقائياً من المحفظة عند نهاية الدورة */
+  autoRenew?: boolean;
 }
 
 export type CreateBookingResult =
@@ -50,6 +58,11 @@ export type CreateBookingResult =
         serviceFee: number;
         feePayer: "vendor" | "renter" | "split";
         renterFeeShare: number;
+        /** الكراء المتكرر (درس PayRent) */
+        recurrence: "none" | "weekly" | "monthly";
+        cycles: number;
+        cyclePrice: number;
+        projectedRental: number;
       };
     }
   | { ok: false; status: number; error: string; code?: string };
@@ -121,8 +134,31 @@ export async function createBookingCore(
   }
 
   const start = new Date(`${input.startDate}T00:00:00`);
-  const end = new Date(`${input.endDate}T00:00:00`);
-  if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) {
+  if (isNaN(start.getTime()) || !/\d{4}-\d{2}-\d{2}/.test(input.startDate)) {
+    return { ok: false, status: 400, error: "تاريخ البداية غير صالح" };
+  }
+
+  // ── الكراء المتكرر: وضع الدورة (درس PayRent — أوضاع أسبوعية/شهرية) ──
+  // في الوضع المتكرر الخادم هو مصدر الحقيقة: تاريخ النهاية يُشتق إلزامياً
+  // من طول الدورة (7 أو 30 يوماً) ولا يقبل قيمة العميل — منع التلاعب
+  // بالسعر عبر تواريخ مخصصة في العقد المتكرر.
+  const recurrence: "none" | "weekly" | "monthly" =
+    input.recurrence === "weekly" || input.recurrence === "monthly"
+      ? input.recurrence
+      : "none";
+  const rawCycles = Number.isInteger(input.cycles) ? (input.cycles as number) : 1;
+  const cycles =
+    recurrence === "none"
+      ? 1
+      : Math.min(MAX_CYCLES, Math.max(1, rawCycles));
+  const autoRenew = recurrence !== "none" && input.autoRenew === true;
+
+  const cycleDays = recurrence === "none" ? 0 : RECURRENCE_CYCLE_DAYS[recurrence];
+  const effectiveEndDate =
+    recurrence === "none" ? input.endDate : shiftDate(input.startDate, cycleDays);
+
+  const end = new Date(`${effectiveEndDate}T00:00:00`);
+  if (isNaN(end.getTime()) || end < start) {
     return {
       ok: false,
       status: 400,
@@ -170,7 +206,7 @@ export async function createBookingCore(
     where: {
       productId: product.id,
       status: { in: ["pending", "confirmed", "active"] },
-      startDate: { lt: input.endDate },
+      startDate: { lt: effectiveEndDate },
       endDate: { gt: input.startDate },
     },
   });
@@ -196,6 +232,8 @@ export async function createBookingCore(
 
   const days = countDays(start, end);
   let totalPrice = product.pricePerDay * days * quantity;
+  // كراء الدورة الواحدة (بلا وديعة/تأمين) — أساس تسعير التجديدات
+  const cyclePrice = recurrence === "none" ? 0 : totalPrice;
 
   // ── التأمين (من القديم: خطة صريحة أو الأرخص تلقائياً) ──
   let insuranceFee = 0;
@@ -261,7 +299,7 @@ export async function createBookingCore(
       productName: product.nameAr ?? product.name ?? null,
       productImage: product.primaryImage,
       startDate: input.startDate,
-      endDate: input.endDate,
+      endDate: effectiveEndDate,
       totalPrice,
       status: "pending",
       escrowStatus: "none",
@@ -272,6 +310,11 @@ export async function createBookingCore(
       color: input.color || null,
       notes: input.notes?.slice(0, 500) ?? null,
       feePayer,
+      // ── الكراء المتكرر (درس PayRent) ──
+      recurrence,
+      renewalsLeft: Math.max(0, cycles - 1),
+      cyclePrice,
+      autoRenew,
     },
   });
 
@@ -284,9 +327,16 @@ export async function createBookingCore(
         userId: input.userId,
         type: "booking",
         title: "تم استلام طلب الحجز",
-        message: `حجز «${booking.productName ?? "منتج"}» لمدة ${days} يوم بقيمة ${DZD(
-          totalPrice
-        )}${insuranceApplied ? " (شامل التأمين)" : ""} — أكمل السداد من المحفظة لتأكيده.`,
+        message:
+          recurrence !== "none"
+            ? `كراء متكرر «${booking.productName ?? "منتج"}» — ${cycles} ${
+              recurrence === "weekly" ? "دورات أسبوعية" : "دورات شهرية"
+            } بـ ${DZD(cyclePrice)} للدورة (الأولى: ${days} يوماً — ${DZD(totalPrice)})${
+              autoRenew ? " — التجديد تلقائي من المحفظة" : ""
+            }. أكمل السداد لتأكيده.`
+            : `حجز «${booking.productName ?? "منتج"}» لمدة ${days} يوم بقيمة ${DZD(
+                totalPrice
+              )}${insuranceApplied ? " (شامل التأمين)" : ""} — أكمل السداد من المحفظة لتأكيده.`,
       },
     })
     .catch(() => null);
@@ -311,6 +361,12 @@ export async function createBookingCore(
       serviceFee,
       feePayer,
       renterFeeShare,
+      // ── الكراء المتكرر (درس PayRent) ──
+      recurrence,
+      cycles,
+      cyclePrice,
+      /** إجمالي الكراء المتوقع عبر الدورات المتعاقدة (الوديعة/التأمين خارجَه) */
+      projectedRental: recurrence === "none" ? rentPortion : cyclePrice * cycles,
     },
   };
 }

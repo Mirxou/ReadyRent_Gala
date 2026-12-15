@@ -17,6 +17,7 @@ import {
   XCircle,
   Undo2,
   Plus,
+  Repeat,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
@@ -209,6 +210,26 @@ export function BookingsView({
     setBusyId(null);
   };
 
+  // ── تجديد دورة الكراء المتكرر (درس PayRent) — POST /api/bookings/[id]/renew ──
+  const doRenew = async (b: BookingItem) => {
+    setBusyId(b.id);
+    setActionError(null);
+    const data = await call(`/api/bookings/${b.id}/renew`, "POST", { chargeNow: true });
+    if (data) {
+      if (data.payment && data.payment.ok) {
+        setFlash("دورة جديدة أُنشئت وسُددت من المحفظة");
+        if (typeof data.payment.walletBalance === "number") {
+          onBalanceChange(data.payment.walletBalance);
+        }
+      } else {
+        setFlash("دورة جديدة بانتظار السداد — عبّئ المحفظة ثم اسدد");
+      }
+      load();
+      onRequireRefresh();
+    }
+    setBusyId(null);
+  };
+
   return (
     <section aria-label="حجوزاتي" className="w-full max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -382,6 +403,22 @@ export function BookingsView({
                         {CONTRACT_STATUS_LABELS[b.contract.status] ?? b.contract.status}
                       </span>
                     )}
+                    {/* الكراء المتكرر — شارة ذهبية (درس PayRent) */}
+                    {b.recurrence && b.recurrence !== "none" && (
+                      <span className="flex items-center gap-1 rounded-full border border-sovereign-gold/40 bg-sovereign-gold/10 px-3 py-0.5 text-[10px] font-black text-sovereign-gold">
+                        <Repeat className="h-3 w-3" />
+                        كراء متكرر{" "}
+                        {b.recurrence === "weekly" ? "أسبوعي" : "شهري"}
+                        {b.renewalsLeft ? ` · ${b.renewalsLeft} دورات متبقية` : ""}
+                        {b.autoRenew ? " · تجديد تلقائي" : ""}
+                      </span>
+                    )}
+                    {/* دورة من سلسلة تجديد — سلسلة الأب/الابن مرئية */}
+                    {b.parentBookingId && (
+                      <span className="rounded-full border border-white/15 bg-white/5 px-3 py-0.5 text-[10px] font-black text-white/45">
+                        دورة متجددة
+                      </span>
+                    )}
                     {b.size && (
                       <span className="rounded-full border border-white/10 px-3 py-0.5 text-[10px] font-bold text-white/50">
                         مقاس {b.size}
@@ -476,6 +513,29 @@ export function BookingsView({
                     قيّم المنتج
                   </SovereignButton>
                 )}
+                {/* ── تجديد دورة الكراء المتكرر (درس PayRent) ── */}
+                {b.recurrence &&
+                  b.recurrence !== "none" &&
+                  (b.renewalsLeft ?? 0) > 0 &&
+                  !b.hasRenewalChild &&
+                  ["confirmed", "active", "completed"].includes(b.status) && (
+                    <SovereignButton
+                      variant="secondary"
+                      size="sm"
+                      disabled={busyId === b.id}
+                      onClick={() => {
+                        setActionError(null);
+                        void doRenew(b);
+                      }}
+                    >
+                      {busyId === b.id ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Repeat className="h-4 w-4" />
+                      )}
+                      جدّد الدورة التالية
+                    </SovereignButton>
+                  )}
                 {b.contract && (
                   <button
                     onClick={onGoContracts}

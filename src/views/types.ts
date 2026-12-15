@@ -67,6 +67,13 @@ export interface BookingItem {
   canCancel: boolean;
   refundPercent: number;
   hasReviewed: boolean;
+  /* ── الكراء المتكرر (درس PayRent) — حقول اختيارية من GET /api/bookings ── */
+  recurrence?: string;
+  renewalsLeft?: number;
+  cyclePrice?: number;
+  autoRenew?: boolean;
+  parentBookingId?: string | null;
+  hasRenewalChild?: boolean;
 }
 
 export interface WalletTransaction {
