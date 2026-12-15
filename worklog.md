@@ -4075,3 +4075,33 @@ Stage Summary:
 - تشغيل تحقق ثالث: **15/15 ناجح** (1.22s) — قابلية التكرار مؤكدة ثلاث مرات متتالية عبر جلسات.
 - تنظيف تاريخ النطاق غير المدفوع: commit بصيغة UUID (أثر db فقط) أعيدت صياغته إلى `chore: sync dev db state (runtime artifact)` وفق نمط المشروع.
 - **الدفع**: `0e66e56..ea68f5a..31f76d8 main -> main` — كل شيء على origin. الفجوة رقم 5 من MASTER-PLAN مغلقة رسمياً ومحفوظة في المستودع الرئيسي.
+
+---
+## Session: التدقيق الأمني المستقل — CSRF + BOLA (SEC-AUDIT-V1)
+
+Task ID: SEC-AUDIT-V1
+Agent: Main Orchestrator
+
+Task: إغلاق الفجوة رقم 4 من MASTER-PLAN («جلسة تدقيق أمنية مستقلة — CSRF/BOLA») — تدقيق ميداني شامل ثم إصلاح ما يُكتشف.
+
+Work Log:
+
+- **تدقيق BOLA (جرد 95 مساراً)**: النتيجة — **نظيف كلياً**. الملاحظة القديمة في worklog («dispute history doesn't include vendor party check») كانت مُصلحة فعلاً في ترحيل donor (التفويض عبر canManageBooking: صاحب النزاع/بائع المنتج/إدارة). التحقق الميداني شمل:
+  - المسارات المالية: التفويض مركزي في booking-core.ts — pay=owner حصراً (سطر 168)، cancel/status/release-escrow=canManageBooking، refund-escrow=بوابة admin/staff.
+  - النزاعات: detail/history/messages/evidence عبر canManageBooking، appeal=صاحب النزاع حصراً، resolve=admin/staff.
+  - waitlist: الملكية داخل استعلام Prisma نفسه (`where: { id, userId }`).
+  - products/admin: vendorOwnsProduct + بوابة دور؛ admin/users + admin/payout-requests: بوابة admin مع rate-limit.
+  - reviews: ملكية الحجز (سطر 129) + البائع يجيب على تقييم منتجه فقط؛ wallet transfer: حارس التحويل الذاتي.
+- **تدقيق CSRF**: الفجوة الوحيدة الحقيقية — لا تحقق مركزي من المنشأ على الطفرات (التخفيف الوحيد: SameSite=Lax). webhook Chargily محرس بتوقيع HMAC مستقلاً عن الكوكيز.
+- **الإصلاح — حارس CSRF مركزي `src/middleware.ts`**: فحص ثلاثي وفق توصية OWASP (Cross-Site Request Forgery Prevention Cheat Sheet):
+  1. Origin موجود ومغاير للمضيف → 403 CSRF_BLOCKED
+  2. غائباً → Referer مغاير → 403
+  3. غائباً → Sec-Fetch-Site: cross-site → 403
+  - طلب بلا كوكي جلسة يمرّ (لا شيء يُزوَّر — المسارات تحمي نفسها 401)؛ غياب المؤشرات الثلاثة مع كوكي = عميل تكامل (توافق خلفي مُوثق: الاختبارات وتكامل Chargily)؛ Origin: null → 403 (إشارة هجوم). المعفى الوحيد: `/api/payments/webhook` (HMAC خادم-إلى-خادم بلا كوكي).
+  - 3 طبقات دفاع مستقلة الآن: SameSite=Lax + حارس المنشأ + توقيع HMAC للـ webhook.
+- **جناح انحدار أمني `tests/security-csrf.test.ts`** — 9 اختبارات تثبت الحارس بالسلوك الفعلي: Origin مزوّر → 403 / Referer مزوّر → 403 / Sec-Fetch-Site cross-site → 403 / Origin null → 403 / Origin موثوق → 200 طبيعي / بلا مؤشرات (عميل تكامل) → 200 / بلا كوكي → 401 من المسار نفسه / GET بمنشأ مزوّر → 200 (الطرق الآمنة لا تُحجب) / webhook معفى → يصل لتحقق HMAC (400 بلا توقيع). `helpers.ts` وسّع `opts.headers` (توافق خلفي كامل مع الجناح القديم).
+- **بوابات الجودة**: الجناح الكامل **24/24 ناجح / 73 تأكيداً** (ذهبي 15 + أمني 9، 4.0s) — الحارس لم يكسر أي مسار؛ lint 0 أخطاء (7 تحذيرات img مسبقة موثقة)؛ tsc صفر أخطاء؛ dev.log صفر أخطاء 500.
+- **توثيق**: MASTER-PLAN — الفجوة رقم 4 مغلقة ومحذوفة من القائمة، صف «الأمان CSRF/BOLA» أُضيف لجدول الحالة، سطر 7 لسجل الإنجاز.
+
+Stage Summary:
+- مشروع السيادة الآن محصّن بطبقتي CSRF + BOLA مع إثبات اختباري حي: أي انحدار أمني مستقبلي يُلتقط ضمن `bun test tests/`.

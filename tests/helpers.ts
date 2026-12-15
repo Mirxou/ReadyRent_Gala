@@ -23,12 +23,13 @@ export interface ApiResult<T = Record<string, unknown>> {
 export async function api<T = Record<string, unknown>>(
   method: "GET" | "POST",
   path: string,
-  opts: { body?: unknown; cookie?: string } = {}
+  opts: { body?: unknown; cookie?: string; headers?: Record<string, string> } = {}
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {
     "content-type": "application/json",
   };
   if (opts.cookie) headers.cookie = `sr_session=${opts.cookie}`;
+  if (opts.headers) Object.assign(headers, opts.headers);
 
   const res = await fetch(`${BASE_URL}${path}`, {
     method,
