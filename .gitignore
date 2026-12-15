@@ -78,3 +78,6 @@ upload/
 
 # Dispute evidence uploads (runtime user files)
 db/uploads/
+
+# SEC-VICTORY hygiene: stale lint snapshots at repo root
+/full-lint.txt

@@ -3,6 +3,14 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { db } from "@/lib/db";
 import { SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/session";
+import {
+  isRateLimited,
+  recordRateFailure,
+  LOGIN_FAIL_KEY,
+  LOGIN_FAIL_MAX,
+  LOGIN_FAIL_WINDOW_MS,
+  getClientIp,
+} from "@/lib/rate-limiter";
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -10,6 +18,19 @@ const SESSION_DAYS = 7;
 
 export async function POST(req: NextRequest) {
   try {
+    // SEC-VICTORY (H-3): حاجز الرشّ — عدّ الإخفاقات وحدها (نمط fail-only):
+    // النجاح لا يستهلك حداً (تسامح CGNAT وبيئات الاختبار)، و20 إخفاقاً/
+    // 15 دقيقة من IP واحد تحظره — يوقف رشّ كلمة واحدة عبر بريدات كثيرة
+    // (قفل الحساب 5/حساب لا يوقف الرشّ لأنه محاولة واحدة لكل حساب).
+    const ip = getClientIp(req);
+    const failKey = LOGIN_FAIL_KEY(ip);
+    if (await isRateLimited(failKey, LOGIN_FAIL_MAX, LOGIN_FAIL_WINDOW_MS)) {
+      return NextResponse.json(
+        { error: "محاولات دخول كثيرة — حاول بعد قليل" },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const email =
       typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -24,6 +45,10 @@ export async function POST(req: NextRequest) {
 
     const user = await db.user.findUnique({ where: { email } });
     if (!user) {
+      // SEC-VICTORY (H-3): dummy bcrypt قبل الرد — يوحّد توقيت الاستجابة
+      // بين البريد المسجل وغير المسجل فلا يُقاس وجود الحساب بالزمن.
+      await bcrypt.compare(password, "$2a$10$C6UzMDM.MtLKaxSuXN0KNO7I6iQ6lVJbDE0Z5e2b7e6f8g9h0i1j2");
+      recordRateFailure(failKey, LOGIN_FAIL_WINDOW_MS);
       return NextResponse.json(
         { error: "بيانات الدخول غير صحيحة" },
         { status: 401 }
@@ -46,6 +71,7 @@ export async function POST(req: NextRequest) {
 
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
+      recordRateFailure(failKey, LOGIN_FAIL_WINDOW_MS);
       const attempts = user.failedLoginAttempts + 1;
       await db.user.update({
         where: { id: user.id },

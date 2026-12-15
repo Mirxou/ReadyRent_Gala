@@ -9,6 +9,15 @@ function cid(prefix: string, num: number): string {
 }
 
 async function main() {
+  // SEC-VICTORY (C-2): بيانات seed التجريبية تحمل كلمات مرور معروفة
+  // (admin123/vendor123/password123) — تشغيلها في الإنتاج = استيلاء مدير
+  // فوري لأي مهاجم. البوابة: تُنفَّذ حصراً في التطوير، أو في الإنتاج بعلم
+  // SEED_DEMO=true صريح من مسؤول النشر الذي يقبل المخاطرة.
+  if (process.env.NODE_ENV === 'production' && process.env.SEED_DEMO !== 'true') {
+    console.warn('🛡️ Skipping demo seed in production (set SEED_DEMO=true to force at your own risk)');
+    return;
+  }
+
   console.warn('🌱 Seeding STANDARD.Rent database...');
 
   // ──── Users ────

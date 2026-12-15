@@ -61,7 +61,23 @@ export async function POST(request: Request) {
 
     // 6) التنفيذ حسب حالة الجلسة — التوجيه بغرض الدفعة:
     //    wallet_topup → مسار تسوية المحفظة الموحد، وإلا مسار الحجز
-    if (checkoutStatus === "paid" && payment.status !== "completed") {
+    // SEC-VICTORY (M-4): حارس مبلغ defense-in-depth — مبلغ الحدث إن وُجد
+    // يجب أن يطابق مبلغ الدفعة المسجل (المبالغ كلها خادمية المصدر، لكن
+    // المطابقة تلتقط أي انحراف مستقبلي في البوابة/التكامل). عند الاختلاف:
+    // لا تنفيذ + سجل تدقيق — وليس استنزافاً صامتاً.
+    if (
+      checkoutStatus === "paid" &&
+      payment.status !== "completed"
+    ) {
+      const eventAmount =
+        (eventData?.amount as number | undefined) ?? undefined;
+      if (eventAmount !== undefined && eventAmount !== payment.amount) {
+        console.error(
+          `webhook amount mismatch: event=${eventAmount} payment=${payment.amount} id=${payment.id}`
+        );
+        return NextResponse.json({ error: "AMOUNT_MISMATCH" }, { status: 400 });
+      }
+
       if (!payment.bookingId || purpose === "wallet_topup") {
         await handleWalletTopupSuccess(payment.id);
       } else {

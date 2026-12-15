@@ -159,6 +159,9 @@ export async function POST(req: NextRequest) {
     const passwordHash = await bcrypt.hash(password, 10);
 
     // تحديث كلمة المرور وحذف الرموز المستهلكة ذرّياً (كما في المانح)
+    // SEC-VICTORY (H-2): إبطال كل جلسات المستخدم القائمة داخل نفس المعاملة —
+    // المانح لم يفعلها (نقل حرفي موثَّق أعلاه) لكن جلسة مسروقة يجب أن
+    // تسقط فور تغيير كلمة المرور، وإلا تبقى صالحة 7 أيام.
     await db.$transaction([
       db.user.update({
         where: { id: userId },
@@ -172,6 +175,8 @@ export async function POST(req: NextRequest) {
           target: "password_reset",
         },
       }),
+      // إبطال كل جلسات المستخدم — إعادة التعيين طرد شامل للجلسات القديمة
+      db.session.deleteMany({ where: { userId } }),
     ]);
 
     // سجل عملية إعادة التعيين (كما في المانح)

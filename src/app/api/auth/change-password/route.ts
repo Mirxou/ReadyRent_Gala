@@ -109,10 +109,19 @@ export async function POST(req: NextRequest) {
 
     // ── الهاش والتحديث ──
     const newHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-    await db.user.update({
-      where: { id: user.id },
-      data: { passwordHash: newHash },
-    });
+    // SEC-VICTORY (H-2): إبطال كل جلسات المستخدم الأخرى (استثناء الجلسة
+    // الحالية) — تغيير كلمة المرور يجب أن يطرد الجلسات المسروقة/المتزامنة.
+    // المانح لم يفعلها (نقل حرفي موثَّق) — علاج ثغرة جلسة تبقى 7 أيام.
+    const currentToken = req.cookies.get("sr_session")?.value;
+    await db.$transaction([
+      db.user.update({
+        where: { id: user.id },
+        data: { passwordHash: newHash },
+      }),
+      db.session.deleteMany({
+        where: { userId: user.id, ...(currentToken ? { token: { not: currentToken } } : {}) },
+      }),
+    ]);
 
     return NextResponse.json({
       message: "تم تغيير كلمة المرور بنجاح",

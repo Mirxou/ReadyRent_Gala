@@ -85,34 +85,8 @@ const nextConfig: NextConfig = {
     // overrides CSP frame-ancestors in the browser's strictest check).
     // Production keeps the hardened 'self'-only policy.
     async headers() {
-        const isDev = process.env.NODE_ENV !== 'production';
-
-        const _csp = [
-            "default-src 'self'",
-            // Team P1 hardening kept for production; 'unsafe-eval' stays in dev
-            // because Next.js dev HMR requires it.
-            isDev
-                ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
-                : "script-src 'self' 'unsafe-inline'",
-            "style-src 'self' 'unsafe-inline'",
-            "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://*.picsum.photos https://images.unsplash.com blob:",
-            "font-src 'self' data:",
-            isDev
-                // Dev: sandbox preview needs loose WS (mini-services on other ports).
-                ? "connect-src 'self' ws: wss:"
-                // Team P2 fix: pin WS to app origin + known notifications service
-                : "connect-src 'self' wss://standard.rent ws://localhost:3004 wss://localhost:3004",
-            isDev
-                ? "frame-ancestors 'self' https://chat.z.ai https://*.space-z.ai"
-                : "frame-ancestors 'self'",
-            "base-uri 'self'",
-            // Team P2 hardening: defense-in-depth directives
-            "object-src 'none'",
-            "form-action 'self'",
-            "worker-src 'self'",
-            "manifest-src 'self'",
-        ].join('; ');
-
+        // NOTE (SEC-VICTORY hygiene): dead `_csp` array removed — it was
+        // defined but never applied; the live CSP is built inline below.
         return [
             {
                 source: '/(.*)',

@@ -47,7 +47,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
             xl: "h-24 px-16 text-lg font-black uppercase tracking-[0.4em] rounded-full",
         };
 
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+         
         const Component: any = href ? Link : "button";
 
         return (

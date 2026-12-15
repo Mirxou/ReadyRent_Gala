@@ -63,6 +63,43 @@ export async function rateLimit(
   return rateLimitMemory(key, maxAttempts, windowMs);
 }
 
+// ═══════════════════════════════════════════════════════════════
+// SEC-VICTORY (H-3) — عدّ الإخفاقات وحدها للدخول:
+// نمط fail-only counting: الدخول الناجح لا يستهلك حداً (يتسامح مع CGNAT
+// الجزائري حيث يتشارك عشرات المستخدمين IP واحداً، ومع بيئات الاختبار)،
+// بينما يُحظر من يتجاوز 20 إخفاقاً/15 دقيقة (يوقف رشّ كلمات المرور).
+// ═══════════════════════════════════════════════════════════════
+
+/** فحص بلا استهلاك — هل تجاوز المفتاح الحد داخل النافذة؟ */
+export async function isRateLimited(
+  key: string,
+  maxAttempts: number,
+  windowMs: number
+): Promise<boolean> {
+  const now = Date.now();
+  const entry = memoryStore.get(key);
+  if (!entry) return false;
+  const live = entry.timestamps.filter((t) => now - t < windowMs);
+  return live.length >= maxAttempts;
+}
+
+/** تسجيل محاولة فاشلة نحو مفتاح (بلا رد — تسجيل فقط) */
+export function recordRateFailure(
+  key: string,
+  windowMs: number = 15 * 60 * 1000
+): void {
+  const now = Date.now();
+  const entry = memoryStore.get(key) ?? { timestamps: [] };
+  entry.timestamps = entry.timestamps.filter((t) => now - t < windowMs);
+  entry.timestamps.push(now);
+  memoryStore.set(key, entry);
+}
+
+/** رشّ الدخول: 20 إخفاقاً / 15 دقيقة / IP (SEC-VICTORY H-3) */
+export const LOGIN_FAIL_KEY = (ip: string) => `login-fail:${ip}`;
+export const LOGIN_FAIL_MAX = 20;
+export const LOGIN_FAIL_WINDOW_MS = 15 * 60 * 1000;
+
 // ──── المحدِّدات الجاهزة (نفس حدود النسخة القديمة) ────
 
 /** تسجيل الدخول: 5 محاولات / 15 دقيقة / IP */

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import ZAI from "z-ai-web-dev-sdk";
+import { getSessionUser } from "@/lib/session";
+import { checkGeneralRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 const SYSTEM_PROMPT = `أنت "العرّاف" — المستشار الرقمي السيادي لمنصة STANDARD.Rent الجزائرية لبيع وإيجار الأزياء الراقية بضمان رقمي.
 أجب دائماً بالعربية الفصحى الواضحة، بإيجاز أنيق وبنبرة نخبوية واثقة (كاستشارات فاخرة).
@@ -20,6 +22,25 @@ interface ChatMessage {
 /** POST /api/oracle — المستشار الذكي (LLM عبر z-ai-web-dev-sdk) */
 export async function POST(req: NextRequest) {
   try {
+    // SEC-VICTORY (M-2): كان المسار عاماً بلا مصادقة ولا حد معدل — أي زائر
+    // مجهول يستطيع استنزاف تكلفة LLM على حساب المنصة. الآن: جلسة إلزامية
+    // + حد عام + سقف طول رسالة.
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json(
+        { error: "سجّل الدخول لاستدعاء العرّاف" },
+        { status: 401 }
+      );
+    }
+
+    const rl = await checkGeneralRateLimit(getClientIp(req));
+    if (!rl.allowed) {
+      return NextResponse.json(
+        { error: "استدعاءات كثيرة — انتظر قليلاً" },
+        { status: 429 }
+      );
+    }
+
     const body = await req.json().catch(() => null);
     const messages = Array.isArray(body?.messages)
       ? (body.messages as ChatMessage[])
@@ -27,7 +48,8 @@ export async function POST(req: NextRequest) {
             (m) =>
               (m.role === "user" || m.role === "assistant") &&
               typeof m.content === "string" &&
-              m.content.trim().length > 0
+              m.content.trim().length > 0 &&
+              m.content.length <= 2000
           )
           .slice(-12)
           .map((m) => ({ role: m.role, content: m.content.trim() }))

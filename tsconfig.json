@@ -41,11 +41,8 @@
   ],
   "exclude": [
     "node_modules",
-    "_legacy_app",
-    "behavior_layer/**",
     "examples/**",
     "skills/**",
-    "download/**",
     "upload/**",
     "mini-services/**"
   ]

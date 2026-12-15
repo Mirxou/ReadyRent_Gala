@@ -26,17 +26,10 @@ const eslintConfig = defineConfig([
     "public/sw.js",
   ]),
   {
-    // green-sweep: the lib/api boundary layer deliberately absorbs dynamic
-    // backend payloads (snake_case shapes drift between endpoints).
-    files: ["lib/api/**"],
-    rules: {
-      "@typescript-eslint/no-explicit-any": "off",
-    },
-  },
-  {
-    // Components and pages consume dynamic API payloads from lib/api.
-    // Tightening these to full generics is follow-up debt; call sites narrow defensively.
-    files: ["app/**", "components/**"],
+    // SEC-VICTORY hygiene: dead `lib/api/**` override removed (layer deleted
+    // in the sovereign migration). Path globs corrected to actual src/ roots
+    // so the intended no-explicit-any relaxation actually applies.
+    files: ["src/app/**", "src/components/**", "src/views/**", "src/shared/**"],
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
     },

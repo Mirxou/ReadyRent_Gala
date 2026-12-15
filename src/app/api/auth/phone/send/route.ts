@@ -75,12 +75,22 @@ export async function POST(req: NextRequest) {
     const code = crypto.randomInt(100000, 1000000).toString();
     issueOtp(phone, code);
 
+    // SEC-VICTORY (C-1): الرمز يعاد في الاستجابة حصراً خارج الإنتاج —
+    // في الإنتاج يجب ألا يغادر الرمز الخادم إطلاقاً (سيُسلَّم لمزوّد SMS عند
+    // توصيله). هذه بوابة بيئة مثبتة كنمط البوابات الأخرى (topup/confirm,
+    // forgot-password) — إغلاق ثغرة استيلاء على أي حساب مربوط بهاتف.
+    const isProduction = process.env.NODE_ENV === "production";
+
     return NextResponse.json({
       ok: true,
       expires_in_ms: OTP_TTL_MS,
-      // وضع التطوير: لا مزوّد SMS في هذا الصندوق — الرمز يعاد مباشرة
-      dev_code: code,
-      dev_note_ar: "وضع التطوير — الرمز معاد هنا بدل إرسال SMS",
+      ...(isProduction
+        ? {}
+        : {
+            // وضع التطوير: لا مزوّد SMS في هذا الصندوق — الرمز يعاد مباشرة
+            dev_code: code,
+            dev_note_ar: "وضع التطوير — الرمز معاد هنا بدل إرسال SMS",
+          }),
     });
   } catch (e) {
     console.error("auth/phone/send error:", e);
