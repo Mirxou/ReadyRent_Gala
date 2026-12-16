@@ -111,10 +111,15 @@ async function handleWalletTopupSuccess(paymentId: string) {
 // الأثر الجانبي: نجاح دفع الحجز (مرآة الدفع من المحفظة — بلا خصم محفظة)
 // ═══════════════════════════════════════════════════════════════
 async function handlePaymentSuccess(paymentId: string, bookingId: string | null) {
-  await db.payment.update({
-    where: { id: paymentId },
+  // SEC-VICTORY-V2: استئثار ذرّي — نمط settle.ts نفسه. تسليمات
+  // webhook المتزامنة/المكرّرة: الأولى تكسب الشرط وتنفّذ الآثار
+  // الجانبية، والبقية تكتشف count=0 وتنسحب — لا قيود محاسبية
+  // مزدوجة ولا إشعارات مكررة.
+  const claimed = await db.payment.updateMany({
+    where: { id: paymentId, status: { not: "completed" } },
     data: { status: "completed", escrowStatus: "held" },
   });
+  if (claimed.count === 0) return;
 
   if (!bookingId) return;
 

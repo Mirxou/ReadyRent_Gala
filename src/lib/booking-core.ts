@@ -967,8 +967,13 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
 
 // ── 5) استرداد إداري كامل (admin/staff — حرفي من القديم) ──
 export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
+  // VICTORY-V2: فصل دلالي — لا جلسة = 401 (ككل مسارات المصفوفة
+  // الحيّة)، وإن سُجّل الدخول بلا صلاحية إشراف = 403.
   const user = await getSessionUser(req);
-  if (!user || (user.role !== "admin" && user.role !== "staff")) {
+  if (!user) {
+    return json({ error: "سجّل الدخول أولاً" }, 401);
+  }
+  if (user.role !== "admin" && user.role !== "staff") {
     return json({ error: "هذا الإجراء للمشرفين فقط" }, 403);
   }
 
