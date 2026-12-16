@@ -251,8 +251,10 @@ export interface SystemStats {
   disputes: number;
   vouches: number;
   branches: number;
-  totalRevenue: number;
-  revenueBySource: { commission: number; subscription: number; insurance: number };
+  /** VICTORY-V2: للإدارة فقط — تقسيم H-1 يحذفها من رد الزائر
+   *  (غائبة فعلاً في اللكة JSON)، فالواجهة تعاملها كقيمة مفقودة. */
+  totalRevenue?: number;
+  revenueBySource?: { commission: number; subscription: number; insurance: number };
   uptimeLabel: string;
 }
 
@@ -411,4 +413,7 @@ export const ESCROW_LABELS: Record<string, string> = {
   refunded: "تم الاسترداد",
 };
 
-export const formatDZD = (n: number) => `${n.toLocaleString("ar-DZ")} دج`;
+/** VICTORY-V2: دفاع حقيقي ضد القيم الغائبة — undefined/null تُعرض 0
+ *  ولا ينهار العرض (formatDZD(undefined) كان TypeError إنتاجياً). */
+export const formatDZD = (n: number | null | undefined) =>
+  `${(n ?? 0).toLocaleString("ar-DZ")} دج`;

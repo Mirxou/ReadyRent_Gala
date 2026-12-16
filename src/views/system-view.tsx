@@ -22,6 +22,7 @@ import {
   BrainCircuit,
   MapPin,
   Star,
+  Lock,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -79,6 +80,13 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
   }, [refreshKey]);
 
   const stats = data?.stats;
+
+  // VICTORY-V2: حقول المال تصل للإدارة فقط (تقسيم H-1) — الزائر
+  // بلا دفتر إيرادات، فاللوحة تُقفل بديل أن ينهار formatDZD على
+  // قيمة غائبة (عطل اصطاده اختبار المتصفح — TypeError toLocaleString).
+  const hasRevenue = typeof stats?.totalRevenue === "number";
+  const revenueBySource =
+    stats?.revenueBySource ?? { commission: 0, subscription: 0, insurance: 0 };
 
   const tiles = stats
     ? [
@@ -162,61 +170,74 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
               gradientBorder
               className="rounded-[32px] p-6 lg:col-span-3"
             >
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-black text-white">
-                  <TrendingUp className="h-4 w-4 text-sovereign-gold" />
-                  دفتر الإيرادات السيادي
-                </h3>
-                <span className="text-sm font-black text-sovereign-gold">
-                  {formatDZD(stats.totalRevenue)}
-                </span>
-              </div>
-
-              <div className="mb-5 grid grid-cols-3 gap-2 text-center">
-                {(
-                  [
-                    ["عمولات", stats.revenueBySource.commission],
-                    ["اشتراكات", stats.revenueBySource.subscription],
-                    ["تأمين", stats.revenueBySource.insurance],
-                  ] as const
-                ).map(([label, amount]) => (
-                  <div
-                    key={label}
-                    className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
-                  >
-                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/35">
-                      {label}
-                    </p>
-                    <p className="text-xs font-black text-white/85">
-                      {formatDZD(amount)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-
-              <ol className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                {data?.revenue.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2.5"
-                  >
-                    <div className="space-y-0.5 text-right">
-                      <p className="text-[11px] font-black text-white/75">
-                        {SOURCE_LABELS[r.source] ?? r.source}
-                        {r.rate ? (
-                          <span className="text-white/30"> ({(r.rate * 100).toFixed(0)}%)</span>
-                        ) : null}
-                      </p>
-                      <p dir="ltr" className="text-[9px] font-mono text-white/25">
-                        {new Date(r.createdAt).toLocaleDateString("ar-DZ")}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-xs font-black text-sovereign-gold">
-                      +{formatDZD(r.amount)}
+              {hasRevenue ? (
+                <>
+                  <div className="mb-4 flex items-center justify-between">
+                    <h3 className="flex items-center gap-2 text-sm font-black text-white">
+                      <TrendingUp className="h-4 w-4 text-sovereign-gold" />
+                      دفتر الإيرادات السيادي
+                    </h3>
+                    <span className="text-sm font-black text-sovereign-gold">
+                      {formatDZD(stats.totalRevenue)}
                     </span>
-                  </li>
-                ))}
-              </ol>
+                  </div>
+
+                  <div className="mb-5 grid grid-cols-3 gap-2 text-center">
+                    {(
+                      [
+                        ["عمولات", revenueBySource.commission],
+                        ["اشتراكات", revenueBySource.subscription],
+                        ["تأمين", revenueBySource.insurance],
+                      ] as const
+                    ).map(([label, amount]) => (
+                      <div
+                        key={label}
+                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
+                      >
+                        <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/35">
+                          {label}
+                        </p>
+                        <p className="text-xs font-black text-white/85">
+                          {formatDZD(amount)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <ol className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                    {data?.revenue.map((r) => (
+                      <li
+                        key={r.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2.5"
+                      >
+                        <div className="space-y-0.5 text-right">
+                          <p className="text-[11px] font-black text-white/75">
+                            {SOURCE_LABELS[r.source] ?? r.source}
+                            {r.rate ? (
+                              <span className="text-white/30"> ({(r.rate * 100).toFixed(0)}%)</span>
+                            ) : null}
+                          </p>
+                          <p dir="ltr" className="text-[9px] font-mono text-white/25">
+                            {new Date(r.createdAt).toLocaleDateString("ar-DZ")}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs font-black text-sovereign-gold">
+                          +{formatDZD(r.amount)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              ) : (
+                <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 py-8 text-center">
+                  <Lock className="h-6 w-6 text-sovereign-gold/60" />
+                  <p className="text-sm font-black text-white/75">دفتر الإيرادات مقفل</p>
+                  <p className="max-w-xs text-[11px] font-bold leading-relaxed text-white/35">
+                    الأرقام المالية حصرية لطبقة الإدارة السيادية — سجّل دخولك
+                    كمشرف لعرض دفتر الإيرادات وسجل التدقيق الكامل.
+                  </p>
+                </div>
+              )}
             </GlassPanel>
           </div>
 

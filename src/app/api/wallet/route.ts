@@ -30,9 +30,13 @@ export async function GET(req: NextRequest) {
         orderBy: { createdAt: "desc" },
         take: 30,
       }),
-      db.transaction.aggregate({
-        where: { userId: user.id, type: "ESCROW_HELD" },
-        _sum: { amount: true },
+      // VICTORY-V2: مجموع ضمان جارٍ (لا تراكم تاريخي) — يطابق
+      // دلالة activeEscrowCount: المبلغ المحتجز فعلاً الآن = مجموع
+      // حجوزات escrowStatus="held". الجمع التاريخي لقيود ESCROW_HELD
+      // بلا خصم المُفرج كان يضخّم الرقم للأبد (661,170 بدل 265,160).
+      db.booking.aggregate({
+        where: { userId: user.id, escrowStatus: "held" },
+        _sum: { totalPrice: true },
       }),
       db.booking.count({
         where: { userId: user.id, escrowStatus: "held" },
@@ -42,7 +46,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       walletBalance: freshUser?.walletBalance ?? user.walletBalance,
       trustScore: freshUser?.trustScore ?? user.trustScore,
-      escrowHeld: escrowAgg._sum.amount ?? 0,
+      escrowHeld: escrowAgg._sum.totalPrice ?? 0,
       activeEscrowCount: bookingCount,
       transactions: transactions.map((t) => ({
         id: t.id,
