@@ -198,7 +198,7 @@ type Tab =
   | "cms";
 
 const DEMO_ACCOUNTS = [
-  { email: "user@standard.dz", password: "password123", label: "زبون — محفظة 45,250 دج" },
+  { email: "user@standard.dz", password: "password123", label: "زبون — حساب تجريبي" },
   { email: "vendor@standard.dz", password: "vendor123", label: "بائع/كاشير — متجر دار القصر" },
   { email: "admin@standard.dz", password: "admin123", label: "مدير النظام" },
 ];

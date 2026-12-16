@@ -26,7 +26,10 @@ export async function GET(req: NextRequest) {
     // مصفوفة الإيرادات الفارغة لغير الإدارة — بنوع صفوف Prisma الدقيق
     const emptyRevenue: Awaited<ReturnType<typeof db.platformRevenue.findMany>> = [];
 
-    const [users, products, bookings, disputes, vouches, revenueRows, branches] =
+    // VICTORY-V3: صفوف العرض (آخر 12 حركة) منفصلة عن التجميع الكلي —
+    // سابقاً كان totalRevenue يُحسب من آخر 12 صفاً فقط فتظهر للإدارة
+    // أرقاماً جزئية (مثل 7,700 بدل 47,038 عمولات) وكأنها الإجمالي.
+    const [users, products, bookings, disputes, vouches, revenueRows, revenueTotals, branches] =
       await Promise.all([
         db.user.count(),
         db.product.count(),
@@ -36,20 +39,19 @@ export async function GET(req: NextRequest) {
         isAdmin
           ? db.platformRevenue.findMany({ orderBy: { createdAt: "desc" }, take: 12 })
           : Promise.resolve(emptyRevenue),
+        isAdmin
+          ? db.platformRevenue.groupBy({ by: ["source"], _sum: { amount: true } })
+          : Promise.resolve([] as { source: string; _sum: { amount: number | null } }[]),
         db.branch.count(),
       ]);
 
-    const totalRevenue = revenueRows.reduce((sum, r) => sum + r.amount, 0);
+    const sourceSum = (src: string): number =>
+      revenueTotals.find((t) => t.source === src)?._sum.amount ?? 0;
+    const totalRevenue = revenueTotals.reduce((sum, t) => sum + (t._sum.amount ?? 0), 0);
     const revenueBySource = {
-      commission: revenueRows
-        .filter((r) => r.source === "commission")
-        .reduce((s, r) => s + r.amount, 0),
-      subscription: revenueRows
-        .filter((r) => r.source === "subscription")
-        .reduce((s, r) => s + r.amount, 0),
-      insurance: revenueRows
-        .filter((r) => r.source === "insurance")
-        .reduce((s, r) => s + r.amount, 0),
+      commission: sourceSum("commission"),
+      subscription: sourceSum("subscription"),
+      insurance: sourceSum("insurance"),
     };
 
     let audit: { id: string; action: string; target: string | null; createdAt: string }[] =
