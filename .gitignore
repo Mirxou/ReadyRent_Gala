@@ -81,3 +81,5 @@ db/uploads/
 
 # SEC-VICTORY hygiene: stale lint snapshots at repo root
 /full-lint.txt
+db/*.db-shm
+db/*.db-wal
