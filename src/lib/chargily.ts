@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — مزوّد Chargily Pay (CIB + Edahabia)
+// STANDARD — مزوّد Chargily Pay (CIB + Edahabia)
 // نقل من lib/payment-provider.ts القديم، مقترن بـ:
 //   • وضع «غير مُهيّأ» صريح (CHARGILY_API_KEY غائب) → السداد يتحول
 //     للمحفظة (نفس الحالة النهائية — سلوك بيئة الاختبار).

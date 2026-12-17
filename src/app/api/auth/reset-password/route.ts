@@ -5,7 +5,7 @@ import { checkLoginRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 /**
  * ═══════════════════════════════════════════════════════════════
- * STANDARD.Rent — Reset Password API Route (مهمة 7-a)
+ * STANDARD — Reset Password API Route (مهمة 7-a)
  * POST /api/auth/reset-password — إعادة تعيين كلمة المرور برمز الاستعادة
  * ═══════════════════════════════════════════════════════════════
  * منقول من _legacy_app/api/auth/reset-password/route.ts مع التكييف:

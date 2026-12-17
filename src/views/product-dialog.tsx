@@ -578,7 +578,7 @@ function ProductDialogBody({
           {product.nameAr}
         </DialogTitle>
         <DialogDescription className="text-xs leading-relaxed text-white/50">
-          {product.description ?? "منتج سيادي موثّق عبر منصة STANDARD.Rent"}
+          {product.description ?? "منتج سيادي موثّق عبر منصة STANDARD"}
         </DialogDescription>
       </DialogHeader>
 

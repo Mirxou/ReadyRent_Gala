@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Email Service (Resend)
+// STANDARD — Email Service (Resend)
 // Gracefully handles missing RESEND_API_KEY — logs warning instead of crashing
 // ═══════════════════════════════════════════════════════════════
 
@@ -38,7 +38,7 @@ export async function sendEmail({
 
   try {
     const { data, error } = await resend.emails.send({
-      from: from || 'STANDARD.Rent <noreply@standardrent.dz>',
+      from: from || 'STANDARD <noreply@standardrent.dz>',
       to,
       subject,
       html,

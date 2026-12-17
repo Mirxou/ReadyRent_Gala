@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/session";
 
 /**
  * ═══════════════════════════════════════════════════════════════
- * STANDARD.Rent — Resolve Recipient API Route (مهمة 7-a)
+ * STANDARD — Resolve Recipient API Route (مهمة 7-a)
  * GET /api/wallet/resolve-recipient?identifier=<بريد_أو_هاتف>
  * ═══════════════════════════════════════════════════════════════
  * منقول من _legacy_app/api/wallet/resolve-recipient/route.ts مع التكييف:

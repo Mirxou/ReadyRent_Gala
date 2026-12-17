@@ -1,5 +1,5 @@
 /*
- * STANDARD.Rent — Service Worker KILL SWITCH
+ * STANDARD — Service Worker KILL SWITCH
  * ------------------------------------------
  * The legacy app shipped a precaching service worker (Serwist) that kept
  * serving the stale pre-rebuild app shell even after the server had moved

@@ -4,7 +4,7 @@ import { getSessionUser } from "@/lib/session";
 
 /**
  * ═══════════════════════════════════════════════════════════════
- * STANDARD.Rent — Auth Profile API Route (مهمة 7-a)
+ * STANDARD — Auth Profile API Route (مهمة 7-a)
  * GET  /api/auth/profile — جلب الملف الشخصي الكامل للمستخدم الحالي
  * PUT  /api/auth/profile — تحديث الملف الشخصي (الاسم/الهاتف/اسم المستخدم)
  * ═══════════════════════════════════════════════════════════════

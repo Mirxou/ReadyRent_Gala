@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Email Outbox (GRAFT: كراء بلا همّ P2)
+// STANDARD — Email Outbox (GRAFT: كراء بلا همّ P2)
 // Fuses two worlds: the durable EmailLog audit trail (ours) with
 // the Resend provider already wired in lib/email.ts (theirs).
 //
@@ -84,6 +84,6 @@ export function renderEmailHtml(title: string, bodyHtml: string): string {
     <h2 style="color:#111827;margin:0 0 12px;">${title}</h2>
     <div style="color:#374151;font-size:14px;line-height:1.8;">${bodyHtml}</div>
     <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;" />
-    <p style="color:#9ca3af;font-size:12px;margin:0;">STANDARD.Rent — كراء بلا همّ · هذا بريد آلي من منصة الثقة</p>
+    <p style="color:#9ca3af;font-size:12px;margin:0;">STANDARD — كراء بلا همّ · هذا بريد آلي من منصة الثقة</p>
   </div>`;
 }

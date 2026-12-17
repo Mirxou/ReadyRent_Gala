@@ -17,7 +17,7 @@ export function OracleChat({ hint }: { hint?: string }) {
     {
       role: "assistant",
       content:
-        "أهلاً بك في فضاء STANDARD.Rent السيادي. أنا العرّاف — مستشارك الرقمي في الثقة والمحفظة والحجوزات. كيف أخدمك اليوم؟",
+        "أهلاً بك في فضاء STANDARD السيادي. أنا العرّاف — مستشارك الرقمي في الثقة والمحفظة والحجوزات. كيف أخدمك اليوم؟",
     },
   ]);
   const [input, setInput] = useState("");

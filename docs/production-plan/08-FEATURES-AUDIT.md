@@ -1,5 +1,5 @@
 # المرحلة 4 — تدقيق كل ميزة من الـ 73 صفحة
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **الهدف**: لكل صفحة: الحالة الحالية، ما لا يعمل، ما يجب إصلاحه
 > **المرجع**: فحص فعلي للكود المصدري + MASTERPLAN.md

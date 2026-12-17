@@ -1,4 +1,4 @@
-// Research v3 — GLOBAL APPS deep-dive for STANDARD.Rent competitive matrix.
+// Research v3 — GLOBAL APPS deep-dive for STANDARD competitive matrix.
 // Saves raw web_search results as docs/production-plan/research-v3/<key>.json
 import ZAI from 'z-ai-web-dev-sdk';
 import { mkdirSync, writeFileSync } from 'node:fs';

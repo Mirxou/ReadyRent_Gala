@@ -1,6 +1,6 @@
 #!/bin/bash
 # ═══════════════════════════════════════════════════════════════
-# STANDARD.Rent — Embedded PostgreSQL bootstrap (idempotent)
+# STANDARD — Embedded PostgreSQL bootstrap (idempotent)
 # Ensures the team's PostgreSQL server (port 5432) is running
 # before the Next.js dev server starts. Uses self-contained
 # zonky binaries (no root/docker required).

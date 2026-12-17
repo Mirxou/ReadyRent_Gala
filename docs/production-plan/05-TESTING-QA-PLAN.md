@@ -1,5 +1,5 @@
 # المرحلة 4 — خطة الاختبار الشامل (Testing & QA)
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **المدة التقديرية**: 4 أسابيع
 > **الهدف**: 0 عيوب حرجة (Critical) عند الإطلاق

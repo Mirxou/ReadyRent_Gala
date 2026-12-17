@@ -1,5 +1,5 @@
 # 09 — تقوية الأمان (Security Hardening)
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **المرجع**: MASTERPLAN Section 8 + فحص الكود المصدري + OWASP Top 10
 > **الهدف**: تقليل سطح الهجوم إلى الحد الأدنى

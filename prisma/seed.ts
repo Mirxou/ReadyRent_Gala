@@ -18,7 +18,7 @@ async function main() {
     return;
   }
 
-  console.warn('🌱 Seeding STANDARD.Rent database...');
+  console.warn('🌱 Seeding STANDARD database...');
 
   // ──── Users ────
   const hash = (pw: string) => bcrypt.hashSync(pw, 10);

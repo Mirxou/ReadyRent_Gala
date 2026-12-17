@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Late-Return Sweep (GRAFT: كراء بلا همّ P0)
+// STANDARD — Late-Return Sweep (GRAFT: كراء بلا همّ P0)
 // One pass, idempotent, safe to run on an interval:
 //   1. confirmed/active bookings past endDate → status "overdue",
 //      late fee rate frozen (30% of daily price), first pass sends

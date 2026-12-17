@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — محرك دورة حياة الحجز (المصدر الموحّد الوحيد)
+// STANDARD — محرك دورة حياة الحجز (المصدر الموحّد الوحيد)
 // نقل حرفي لمنطق التطبيق القديم + تحسينات مقصودة موثّقة:
 //   • السداد عبر المحفظة بديلاً عن Chargily (نفس الحالة النهائية)
 //   • استرداد الوديعة إلى المحفظة عند التحرير/الإلغاء (سكك المحفظة)
@@ -81,7 +81,7 @@ async function buildContractForBooking(
   if (!booking || !booking.user) return null;
 
   const product = booking.product;
-  let vendorName = "STANDARD.Rent";
+  let vendorName = "STANDARD";
   let vendorEmail = "vendors@standardrent.dz";
   if (product?.vendorId) {
     const vendor = await db.vendor.findUnique({

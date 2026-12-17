@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════
-# STANDARD.Rent — Caddy Reverse Proxy Gateway
+# STANDARD — Caddy Reverse Proxy Gateway
 # ═══════════════════════════════════════════════════════════════
 #
 # الأمان: XTransformPort محصور بالمنافذ المسموحة فقط.

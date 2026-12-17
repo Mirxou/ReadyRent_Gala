@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════
-# STANDARD.Rent — Production Dockerfile (P0 fixes applied)
+# STANDARD — Production Dockerfile (P0 fixes applied)
 # - Multi-stage build
 # - prisma generate step (was missing → every DB query failed at runtime)
 # - Non-root user (was running as root)

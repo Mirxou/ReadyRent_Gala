@@ -6,7 +6,7 @@ import { checkGeneralRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 /**
  * ═══════════════════════════════════════════════════════════════
- * STANDARD.Rent — Change Password API Route (مهمة 7-a)
+ * STANDARD — Change Password API Route (مهمة 7-a)
  * POST /api/auth/change-password — تغيير كلمة مرور المستخدم الحالي
  * ═══════════════════════════════════════════════════════════════
  * منقول من _legacy_app/api/auth/change-password/route.ts مع التكييف:

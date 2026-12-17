@@ -1,6 +1,6 @@
 {
   "topic": "Competitive landscape v2 — EXPANDED neutral scan (Algeria + MENA + global trust analogs)",
-  "scope": "STANDARD.Rent — Algerian luxury/traditional fashion rental+sale marketplace with trust layer (contracts+dual signature, delegated escrow via Chargily Pay/eCCP, KYC, social trust, disputes, insurance)",
+  "scope": "STANDARD — Algerian luxury/traditional fashion rental+sale marketplace with trust layer (contracts+dual signature, delegated escrow via Chargily Pay/eCCP, KYC, social trust, disputes, insurance)",
   "researched_at": "2026 — session 2 (after research-competitors.json v1)",
   "method": "19 live web searches: 16 planned batches (A: Algeria ecosystem, B: MENA rental, C: global trust analogs, D: DZ rental sites + escrow best-practice) + 3 follow-ups on new discoveries",
   "raw_files_dir": "docs/production-plan/research-v2/",
@@ -17,14 +17,14 @@
       "location": "Algiers, Algeria",
       "claim": "أول منصة ضمان رقمية مسجلة قانونيا في الجزائر — first legally-registered digital escrow platform in Algeria",
       "model": "Buyer funds the transaction → funds held safely in the in-app wallet → seller/pro delivers → buyer validates → platform releases funds. Built by KinxLab ('full-stack escrow platform', branded 'Digital Bastion')",
-      "why_critical": "First proven local competitor/partner for the ESCROW layer inside Algeria. Validates that regulated Algerian escrow exists as a real category. Affects build-vs-delegate decisions for STANDARD.Rent's custody layer",
+      "why_critical": "First proven local competitor/partner for the ESCROW layer inside Algeria. Validates that regulated Algerian escrow exists as a real category. Affects build-vs-delegate decisions for STANDARD's custody layer",
       "sources": ["thiqaty.com/privacy (Oct 2024)", "kinxlab.com/work/thiqaty", "facebook.com/thiqaty", "instagram.com/p/DaU6cB6jHOR"]
     },
     "queen_and_queens": {
       "name": "Queen & Queens (queenandqueens.com)",
       "location": "Ramallah, Palestine (app live in EG + Arab app stores)",
       "model": "P2P marketplace to rent OR sell dresses: snap a photo, set rent/sale price, publish, meet/contact the interested party DIRECTLY. Zero commission, free. Advanced search (type/price/color/location), favorites/saving",
-      "why_critical": "Closest functional twin in the Arab world to STANDARD.Rent's rental marketplace core — but WITHOUT any trust layer (no escrow, no contracts, no KYC, no disputes). Direct model contrast: zero-commission + direct-contact vs STANDARD.Rent's managed-trust model",
+      "why_critical": "Closest functional twin in the Arab world to STANDARD's rental marketplace core — but WITHOUT any trust layer (no escrow, no contracts, no KYC, no disputes). Direct model contrast: zero-commission + direct-contact vs STANDARD's managed-trust model",
       "sources": ["queenandqueens.com/ar", "apps.apple.com/eg/app/queen-queens/id1638373249", "facebook.com/queenwqueens", "provision.ps/ar/work/queen-and-queens"]
     },
     "yassir": {
@@ -41,7 +41,7 @@
     "trustin_uae": {
       "name": "TrustIn (trustin.ae)",
       "model": "UAE fully-regulated digital escrow: verify parties, sign custom agreements, secure every transaction stage, dispute-free flows",
-      "relevance": "MENA template of 'escrow + verification + signed agreements' as ONE regulated stack — closest architectural analog to STANDARD.Rent's delegated-custody design in the region",
+      "relevance": "MENA template of 'escrow + verification + signed agreements' as ONE regulated stack — closest architectural analog to STANDARD's delegated-custody design in the region",
       "sources": ["trustin.ae/digital-escrow"]
     },
     "dz_ecommerce_added": {
@@ -65,27 +65,27 @@
   "global_trust_analog_lessons": {
     "vinted": {
       "buyer_protection": "Fee ~5% + fixed (shown as 'Vinted fee'), buys the buyer a 2-day post-delivery dispute window; payment HELD during the window; released after. In-app payment = 'Vinted Pay'. Buyers resent paying protection + return postage — pricing fairness matters",
-      "lesson_for_standard_rent": "STANDARD.Rent's escrow hold + dispute window (48h) mirrors this proven model; keep the protection fee buyer-side but small & transparent",
+      "lesson_for_standard_rent": "STANDARD's escrow hold + dispute window (48h) mirrors this proven model; keep the protection fee buyer-side but small & transparent",
       "sources": ["vinted.com/help/342", "blog.vinta.app/blog/vinted-buyer-protection-sellers-guide", "blog.vendoo.co/vinted-fees"]
     },
     "leboncoin": {
       "paiement_securise": "Classifieds giant added secure payment by CB or leboncoin wallet, 150€–2000€, with specialized payment partners; attackers phish around it because the real escrow brand has value",
-      "lesson_for_standard_rent": "This is the exact path Ouedkniss could take (classifieds + escrow). STANDARD.Rent's head start = contracts+KYC+disputes baked in from day 1, not bolted on later",
+      "lesson_for_standard_rent": "This is the exact path Ouedkniss could take (classifieds + escrow). STANDARD's head start = contracts+KYC+disputes baked in from day 1, not bolted on later",
       "sources": ["leboncoin.fr/service/paiement-securise", "presse.leboncoincorporate.com"]
     },
     "fat_llama": {
       "model": "First fully-insured P2P rental marketplace (YC). Security deposit required upfront + rental fee; damage claims paid out at second-hand value (Trustpilot confirmation)",
-      "lesson_for_standard_rent": "Deposit + insurance pairing is the proven damage-risk answer; STANDARD.Rent already has both (escrow deposit + insurance purchase)",
+      "lesson_for_standard_rent": "Deposit + insurance pairing is the proven damage-risk answer; STANDARD already has both (escrow deposit + insurance purchase)",
       "sources": ["ycombinator.com/companies/fat-llama", "reddit.com/r/EntrepreneurRideAlong", "trustpilot.com/review/fatllama.com"]
     },
     "by_rotation": {
       "model": "UK's leading P2P fashion rental app, 120,000+ items, survived COVID, asset-light",
-      "lesson_for_standard_rent": "Confirms asset-light P2P + trust layer as the resilient model (already STANDARD.Rent's architecture)",
+      "lesson_for_standard_rent": "Confirms asset-light P2P + trust layer as the resilient model (already STANDARD's architecture)",
       "sources": ["byrotation.com", "ellenmacarthurfoundation.org/circular-examples/by-rotation"]
     },
     "escrow_best_practice": {
       "finding": "Escrow holders typically require written agreement from BOTH parties or a court order before releasing disputed funds; itemized damage documentation beats vague claims; missing deposit-return deadlines loses disputes even with legitimate deductions",
-      "lesson_for_standard_rent": "Contract (written agreement) + itemized damage lists + strict release deadlines = the three pillars; STANDARD.Rent already has contracts & itemized dispute evidence; enforce hard release deadlines in escrow logic",
+      "lesson_for_standard_rent": "Contract (written agreement) + itemized damage lists + strict release deadlines = the three pillars; STANDARD already has contracts & itemized dispute evidence; enforce hard release deadlines in escrow logic",
       "sources": ["yatesanderson.com/library/earnest-money-dispute-guide", "matterport.com/blog/reduce-security-deposit-disputes", "stephsbooks.com"]
     }
   },
@@ -103,12 +103,12 @@
     "note": "v1 layers (informal IG/FB/TikTok sellers, Ouedkniss classifieds, fostane.fr, diaspora rental houses, 9achna, SHOPO, Zawwali, Designer-24, La Reina [dead], Veil KSA, Monsbah, Renter.net, E3arah, نظام فستان, Dabchy, RTR, By Rotation, HURR, Pickle/Armoire/Nuuly) remain valid and are folded into the consolidated matrix in 12-COMPETITIVE-MATRIX.md",
     "file": "docs/production-plan/research-competitors.json"
   },
-  "consolidated_output": "docs/production-plan/12-COMPETITIVE-MATRIX.md — per-competitor point-by-point feature matrices vs STANDARD.Rent",
+  "consolidated_output": "docs/production-plan/12-COMPETITIVE-MATRIX.md — per-competitor point-by-point feature matrices vs STANDARD",
   "neutral_conclusions_v2": [
-    "Escrow-as-a-category now exists INSIDE Algeria (Thiqaty, legally registered) — the market is being educated about ضمان; STANDARD.Rent should treat Thiqaty as both competitor (for the escrow layer) and potential integration/partner.",
-    "Queen & Queens (Palestine) proves the zero-commission direct-contact rental marketplace model in the Arab world — STANDARD.Rent's counter is trust (contracts/escrow/KYC) as the paid value, not 'free listings' as the moat.",
+    "Escrow-as-a-category now exists INSIDE Algeria (Thiqaty, legally registered) — the market is being educated about ضمان; STANDARD should treat Thiqaty as both competitor (for the escrow layer) and potential integration/partner.",
+    "Queen & Queens (Palestine) proves the zero-commission direct-contact rental marketplace model in the Arab world — STANDARD's counter is trust (contracts/escrow/KYC) as the paid value, not 'free listings' as the moat.",
     "Yassir is the distribution-and-payments giant; its absence from fashion rental is the window, not a guarantee.",
-    "Vinted/leboncoin both prove: buyer-protection + in-app payment is what converts a listings site into a managed marketplace. STANDARD.Rent was BUILT with these from day one (contracts+escrow+wallet) — the integration advantage the user noted.",
-    "Global market: ~$1.6–2B online clothing rental growing 6–21%/yr — special-occasion rental is the growth driver, exactly STANDARD.Rent's niche."
+    "Vinted/leboncoin both prove: buyer-protection + in-app payment is what converts a listings site into a managed marketplace. STANDARD was BUILT with these from day one (contracts+escrow+wallet) — the integration advantage the user noted.",
+    "Global market: ~$1.6–2B online clothing rental growing 6–21%/yr — special-occasion rental is the growth driver, exactly STANDARD's niche."
   ]
 }

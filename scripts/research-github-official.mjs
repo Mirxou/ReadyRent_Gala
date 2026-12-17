@@ -1,4 +1,4 @@
-// Research v4 — GITHUB OFFICIAL SOURCES AUDIT for STANDARD.Rent payment delegation.
+// Research v4 — GITHUB OFFICIAL SOURCES AUDIT for STANDARD payment delegation.
 // Saves raw web_search results as docs/production-plan/research-v4-github-official/<key>.json
 import ZAI from 'z-ai-web-dev-sdk';
 import { mkdirSync, writeFileSync } from 'node:fs';

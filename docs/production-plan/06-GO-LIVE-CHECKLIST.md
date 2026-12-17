@@ -1,5 +1,5 @@
 # المرحلة 5 — قائمة الإطلاق النهائي (Go-Live Checklist)
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **استخدم هذا الملف كمرجع نهائي قبل الإطلاق.**
 > **كل نقطة يجب أن تكون ✅ قبل تفعيل المنصة للجمهور.**

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Minimal Logger
+// STANDARD — Minimal Logger
 // Replaces console.error/console.warn/console.log in production
 // ═══════════════════════════════════════════════════════════════
 

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Background Scheduler (GRAFT: كراء بلا همّ P0)
+// STANDARD — Background Scheduler (GRAFT: كراء بلا همّ P0)
 // Started once from instrumentation.ts register(). Sweeps late
 // returns every 30s. Guards against double-start (dev hot reload)
 // and against running inside the production build phase.

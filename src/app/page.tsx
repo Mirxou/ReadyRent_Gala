@@ -553,7 +553,7 @@ export default function Page() {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-sovereign-black text-white">
         <Loader2 className="h-10 w-10 animate-spin text-sovereign-gold" />
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-white/40">
-          STANDARD.Rent
+          STANDARD
         </p>
         {/* تلميح CSS خالص — يظهر بعد 12 ثانية فقط إن استمر التحميل
             (يعمل حتى قبل اكتمال الـ hydration — لا يحتاج أي JavaScript) */}
@@ -578,17 +578,17 @@ export default function Page() {
           <button
             onClick={() => setTab(session ? "dashboard" : "catalog")}
             className="flex items-center gap-3"
-            aria-label="الصفحة الرئيسية STANDARD.Rent"
+            aria-label="الصفحة الرئيسية STANDARD"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-full border border-sovereign-gold/30 bg-sovereign-gold/10">
               <ShieldCheck className="h-4 w-4 text-sovereign-gold" />
             </div>
             <div className="text-right leading-tight">
               <div className="text-sm font-black tracking-tight text-sovereign-gold">
-                STANDARD.Rent
+                STANDARD
               </div>
               <div className="text-[9px] font-bold uppercase tracking-[0.25em] text-white/35">
-                سيادة رقمية · الجزائر
+                هنا الأصول بضمان رقمي
               </div>
             </div>
           </button>
@@ -860,7 +860,7 @@ export default function Page() {
           </button>
         </nav>
         <p className="mt-3 px-4 text-center text-[11px] font-bold tracking-wider text-white/35">
-          STANDARD.Rent — بنية ثقة سيادية للتجارة الجزائرية · إيجار + بيع © 2025
+          STANDARD — هنا الأصول بضمان رقمي · كراء + بيع © 2025
         </p>
       </footer>
 

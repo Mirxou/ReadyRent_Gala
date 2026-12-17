@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════════
-# STANDARD.Rent — Production Caddyfile
+# STANDARD — Production Caddyfile
 # Auto-TLS via Let's Encrypt on :443
 # Replace readyrent.gala with your actual domain.
 # ═══════════════════════════════════════════════════════════════

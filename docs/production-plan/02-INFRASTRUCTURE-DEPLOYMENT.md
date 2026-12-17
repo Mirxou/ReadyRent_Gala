@@ -1,5 +1,5 @@
 # المرحلة 1 — البنية التحتية والنشر
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **المدة التقديرية**: 4 أسابيع
 > **المرجع**: PRODUCTION-MIGRATION.md (الـ 21 بند المُنجز كأساس)

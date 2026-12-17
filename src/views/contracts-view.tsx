@@ -232,7 +232,7 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
                     <p className="mt-1 text-[10px] font-bold text-white/35">
                       {c.viewerRole === "vendor"
                         ? `المستأجر: ${c.renterName ?? "—"}`
-                        : `المؤجر: ${c.vendorName ?? "STANDARD.Rent"}`}
+                        : `المؤجر: ${c.vendorName ?? "STANDARD"}`}
                     </p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">

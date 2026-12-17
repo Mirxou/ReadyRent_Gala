@@ -1,9 +1,9 @@
 # المرحلة 2 — نظام الثقة والأمان الشامل
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **المدة التقديرية**: 6 أسابيع
 > **المرجع**: نماذج Prisma (User.trustScore, IdentityVerification, VerificationVote, SocialVouch, Dispute)
-> **الهدف**: نظام الثقة هو القيمة الأساسية لـ STANDARD.Rent — ما يميزه عن كل المنصات الأخرى
+> **الهدف**: نظام الثقة هو القيمة الأساسية لـ STANDARD — ما يميزه عن كل المنصات الأخرى
 
 ---
 
@@ -11,7 +11,7 @@
 
 > **المشكلة في السوق الجزائري**: عدم الثقة هو العائق الأول. المستأجر يخاف ألّا يُسترجَع مبلغ الوديعة. المؤجر يخاف أن يُتلف المنتج. الوسيط (إن وُجد) مجهول ولا يتحمل مسؤولية.
 >
-> **حل STANDARD.Rent**: طبقات ثقة متعددة — كل طبقة تُضيف مستوى من الحماية.
+> **حل STANDARD**: طبقات ثقة متعددة — كل طبقة تُضيف مستوى من الحماية.
 
 ```
 ┌─────────────────────────────────────────────────┐
@@ -176,7 +176,7 @@ async function analyzeFace(base64Image: string): Promise<{
 | الطريقة | الموثوقية | التكلفة | التنفيذ |
 |---|---|---|---|
 | رفع وثيقة السجل القضائي (PDF) | متوسطة | مجاني | المستخدم يرفع PDF + موظف يتحقق يدويًا |
-| تكامل مع محامي/مكتب | عالية | مدفوعة | API خاص بين STANDARD.Rent والمكتب |
+| تكامل مع محامي/مكتب | عالية | مدفوعة | API خاص بين STANDARD والمكتب |
 | طلب رسمي للعدلية | عالية جدًا | بطيء | لا يمكن أتمتته بالكامل |
 | **Skip للمرحلة الأولى** | — | — | ابدأ بالتقييمات والتصويت المجتمعي فقط |
 
@@ -219,7 +219,7 @@ model Booking {
    - تحديث `Payment.escrowStatus = 'released'`
    - تحديث `Booking.escrowStatus = 'released'`
    - إضافة `Transaction` للمؤجر (INCOME)
-   - إضافة `Transaction` لـ STANDARD.Rent (عمولة)
+   - إضافة `Transaction` لـ STANDARD (عمولة)
 3. **عند إلغاء/نزاع**:
    - تحديث `escrowStatus = 'refunded'`
    - إضافة `Transaction` للمستأجر (REFUND)
@@ -289,7 +289,7 @@ model Contract {
 
 ```typescript
 const contractTerms = {
-  title: 'عقد إيجار رقمي — STANDARD.Rent',
+  title: 'عقد إيجار رقمي — STANDARD',
   sections: [
     {
       title: 'بيانات الأطراف',
@@ -321,7 +321,7 @@ const contractTerms = {
     },
     {
       title: 'حل النزاعات',
-      content: 'في حالة نزاع، يُلجأ لنظام النزاعات في STANDARD.Rent...'
+      content: 'في حالة نزاع، يُلجأ لنظام النزاعات في STANDARD...'
     },
     {
       title: 'التوقيع الرقمي',

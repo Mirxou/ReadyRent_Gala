@@ -10,7 +10,7 @@ import {
 
 /**
  * ═══════════════════════════════════════════════════════════════
- * STANDARD.Rent — Forgot Password API Route (مهمة 7-a)
+ * STANDARD — Forgot Password API Route (مهمة 7-a)
  * POST /api/auth/forgot-password — طلب إعادة تعيين كلمة المرور (عام، بلا جلسة)
  * ═══════════════════════════════════════════════════════════════
  * منقول من _legacy_app/api/auth/forgot-password/route.ts مع التكييف:

@@ -1,5 +1,5 @@
 # 10 — الديون التقنية وتحديد الأولويات
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **الهدف**: تحديد كل دين تقني وتصنيفه حسب الأولوية
 > **المرجع**: فحص الكود المصدري + worklog + lint output

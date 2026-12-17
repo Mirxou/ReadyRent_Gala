@@ -1,4 +1,4 @@
-# STANDARD.Rent — Backup & Disaster Recovery Plan
+# STANDARD — Backup & Disaster Recovery Plan
 
 ## RPO/RTO Targets
 

@@ -1,5 +1,5 @@
 # المرحلة 3 — الدفع والامتثال المالي في الجزائر
-## STANDARD.Rent — Production Readiness Plan
+## STANDARD — Production Readiness Plan
 
 > **المدة التقديرية**: 4 أسابيع
 > **المرجع**: `lib/payment-provider.ts`, `app/api/payments/*`, `components/payment/*`
@@ -68,7 +68,7 @@
 ### 3.3.1 البنية التقنية
 
 ```
-STANDARD.Rent Backend
+STANDARD Backend
     ↓
 طلب دفع إلى SATIM API
     ↓
@@ -78,7 +78,7 @@ SATIM يُعيد redirect URL
     ↓
 المستخدم يدخل بيانات البطاقة
     ↓
-SATIM يُعيد webhook إلى STANDARD.Rent
+SATIM يُعيد webhook إلى STANDARD
     ↓
 التحقق من HMAC signature
     ↓
@@ -359,7 +359,7 @@ Transaction status → 'completed'
 | 9% | السلع الأساسية والخدمات المصرفية |
 | 0% | الصادرات |
 
-### 3.8.2 التطبيق على STANDARD.Rent
+### 3.8.2 التطبيق على STANDARD
 
 - **إيجار المنتجات**: TVA 19%
 - **عمولة المنصة**: TVA 19% على العمولة
@@ -397,12 +397,12 @@ export function extractTax(total: number, rate: number = TAX_RATES.STANDARD) {
 ```
 المستأجر يدفع 10,000 DZD (إيجار) + 5,000 DZD (وديعة)
     ↓
-15,000 DZD → حساب STANDARD.Rent (Escrow)
+15,000 DZD → حساب STANDARD (Escrow)
     ↓
 نهاية الحجز (بدون مشاكل):
     5,000 DZD → إرجاع وديعة للمستأجر
     9,500 DZD → تحويل للمؤجر (10,000 - 5% عمولة)
-      500 DZD → عمولة STANDARD.Rent
+      500 DZD → عمولة STANDARD
       95 DZD → TVA على العمولة (19% of 500)
 ```
 

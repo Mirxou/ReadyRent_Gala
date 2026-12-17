@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
         amount,
         paymentId: payment.id,
         bookingId: "",
-        description: `تعبئة محفظة STANDARD.Rent — ${amount} دج`,
+        description: `تعبئة محفظة STANDARD — ${amount} دج`,
         purpose: "wallet_topup",
         customerName: me
           ? `${me.firstName || ""} ${me.lastName || ""}`.trim() || undefined

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Startup Checks (P0 fix)
+// STANDARD — Startup Checks (P0 fix)
 // Validates that critical env vars are set BEFORE the app accepts any request.
 // If any required secret is missing, the app fails fast with a clear error
 // instead of silently running in a degraded/forgeable state.

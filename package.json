@@ -2,7 +2,7 @@
   "name": "standard-rent",
   "version": "0.1.0",
   "private": true,
-  "description": "STANDARD.Rent — بنية ثقة سيادية للتجارة الجزائرية (إيجار + بيع)",
+  "description": "STANDARD — هنا الأصول بضمان رقمي (كراء + بيع)",
   "scripts": {
     "dev": "bash scripts/pg-up.sh && next dev -p 3000 --turbopack",
     "build": "next build",

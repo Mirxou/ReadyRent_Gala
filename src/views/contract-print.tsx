@@ -121,7 +121,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
           contract={contract}
           signature={signature}
           renterName={renter?.name ?? "—"}
-          vendorName={vendor?.name ?? "STANDARD.Rent"}
+          vendorName={vendor?.name ?? "STANDARD"}
         />
       ) : (
       <div
@@ -132,7 +132,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
         {/* ترويسة الوثيقة */}
         <header className="border-b-4 border-double border-amber-600 px-10 pb-6 pt-10 text-center">
           <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.3em] text-slate-400" dir="ltr">
-            STANDARD.Rent — Digital Lease Platform
+            STANDARD — Digital Assets Platform
           </p>
           <h1 className="text-3xl font-black tracking-tight text-slate-900">
             عقد إيجار رقمي
@@ -228,7 +228,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
             {/* المؤجر */}
             <div className="rounded-lg border-2 border-slate-300 p-5">
               <p className="mb-2 text-xs font-bold text-slate-500">المؤجر (الطرف الثاني)</p>
-              <p className="text-lg font-black text-slate-900">{vendor?.name ?? "STANDARD.Rent"}</p>
+              <p className="text-lg font-black text-slate-900">{vendor?.name ?? "STANDARD"}</p>
               <p dir="ltr" className="text-xs text-slate-500">{vendor?.email ?? "—"}</p>
               <div className="mt-3 border-t border-dashed border-slate-300 pt-3">
                 <p className="text-[11px] text-slate-600">
@@ -294,12 +294,12 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
             )}
 
             <p className="text-center text-[10px] leading-relaxed text-slate-400">
-              هذه الوثيقة مُولّدة إلكترونياً من منصة STANDARD.Rent وتخوض للقانون الجزائري رقم 18-05
+              هذه الوثيقة مُولّدة إلكترونياً من منصة STANDARD وتخوض للقانون الجزائري رقم 18-05
               المتعلق بالتجارة الإلكترونية. التوقيع الإلكتروني المُسجّل (مع عنوان IP وزمن التوقيع)
               يُعتبر توقيعاً معتمداً لهذه الوثيقة.
             </p>
             <p className="text-center font-mono text-[9px] uppercase tracking-widest text-slate-300" dir="ltr">
-              Generated {new Date().toISOString().slice(0, 10)} · STANDARD.Rent Contracts
+              Generated {new Date().toISOString().slice(0, 10)} · STANDARD Contracts
             </p>
           </div>
         </footer>
@@ -392,7 +392,7 @@ function CompletionCertificate({
       {/* ترويسة الشهادة */}
       <header className="border-b-4 border-double border-amber-600 px-10 pb-6 pt-10 text-center">
         <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.3em] text-slate-400" dir="ltr">
-          STANDARD.Rent — Contract Completion Certificate
+          STANDARD — Contract Completion Certificate
         </p>
         <h1 className="text-3xl font-black tracking-tight text-slate-900">
           شهادة إتمام عقد رقمي
@@ -483,12 +483,12 @@ function CompletionCertificate({
           )}
 
           <p className="text-center text-[10px] leading-relaxed text-slate-400">
-            هذه الشهادة مُولّدة إلكترونياً من منصة STANDARD.Rent وتلخّص سجل التدقيق
+            هذه الشهادة مُولّدة إلكترونياً من منصة STANDARD وتلخّص سجل التدقيق
             الكامل لإبرام العقد المرتبط (زمن التوقيع، عنوان IP، نوع التوقيع، البصمة).
             تُطبع كوثيقة مستقلة جوار العقد وتصلح إثباتاً عند التسليم أو النزاع.
           </p>
           <p className="text-center font-mono text-[9px] uppercase tracking-widest text-slate-300" dir="ltr">
-            Certificate generated {new Date().toISOString().slice(0, 10)} · STANDARD.Rent Audit
+            Certificate generated {new Date().toISOString().slice(0, 10)} · STANDARD Audit
           </p>
         </div>
       </footer>

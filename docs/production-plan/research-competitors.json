@@ -1,6 +1,6 @@
 {
   "topic": "Competitive landscape — fashion rental & resale (Algeria + MENA + global)",
-  "scope": "Neutral competitive audit for STANDARD.Rent (Algerian luxury/traditional fashion rental+sale with trust layer)",
+  "scope": "Neutral competitive audit for STANDARD (Algerian luxury/traditional fashion rental+sale with trust layer)",
   "researched_at": "2026",
   "method": "16 live web searches (Arabic/French/English) via web_search; sources recorded below",
   "layers": {
@@ -70,7 +70,7 @@
         "name": "La Reina (Cairo, founded 2015/2016)",
         "status": "DEAD (~2022-2023, per liners.com graveyard)",
         "model": "P2P evening/bridal gown rental; raised $1M+ from Algebra Ventures & 500 Startups; launched subscription 'The Box'",
-        "lesson": "Closest MENA analog to STANDARD.Rent — it shut down; strongest cautionary datapoint"
+        "lesson": "Closest MENA analog to STANDARD — it shut down; strongest cautionary datapoint"
       },
       {
         "name": "Veil KSA (veilksa.com)",
@@ -112,9 +112,9 @@
   },
   "neutral_conclusions": [
     "No formal managed rental marketplace currently exists inside Algeria; the market runs on Ouedkniss + social media + phone calls + COD.",
-    "STANDARD.Rent's #1 competitor today is the informal ecosystem (IG/FB sellers + Ouedkniss), not another startup.",
+    "STANDARD's #1 competitor today is the informal ecosystem (IG/FB sellers + Ouedkniss), not another startup.",
     "Realistic future threat ranking: (1) informal sellers consolidating, (2) Ouedkniss adding managed-transaction features, (3) Dabchy expanding from Tunisia, (4) 9achna adding a rental vertical, (5) diaspora rental houses entering.",
-    "Category evidence: asset-heavy rental (RTR) nearly died; owned-inventory P2P analog in Egypt (La Reina) died; asset-light P2P with trust layer (By Rotation) survived. This aligns with STANDARD.Rent's thin-layer delegated-custody architecture (Chargily/eCCP escrow).",
+    "Category evidence: asset-heavy rental (RTR) nearly died; owned-inventory P2P analog in Egypt (La Reina) died; asset-light P2P with trust layer (By Rotation) survived. This aligns with STANDARD's thin-layer delegated-custody architecture (Chargily/eCCP escrow).",
     "Differentiators nobody in Algeria has: contracts with digital signature, escrow, trust grades, KYC, dispute flow — defensible only if executed end-to-end.",
     "Hard truths: cold-start inventory (dresses are scarce/seasonal), damage-dispute liability (a torn caftan), delivery/try-on logistics, payment adoption, and users whose current expectation is Facebook-first, app-later."
   ],

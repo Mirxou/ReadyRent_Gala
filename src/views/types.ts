@@ -1,4 +1,4 @@
-/** Shared types for the STANDARD.Rent SPA views. */
+/** Shared types for the STANDARD SPA views. */
 
 export interface SessionUser {
   id: string;

@@ -1,5 +1,5 @@
 // ═══════════════════════════════════════════════════════════════
-// STANDARD.Rent — Next.js Instrumentation Hook (P2-31 fix)
+// STANDARD — Next.js Instrumentation Hook (P2-31 fix)
 // Runs ONCE when the Next.js server starts (before any request is served).
 // Used to fail fast on missing critical env vars.
 // See: https://nextjs.org/docs/app/api-reference/file-conventions/instrumentation
