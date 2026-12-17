@@ -12,6 +12,7 @@ import {
   Vote,
   Sparkles,
   Camera,
+  Undo2,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
@@ -75,6 +76,7 @@ export function IdentityView({
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [withdrawing, setWithdrawing] = useState(false);
 
   const load = useCallback(() => {
     fetch("/api/identity")
@@ -229,6 +231,27 @@ export function IdentityView({
     }
   };
 
+  // التحيين: سحب طلب التوثيق الجاري → إعادة التقديم بوثائق محسّنة
+  const withdrawVerification = async () => {
+    setWithdrawing(true);
+    try {
+      const res = await fetch("/api/identity/submit", { method: "DELETE" });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(json?.error ?? "تعذّر سحب الطلب");
+        return;
+      }
+      setFlash("سُحب الطلب — يمكنك إعادة التقديم بصورة محسّنة الآن");
+      setTimeout(() => setFlash(null), 4000);
+      load();
+      onTrustChanged();
+    } catch {
+      setError("تعذّر الاتصال بالخادم");
+    } finally {
+      setWithdrawing(false);
+    }
+  };
+
   const ver = data?.verification;
   const verMeta = ver ? VERIF_STATUS[ver.status] ?? { label: ver.status, tone: "text-white/60" } : null;
   // النموذج متاح حين لا يوجد طلب جارٍ (أو كان الأخير مرفوضاً — إعادة تقديم)
@@ -367,6 +390,27 @@ export function IdentityView({
                     </div>
                   </div>
 
+                  {ver && (
+                    <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                      <p className="text-[10px] font-bold text-white/40">
+                        التحيين متاح — سحب الطلب يفتح إعادة التقديم بصورة محسّنة
+                      </p>
+                      <SovereignButton
+                        variant="ghost"
+                        size="sm"
+                        disabled={withdrawing}
+                        onClick={withdrawVerification}
+                      >
+                        {withdrawing ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Undo2 className="h-4 w-4" />
+                        )}
+                        تحيين الطلب (سحب)
+                      </SovereignButton>
+                    </div>
+                  )}
+
                   {/* ملاحظات الفحص الذكي (VLM) — درس Airbnb/HURR */}
                   {(ver.aiFindings?.length || ver.rejectionReason) && (
                     <div className="rounded-2xl border border-sovereign-gold/25 bg-sovereign-gold/[0.06] p-4">
@@ -415,8 +459,20 @@ export function IdentityView({
                   <p className="text-[10px] leading-relaxed text-white/40">
                     {ver
                       ? "طلبك السابق رُفض — يمكنك إعادة التقديم بصورة أوضح."
-                      : "ارفع صورة واضحة لوجهك (JPG أو PNG أو WebP أو GIF — 5 ميجابايت كحد أقصى). تُفحص الصورة فورًا بالرؤية الحاسوبية (فحص ذكي للجودة دون قراءة بيانات الهوية) — الاجتياز يدخلك التصويت المجتمعي مباشرة."}
+                      : "ارفع صورة واضحة لوجهك. تُفحص الصورة فورًا بالرؤية الحاسوبية (فحص ذكي للجودة دون قراءة بيانات الهوية) — الاجتياز يدخلك التصويت المجتمعي مباشرة."}
                   </p>
+                  <div className="rounded-2xl border border-sovereign-gold/25 bg-sovereign-gold/[0.06] p-3" aria-label="مجال الرفع">
+                    <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-sovereign-gold">
+                      <Sparkles className="h-3 w-3" />
+                      مجال الرفع
+                    </p>
+                    <p className="mt-1.5 text-[10px] leading-relaxed text-white/60">
+                      JPG / PNG / WebP / GIF — صورة واحدة، 5 ميجابايت كحد أقصى —
+                      SVG و PDF محجوبان (خطر سكربتات مخزّنة) — والتحيين متاح: اسحب
+                      الطلب الجاري وأعد التقديم في أي وقت (بعد التوثيق النهائي لا
+                      يلزم التحيين).
+                    </p>
+                  </div>
                   <Input
                     type="file"
                     accept="image/*"

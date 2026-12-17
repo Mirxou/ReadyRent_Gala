@@ -83,3 +83,5 @@ db/uploads/
 /full-lint.txt
 db/*.db-shm
 db/*.db-wal
+db/custom.db.bak*
+db/custom.db-wal.bak

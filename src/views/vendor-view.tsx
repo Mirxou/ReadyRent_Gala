@@ -45,6 +45,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
 import { formatDZD } from "./types";
+import { KybPanel } from "./kyb-panel";
 
 /**
  * لوحة عمل البائع/الكاشير — مساحة مستقلة عمّا يراه الزبون:
@@ -731,6 +732,9 @@ export function VendorView({
       ) : accounting ? (
         <VendorAccounting report={accounting} />
       ) : null}
+
+      {/* ── توثيق الكيان التجاري KYB — بوابة السحب للمتجر الموثّق ── */}
+      <KybPanel refreshKey={refreshKey} />
 
       {/* ── الطلبات الواردة (عمل الكاشير) ── */}
       <div className="space-y-3">

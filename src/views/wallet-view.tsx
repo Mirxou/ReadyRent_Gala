@@ -143,6 +143,11 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
       });
       const payload = await res.json().catch(() => null);
       if (!res.ok) {
+        if (payload?.code === "KYC_REQUIRED") {
+          setKycBlocked(true);
+          closeDialog();
+          return;
+        }
         setActionError(payload?.error ?? "تعذّر بدء عملية التعبئة");
         return;
       }
@@ -210,6 +215,11 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
         });
         const payload = await res.json().catch(() => null);
         if (!res.ok) {
+          if (payload?.code === "KYC_REQUIRED") {
+            setKycBlocked(true);
+            closeDialog();
+            return;
+          }
           setActionError(payload?.error ?? "تعذّر تنفيذ العملية");
           return;
         }
@@ -262,6 +272,38 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
         <div className="flex items-center gap-3 rounded-[24px] border border-red-500/30 bg-red-500/10 p-6">
           <AlertCircle className="h-5 w-5 text-red-400" />
           <p className="text-sm font-bold text-red-300">{error}</p>
+        </div>
+      )}
+
+      {/* بطاقة إرشادية عند اعتراض بوابة KYC (15-KYC-KYB) — توجيه إلى قسم الهوية */}
+      {kycBlocked && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-sovereign-gold/30 bg-sovereign-gold/10 p-5"
+        >
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="h-5 w-5 shrink-0 text-sovereign-gold" />
+            <div>
+              <p className="text-xs font-black text-sovereign-gold">
+                العمليات المالية تتطلب توثيق الهوية (KYC)
+              </p>
+              <p className="mt-1 text-[11px] font-bold text-white/50">
+                وثّق هويتك من قسم الهوية — ثم أعد التعبئة أو السحب.
+              </p>
+            </div>
+          </div>
+          {onGoIdentity && (
+            <SovereignButton
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setKycBlocked(false);
+                onGoIdentity();
+              }}
+            >
+              الذهاب إلى الهوية
+            </SovereignButton>
+          )}
         </div>
       )}
 

@@ -149,6 +149,86 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════
+// DELETE — تحيين طلب KYB: سحب الطلب الجاري (إعادة رفع وثائق أفضل).
+// محجوب بعد التوثيق النهائي (verified) — سحب الملف الموثّق مع بقاء
+// Vendor.isVerified يخلق فجوة ثقة زائفة. السحب يعيد kybStatus إلى
+// "none" فتُفتح بوابة إعادة التقديم فورًا.
+// ═══════════════════════════════════════════════════════════════
+export async function DELETE(req: NextRequest) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    }
+    if (user.role !== "vendor" && user.role !== "admin") {
+      return NextResponse.json(
+        { error: "توثيق الكيان التجاري مخصّص للبائعين" },
+        { status: 403 }
+      );
+    }
+
+    const vendor = await db.vendor.findFirst({
+      where: { userId: user.id },
+      select: { id: true, kybStatus: true },
+    });
+    if (!vendor) {
+      return NextResponse.json(
+        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
+        { status: 404 }
+      );
+    }
+
+    const latest = await db.kybVerification.findFirst({
+      where: { vendorId: vendor.id },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, status: true },
+    });
+    if (!latest) {
+      return NextResponse.json(
+        { error: "لا يوجد طلب توثيق كيان لسحبه" },
+        { status: 404 }
+      );
+    }
+    if (latest.status === "verified") {
+      return NextResponse.json(
+        { error: "متجرك موثّق بالفعل — لا حاجة للسحب (للتحيين تواصل مع الإدارة)" },
+        { status: 409 }
+      );
+    }
+
+    await db.kybVerification.delete({ where: { id: latest.id } });
+    // إعادة حالة المتجر إلى ما قبل الطلب — فتح بوابة إعادة التقديم
+    if (vendor.kybStatus === "pending") {
+      await db.vendor
+        .update({ where: { id: vendor.id }, data: { kybStatus: "none" } })
+        .catch(() => {});
+    }
+
+    await db.notification
+      .create({
+        data: {
+          userId: user.id,
+          type: "trust",
+          title: "تم سحب طلب توثيق الكيان",
+          message:
+            "سحبت طلب توثيق المتجر السابق بناءً على طلبك — يمكنك إعادة التقديم بوثائق محسّنة في أي وقت.",
+        },
+      })
+      .catch(() => {});
+
+    return NextResponse.json({ ok: true, withdrawn: true });
+  } catch (e) {
+    logger.error("vendors/kyb DELETE", "failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return NextResponse.json(
+      { error: "تعذّر سحب طلب توثيق الكيان — حاول لاحقاً" },
+      { status: 500 }
+    );
+  }
+}
+
 /** POST — تقديم/إعادة تقديم طلب KYB. */
 export async function POST(req: NextRequest) {
   try {

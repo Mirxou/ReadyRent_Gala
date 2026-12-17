@@ -32,6 +32,65 @@ const ALLOWED_MIME_PREFIXES = [
   "data:image/gif",
 ];
 
+// ═══════════════════════════════════════════════════════════════
+// DELETE /api/identity/submit — تحيين الطلب: سحب طلب التوثيق الجاري
+// (إعادة رفع وثائق أفضل). محجوب بعد التوثيق النهائي (verified) —
+// إزالة سجل verified لا تنقص isVerified فتخلق فجوة ثقة زائفة.
+// ═══════════════════════════════════════════════════════════════
+export async function DELETE(req: NextRequest) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
+    }
+
+    const existing = await db.identityVerification.findUnique({
+      where: { userId: user.id },
+      select: { id: true, status: true },
+    });
+    if (!existing) {
+      return NextResponse.json(
+        { error: "لا يوجد طلب توثيق لسحبه" },
+        { status: 404 }
+      );
+    }
+    if (existing.status === "verified") {
+      return NextResponse.json(
+        { error: "هويتك موثّقة بالفعل — لا حاجة للتحيين" },
+        { status: 409 }
+      );
+    }
+
+    // حذف الأصوات أولًا ثم الطلب — منع أيتام صوتية (votes بلا verification)
+    await db.verificationVote
+      .deleteMany({ where: { verificationId: existing.id } })
+      .catch(() => {});
+    await db.identityVerification
+      .delete({ where: { id: existing.id } })
+      .catch(() => {});
+
+    await db.notification
+      .create({
+        data: {
+          userId: user.id,
+          type: "trust",
+          title: "تم سحب طلب التوثيق",
+          message:
+            "سحبت طلب التوثيق السابق بناءً على طلبك — يمكنك تقديم طلب جديد بوثائق محسّنة في أي وقت.",
+        },
+      })
+      .catch(() => {});
+
+    return NextResponse.json({ ok: true, withdrawn: true });
+  } catch (e) {
+    console.error("identity withdraw error:", e);
+    return NextResponse.json(
+      { error: "تعذّر سحب طلب التوثيق — حاول لاحقاً" },
+      { status: 500 }
+    );
+  }
+}
+
 /** POST — مستخدم مسجّل + حد 3 طلبات/ساعة (حماية نمو قاعدة البيانات). */
 export async function POST(req: NextRequest) {
   try {
