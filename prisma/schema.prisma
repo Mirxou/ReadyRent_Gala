@@ -842,6 +842,8 @@ model IdentityVerification {
   id                String    @id @default(cuid())
   userId            String    @unique @map("user_id")
   facePhoto         String    @map("face_photo") // Cloudinary URL (was base64)
+  // بصمة إدراكية aHash 64-bit — كشف تكرار الصورة عبر الحسابات (v8-F، OWASP OAT)
+  phash             String?
   status            String    @default("pending") @map("status") // pending, ai_approved, ai_rejected, community_review, verified, rejected
   aiAnalysis        String?   @map("ai_analysis") // JSON: AI analysis result from VLM
   aiScore           Int       @default(0) @map("ai_score") // 0-100 AI confidence score

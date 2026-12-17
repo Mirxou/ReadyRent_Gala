@@ -3,6 +3,11 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
 import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc-vlm";
+import {
+  verifyImageDocument,
+  hammingDistanceHex,
+  PHASH_NEAR_THRESHOLD,
+} from "@/lib/kyc-upload-guard";
 import { logger } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════
@@ -305,7 +310,10 @@ export async function POST(req: NextRequest) {
     }
 
     // تنظيف الوثائق: نوع صالح + data URL بصيغة مسموحة
-    const docs: { kind: DocKind; dataUrl: string }[] = [];
+    // ── حارس الرفع (v8-D OWASP): فك فعلي عبر sharp لكل وثيقة — magic bytes
+    // + مطابقة الصيغة المُعلنة (منع polyglot) + حد pixel-bomb + بصمة إدراكية
+    // لكل وثيقة (التكرار عبر المتاجر يُكشف في خطوة لاحقة) ──
+    const docs: { kind: DocKind; dataUrl: string; phash: string }[] = [];
     for (const d of incomingDocs) {
       const kind = parseDocKind(d?.kind);
       const dataUrl = typeof d?.dataUrl === "string" ? d.dataUrl : "";
@@ -331,8 +339,17 @@ export async function POST(req: NextRequest) {
           { status: 413 }
         );
       }
+      const guard = await verifyImageDocument(dataUrl, ALLOWED_MIME_PREFIXES);
+      if (!guard.ok) {
+        return NextResponse.json(
+          {
+            error: `«${DOC_KIND_LABELS[kind]}»: ${guard.reason ?? "محتوى غير صالح"}`,
+          },
+          { status: 400 }
+        );
+      }
       if (!docs.some((x) => x.kind === kind)) {
-        docs.push({ kind, dataUrl });
+        docs.push({ kind, dataUrl, phash: guard.phash as string });
       }
     }
     // مستخرج السجل إلزامي (الوثيقة الجوهرية للكيان)
@@ -370,7 +387,9 @@ export async function POST(req: NextRequest) {
     const analyzed: {
       kind: DocKind;
       dataUrl: string;
+      phash: string;
       vlm: { score: number; verdict: string; findings: string[] };
+      duplicateSignal?: "exact" | "near";
     }[] = [];
     let failCount = 0;
     let scoreSum = 0;
@@ -379,6 +398,7 @@ export async function POST(req: NextRequest) {
       analyzed.push({
         kind: d.kind,
         dataUrl: d.dataUrl,
+        phash: d.phash,
         vlm: {
           score: analysis.score,
           verdict: analysis.verdict,
@@ -389,7 +409,61 @@ export async function POST(req: NextRequest) {
       if (analysis.verdict === "fail") failCount++;
     }
     const aiScore = Math.round(scoreSum / analyzed.length);
-    // أي فشل آلي → رفض آلي بالكامل (وثيقة سيئة تُفسد الملف)
+
+    // ── إشارة التكرار عبر المتاجر (v8-F pHash + Hamming) ──
+    // نفس وثيقة السجل/الهوية مرفوعة من متجر آخر = إشارة احتيال
+    // موثقة (OWASP OAT) تُسجَّل في findings فتظهر في طابور الأدمن —
+    // إشارة لا حجب (القرار البشري صاحب السيادة، مبدأ آمن الفشل).
+    try {
+      const otherSubs = await db.kybVerification.findMany({
+        where: { vendorId: { not: vendor.id } },
+        select: { documents: true },
+        orderBy: { createdAt: "desc" },
+        take: 300,
+      });
+      const storedHashes: { phash: string; kind: string }[] = [];
+      for (const sub of otherSubs) {
+        try {
+          const subDocs = JSON.parse(sub.documents) as {
+            phash?: string;
+            kind: string;
+          }[];
+          if (Array.isArray(subDocs)) {
+            for (const sd of subDocs) {
+              if (typeof sd.phash === "string") {
+                storedHashes.push({ phash: sd.phash, kind: sd.kind });
+              }
+            }
+          }
+        } catch {
+          // وثائق قديمة قبل عصر البصمة — تُتجاهل بصمت
+        }
+      }
+      for (const doc of analyzed) {
+        const exact = storedHashes.find((s) => s.phash === doc.phash);
+        const near = exact
+          ? undefined
+          : storedHashes.find(
+              (s) => hammingDistanceHex(s.phash, doc.phash) <= PHASH_NEAR_THRESHOLD
+            );
+        if (exact || near) {
+          doc.duplicateSignal = exact ? "exact" : "near";
+          doc.vlm.findings = [
+            exact
+              ? `وثيقة مطابقة تماماً لوثيقة متجر آخر (${DOC_KIND_LABELS[doc.kind]})`
+              : `وثيقة شبه مطابقة لوثيقة متجر آخر (${DOC_KIND_LABELS[doc.kind]})`,
+            ...doc.vlm.findings,
+          ];
+        }
+      }
+    } catch (dupScanError) {
+      // فشل فحص التكرار لا يمنع التقديم — إشارة تحسينية لا بوابة
+      logger.warn("kyb duplicate scan", "skipped", {
+        error: dupScanError instanceof Error ? dupScanError.message : String(dupScanError),
+      });
+    }
+
+    // أي فشل آلي → رفض آلي بالكامل (وثيقة سيئة تُفسد الملف) — التكرار ليس رفضاً
     const status = failCount > 0 ? "ai_rejected" : "pending";
 
     const submission = await db.kybVerification.create({

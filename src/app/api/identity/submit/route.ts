@@ -7,6 +7,11 @@ import {
   statusFromVerdict,
   type KycAnalysis,
 } from "@/lib/kyc-vlm";
+import {
+  verifyImageDocument,
+  hammingDistanceHex,
+  PHASH_NEAR_THRESHOLD,
+} from "@/lib/kyc-upload-guard";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/identity/submit — تقديم طلب توثيق هوية (صورة وجه)
@@ -144,6 +149,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ── حارس الرفع (v8-D OWASP File Upload Cheat Sheet) ──
+    // فك ترميز فعلي عبر sharp: magic bytes + مطابقة الصيغة المُعلنة
+    // (منع polyglot) + حد pixel-bomb + بصمة إدراكية للتكرار — البادئة
+    // النصية وحدها قابلة للتزوير ولا تكفي معيارياً.
+    const guard = await verifyImageDocument(photoDataUrl, ALLOWED_MIME_PREFIXES);
+    if (!guard.ok) {
+      return NextResponse.json(
+        { error: guard.reason ?? "الصورة غير صالحة" },
+        { status: 400 }
+      );
+    }
+
     // رفض وجود طلب جارٍ (منطق القديم) — وإتاحة إعادة التقديم بعد رفض
     const existing = await db.identityVerification.findUnique({
       where: { userId: user.id },
@@ -170,21 +187,57 @@ export async function POST(req: NextRequest) {
 
     // الفحص الذكي بالرؤية (glm-4.6v) — آمن الفشل: أي خطأ يعيد "review"
     const analysis: KycAnalysis = await analyzeIdPhoto(photoDataUrl);
-    const status = statusFromVerdict(analysis.verdict);
+    let status = statusFromVerdict(analysis.verdict);
+
+    // ── إشارة التكرار عبر الحسابات (v8-F: pHash + Hamming) ──
+    // نفس صورة الوجه من حساب آخر = إشارة احتيال موثقة OWASP OAT:
+    // تُسجَّل للأدمن/المراجعة ولا تُحجب تلقائياً (مبدأ آمن الفشل)، لكنها
+    // تمنع المسار السريع المجتمعي — القرار البشري يتقدم.
+    let duplicateSignal: { kind: "exact" | "near"; note: string } | null = null;
+    if (guard.phash) {
+      const others = await db.identityVerification.findMany({
+        where: { userId: { not: user.id }, phash: { not: null } },
+        select: { id: true, phash: true, status: true },
+        orderBy: { createdAt: "desc" },
+        take: 500,
+      });
+      const exact = others.find((o) => o.phash === guard.phash);
+      const near = exact
+        ? undefined
+        : others.find(
+            (o) => hammingDistanceHex(o.phash as string, guard.phash as string) <= PHASH_NEAR_THRESHOLD
+          );
+      if (exact || near) {
+        duplicateSignal = {
+          kind: exact ? "exact" : "near",
+          note: exact
+            ? "صورة مطابقة تماماً لطلب توثيق حساب آخر"
+            : "صورة شبه مطابقة لطلب توثيق حساب آخر",
+        };
+        // المسار السريع يُحجب — التكرار يمر بمراجعة يدوية بشرية
+        status = "pending";
+      }
+    }
 
     const aiAnalysis: Record<string, unknown> = {
       kind: "vlm_analysis",
       score: analysis.score,
       verdict: analysis.verdict,
-      findings: analysis.findings,
+      findings: duplicateSignal
+        ? [duplicateSignal.note, ...analysis.findings]
+        : analysis.findings,
       at: new Date().toISOString(),
     };
+    if (duplicateSignal) {
+      aiAnalysis.duplicateSignal = duplicateSignal.kind;
+    }
     if (notes) aiAnalysis.notes = notes;
 
     const verification = await db.identityVerification.create({
       data: {
         userId: user.id,
         facePhoto: photoDataUrl, // data URL base64 (بديل Cloudinary المحلي)
+        phash: guard.phash, // بصمة إدراكية — كشف التكرار عبر الحسابات
         status,
         aiAnalysis: JSON.stringify(aiAnalysis),
         aiScore: analysis.score,
@@ -196,11 +249,13 @@ export async function POST(req: NextRequest) {
 
     // رسالة الحالة تتبع نتيجة الفحص الذكي
     const verdictMsg =
-      analysis.verdict === "pass"
+      analysis.verdict === "pass" && !duplicateSignal
         ? "اجتازت صورتك الفحص الذكي — دخلت قائمة التصويت المجتمعي مباشرة (موافقات 5 أعضاء موثّقين تفصلك عن التوثيق)."
         : analysis.verdict === "fail"
           ? `لم تجتز صورتك الفحص الذكي: ${analysis.findings.join(" · ")} — يمكنك تحسين الصورة وإعادة التقديم.`
-          : "تم استلام صورتك وستُراجع يدويًا/مجتمعيًا (تعذّر الفحص الذكي التلقائي).";
+          : duplicateSignal
+            ? `${duplicateSignal.note} — طلبك يخضع للمراجعة اليدوية بحكم تكرار الصورة.`
+            : "تم استلام صورتك وستُراجع يدويًا/مجتمعيًا (تعذّر الفحص الذكي التلقائي).";
 
     await db.notification
       .create({
