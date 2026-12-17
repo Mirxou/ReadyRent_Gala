@@ -78,6 +78,11 @@ export async function createFreshTestUser(): Promise<{
       passwordHash,
       username: `golden_${stamp}`.slice(0, 30),
       role: "customer",
+      // KYC مفعّل (15-KYC-KYB): المسارات المالية (حجز/تعبئة/سحب) مسوّرة
+      // بـ isVerified — مستخدم الاختبار يُولد موثّقاً مباشرة لأن هذه
+      // الاختبارات تستهدف المسار الذهبي المالي، لا مسار التوثيق نفسه
+      // (مسار التوثيق VLM/تصويت مُختبر حياً في commit 2668464).
+      isVerified: true,
     },
   });
   return { id: user.id, email, password };
