@@ -1,0 +1,84 @@
+{
+  "meta": {
+    "key": "kyc-kyb-platforms",
+    "query": "KYC verification / KYB business verification / eKYC topic — stars-sorted",
+    "fetched_at": "2026-12-17T10:00:00.000Z",
+    "tool": "GitHub native search API",
+    "purpose": "منصات KYC/KYB مفتوحة المصدر — مدخلات 15-KYC-KYB-ACTIVATION الجزء الثالث"
+  },
+  "results": [
+    {
+      "full_name": "ballerine-io/ballerine",
+      "url": "https://github.com/ballerine-io/ballerine",
+      "stars": 2456,
+      "language": "TypeScript",
+      "archived": true,
+      "note": "README يصرح: 'undergoing a major rebuild and not actively supported' — YC-backed، المرجع المعماري الأهم (workflow engine + rule engine + back office manual review + KYC/KYB collection flows + resubmission flow) لكن لا يُبنى عليه مباشرة",
+      "topics": ["kyc", "kyb", "idv", "rule-engine", "case-management", "onboarding", "orchestration", "sdk"],
+      "relevance": "المرجع المعماري: طابور مراجعة يدوية + قرار approve/reject/resubmission — نفس نمط KYB عندنا"
+    },
+    {
+      "full_name": "FaceOnLive/IDV-Agent",
+      "url": "https://github.com/FaceOnLive/IDV-Agent",
+      "stars": 719,
+      "language": "JavaScript",
+      "archived": false,
+      "note": "self-hosted IDV: 6 محركات (face match 1:1, liveness, face search 1:N, ID doc reading OCR/MRZ 10k+ نوع, doc liveness, age) — Docker + REST + MCP؛ ترخيص per-request تجاري؛ 'identity data never leaves your systems'",
+      "relevance": "الخيار الجاهز لـ OCR/MRZ self-hosted عند الحاجة مستقبلاً (المسار الاختياري المرحلة 3)"
+    },
+    {
+      "full_name": "checkmarble/marble",
+      "url": "https://github.com/checkmarble/marble",
+      "stars": 639,
+      "language": "HTML",
+      "archived": false,
+      "note": "محرك قرار آني للـ fraud/AML: قواعد + case management + realtime + self-hosted — البديل النشط لـ Ballerine في طبقة القواعد",
+      "relevance": "مرجع نشط لقواعد القرار المخاطر عند التوسع"
+    },
+    {
+      "full_name": "obsTR/BioVerify",
+      "url": "https://github.com/obsTR/BioVerify",
+      "stars": 301,
+      "language": "Python",
+      "archived": false,
+      "note": "كاشف deepfake عبر rPPG (نبض القلب عن بعد) — passive liveness ببصمة بيولوجية بدل آثار البكسل",
+      "relevance": "أبحاث liveness — غير مطلوب الآن"
+    },
+    {
+      "full_name": "mocharil/KYC-KYB-Automation",
+      "url": "https://github.com/mocharil/KYC-KYB-Automation",
+      "stars": 7,
+      "language": "Python",
+      "archived": false,
+      "note": "FastAPI: OCR بطاقة + face compare + تحليل وثائق أعمال عبر Vertex AI",
+      "relevance": "نموذج مرجعي صغير لخط أنابيب KYC+KYB موحد"
+    },
+    {
+      "full_name": "krishianjan/verify-KYB-",
+      "url": "https://github.com/krishianjan/verify-KYB-",
+      "stars": 2,
+      "language": "Python",
+      "archived": false,
+      "note": "منصة KYB: FastAPI+Next.js، risk scoring + report generation + agentic AI",
+      "relevance": "يؤكد نمط Next.js في واجهات KYB (مثلنا)"
+    },
+    {
+      "full_name": "FinAuth-SDK/kyc-compliance-handbook",
+      "url": "https://github.com/FinAuth-SDK/kyc-compliance-handbook",
+      "stars": 42,
+      "language": null,
+      "archived": false,
+      "note": "كتيب عملي: KYC/KYB/AML screening/KYT/التحقق الحيوي للـ fintech — مواءم مع FATF (الأعمدة الأربعة في وثيقتنا)",
+      "relevance": "مصدر معياري للمراجعة المستمرة ongoing monitoring (العمود الرابع FATF)"
+    },
+    {
+      "full_name": "Wonderfulian/kbv-server",
+      "url": "https://github.com/Wonderfulian/kbv-server",
+      "stars": 1,
+      "language": "TypeScript",
+      "archived": false,
+      "note": "MCP server يتحقق من الشركات الكورية عبر NTS الرسمي آنياً",
+      "relevance": "دليل أرض الواقع: حيث توجد API رسمية (كوريا) تُستغل — الجزائر لا تتوفر لها API CNRC/DGI عامة فالقرار البشري يبقى سليماً"
+    }
+  ]
+}

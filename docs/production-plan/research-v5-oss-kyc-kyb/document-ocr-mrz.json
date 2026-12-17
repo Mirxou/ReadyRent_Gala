@@ -1,0 +1,77 @@
+{
+  "meta": {
+    "key": "document-ocr-mrz",
+    "query": "mrz passport / document verification OCR — stars-sorted",
+    "fetched_at": "2026-12-17T10:05:00.000Z",
+    "tool": "GitHub native search API",
+    "purpose": "قراءة وثائق الهوية OCR/MRZ self-hosted — للمرحلة الاختيارية من تفعيل KYC/KYB"
+  },
+  "results": [
+    {
+      "full_name": "FaceOnLive/ID-Card-Passport-Recognition-SDK-Linux",
+      "url": "https://github.com/FaceOnLive/ID-Card-Passport-Recognition-SDK-Linux",
+      "stars": 276,
+      "language": "Python",
+      "archived": false,
+      "note": "on-premise REST (Docker): OCR + MRZ + driver license + document liveness — كلياً offline",
+      "relevance": "المرشح الأول لخدمة OCR مصغرة self-hosted (نمط mini-service) عند الحاجة — تجاري الترخيص"
+    },
+    {
+      "full_name": "FaceOnLive/ID-Card-Passport-Recognition-SDK-Android",
+      "url": "https://github.com/FaceOnLive/ID-Card-Passport-Recognition-SDK-Android",
+      "stars": 393,
+      "language": "Kotlin",
+      "archived": false,
+      "note": "AAR offline للتطبيق المحمول مستقبلاً"
+    },
+    {
+      "full_name": "Arg0s1080/mrz",
+      "url": "https://github.com/Arg0s1080/mrz",
+      "stars": 398,
+      "language": "Python",
+      "archived": false,
+      "note": "مولّد/مدقق MRZ TD1/TD2/TD3/MRVA/MRVB + transliteration ICAO — يتحقق من صحة checksum سطور MRZ",
+      "relevance": "قابل للدمج للتحقق الصيغي من MRZ الجواز إن أضفنا الجوازات لوثائق KYC"
+    },
+    {
+      "full_name": "sivakumar-mahalingam/fastmrz",
+      "url": "https://github.com/sivakumar-mahalingam/fastmrz",
+      "stars": 176,
+      "language": "Python",
+      "archived": false,
+      "note": "استخراج MRZ من صورة الوثيقة (OpenCV+Tesseract)"
+    },
+    {
+      "full_name": "alsenet-labs/mrz-scanner",
+      "url": "https://github.com/alsenet-labs/mrz-scanner",
+      "stars": 122,
+      "language": "TypeScript",
+      "archived": false,
+      "note": "كشف + OCR + parse لـ MRZ client/server side — الأقرب لغويًا لـ stackنا (TS)",
+      "relevance": "خيار TS خفيف إذا احتجنا MRZ دون خدمة Python"
+    },
+    {
+      "full_name": "evermeer/PassportScanner",
+      "url": "https://github.com/evermeer/PassportScanner",
+      "stars": 473,
+      "language": "Swift",
+      "archived": false,
+      "note": "iOS MRZ scanner"
+    },
+    {
+      "full_name": "Mattijah/QKMRZScanner",
+      "url": "https://github.com/Mattijah/QKMRZScanner",
+      "stars": 152,
+      "language": "Swift",
+      "archived": false
+    },
+    {
+      "full_name": "jllarraz/AndroidPassportReader",
+      "url": "https://github.com/jllarraz/AndroidPassportReader",
+      "stars": 136,
+      "language": "Kotlin",
+      "archived": false
+    }
+  ],
+  "conclusion": "MRZ parsing ناضج في TS/Python؛ البطاقة الوطنية الجزائرية محلية التنسيق (لا MRZ قياسي مثل TD1 في كل الإصدارات) → الاستخراج الآلي للأرقام يظل اختياريًا والقرار البشري أساسي — متوافق مع مبدأ الخصوصية عندنا (VLM لا يستخرج أرقامًا)"
+}

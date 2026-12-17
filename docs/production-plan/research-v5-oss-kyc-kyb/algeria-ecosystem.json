@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "key": "algeria-ecosystem",
+    "query": "algeria in:description stars:>50 — stars-sorted",
+    "fetched_at": "2026-12-17T10:18:00.000Z",
+    "tool": "GitHub native search API",
+    "purpose": "البيئة الجزائرية مفتوحة المصدر — أرض الواقع DZ: لا مزود KYC محلي مفتوح ولا eID API عام"
+  },
+  "results": [
+    {
+      "full_name": "othmanus/algeria-cities",
+      "url": "https://github.com/othmanus/algeria-cities",
+      "stars": 653,
+      "language": "PHP",
+      "archived": false,
+      "note": "كل الولايات/الدوائر/البلديات بالتقسيم الرسمي — csv/xlsx/json/sql/php"
+    },
+    {
+      "full_name": "test-bit-sys/algeria-geo",
+      "url": "https://github.com/test-bit-sys/algeria-geo",
+      "stars": 236,
+      "language": "Python",
+      "archived": false,
+      "note": "69 ولاية + 538 دائرة + 1541 بلدية مع بحث عربي/فرنسي + حدود إدارية — مكتبات Python+TS"
+    },
+    {
+      "full_name": "bighadj22/Wocart",
+      "url": "https://github.com/bighadj22/Wocart",
+      "stars": 443,
+      "language": "TypeScript",
+      "archived": false,
+      "note": "منصة تجارة إلكترونية COD-first للجزائر (TypeScript) — مرجع: كيف يتعامل DZ مع الدفع عند الاستلام والثقة بلا KYC كامل",
+      "relevance": "درس: السوق الجزائري يعمل COD غالبًا — KYC الصارم عندنا ميزة تمييز (ضمان رقمي) لا عقبة"
+    },
+    {
+      "full_name": "algeriatech/awesome-algeria",
+      "url": "https://github.com/algeriatech/awesome-algeria",
+      "stars": 126,
+      "archived": false,
+      "note": "قائمة منسقة لمشاريع المطورين الجزائريين"
+    },
+    {
+      "full_name": "PiteurStudio/CourierDZ",
+      "url": "https://github.com/PiteurStudio/CourierDZ",
+      "stars": 87,
+      "language": "PHP",
+      "archived": false,
+      "note": "عميل PHP لتكامل شركات الشحن الجزائرية (Yalidine/ZR/Ecotrack/Mayesto/Procolis)",
+      "relevance": "إشارة ثقة تشغيلية لاحقة: تتبع تسليم فعلي للبضائع المستأجرة = layer ثقة فوق escrow"
+    },
+    {
+      "full_name": "dzcode-io/leblad",
+      "url": "https://github.com/dzcode-io/leblad",
+      "stars": 72,
+      "language": "JavaScript",
+      "archived": false,
+      "note": "مكتبة JS: المناطق الإدارية الجزائرية + matricule + الرموز البريدية",
+      "relevance": "تحقق صيغي للعنوان الجزائري في KYB (city/wilaya) لو أردنا إثراءً محليًا"
+    },
+    {
+      "full_name": "alger-ia/dziribert",
+      "url": "https://github.com/alger-ia/dziribert",
+      "stars": 186,
+      "language": "Python",
+      "archived": false,
+      "note": "نموذج لغة جزائري درجة مسبقة (NLP دارجة) — خارج النطاق الحالي"
+    }
+  ],
+  "conclusion": "لا يوجد في GitHub أي: مزود KYC جزائري API، أو SDK تحقق سجل تجاري CNRC، أو eID/state API — يؤكد أرض الواقع في 15-KYC-KYB: القرار الرقمي (مطابقة RC/NIF) يبقى بشريًا عبر طابور المراجعة. أقرب إشارة DZ عملية: CourierDZ للتتبع وWocart لنمط COD."
+}

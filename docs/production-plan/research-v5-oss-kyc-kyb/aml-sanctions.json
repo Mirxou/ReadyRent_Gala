@@ -1,0 +1,63 @@
+{
+  "meta": {
+    "key": "aml-sanctions",
+    "query": "opensanctions / topic:aml — stars-sorted",
+    "fetched_at": "2026-12-17T10:12:00.000Z",
+    "tool": "GitHub native search API",
+    "purpose": "فحص العقوبات/PEP (AML) — العمود الرابع FATF: المراقبة المستمرة (متأخر عن المرحلة الحالية)"
+  },
+  "results": [
+    {
+      "full_name": "opensanctions/opensanctions",
+      "url": "https://github.com/opensanctions/opensanctions",
+      "stars": 904,
+      "language": "Python",
+      "archived": false,
+      "note": "قاعدة بيانات مفتوحة: عقوبات دولية + PEPs + personas of interest — محدثة باستمرار",
+      "relevance": "مصدر البيانات المعياري عند تفعيل فحص العقوبات"
+    },
+    {
+      "full_name": "opensanctions/yente",
+      "url": "https://github.com/opensanctions/yente",
+      "stars": 195,
+      "language": "Python",
+      "archived": false,
+      "note": "API لـ OpenSanctions: بحث كيانات + مطابقة دفعية (bulk matching) — self-hostable، يدعم Reconciliation API spec",
+      "relevance": "المرشح الجاهز لخدمة فحص AML مصغرة self-hosted عند الحاجة (بديل SaaS مدفوع)"
+    },
+    {
+      "full_name": "moov-io/watchman",
+      "url": "https://github.com/moov-io/watchman",
+      "stars": 539,
+      "language": "Go",
+      "archived": false,
+      "note": "AML/CTF/KYC/OFAC بحث في قوائم المراقبة كخدمة API — تشغيل ذاتي بسيط",
+      "relevance": "بديل Go خفيف؛ دمجه يعني خدمة إضافية — يؤجل"
+    },
+    {
+      "full_name": "checkmarble/marble",
+      "url": "https://github.com/checkmarble/marble",
+      "stars": 639,
+      "language": "HTML",
+      "archived": false,
+      "note": "(مكرر من منصات) محرك قرار آني — يجمع AML case management + rules"
+    },
+    {
+      "full_name": "opensanctions/followthemoney",
+      "url": "https://github.com/opensanctions/followthemoney",
+      "stars": 131,
+      "language": "Python",
+      "archived": false,
+      "note": "نموذج بيانات لرسوم كيانات التحقيق — يُستخدم من OpenSanctions وOpenAleph"
+    },
+    {
+      "full_name": "opensanctions/rigour",
+      "url": "https://github.com/opensanctions/rigour",
+      "stars": 74,
+      "language": "Python",
+      "archived": false,
+      "note": "تنقية/تحقق بيانات: أسماء/لغات/معرفات — مفيد لتوحيد الأسماء العربية/اللاتينية قبل المطابقة"
+    }
+  ],
+  "conclusion": "المراقبة المستمرة (ongoing monitoring) غير مفعلة عندنا — عند الإلزام التنظيمي الفعلي: yente self-hosted هي الخطة (نمط mini-service). لا يُبنى الآن."
+}

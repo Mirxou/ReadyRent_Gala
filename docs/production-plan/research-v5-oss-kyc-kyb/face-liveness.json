@@ -1,0 +1,70 @@
+{
+  "meta": {
+    "key": "face-liveness",
+    "query": "deepface / insightface / face liveness topic:ekyc — stars-sorted",
+    "fetched_at": "2026-12-17T10:10:00.000Z",
+    "tool": "GitHub native search API",
+    "purpose": "محركات مطابقة الوجه/liveness self-hosted — مستوى EDD مستقبلي (غير مطلوب في المرحلة الحالية)"
+  },
+  "results": [
+    {
+      "full_name": "deepinsight/insightface",
+      "url": "https://github.com/deepinsight/insightface",
+      "stars": 30448,
+      "language": "Python",
+      "archived": false,
+      "note": "SOTA face analysis (ArcFace/RetinaFace) — التحقق 1:1 ممكن عبر embeddings",
+      "relevance": "أثقل من الحاجة الحالية؛ مرجع قياسي إذا طُلب face-match آلي"
+    },
+    {
+      "full_name": "serengil/deepface",
+      "url": "https://github.com/serengil/deepface",
+      "stars": 23813,
+      "language": "Python",
+      "archived": false,
+      "note": "خفيف: face recognition + verify (Facenet/ArcFace/VGG) + attributes — سطر استدعاء واحد",
+      "relevance": "الخيار العملي إذا أردنا خدمة face-match مصغرة (Python mini-service) لاحقًا"
+    },
+    {
+      "full_name": "Faceplugin-ltd/FaceRecognition-LivenessDetection-Android",
+      "url": "https://github.com/Faceplugin-ltd/FaceRecognition-LivenessDetection-Android",
+      "stars": 476,
+      "language": "Kotlin",
+      "archived": false,
+      "note": "on-device 1:1 + 1:N + PAD — on-premise بالكامل"
+    },
+    {
+      "full_name": "FaceOnLive/Face-Recognition-SDK-Android",
+      "url": "https://github.com/FaceOnLive/Face-Recognition-SDK-Android",
+      "stars": 481,
+      "language": "Kotlin",
+      "archived": false
+    },
+    {
+      "full_name": "SthPhoenix/InsightFace-REST",
+      "url": "https://github.com/SthPhoenix/InsightFace-REST",
+      "stars": 629,
+      "language": "Python",
+      "archived": false,
+      "note": "InsightFace كخدمة REST مع TensorRT في Docker — نمط mini-service جاهز",
+      "relevance": "قناعة معمارية: الوجه الآلي = خدمة Docker منفصلة تُستدعى، لا داخل Next.js — يطابق فلسفة mini-services عندنا"
+    },
+    {
+      "full_name": "FaceOnLive/Face-Liveness-Detection-SDK-Linux",
+      "url": "https://github.com/FaceOnLive/Face-Liveness-Detection-SDK-Linux",
+      "stars": 370,
+      "language": "Python",
+      "archived": false,
+      "note": "anti-spoofing من صورة واحدة (صورة مطبوعة/شاشة/قناع) — REST Docker"
+    },
+    {
+      "full_name": "FaceOnLive/DeepFake-Detection-SDK-Linux",
+      "url": "https://github.com/FaceOnLive/DeepFake-Detection-SDK-Linux",
+      "stars": 287,
+      "language": "Python",
+      "archived": false,
+      "note": "كشف deepfake on-premise"
+    }
+  ],
+  "conclusion": "الحاجة الحالية (تحقق صورة الهوية = VLM جودة فقط) مستقرة. مطابقة الوجه الآلية مستوى EDD لاحق عبر DeepFace/InsightFace-REST كخدمة مصغرة عند الحاجة — لا تُدخل الآن لتجنب التعقيد وبيومترية حساسة بلا مطلب قانوني حالي"
+}

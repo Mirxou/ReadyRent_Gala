@@ -1,0 +1,79 @@
+{
+  "meta": {
+    "key": "upload-security",
+    "query": "clamav / topic:file-upload stars-sorted",
+    "fetched_at": "2026-12-17T10:16:00.000Z",
+    "tool": "GitHub native search API",
+    "purpose": "أمن رفع الوثائق (مجال الرفع) — مدخل مباشر لقرار إمكانية رفع الوثائق الإثباتية أو تحيينها ومجال رفعها"
+  },
+  "results": [
+    {
+      "full_name": "Cisco-Talos/clamav",
+      "url": "https://github.com/Cisco-Talos/clamav",
+      "stars": 7881,
+      "language": "C",
+      "archived": false,
+      "note": "مضاد فيروسات مفتوح المصدر (GPLv2) — فحص الملفات المرفوعة قبل القبول"
+    },
+    {
+      "full_name": "pompelmi/pompelmi",
+      "url": "https://github.com/pompelmi/pompelmi",
+      "stars": 681,
+      "language": "JavaScript",
+      "archived": false,
+      "note": "فحص ClamAV لـ Node.js بنداء دالة واحدة — صفر اعتماديات، مدخلات مكتوبة بـ TS، محلي أو Docker/clamd",
+      "relevance": "المرشح الأول لفحص الفيروسات داخل مسار رفع الوثائق عندنا (نفس بيئة Node) — يُدمج عند تفعيل ميزة الرفع الحقيقية إن لزم"
+    },
+    {
+      "full_name": "kylefarris/clamscan",
+      "url": "https://github.com/kylefarris/clamscan",
+      "stars": 287,
+      "language": "JavaScript",
+      "archived": false,
+      "note": "مكتبة ClamAV robust لـ Node (clamd TCP/محلي + failover)"
+    },
+    {
+      "full_name": "rfxn/linux-malware-detect",
+      "url": "https://github.com/rfxn/linux-malware-detect",
+      "stars": 1584,
+      "language": "Shell",
+      "archived": false,
+      "note": "ماسح متعدد المحركات (YARA/ClamAV/MD5/HEX) بمراقبة inotify — مستوى خادم لا تطبيق"
+    },
+    {
+      "full_name": "pqina/filepond",
+      "url": "https://github.com/pqina/filepond",
+      "stars": 16401,
+      "language": "TypeScript",
+      "archived": false,
+      "note": "مكتبة رفع مرنة مع معاينات + تقدم + فلترة أنواع client-side",
+      "relevance": "خيار UX لرفع الوثائق (لكن عندنا مكوّن رفع مخصص + shadcn يكفي — لا إضافة مكتبة ثقيلة دون حاجة)"
+    },
+    {
+      "full_name": "react-dropzone/react-dropzone",
+      "url": "https://github.com/react-dropzone/react-dropzone",
+      "stars": 11022,
+      "language": "TypeScript",
+      "archived": false,
+      "note": "drag-drop بسيط HTML5 — خفيف ومناسب لو احتجنا تحسين UX الرفع (accept/multiple/maxSize أصلًا مدمجة)"
+    },
+    {
+      "full_name": "node-formidable/formidable",
+      "url": "https://github.com/node-formidable/formidable",
+      "stars": 7174,
+      "language": "JavaScript",
+      "archived": false,
+      "note": "parser multipart الأكثر استخدامًا — لا حاجة إليه: Next.js 16 route handlers تتعامل مع FormData أصلاً"
+    },
+    {
+      "full_name": "fengyuanchen/compressorjs",
+      "url": "https://github.com/fengyuanchen/compressorjs",
+      "stars": 5786,
+      "language": "JavaScript",
+      "archived": false,
+      "note": "ضغط الصور client-side قبل الرفع — يقلل حجم dataUrl قبل إرسال الهوية",
+      "relevance": "تحسين اختياري: ضغط صور الهوية في identity/KYB قبل upload لتقليل الحجم"
+    }
+  ],
+  "conclusion": "المعادلة المعيارية لمجال الرفع الآمن (المستخلصة): MIME whitelist صريح + حجم أقصى + تحقق magic bytes لا الامتداد فقط + فحص ClamAV (pompelmi) عند الحاجة + تخزين خارج public/ + تعطيل تنفيذ — كلها قابلة للتنفيذ داخل stackنا الحالي دون خدمات خارجية"
+}

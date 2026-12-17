@@ -1,0 +1,47 @@
+{
+  "meta": {
+    "key": "e-signature-ssi",
+    "query": "document signing stars:>1000 / did-jwt / waltid — stars-sorted",
+    "fetched_at": "2026-12-17T10:14:00.000Z",
+    "tool": "GitHub native search API",
+    "purpose": "التوقيع الرقمي للعقود + هوية ذاتية السيادة — مقارنة مع نظام عقودنا (fingerprint SHA-256 + signature-pad)"
+  },
+  "results": [
+    {
+      "full_name": "docusealco/docuseal",
+      "url": "https://github.com/docusealco/docuseal",
+      "stars": 19355,
+      "language": "Ruby",
+      "archived": false,
+      "note": "بديل DocuSign مفتوح: إنشاء/تعبئة/توقيع وثائق رقمية — self-hosted، Rails"
+    },
+    {
+      "full_name": "documenso/documenso",
+      "url": "https://github.com/documenso/documenso",
+      "stars": 16128,
+      "language": "TypeScript",
+      "archived": false,
+      "note": "الأقرب لـ stackنا: TypeScript + Next.js + Prisma + next-auth + PAdES standard + self-hosted — لكن PostgreSQL",
+      "relevance": "مرجع TS الأول لأي ترقية مستقبلية لتوقيع PDF مضمّن (PAdES) فوق نظام fingerprint الحالي — دروس: ترقيم إصدارات الوثيقة + تدفق الموقّعين"
+    },
+    {
+      "full_name": "walt-id/waltid-identity",
+      "url": "https://github.com/walt-id/waltid-identity",
+      "stars": 333,
+      "language": "Kotlin",
+      "archived": false,
+      "note": "Apache-2.0: بنية هوية رقمية + محفظة بيانات اعتماد قابلة للتحقق (eIDAS 2 / EUDI wallet)",
+      "relevance": "رؤية مستقبلية: بيانات اعتماد قابلة للتحقق للـ verified users — خارج النطاق الحالي"
+    },
+    {
+      "full_name": "decentralized-identity/did-jwt",
+      "url": "https://github.com/decentralized-identity/did-jwt",
+      "stars": 372,
+      "language": "TypeScript",
+      "archived": false,
+      "note": "إنشاء/تحقق JWT مع اعتمادات DID قابلة للتحقق W3C — TS نقي",
+      "relevance": "لو أردنا لاحقًا 'شارة موثّق' قابلة للتحقق cryptographically خارج قاعدة بياناتنا (verifiable credential للبائع)"
+    }
+  ],
+  "conclusion": "نظامنا الحالي (عقد + SHA-256 fingerprint + توقيع بالرسم في signature-pad) يغطي الحاجة. Documenso = مرجع الترقية (إصدارات + PAdES)، did-jwt = مسار الاعتمادات القابلة للتحقق لاحقًا."
+}

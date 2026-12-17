@@ -1,0 +1,28 @@
+{
+  "generated": "2026-12-17T10:30:00.000Z",
+  "queries": 11,
+  "tool": "GitHub native API (search_repositories + get_file_contents)",
+  "purpose": "KYC/KYB OSS LANDSCAPE AUDIT — raw input for 15-KYC-KYB-ACTIVATION.md (الجزء الثالث), real stars/archived/README data",
+  "summary": [
+    { "key": "kyc-kyb-platforms", "results": 8 },
+    { "key": "document-ocr-mrz", "results": 8 },
+    { "key": "face-liveness", "results": 7 },
+    { "key": "aml-sanctions", "results": 6 },
+    { "key": "e-signature-ssi", "results": 4 },
+    { "key": "upload-security", "results": 8 },
+    { "key": "algeria-ecosystem", "results": 7 }
+  ],
+  "top_findings": {
+    "kyc_kyb_platform": {
+      "reference_architecture": "ballerine-io/ballerine (2456★) — ARCHIVED: undergoing major rebuild, not actively supported",
+      "active_alternative": "checkmarble/marble (639★, self-hosted, active) for risk decision engine + case management",
+      "self_hosted_idv": "FaceOnLive/IDV-Agent (719★) — 6 engines, Docker+REST+MCP, per-request license, data stays on-prem"
+    },
+    "stack_compatibility": [
+      "pompelmi (681★, JS/TS) — ClamAV scan of uploads with one function call, fits our Next.js upload route",
+      "documenso (16128★, TypeScript+Next.js+Prisma) — closest stack match for e-signature reference",
+      "react-dropzone (11022★, TS) / filepond (16401★) — upload UX with client-side validation"
+    ],
+    "dz_reality": "لا يوجد مزود KYC جزائري مفتوح المصدر ولا eID API عام — المراجعة البشرية للقرار الرقمي تبقى النمط السليم (كما في 15-KYC-KYB §الجزء الثالث)"
+  }
+}
