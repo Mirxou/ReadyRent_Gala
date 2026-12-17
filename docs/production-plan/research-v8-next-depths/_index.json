@@ -1,0 +1,30 @@
+{
+  "generated": "2026-12-17T13:35:00.000Z",
+  "series": "research-v8-next-depths — «اكمل الغوص في دوائر إضافية اكثر واعمق وسجل كل شيء في ملف التطوير» بعد v5 (GitHub OSS) وv6 (توسيع+فجوة) وv7 (معايير+قانون+HF+npm)",
+  "protocol": "27/27 استعلام ويب ناجح من أول محاولة + تحقق GitHub API منفصل (github-verification.json — نجوم/أرشفة/تحديث حقيقية)",
+  "new_circles_vs_v7": [
+    "A. WebAuthn/Passkeys (SimpleWebAuthn) — مسار AAL2 المقاوم للتصيد (لم يُغطَ في أي جولة سابقة)",
+    "B. TOTP 2FA (otpauth + privacyIDEA) — الجناح المرن لAAL2",
+    "C. مخزن الكائنات ذاتي الاستضافة — MinIO المؤرشف + SeaweedFS الخلف النشط + presigned URLs",
+    "D. OWASP ASVS V14 (1.12.2) + File Upload Cheat Sheet + OAT — قائمة تحقق موثقة لعناصر T1 عندنا",
+    "E. حماية PoW من البوتات (ALTCHA + Cap + Friendly Captcha) — بديل reCAPTCHA متوافق 18-07",
+    "F. البصمة الإدراكية للصور (blockhash-js) — كشف نفس وثيقة الهوية عبر حسابين (ربط احتيال)",
+    "G. مخططات تدفق KYC التجارية (Sumsub/Veriff/Onfido) — أنماط applicant/level/webhooks لمحاكاتها",
+    "H. حراسة المفاتيح — Vault BSL + envelope encryption + age/sops",
+    "I. سياسة تجديد KYC (تحيين) — periodic refresh المرن بالمخاطر + محفزات الأحداث + انتهاء صلاحية الوثيقة"
+  ],
+  "top_findings": {
+    "storage_game_changer": "minio/minio (61214★) مؤرشف فعلياً عبر API (تحول MiniCorp) — SeaweedFS (36633★، نشط اليوم) هو الخلف الاصح؛ أنماط الرفع: presigned URL من المتصفح مباشرة (لا base64 عبر API عندنا = إصلاح معماري للتحيين مستقبلاً) + versioning للوثائق المحدثة",
+    "aal2_champion": "MasterKale/SimpleWebAuthn (2419★ TS نشط) — WebAuthn/passkeys مقاوم للتصيد = معيار AAL2 الفعلي (idmanagement.gov: TOTP قابل للتصيد، passkeys لا)؛ otpauth (1495★ نشط اليوم) للTOTP عند تقييد الأجهزة — كلاهما في-process بلا خدمات إضافية",
+    "bot_shield_discovery": "ALTCHA (2969★ MIT، GDPR + WCAG 2.2 AA، ذاتي الاستضافة، بلا كوكيز) + اكتشاف Cap (tiagozip/cap، 8744★!) — حماية مسارات التقديم (identity/kyb) من البوتات بPoW متوافق 18-07 — بديل كامل عن reCAPTCHA",
+    "fraud_linkage": "blockhash-js (174★ JS) — pHash ومسافة Hamming: نفس صورة الوثيقة من حسابين → إشارة في طابور الأدمن (يكمّل FingerprintJS بصمة الجهاز من v7: بصمة جهاز + بصمة صورة = ربط مزدوج للمحظورين العائدين)",
+    "commercial_blueprint": "النمط الموحد عند Sumsub/Veriff/Onfido: applicant + level + خطوات + قرار عبر webhook + استعلام status fallback — طابورنا (submit→VLM→queue→decision) يطابق النمط؛ ما نستورده: مفهوم level (متدرج) وwebhook أحداث وstatus polling",
+    "key_custody_verdict": "Vault نشط لكن رخصته BSL (غير OSI-مفتوحة؛ تتحول MPL بعد سنوات) — الأنسب لقياسنا: envelope encryption بتسلسل هرمي مفاتيح (master key معزولة rotated سنوياً + DEK لكل وثيقة، AES-256-GCM — مطابق أصلاً لخطة T1 عندنا)",
+    "refresh_policy": "لا فترة إلزامية موحدة (FinCEN/EY: التجديد حسب المخاطر) — النمط: periodic review مجدول + محفزات حدثية + انتهاء صلاحية الوثيقة → عندنا: تحيين KybVerification الموثق أصلاً + إضافة scheduled re-check سنوي خفيف"
+  },
+  "tier_plan_update": {
+    "T1_additions": "ALTCHA PoW على مسارات التقديم؛ otpauth TOTP اختياري؛ blockhash-js لإشارة التكرار؛ envelope encryption بمستويات مفاتيح",
+    "T2_additions": "SeaweedFS (لا MinIO المؤرشف) خلف Caddy مع versioning للتحيين؛ privacyIDEA فقط عند التوسع",
+    "T3_unchanged": "محركات liveness/OCR التجارية بشهادة iBeta — كما في v7"
+  }
+}

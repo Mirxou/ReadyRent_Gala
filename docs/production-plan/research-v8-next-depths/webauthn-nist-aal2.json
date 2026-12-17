@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "key": "webauthn-nist-aal2",
+    "query": "passkeys WebAuthn NIST AAL2 phishing resistant authentication vs TOTP",
+    "fetched_at": "2026-12-17T14:46:51.720Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.idmanagement.gov/playbooks/altauthn",
+      "name": "Phishing-Resistant Authenticator Playbook",
+      "snippet": "These phishable and replayable authentication options used by most agencies include SMS or voice one-time pins (OTP), Time-based OTP (TOTP) for ...",
+      "host_name": "www.idmanagement.gov",
+      "date": "Feb 15, 2024",
+      "rank": 0
+    },
+    {
+      "url": "https://www.authsignal.com/authentication-101/what-are-passkeys",
+      "name": "What are Passkeys? | Authentication 101",
+      "snippet": "Passkeys are FIDO credentials that use public-key cryptography to provide phishing-resistant, passwordless sign-in to websites and apps.",
+      "host_name": "www.authsignal.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://workos.com/blog/authentication-methods-standards-providers-2026-guide",
+      "name": "Authentication methods, standards, and providers: A 2026 guide",
+      "snippet": "Passkeys and hardware security keys are phishing resistant, authenticator-app codes resist stolen passwords but can be relayed by a phishing ...",
+      "host_name": "workos.com",
+      "date": "Dec 15, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://pages.nist.gov/800-63-4/sp800-63b.html",
+      "name": "NIST Special Publication 800-63B",
+      "snippet": "Applications assessed at AAL2 must offer a phishing-resistant authentication. AAL2 SHALL be replay-resistant,",
+      "host_name": "pages.nist.gov",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://fidoalliance.org/nist-cites-phishing-resistance-of-synced-passkeys-in-digital-identity-guidelines-update",
+      "name": "NIST cites phishing resistance of synced passkeys in Digital Identity",
+      "snippet": "Crucially, the NIST supplement also cites that synced passkeys deployed in a manner consistent with the guidelines as being phishing resistant.",
+      "host_name": "fidoalliance.org",
+      "date": "Apr 22, 2024",
+      "rank": 4
+    },
+    {
+      "url": "https://identitychallengecard.avatier.com/en/blog/pros-and-cons-otp",
+      "name": "OTP Authentication in 2026: Pros, Cons, and Better Alternatives",
+      "snippet": "Passkeys (FIDO2 / WebAuthn) are phishing-resistant by design and reach AAL2 with syncable variants or AAL3 with device-bound hardware keys.",
+      "host_name": "identitychallengecard.avatier.com",
+      "date": "Aug 29, 2025",
+      "rank": 5
+    },
+    {
+      "url": "https://www.sentinelone.com/cybersecurity-101/identity-security/what-is-webauthn",
+      "name": "What Is WebAuthn? Definition, Examples & Best Practices",
+      "snippet": "WebAuthn is the W3C standard for passwordless, phishing-resistant web authentication. Learn how it works, common mistakes, and deployment ...",
+      "host_name": "www.sentinelone.com",
+      "date": "Aug 28, 2026",
+      "rank": 6
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "key-custody-best-practice",
+    "query": "application data encryption key management best practices AES-256-GCM envelope",
+    "fetched_at": "2026-12-17T14:47:30.912Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://docs.cloud.google.com/kms/docs/envelope-encryption",
+      "name": "Envelope encryption | Cloud Key Management Service",
+      "snippet": "For best practice, use 256-bit Advanced Encryption Standard (AES-256) cipher in Galois Counter Mode (GCM). Generate a new key in Cloud KMS, or use an ...",
+      "host_name": "docs.cloud.google.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.decryptiondigest.com/blog/data-encryption-at-rest-in-transit-guide",
+      "name": "Data Encryption Guide 2026: AES-256, TLS 1.3, Envelope",
+      "snippet": "AES-256-GCM. Key hierarchy best practices: Master key (CMK): Lives in KMS HSM; never exported; rotated annually Data Encryption Keys",
+      "host_name": "www.decryptiondigest.com",
+      "date": "May 20, 2026",
+      "rank": 1
+    },
+    {
+      "url": "https://security.stackexchange.com/questions/280109/is-it-secure-to-use-a-single-aes-gcm-encryption-key-for-an-entire-database-if-un",
+      "name": "Is it Secure to Use a Single AES-GCM Encryption Key for an Entire",
+      "snippet": "I'm currently developing a backend service where I need to encrypt sensitive data stored in a database. I'm planning to use the AES-GCM (Galois/Counter ...",
+      "host_name": "security.stackexchange.com",
+      "date": "Jan 6, 2025",
+      "rank": 2
+    },
+    {
+      "url": "https://workos.com/blog/envelope-encryption-explained",
+      "name": "Envelope encryption explained: Why you probably shouldn't implement it",
+      "snippet": "Encrypt your data with the DEK using AES-256-GCM. The algorithms are standardized (AES-256-GCM for data encryption, AES Key Wrap per RFC 3394 ...",
+      "host_name": "workos.com",
+      "date": "Jul 15, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html",
+      "name": "Cryptographic Storage Cheat Sheet",
+      "snippet": "For symmetric encryption AES with a key that's at least 128 bits (ideally 256 bits) and a secure mode should be used as the preferred algorithm.",
+      "host_name": "cheatsheetseries.owasp.org",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.qcecuring.com/blog/aes-256-encryption-explained",
+      "name": "AES-256 Encryption Explained: How It Works, Modes, and Implementation",
+      "snippet": "AES-256 is the symmetric encryption algorithm that protects classified government communications, secures TLS connections, and encrypts data at ...",
+      "host_name": "www.qcecuring.com",
+      "date": "May 25, 2026",
+      "rank": 5
+    },
+    {
+      "url": "https://ibrahimgunduz34.medium.com/protecting-sensitive-data-using-envelope-encryption-95cef1623e64",
+      "name": "Protecting Sensitive Data Using Envelope Encryption - Medium",
+      "snippet": "Envelope encryption allows an organization to manage many Data Encryption Keys (DEKs) under one or more Key Encryption Keys (KEKs), greatly ...",
+      "host_name": "ibrahimgunduz34.medium.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://www.cisa.gov/sites/default/files/2023-02/08-19-2020_Operational-Best-Practices-for-Encryption-Key-Mgmt_508c.pdf",
+      "name": "Operational Best Practices for Encryption Key Management",
+      "snippet": "BEST PRACTICE. Use the AES encryption algorithm ... ▫ Security Level 4: Monthly changing AES 256 key secure voice and data encryption keys.",
+      "host_name": "www.cisa.gov",
+      "date": "Feb 8, 2023",
+      "rank": 7
+    }
+  ]
+}

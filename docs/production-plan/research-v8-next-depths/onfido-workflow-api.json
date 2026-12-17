@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "onfido-workflow-api",
+    "query": "Onfido workflow API applicant document selfie webhooks",
+    "fetched_at": "2026-12-17T14:47:25.614Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://documentation.identity.entrust.com/api/latest",
+      "name": "API v3.6",
+      "snippet": "Entrust highly recommends integration using our SDKs for the capture and upload of document photos and live selfies of applicants.",
+      "host_name": "documentation.identity.entrust.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://docs.fintechos.com/Studio/8.1/UserGuide/Content/WorkflowEngine/Onfido.htm",
+      "name": "Onfido",
+      "snippet": "Through this integration, end users can capture identity documents and selfie photos or videos directly in the browser, asynchronously via webhooks.",
+      "host_name": "docs.fintechos.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/wso2-extensions/identity-verification-onfido/blob/main/docs/onfido-setup-guide.md",
+      "name": "identity-verification-onfido/docs/onfido-setup-guide.md at main",
+      "snippet": "Onfido provides webhooks to notify your system about changes in the status of identity verifications. Once Onfido is integrated, WSO2 Identity Server can ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://documentation.identity.entrust.com/getting-started/onfido-studio-product",
+      "name": "Workflow Studio",
+      "snippet": "Live photo selfies are commonly combined with document uploads, so that Entrust can confirm the end user is the owner of the document in question. It should be ...",
+      "host_name": "documentation.identity.entrust.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://stackoverflow.com/questions/49231934/how-to-create-onfido-webhook-to-verify-customers",
+      "name": "How to create Onfido Webhook to verify customers",
+      "snippet": "How to create Onfido Webhook to verify customers. ApplicantID or CheckID ) You can know your check_id from id field … https://documentation. ...",
+      "host_name": "stackoverflow.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://stackgo.io/resources/onfido-kyc",
+      "name": "Onfido KYC: how it works, checks and results",
+      "snippet": "Step 1. Create an applicant. Your server sends the person's name and details to the API. · Step 2. Start a workflow run · Step 3. Capture ID and face · Step 4.",
+      "host_name": "stackgo.io",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://generalbytes.atlassian.net/wiki/spaces/ESD/pages/2237923338/Onfido",
+      "name": "General Bytes Knowledge Base - KB - Atlassian",
+      "snippet": "Onfido Webhooks The file /batm/config/onfido is normally used to steer the callback and webhook URLs. The 2 settings are both optional. Each URL can include a ...",
+      "host_name": "generalbytes.atlassian.net",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=gQhrQ9uukZ4",
+      "name": "Onfido Create Applicant with Okta Workflows",
+      "snippet": "This applicant ID can be reused for other Onfido functionality such as facial biometric re-checks, to initialize the Onfido SDK, and to collect ...",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "key": "minio-object-versioning",
+    "query": "MinIO S3 object versioning lifecycle document retention policy",
+    "fetched_at": "2026-12-17T14:47:03.776Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://docs.min.io/aistor/administration/object-lifecycle-management",
+      "name": "Object Lifecycle Management | MinIO AIStor Documentation",
+      "snippet": "Use MinIO AIStor Object Lifecycle Management to create rules for time or date based automatic transition or expiry of objects.",
+      "host_name": "docs.min.io",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.min.io/product/aistor/data-management",
+      "name": "AIStor Data Management: Complete Lifecycle Control",
+      "snippet": "Automate data retention and archival with declarative lifecycle policies. Define rules based on object age, tags, prefixes, or version state to expire objects ...",
+      "host_name": "www.min.io",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/minio/minio/blob/master/docs/bucket/lifecycle/DESIGN.md",
+      "name": "minio/docs/bucket/lifecycle/DESIGN.md at master",
+      "snippet": "Objects under retention are protected because the metadata present on MinIO server ensures that the object (version) is not deleted until ...",
+      "host_name": "github.com",
+      "date": "Apr 25, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://oneuptime.com/blog/post/2026-01-30-minio-versioning/view",
+      "name": "How to Implement MinIO Versioning",
+      "snippet": "Enable object versioning in MinIO for data protection, recovery, and compliance with version lifecycle management and retention policies.",
+      "host_name": "oneuptime.com",
+      "date": "Jan 30, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://www.min.io/blog/object-locking-versioning-and-holds-in-minio",
+      "name": "Object Locking, Versioning, Legal Holds and Modes in MinIO",
+      "snippet": "The Retain Until Date setting is stored in the object version's metadata and protects the object version until the retention period expires.",
+      "host_name": "www.min.io",
+      "date": "Oct 5, 2021",
+      "rank": 4
+    },
+    {
+      "url": "https://registry.terraform.io/providers/aminueza/minio/latest/docs/resources/s3_bucket_retention",
+      "name": "minio_s3_bucket_retention | Resources | aminueza/minio",
+      "snippet": "Objects cannot be deleted by lifecycle rules until their retention period expires. ... Users with s3:BypassGovernanceRetention permission can modify objects.",
+      "host_name": "registry.terraform.io",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://silo.pgsty.com/administration/object-management/object-lifecycle-management",
+      "name": "Object Lifecycle Management - SILO - PGSTY",
+      "snippet": "MinIO applies the expiration option to only the current object version by creating a DeleteMarker as is normal with versioned delete. · MinIO does not expire ...",
+      "host_name": "silo.pgsty.com",
+      "date": "",
+      "rank": 6
+    }
+  ]
+}

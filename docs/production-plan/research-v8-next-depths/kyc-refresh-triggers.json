@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "kyc-refresh-triggers",
+    "query": "KYC refresh triggers event driven risk based monitoring",
+    "fetched_at": "2026-12-17T14:47:34.648Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.axleruns.com/post/periodic-kyc-refresh",
+      "name": "KYC Refresh: How Often and What Triggers It | Axle Blog",
+      "snippet": "How often to refresh KYC: no rule sets a fixed interval. Common cycles by risk tier, trigger events that force early review, and how to ...",
+      "host_name": "www.axleruns.com",
+      "date": "Nov 6, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://www.finextra.com/blogposting/31323/event-driven-kyc-refresh-why-periodic-review-fails-operationally",
+      "name": "Event-driven KYC refresh: why periodic review fails operationally",
+      "snippet": "Event-driven KYC refresh is a model where customer reviews are triggered by material changes in risk-relevant information, rather than by the ...",
+      "host_name": "www.finextra.com",
+      "date": "Apr 3, 2026",
+      "rank": 1
+    },
+    {
+      "url": "https://www.ey.com/en_us/insights/financial-services/kyc-refresh-effective-risk-based-program",
+      "name": "KYC refresh: building an effective risk-based program",
+      "snippet": "Businesses face challenges to refresh their KYC models to reduce costs and improve anti-financial crime risk management. Learn more.",
+      "host_name": "www.ey.com",
+      "date": "Nov 8, 2024",
+      "rank": 2
+    },
+    {
+      "url": "https://www.roe-ai.com/glossary/periodic-review",
+      "name": "Periodic Review (KYC Refresh): How Often?",
+      "snippet": "FinCEN's 2018 FAQs, carried into the 2026 version, say that update is triggered by risk-relevant information found in normal monitoring.",
+      "host_name": "www.roe-ai.com",
+      "date": "Dec 12, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://trustedinstitute.com/concept/acams-cams/monitoring-investigation-and-ai-technology/periodic-kyc-refresh-and-risk-based-prioritisation",
+      "name": "Periodic KYC Refresh and Risk-Based Prioritisation",
+      "snippet": "Event-driven triggers—unusual transaction alerts, negative news, ownership changes, regulatory requests—can force an out-of-cycle review regardless of schedule.",
+      "host_name": "trustedinstitute.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://lexisnexisrisk.com/en-us/business-services/products/kyc-autorefresh",
+      "name": "LexisNexis KYC AutoRefresh | Continuous, Automated KYC Review",
+      "snippet": "LexisNexis KYC AutoRefresh delivers continuous, automated KYC monitoring to reduce manual reviews and stay compliant. Keep risk in check, schedule your demo ...",
+      "host_name": "lexisnexisrisk.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://vital4.net/article/vital4-kyc-is-a-signal-not-a-snapshot",
+      "name": "KYC Is a Signal, Not a Snapshot",
+      "snippet": "Keep a risk-based periodic backstop. Retain scheduled reviews for your highest-risk relationships as a safety net, and let event-driven monitoring carry the ...",
+      "host_name": "vital4.net",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://www.zamp.ai/blogs/perpetual-kyc-event-driven-refresh",
+      "name": "How To Move From Periodic KYC Reviews to Perpetual KYC",
+      "snippet": "An implementation guide to moving from periodic KYC reviews to event-driven refresh: readiness, triggers, data feeds, tuning, phased rollout and ...",
+      "host_name": "www.zamp.ai",
+      "date": "Oct 29, 2026",
+      "rank": 7
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "meta": {
+    "key": "github-verification",
+    "fetched_at": "2026-12-17T13:30:00.000Z",
+    "tool": "GitHub REST search API (search_repositories) — same honesty protocol as v5/v7: real stars / archived status / last-update, not self-reported claims",
+    "purpose": "RESEARCH v8 ground-truth verification of decisive candidates"
+  },
+  "verified_repos": [
+    {
+      "full_name": "MasterKale/SimpleWebAuthn",
+      "stars": 2419,
+      "language": "TypeScript",
+      "archived": false,
+      "updated_at": "2026-12-14",
+      "verdict": "بطل WebAuthn/Passkeys لstackنا TS — مكتبات TypeScript-first لNode/Deno/Bun، نشطة"
+    },
+    {
+      "full_name": "hectorm/otpauth",
+      "stars": 1495,
+      "language": "JavaScript",
+      "archived": false,
+      "updated_at": "2026-12-17",
+      "verdict": "HOTP/TOTP (RFC 6238) لNode/Bun — نشط اليوم — بطل TOTP في-process لطبقة AAL2 المرنة"
+    },
+    {
+      "full_name": "minio/minio",
+      "stars": 61214,
+      "language": "Go",
+      "archived": true,
+      "updated_at": "2026-12-17",
+      "verdict": "🚨 مُؤرشف فعلياً عبر API — المستودع الرئيسي أُرشف (تحول MiniCorp/AGPL saga) — لا يُبنى عليه مباشرة؛ الخلفاء النشطون: SeaweedFS / Garage"
+    },
+    {
+      "full_name": "seaweedfs/seaweedfs",
+      "stars": 36633,
+      "language": "Go",
+      "archived": false,
+      "updated_at": "2026-12-17",
+      "verdict": "الخلف النشط لمخزن S3 ذاتي الاستضافة (object storage + S3 + billions of files, O(1) disk access) — مرشح T2 بدل MinIO المؤرشف"
+    },
+    {
+      "full_name": "altcha-org/altcha",
+      "stars": 2969,
+      "language": "TypeScript",
+      "archived": false,
+      "updated_at": "2026-12-17",
+      "verdict": "CAPTCHA بديل PoW مفتوح MIT، GDPR + WCAG 2.2 AA، ذاتي الاستضافة، بلا كوكيز/تتبع — متوافق 18-07 وقابل التطبيق فوراً"
+    },
+    {
+      "full_name": "tiagozip/cap",
+      "stars": 8744,
+      "language": "JavaScript",
+      "archived": false,
+      "updated_at": "2026-12-17",
+      "verdict": "اكتشاف v8: نجم صاعد (8744★ في سنة واحدة!) — CAPTCHA ذاتي الاستضافة بPoW — بديل مرجعي قوي لمحور مكافحة البوتات"
+    },
+    {
+      "full_name": "FriendlyCaptcha/friendly-challenge",
+      "stars": 453,
+      "language": "TypeScript",
+      "archived": false,
+      "updated_at": "2026-12-14",
+      "verdict": "PoW widget بديل reCAPTCHA (GDPR-compliant) — مرجع ثانٍ"
+    },
+    {
+      "full_name": "privacyidea/privacyidea",
+      "stars": 1809,
+      "language": "Python",
+      "archived": false,
+      "updated_at": "2026-12-12",
+      "verdict": "خادم 2FA/MFA ذاتي كامل (OTP + FIDO/WebAuthn + push) — ثقيل لقياسنا الآن؛ otpauth in-process يكفي T1، privacyIDEA خيار T2 عند التوسع"
+    },
+    {
+      "full_name": "hashicorp/vault",
+      "stars": 36646,
+      "language": "Go",
+      "archived": false,
+      "updated_at": "2026-12-17",
+      "verdict": "نشط ضخم لكن رخصته BSL (ليست OSI-مفتوحة؛ تتحول MPL بعد سنوات) — لقياسنا: envelope encryption بأدوات خفيفة (age/sops أو تشفير تطبيقي) أولى من Vault"
+    },
+    {
+      "full_name": "commonsmachinery/blockhash-js",
+      "stars": 174,
+      "language": "JavaScript",
+      "archived": false,
+      "updated_at": "2026-11-27",
+      "verdict": "pHash بلغة JS خالصة (blockhash RFC) — إشارة ربط الاحتيال: نفس صورة الهوية مرفوعة من حسابين → مسافة Hamming → قراءة في طابور الأدمن"
+    }
+  ],
+  "cross_checks": {
+    "simplewebauthn_tutorial": "corbado/passkey-tutorial (103★) — Node/Express/TS مع SimpleWebAuthn = نمط تكامل جاهز",
+    "keycloak_provider": "privacyidea/keycloak-provider (133★، نشط 2026-12-07) — يثبت التقاطع privacyIDEA×Keycloak، لكن خارج stack عندنا",
+    "minio_docs": "minio/docs (612★، غير مؤرشف) — الوثائق حية والمجتمع نشط رغم أرشفة المستودع الرئيسي",
+    "age_tool": "FiloSottile/age لم يظهر مباشرة في بحث GitHub API (web result) — أداة تشفير ملفات حديثة خفيفة كبديل خزنة"
+  }
+}

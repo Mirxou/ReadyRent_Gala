@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "totp-otpauth-npm",
+    "query": "otpauth npm RFC 6238 TOTP two-factor library",
+    "fetched_at": "2026-12-17T14:46:53.468Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.npmjs.com/package/otpauth",
+      "name": "otpauth",
+      "snippet": "One Time Password library for Node.js, Deno, Bun and browsers. It supports the generation and validation of HMAC-Based One-Time Passwords ...",
+      "host_name": "www.npmjs.com",
+      "date": "Nov 2, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://www.npmjs.com/search?q=keywords:rfc-6238",
+      "name": "keywords:rfc-6238",
+      "snippet": "2fa-lib ... Tiny zero-dependency TOTP and HOTP library for Node.js, browsers, Deno, Bun, Cloudflare Workers and edge runtimes. RFC 6238 / RFC 4226 compliant.",
+      "host_name": "www.npmjs.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://auth0.com/blog/from-theory-to-practice-adding-two-factor-to-node-dot-js",
+      "name": "From Theory to Practice: Adding Two-Factor Authentication to Node.js",
+      "snippet": "Time-based one-time password algorithm. TOTP is defined in RFC 6238. It is free and simple. There are many open-source implementations for both the client-side ...",
+      "host_name": "auth0.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.npmjs.com/search?q=keywords:two-factor",
+      "name": "keywords:two-factor - npm search",
+      "snippet": "Two-factor authentication for Node.js. One-time passcode generator (HOTP/TOTP) with support for Google Authenticator.",
+      "host_name": "www.npmjs.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://github.com/yeojz/otplib",
+      "name": "yeojz/otplib: One Time Password (OTP) / 2FA for Node.js and Browser",
+      "snippet": "Features. Zero Configuration - Works out of the box with sensible defaults; RFC Compliant - RFC 6238 (TOTP) and RFC 4226 (HOTP) + Google Authenticator ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.npmjs.com/package/@otp-lib/authenticator",
+      "name": "otp-lib/authenticator",
+      "snippet": "@otp-lib/authenticator is designed to build Multi-Factor Authentication (MFA), Two-Factor Authentication (2FA) systems or Authenticator ...",
+      "host_name": "www.npmjs.com",
+      "date": "Dec 8, 2025",
+      "rank": 5
+    },
+    {
+      "url": "https://tools.ietf.org/html/rfc6238",
+      "name": "TOTP (RFC 6238) - Internet-Draft Author Resources",
+      "snippet": "No information is available for this page.",
+      "host_name": "tools.ietf.org",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://cdnjs.com/libraries/otpauth",
+      "name": "otpauth @ 9.6.0 - Libraries",
+      "snippet": "otpauth @ 9.6.0. One Time Password (HOTP/TOTP) library for Node.js, Deno and browsers. MIT licensed. GitHub repository · https://github.com/hectorm/otpauth.",
+      "host_name": "cdnjs.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

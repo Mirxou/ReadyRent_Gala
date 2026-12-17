@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "pow-antibot-signup",
+    "query": "proof of work captcha anti bot signup registration open source 2025",
+    "fetched_at": "2026-12-17T14:47:15.172Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://altcha.org",
+      "name": "ALTCHA — Privacy-First CAPTCHA Alternative",
+      "snippet": "ALTCHA protects your site from bots and spam with a privacy-first CAPTCHA — no tracking, Proof-of-work CAPTCHA, No sign-up required. Starting at € 47 /month",
+      "host_name": "altcha.org",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://trycap.dev",
+      "name": "Open-source, self-hosted CAPTCHA alternative to reCAPTCHA: Cap",
+      "snippet": "Cap is a free, open-source CAPTCHA alternative. Self-hosted, privacy-first, no Google. Proof-of-work and instrumentation, no visual puzzles.",
+      "host_name": "trycap.dev",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/tiagozip/cap",
+      "name": "tiagozip/cap: The open-source, privacy-friendly CAPTCHA you host",
+      "snippet": "The open-source, privacy-friendly CAPTCHA you host yourself. cap is a self-hosted and privacy-first captcha alternative … gpu-resistant proof-of-work and ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/opensource/comments/1jxccgh/cap_a_modern_lightningquick_pow_captcha",
+      "name": "cap — A modern, lightning-quick PoW captcha : r/opensource",
+      "snippet": "everything is open source, licensed under AGPL-3.0, with no enterprise tiers or premium gates. just a clean, fast, and privacy-friendly CAPTCHA.",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://levelup.gitconnected.com/how-to-protect-your-react-forms-from-bots-for-free-with-altcha-cf439cf0188c",
+      "name": "Protect your React Forms from Bots with Altcha - Level Up Coding",
+      "snippet": "This article will discuss implementing captcha using Altcha, which is free and open-source. It uses a Proof of Work (PoW) technique, to make it ...",
+      "host_name": "levelup.gitconnected.com",
+      "date": "Feb 6, 2025",
+      "rank": 4
+    },
+    {
+      "url": "https://privacytools.io/bots",
+      "name": "Best Privacy-Friendly CAPTCHA in 2026",
+      "snippet": "CAPTCHA that proves a visitor is human with a background proof-of-work puzzle. No cookies, no tracking, MIT licensed. Open Source No account Self-hosted",
+      "host_name": "privacytools.io",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://webdecoy.com/product/fcaptcha",
+      "name": "FCaptcha: Open-Source CAPTCHA for AI Bot Detection",
+      "snippet": "FCaptcha is an open-source CAPTCHA that combines SHA-256 proof of work, server-side timing checks, keystroke cadence, browser-environment evidence, and more ...",
+      "host_name": "webdecoy.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://privatecaptcha.com/blog/self-hosted-captcha-comparison",
+      "name": "In-depth comparison of self-hosted captchas in 2026",
+      "snippet": "Cap.js ... Cap is a lightweight Proof-of-Work captcha service that you can freely (Apache 2.0 license at the moment) use in any kind of services.",
+      "host_name": "privatecaptcha.com",
+      "date": "Nov 9, 2026",
+      "rank": 7
+    }
+  ]
+}

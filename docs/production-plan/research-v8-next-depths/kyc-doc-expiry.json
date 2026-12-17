@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "kyc-doc-expiry",
+    "query": "identity document expiry date driven re-verification workflow",
+    "fetched_at": "2026-12-17T14:47:36.158Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.uscis.gov/i-9-central/completing-form-i-9/completing-supplement-b-reverification-and-rehires-formerly-section-3",
+      "name": "Completing Supplement B, Reverification and Rehires (formerly",
+      "snippet": "To confirm the date your employee's employment authorization expires, review Section 1 for the date that employment authorization expires and ...",
+      "host_name": "www.uscis.gov",
+      "date": "Oct 8, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://www.nilc.org/wp-content/uploads/2023/06/Reverification-Updated-PDF-1.pdf",
+      "name": "Reverification of Employment Eligibility FREQUENTLY ASKED",
+      "snippet": "If you present employment eligibility documents that have expiration dates, This is called “reverification.” renew the document at least 120 … days before it ...",
+      "host_name": "www.nilc.org",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.i-9intelligence.com/articles/i9-reverification-facts-hr-teams-miss",
+      "name": "I-9 Reverification — 3 Facts HR Teams Get Wrong",
+      "snippet": "The trigger for reverification is the employment authorization expiration date in Section 1 — not the document expiration date in Section 2.",
+      "host_name": "www.i-9intelligence.com",
+      "date": "May 4, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://www.e-verify.gov/ead-revocation-guidance-for-e-verify-employers",
+      "name": "EAD Revocation Guidance For E-Verify Employers",
+      "snippet": "The employee must provide unexpired documentation from List A or List C of the Lists of Acceptable Documents. Do not reverify identity documents (List B). Do ...",
+      "host_name": "www.e-verify.gov",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://cleari9.com/blog/tracking-i9-reverification-dates",
+      "name": "Tracking Reverification Dates Without Spreadsheets | Clear I-9 by TRAK",
+      "snippet": "This article covers who actually needs reverification, which dates to track, and how to build a process that doesn't depend on one person ...",
+      "host_name": "cleari9.com",
+      "date": "Dec 14, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://support.docusign.com/s/document-item?language=en_US&bundleId=yff1696971835267&topicId=kmm1749205469137.html&_LANG=itit",
+      "name": "ID Evidence in Workflow Builder",
+      "snippet": "To store identity data from a workflow using ID Evidence, process builders must use a Verify Someone's Identity or a Risk Assessment step.",
+      "host_name": "support.docusign.com",
+      "date": "May 21, 2026",
+      "rank": 5
+    },
+    {
+      "url": "https://www.akerman.com/en/perspectives/homeland-security-eases-policy-on-expired-documents-and-extends-remote-verification-for-form-i-9.html",
+      "name": "Homeland Security Eases Policy on Expired Documents and Extends",
+      "snippet": "As of May 1, 2020, employers may treat List B identity documents that expired on or after March 1, 2020, and are not otherwise extended by the ...",
+      "host_name": "www.akerman.com",
+      "date": "Jun 3, 2020",
+      "rank": 6
+    },
+    {
+      "url": "https://www.tsa.gov/realid/realid-faqs",
+      "name": "REAL ID Frequently Asked Questions | Transportation Security  - TSA",
+      "snippet": "In order to be issued a REAL ID-compliant document, they will need to renew their passport or present another acceptable identity document, such as an ...",
+      "host_name": "www.tsa.gov",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

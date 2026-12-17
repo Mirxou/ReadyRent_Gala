@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "veriff-flow-webhooks",
+    "query": "Veriff API integration session flow decision webhooks SDK",
+    "fetched_at": "2026-12-17T14:47:23.670Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://devdocs.veriff.com/apidocs/veriff-public-api-guides",
+      "name": "Veriff API Documentation and API Reference",
+      "snippet": "Integrate Veriff's Public API for seamless user verification, manage API keys, and enhance security with shared secret key rotation.",
+      "host_name": "devdocs.veriff.com",
+      "date": "Sep 3, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://devdocs.veriff.com/docs/quick-guide-of-idv-using-the-sdks-1",
+      "name": "Intro to the SDK | Veriff.com",
+      "snippet": "Veriff returns the decision via the decision webhook. SDK session lifecycle diagram. SDK flow diagram: customer creates a session, gets a session URL, and ...",
+      "host_name": "devdocs.veriff.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://devdocs.veriff.com/docs/essential-plan-full-auto",
+      "name": "Essential Plan | Veriff.com",
+      "snippet": "Learn about the fully automated Self-Serve verification solution, which uses document + selfie and is available via native SDKs, webflow and the API.",
+      "host_name": "devdocs.veriff.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://devdocs.veriff.com/docs/glossary-overview",
+      "name": "Glossary",
+      "snippet": "A header used in session creation calls to identify the integration that the API key is used for. Relevant and required only when one API key is used for ...",
+      "host_name": "devdocs.veriff.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.authsignal.com/partners/veriff",
+      "name": "Veriff Integration – Biometric Authentication & Identity Verification",
+      "snippet": "Decision webhooks - Veriff returns session decisions that feed directly into Authsignal's rules engine; Veriff Station - Manage and observe all verification ...",
+      "host_name": "www.authsignal.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://devdocs.veriff.com/docs/document-only-idv",
+      "name": "Document-only IDV | Veriff.com",
+      "snippet": "You can add Veriff's IDV to your systems via native SDKs, web flow (aka web SDKs) and API. All session-related info is returned via decision ...",
+      "host_name": "devdocs.veriff.com",
+      "date": "Jul 18, 2025",
+      "rank": 5
+    },
+    {
+      "url": "https://devdocs.veriff.com/docs/decision-webhook",
+      "name": "Decision webhook | Veriff.com",
+      "snippet": "Veriff sends decision webhooks immediately after making a decision, with one exception: webhooks with resubmission_requested status are delayed by 5 minutes for ...",
+      "host_name": "devdocs.veriff.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://github.com/teamSolutionAnalysts/veriff-identity-verification",
+      "name": "teamSolutionAnalysts/veriff-identity-verification",
+      "snippet": "In most cases we send decision webhook instantly after decision is made with an exception of \"resubmission_requested\" status. In case resubmission is required ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "perceptual-dedup-id",
+    "query": "perceptual hashing duplicate ID document detection fraud",
+    "fetched_at": "2026-12-17T14:47:18.646Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://arxiv.org/html/2108.11794v1",
+      "name": "State of the Art: Image Hashing",
+      "snippet": "Perceptual image hashing methods are often applied in various objectives, such as image retrieval, finding duplicate or near-duplicate images, and finding ...",
+      "host_name": "arxiv.org",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://benhoyt.com/writings/duplicate-image-detection",
+      "name": "Duplicate image detection with perceptual hashing in Python",
+      "snippet": "A simple algorithm to detect duplicate or very similar images. A perceptual hash is like a regular hash smaller, compare-able fingerprint of a much larger … ...",
+      "host_name": "benhoyt.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.ofcom.org.uk/siteassets/resources/documents/research-and-data/online-research/other/perceptual-hashing-technology.pdf?v=328806",
+      "name": "Overview of Perceptual Hashing Technology",
+      "snippet": "In this document we explain how hashing technologies can be a primary means for the detection of known harmful visual media items.",
+      "host_name": "www.ofcom.org.uk",
+      "date": "Nov 22, 2022",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/Python/comments/60nj21/duplicate_image_detection_with_perceptual_hashing",
+      "name": "Duplicate image detection with perceptual hashing in Python",
+      "snippet": "Duplicate image detection with perceptual hashing ... Best Python approach for extracting structured financial data from inconsistent PDFs?",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://hal.science/hal-04739459v1/document",
+      "name": "CheckScan: A Reference Hashing for Identity Document Quality Detection",
+      "snippet": "by M Al-Ghadi · 2021 · Cited by 6 — this paper proposes a reference hashing approach to discriminate between the original template of the identity document image and the scan one, ...",
+      "host_name": "hal.science",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://transloadit.com/glossary/perceptual-hashing",
+      "name": "What is Perceptual Hashing? Definition & practical guide",
+      "snippet": "What is Perceptual Hashing? Perceptual hashing creates a compact signature of selected visual or acoustic features so that similar media can be compared.",
+      "host_name": "transloadit.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://github.com/mattpodolak/duplicate-img-detection",
+      "name": "mattpodolak/duplicate-img-detection: A basic duplicate image",
+      "snippet": "This system uses a perceptual hashing function, similar to Apple's CSAM Detection. Instead of generating image hashes using NeuralHash, it uses a difference ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://stackoverflow.com/questions/76872440/detect-if-image-is-a-perceptual-exact-duplicate",
+      "name": "Detect if image is a perceptual exact duplicate",
+      "snippet": "[Problem] For an application, I am looking to compare images with an original. With the comparison, I want to determine if they are an exact perceptual ...",
+      "host_name": "stackoverflow.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

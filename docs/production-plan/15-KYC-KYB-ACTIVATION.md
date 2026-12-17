@@ -72,6 +72,23 @@
 - **CodeRafay/Forensic-Image-Analysis-Toolkit** — 12 تقنية جنائية (ELA/Splicebuster/PRNU/copy-move/C2PA).
 - **FingerprintJS OSS (MIT)** — بصمة الجهاز لربط المحظورين (بموافقة 18-07).
 
+### دوائر v8 — التالية أعمقاً (2026-12-17) ✅ 27/27 استعلام + تحقق GitHub API
+> **مصدر خام**: `docs/production-plan/research-v8-next-depths/` (27 ملف JSON + github-verification.json + _index.json)
+
+| الدائرة | الاكتشاف الحاسم (مُتحقق) |
+|---|---|
+| **A. WebAuthn/Passkeys** | **SimpleWebAuthn (2419★ TS نشط 12-14)** — passkeys مقاومة للتصيد = معيار AAL2 (idmanagement.gov: TOTP قابل للتصيد، passkeys لا) — مسار ترقية in-process لstack عندنا |
+| **B. TOTP 2FA** | **otpauth (1495★ JS نشط اليوم)** — RFC 6238 لNode/Bun؛ privacyIDEA (1809★ Python) خادم MFA ذاتي كامل — خيار T2 عند التوسع فقط |
+| **C. مخزن الكائنات** | 🚨 **MinIO (61214★) مؤرشف فعلياً** عبر API (تحول MiniCorp) — الخلف: **SeaweedFS (36633★ نشط اليوم)**؛ النمط: presigned URLs رفع مباشر من المتصفح + versioning للتحيين |
+| **D. OWASP ASVS** | ASVS 4.0.3 §1.12.2: الوثائق المرفوعة تُخدم octet-stream/نطاق منفصل + Cheat Sheet: magic bytes لا الامتداد + OAT لتهديد التسجيل الآلي — قائمة تحقق موثقة لعناصر T1 عندنا |
+| **E. حماية البوتات (PoW)** | **ALTCHA (2969★ MIT، GDPR+WCAG 2.2 AA، ذاتي الاستضافة)** + اكتشاف **Cap (8744★!)** — بديل reCAPTCHA متوافق 18-07 لمسارات التقديم (identity/kyb) |
+| **F. بصمة الصورة pHash** | **blockhash-js (174★ JS)** — نفس صورة الهوية من حسابين → Hamming distance → إشارة في طابور الأدمن (مع FingerprintJS = ربط مزدوج للمحظورين العائدين) |
+| **G. مخططات التجارية** | النمط الموحد Sumsub/Veriff/Onfido: applicant + level + webhook قرار + status fallback — طابورنا يطابق؛ الاستيراد: مفهوم level المتدرج + أحداث webhook |
+| **H. حراسة المفاتيح** | Vault (36646★) نشط لكن رخصته **BSL** (غير OSI) — الأنسب: envelope encryption هرمي (master معزولة سنوية + DEK لكل وثيقة AES-256-GCM) — يطابق خطة T1 عندنا |
+| **I. سياسة التحيين** | لا فترة إلزامية موحدة (FinCEN/EY: حسب المخاطر) — periodic review + محفزات حدثية + انتهاء الوثيقة → مسار التحيين عندنا أصلاً قائم + مراجعة سنوية خفيفة للتحسين |
+
+**حكم v8**: دوائر المصادقة (A/B) والتخزين (C) والبوتات (E) وpHash (F) كانت كلها غائبة عن v5-v7 — أصبح لكل فجوة مرشح نشط مُتحقق؛ تحديث الخطة: T1 += ALTCHA/otpauth/blockhash؛ T2: SeaweedFS بدل MinIO المؤرشف؛ المرجعية التجارية (G) تؤكد سلامة معمارية طابورنا.
+
 ### قيم التحقق الحقلية (Validations أرض الواقع)
 - **RC**: 10-20 محرفًا (حروف/أرقام بحسب الشكل الفرعي)
 - **NIF**: **15 رقمًا بالضبط** (معيار DGI)

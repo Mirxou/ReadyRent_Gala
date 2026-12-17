@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "perceptual-imhash",
+    "query": "imhash image hash npm library average hash difference hash",
+    "fetched_at": "2026-12-17T14:47:20.434Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://github.com/JohannesBuchner/imagehash",
+      "name": "JohannesBuchner/imagehash: A Python Perceptual Image Hashing",
+      "snippet": "An image hashing library written in Python. ImageHash supports: Average hashing; Perceptual hashing; Difference hashing; Wavelet hashing; HSV color hashing ( ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.npmjs.com/package/image-hash",
+      "name": "image-hash",
+      "snippet": "Create a hash from an image. A wrapper around block-hash to easily hash a local or remote file with Node. Supports JPG, PNG and WebP",
+      "host_name": "www.npmjs.com",
+      "date": "Nov 13, 2025",
+      "rank": 1
+    },
+    {
+      "url": "https://pkg.go.dev/github.com/ajdnik/imghash",
+      "name": "imghash package - github.com/ajdnik",
+      "snippet": "Difference Hash Difference hash is very similar in implementation then the average hash approach. Instead of computing averages it computes ...",
+      "host_name": "pkg.go.dev",
+      "date": "Feb 21, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://metacpan.org/pod/Image::Hash",
+      "name": "Perceptual image hashing [aHash, dHash, pHash].",
+      "snippet": "Image::Hash allows you to calculate the average hash, difference hash and perception hash an image. modules may give direct hashes for the same image.",
+      "host_name": "metacpan.org",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.reddit.com/r/computerscience/comments/1mqob2i/soft_hashes_for_image_files_that_produce_the_same",
+      "name": "\"soft hashes\" for image files that produce the same value if",
+      "snippet": "An image can be digitally signed to prove ownership and prevent tampering. However, lowering the resolution, or extracting from a lossy compression algorithm, ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://stackoverflow.com/questions/45297649/js-how-to-check-if-2-images-their-hash-are-similar",
+      "name": "JS - How to check if 2 images (their hash) are similar",
+      "snippet": "What you do is just calculate the greyscale of EACH pixels, and just compare it to the average to create your hash. What BlockHash does is split ...",
+      "host_name": "stackoverflow.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://www.context.dev/blog/perceptual-hashing-in-node-js-with-sharp-phash-for-developers",
+      "name": "Perceptual Hashing in Node.js with Sharp pHash for Developers",
+      "snippet": "Learn how to implement perceptual hashing in Node.js using Sharp pHash. Detect duplicate images and find similar images efficiently.",
+      "host_name": "www.context.dev",
+      "date": "May 19, 2025",
+      "rank": 6
+    },
+    {
+      "url": "https://pypi.org/project/ImageHash/4.0",
+      "name": "ImageHash 4.0",
+      "snippet": "ImageHash. A image hashing library written in Python. ImageHash supports: average hashing (aHash). perception hashing (pHash). difference hashing (dHash).",
+      "host_name": "pypi.org",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

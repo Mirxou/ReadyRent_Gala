@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "vault-bsl-license",
+    "query": "HashiCorp Vault license BSL 2023 open source status",
+    "fetched_at": "2026-12-17T14:47:27.170Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.reddit.com/r/devops/comments/15nq283/hashicorp_adopts_business_source_license",
+      "name": "HashiCorp adopts Business Source License : r/devops",
+      "snippet": "The BSL is also a time-limited license that converts to an open source license (for us, Mozilla Public License v2.0) after a period of time (for ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://www.hashicorp.com/en/blog/hashicorp-adopts-business-source-license",
+      "name": "HashiCorp adopts Business Source License",
+      "snippet": "HashiCorp adopts the Business Source License to ensure continued investment in its community and to continue providing open, freely available ...",
+      "host_name": "www.hashicorp.com",
+      "date": "Aug 10, 2023",
+      "rank": 1
+    },
+    {
+      "url": "https://infisical.com/blog/hashicorp-new-bsl-license",
+      "name": "Hashicorp's New BSL License – What Changed?",
+      "snippet": "With BSL, the source code is accessible to the public … the source code is guaranteed to transition into an open source status at a designated ...",
+      "host_name": "infisical.com",
+      "date": "Aug 10, 2023",
+      "rank": 2
+    },
+    {
+      "url": "https://medium.com/zeitgeist-of-bytes/whats-the-impact-of-hashicorps-open-source-licence-change-32aa55b51b46",
+      "name": "What's the impact of HashiCorps Open Source Licence change?",
+      "snippet": "HashiCorp decided to change its license for future versions of Terraform, Consul and Vault from MLP (Mozilla Public License) to BSL (Business ...",
+      "host_name": "medium.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://forum.opencraft.com/t/hashicorp-license-change-to-business-source-license-terraform-vault-etc/1586",
+      "name": "HashiCorp License Change to Business Source",
+      "snippet": "HashiCorp has announced they are changing the license of their open source products (including Terraform and Vault) from MPL to BSL, ...",
+      "host_name": "forum.opencraft.com",
+      "date": "Aug 15, 2023",
+      "rank": 4
+    },
+    {
+      "url": "https://www.netnetweb.com/content/blog/hashicorp-starts-charging-for-previously-free-open-source-code",
+      "name": "HashiCorp Starts Charging for Previously Free Open-Source Code",
+      "snippet": "HashiCorp announced changes to its open-source license on August 10, 2023. The BSL is a source-available license that allows for commercial use ...",
+      "host_name": "www.netnetweb.com",
+      "date": "Sep 12, 2023",
+      "rank": 5
+    },
+    {
+      "url": "https://itsfoss.community/t/hashicorp-swtiches-to-business-source-license-no-longer-open-source/11005",
+      "name": "HashiCorp swtiches to Business Source License - No longer Open",
+      "snippet": "While OSI does not recognize the BUSL license as open source, it does make the source available. The reason it is not considered an open source ...",
+      "host_name": "itsfoss.community",
+      "date": "Aug 11, 2023",
+      "rank": 6
+    },
+    {
+      "url": "https://discuss.hashicorp.com/t/hashicorp-projects-changing-license-to-business-source-license-v1-1/57106",
+      "name": "HashiCorp projects changing license to Business Source License v1.1",
+      "snippet": "Today, HashiCorp has announced a transition in license from the Mozilla Public License v2.0 (MPL 2.0) to the Business Source License v1.1 (BSL ...",
+      "host_name": "discuss.hashicorp.com",
+      "date": "Aug 10, 2023",
+      "rank": 7
+    }
+  ]
+}

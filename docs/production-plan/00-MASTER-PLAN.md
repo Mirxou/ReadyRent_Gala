@@ -308,6 +308,10 @@
 | `worklog.md` (جذر) | سجل التطوير التفصيلي — كل مهمة وتحقق حي موثق |
 | `GAP-MATRIX.md` (جذر) | مصفوفة الفجوات الموسّعة النهائية — مصدر الحقيقة بعد أرشفة القديم |
 | `docs/production-plan/research-v2..v4/` + `research-*.json` | خام بحوث المنافسين والبوابات (v2 محلي، v3 عالمي، v4 مصادر GitHub الرسمية) |
+| `research-v5-oss-kyc-kyb/` (7 ملفات) | مسح KYC/KYB المفتوح بGitHub API (نجوم/أرشفة حقيقية) — مدخل الجزء الثالث في 15-KYC-KYB |
+| `research-v6-wide-deep/` (7 ملفات) | توسيع+تعديم: Databunker خزنة PII + تشريح Ballerine + watchman + SSI/wallet + **مصفوفة الفجوة الأرضية** |
+| `research-v7-deeper-circles/` (17 ملفاً) | دوائر أعمق: HF نماذج + NIST/ISO معايير + الأرض القانونية الجزائرية (18-07/09-04/FATF/الهوية الرقمية) + npm + جنائية الصور + C2PA |
+| `research-v8-next-depths/` (29 ملفاً) | الدوائر التالية: WebAuthn/TOTP (AAL2) + 🚨 MinIO مؤرشف→SeaweedFS + OWASP ASVS + ALTCHA/Cap (PoW بوتات) + blockhash pHash + مخططات Sumsub/Veriff/Onfido + حراسة المفاتيح + سياسة التحيين — **كل غوص مُسجّل فوراً هنا وفي worklog (بروتوكول منع الضياع بعد درس e1359)** |
 
 ---
 

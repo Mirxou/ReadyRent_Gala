@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "altcha-pow-captcha",
+    "query": "ALTCHA proof of work captcha GDPR self-hosted open source",
+    "fetched_at": "2026-12-17T14:47:11.333Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://altcha.org",
+      "name": "ALTCHA — Privacy-First CAPTCHA Alternative",
+      "snippet": "ALTCHA protects your site from bots and spam with a privacy-first CAPTCHA — no tracking, no cookies, fully GDPR compliant and WCAG 2.2 AA accessible.",
+      "host_name": "altcha.org",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://altcha.org/open-source-captcha",
+      "name": "Open Source Captcha",
+      "snippet": "ALTCHA is a free, open-source captcha that stops bots and spam without cookies, tracking, or annoying puzzles. Self-host the MIT-licensed core today, or scale ...",
+      "host_name": "altcha.org",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/altcha-org",
+      "name": "ALTCHA · GitHub",
+      "snippet": "ALTCHA is free, open-source CAPTCHA alternative that protects your website from spam and abuse. It uses a proof-of-work mechanism … fully compliant with GDPR.",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/webdev/comments/1v0s4kf/a_good_open_source_captcha",
+      "name": "A good open source captcha : r/webdev",
+      "snippet": "We just released 1.0 of LibreCaptcha, an open-source, self-hosted CAPTCHA service! Cap: Lightweight, modern open-source CAPTCHA alternative ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://altcha.org/docs",
+      "name": "Introduction — ALTCHA Docs",
+      "snippet": "ALTCHA is a privacy-first CAPTCHA alternative that uses a proof-of-work mechanism to protect your website from spam and bots. GDPR-compliant Accessible. WCAG- ...",
+      "host_name": "altcha.org",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://altcha.org/pricing",
+      "name": "Pricing",
+      "snippet": "MIT licensed. Free forever — open-source, self-hosted proof-of-work protection you can run today. Get Started Learn More.",
+      "host_name": "altcha.org",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://privatecaptcha.com/blog/self-hosted-captcha-comparison",
+      "name": "In-depth comparison of self-hosted captchas in 2026",
+      "snippet": "Altcha offers adaptive Proof-of-Work, which is definitely a step-up from Cap.js. On top of that you do have more options if you opt to track ...",
+      "host_name": "privatecaptcha.com",
+      "date": "Nov 9, 2026",
+      "rank": 6
+    },
+    {
+      "url": "https://gatecha.org",
+      "name": "GateCHA - Self-Hosted ALTCHA CAPTCHA Management Server",
+      "snippet": "GateCHA is a self-hosted server that implements the ALTCHA proof-of-work CAPTCHA protocol. It provides API key management, multi-site support, replay ...",
+      "host_name": "gatecha.org",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

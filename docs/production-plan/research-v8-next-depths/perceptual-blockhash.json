@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "perceptual-blockhash",
+    "query": "image perceptual hash blockhash npm JavaScript Hamming distance",
+    "fetched_at": "2026-12-17T14:47:16.838Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://parthipan.hashnode.dev/detect-duplicate-images-with-perceptual-hashing-and-map-data-structure-in-node-js",
+      "name": "Detect Duplicate Images With Perceptual Hashing and Map Data",
+      "snippet": "In order to perform the perceptual hashing of an image, we use the Blockhash library, which implements a variation of the perceptual image ...",
+      "host_name": "parthipan.hashnode.dev",
+      "date": "Feb 1, 2021",
+      "rank": 0
+    },
+    {
+      "url": "https://www.context.dev/blog/perceptual-hashing-in-node-js-with-sharp-phash-for-developers",
+      "name": "Perceptual Hashing in Node.js with Sharp pHash for Developers",
+      "snippet": "The Hamming distance is just the count of positions at which the two hash strings differ (i.e., the number of bits that are different).",
+      "host_name": "www.context.dev",
+      "date": "May 19, 2025",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/pwlmc/imghash",
+      "name": "pwlmc/imghash: Perceptual image hashing for Node.js",
+      "snippet": "To measure similarity between images you can use Hamming distance or Levenshtein Distance. The following example uses the latter one: import { hashFile } from \" ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://stackoverflow.com/questions/45297649/js-how-to-check-if-2-images-their-hash-are-similar",
+      "name": "JS - How to check if 2 images (their hash) are similar",
+      "snippet": "What you do is just calculate the greyscale of EACH pixels, and just compare it to the average to create your hash. What BlockHash does is split ...",
+      "host_name": "stackoverflow.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://arxiv.org/pdf/2212.08035",
+      "name": "Hamming Distributions of Popular Perceptual Hashing Techniques",
+      "snippet": "by S McKeown · 2022 · Cited by 41 — In this paper we present a million- image scale evaluation of several perceptual hashing archetypes for popular algorithms (including.",
+      "host_name": "arxiv.org",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://billatnapier.medium.com/similarity-hashing-and-perceptial-hashes-963fba36c8b5",
+      "name": "Similarity Hashing and Perceptual Hashes - Medium",
+      "snippet": "Examples of measuring the distance between hash values is often defined in a Hamming or Euclidean Distance. Examples of similarity hashing ...",
+      "host_name": "billatnapier.medium.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://www.npmjs.com/package/imghash",
+      "name": "imghash",
+      "snippet": "To measure similarity between images you can use Hamming distance or Levenshtein Distance. The following example uses the latter one: import { ...",
+      "host_name": "www.npmjs.com",
+      "date": "Dec 4, 2026",
+      "rank": 6
+    },
+    {
+      "url": "https://hackage.haskell.org/package/blockhash/docs/Data-Blockhash.html",
+      "name": "Data.Blockhash",
+      "snippet": "Perceptual image hash calculation tool based on algorithm descibed in Block Mean Value Based Image Perceptual Hashing by Bian Yang, Fan Gu and Xiamu Niu.",
+      "host_name": "hackage.haskell.org",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

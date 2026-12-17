@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "totp-privacyidea",
+    "query": "privacyIDEA open source self-hosted two factor authentication server",
+    "fetched_at": "2026-12-17T14:46:55.570Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.privacyidea.org",
+      "name": "privacyID3A – flexible, Open Source Multi Factor Authentication (2FA)",
+      "snippet": "privacyIDEA is a modular authentication server that can be used to enhance the security of your existing applications like local login, VPN, remote access, SSH ...",
+      "host_name": "www.privacyidea.org",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://github.com/privacyidea/privacyidea",
+      "name": "privacyidea/privacyidea: :closed_lock_with_key: multi factor",
+      "snippet": "privacyIDEA is an open-source MFA platform for orchestrating all your multi-factor authentication needs. a flexible, self-hosted solution. Add a second factor ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://aimultiple.com/open-source-mfa",
+      "name": "Compare 10 Open Source MFA Tools",
+      "snippet": "privacyIDEA is an MFA management system, not a full identity provider. It manages second factors centrally: TOTP, HOTP, OCRA, mOTP, YubiKey … push tokens, SMS, ...",
+      "host_name": "aimultiple.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.reddit.com/r/selfhosted/comments/1crscia/2fa_without_identity_management",
+      "name": "2FA without identity management : r/selfhosted",
+      "snippet": "privacyIDEA is no user management. It rather reads users from **existing user stores** like LDAP, AD, SQL databases. You can also mix and match ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://startwithidentity.com/articles/top-6-open-source-mfa-passwordless-tools",
+      "name": "Top 6 Open-Source MFA and Passwordless Tools",
+      "snippet": "privacyIDEA is an open-source multi-factor authentication and token management server. It manages a wide range of second factors, including TOTP ...",
+      "host_name": "startwithidentity.com",
+      "date": "Dec 1, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://community.privacyidea.org/t/versatile-2fa-single-sign-on-with-keycloak-and-privacyidea/1375",
+      "name": "Versatile 2FA Single Sign-On with Keycloak and privacyIDEA",
+      "snippet": "In this article we will demonstrate how to setup a SSO system with Keycloak and privacyIDEA. a second factor managed by privacyIDEA.",
+      "host_name": "community.privacyidea.org",
+      "date": "Mar 26, 2020",
+      "rank": 5
+    },
+    {
+      "url": "https://en.wikipedia.org/wiki/PrivacyIDEA",
+      "name": "privacyIDEA",
+      "snippet": "privacyIDEA is a two factor authentication system which is multi-tenency- and multi-instance-capable. It is open source, written in Python and hosted at GitHub.",
+      "host_name": "en.wikipedia.org",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://marketplace.owncloud.com/apps/twofactor_privacyidea",
+      "name": "privacyIDEA Two Factor Authentication",
+      "snippet": "This is a plugin to forward the authentication requests to your own privacyIDEA Authentication System. Your own privacyIDEA Authentication System can run on",
+      "host_name": "marketplace.owncloud.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

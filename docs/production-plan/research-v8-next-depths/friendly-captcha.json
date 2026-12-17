@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "friendly-captcha",
+    "query": "Friendly Captcha privacy friendly alternative reCAPTCHA self hosted",
+    "fetched_at": "2026-12-17T14:47:13.344Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://european-alternatives.eu/alternative-to/recaptcha",
+      "name": "European alternatives to reCAPTCHA",
+      "snippet": "Friendly Captcha is a captcha service from Germany that helps users protect websites from bots. It works in such a way that no interaction with the captcha ...",
+      "host_name": "european-alternatives.eu",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://altcha.org",
+      "name": "ALTCHA — Privacy-First CAPTCHA Alternative",
+      "snippet": "ALTCHA gives open-source projects a privacy-friendly, accessible alternative to traditional CAPTCHAs — without unnecessary dependencies or rigid integration ...",
+      "host_name": "altcha.org",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://www.reddit.com/r/selfhosted/comments/ssv4k6/business_owners_with_contact_me_website_pages",
+      "name": "What is your \"self host\" captcha solution? : r/selfhosted",
+      "snippet": "There are privacy-friendly bot filtering solutions like OOPSpam, which isn't a captcha but a content-based spam filtering.",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://friendlycaptcha.com",
+      "name": "Friendly Captcha - Privacy-First Bot Protection",
+      "snippet": "Friendly Captcha is a privacy-compliant, accessible alternative to traditional CAPTCHAs. It protects your websites and apps from bots and spam.",
+      "host_name": "friendlycaptcha.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://trycap.dev",
+      "name": "Open-source, self-hosted CAPTCHA alternative to reCAPTCHA: Cap",
+      "snippet": "Cap is a privacy-first, self-hosted alternative to Google reCAPTCHA that uses proof-of-work and instrumentation instead of visual puzzles or tracking.",
+      "host_name": "trycap.dev",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://privacytools.io/bots",
+      "name": "Best Privacy-Friendly CAPTCHA in 2026",
+      "snippet": "Block spam and bots without Google watching your visitors or making them label its training data. Private alternatives to reCAPTCHA, vetted since 2015.",
+      "host_name": "privacytools.io",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://complianz.io/help/wordpress/configuration/friendly-captcha-a-privacy-friendly-option-for-recaptcha",
+      "name": "Friendly Captcha, a privacy-friendly option for reCaptcha",
+      "snippet": "Friendly Captcha, a privacy-friendly option for reCaptcha ... If you're willing, self-hosting your Google Fonts will remove other requests to Google as well.",
+      "host_name": "complianz.io",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://privatecaptcha.com/blog/self-hosted-captcha-comparison",
+      "name": "In-depth comparison of self-hosted captchas in 2026",
+      "snippet": "Private Captcha has the focus on privacy and security (both deployment and of protected resources) and that power is available for self-hosting ...",
+      "host_name": "privatecaptcha.com",
+      "date": "Nov 9, 2026",
+      "rank": 7
+    }
+  ]
+}

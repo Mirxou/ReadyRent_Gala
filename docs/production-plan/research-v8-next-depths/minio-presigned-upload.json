@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "minio-presigned-upload",
+    "query": "MinIO presigned URL browser upload Next.js integration",
+    "fetched_at": "2026-12-17T14:47:02.093Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://stackoverflow.com/questions/42869079/how-do-you-upload-a-file-to-a-pre-signed-post-url-from-a-browser-to-minio-or-s3",
+      "name": "How do you upload a file to a pre-signed POST URL from a browser to Minio or",
+      "snippet": "This article shows how to upload a file to Amazon S3 or minio using a form. I want to use the pre-signed POST URL policy method, since it appears to be ...",
+      "host_name": "stackoverflow.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://medium.com/@alexefimenko/building-s3-file-storage-with-next-js-4-upload-and-download-files-using-presigned-urls-a83207f48227",
+      "name": "Building S3 File Storage With Next.js: 4. Upload and download files using",
+      "snippet": "In this article, we learned how to upload and download files using presigned URLs. We created a function to send a request to the Next.js ...",
+      "host_name": "medium.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://github.com/minio/minio/discussions/12194",
+      "name": "Using minio presigned url to upload big files (size around 10 gb) #12194",
+      "snippet": "Hello,. i am currently working on a project where i need to upload a large file to minio. For this i am receiving a presigned url created ...",
+      "host_name": "github.com",
+      "date": "Apr 29, 2021",
+      "rank": 2
+    },
+    {
+      "url": "https://minio-docs.tf.fo/integrations/presigned-put-upload-via-browser",
+      "name": "Upload Files Using Pre-signed URLs — MinIO Object Storage (AGPLv3)",
+      "snippet": "Using pre-signed URLs, a client can upload files directly to an S3-compatible cloud storage server (S3) without exposing the S3 credentials to the user. This ...",
+      "host_name": "minio-docs.tf.fo",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://blog.alexefimenko.com/posts/file-storage-nextjs-postgres-s3",
+      "name": "Building a File Storage With Next.js, PostgreSQL, and Minio S3",
+      "snippet": "Using presigned URLs to get temporary access to upload files and then upload files directly from frontend to S3. This approach is a little bit more complex, but ...",
+      "host_name": "blog.alexefimenko.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://vsoch.github.io/2020/s3-minio-multipart-presigned-upload",
+      "name": "Pre-signed MultiPart Uploads with Minio",
+      "snippet": "And now with Minio, we've greatly improved this workflow by adding an extra layer of having signed URLs, and having the uploads and GETs go ...",
+      "host_name": "vsoch.github.io",
+      "date": "Apr 6, 2020",
+      "rank": 5
+    },
+    {
+      "url": "https://www.reddit.com/r/minio/comments/1ljs65g/presigned_url",
+      "name": "Presigned URL : r/minio",
+      "snippet": "Hey everyone I am facing an issue related to generating minio presigned url. I am using a docker image for minio and have it running on port ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=UPygkumJc2A",
+      "name": "Self-host a MinIO instance & upload files to it from Next.js",
+      "snippet": "How to self-host a MinIO instance using Docker-Compose & upload files from a Next.js 15 application to MinIO GitHub Repository Link: ...",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

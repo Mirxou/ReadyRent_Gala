@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "owasp-oat-bots",
+    "query": "OWASP automated threats OAT fake account registration bots",
+    "fetched_at": "2026-12-17T14:47:09.186Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html",
+      "name": "Bot Management and Anti-Automation Cheat Sheet",
+      "snippet": "OAT-019 Account Creation — fake accounts at signup endpoints. OAT-012 Cashing ... Map application endpoints to the OWASP Automated Threats (OAT) catalog.",
+      "host_name": "cheatsheetseries.owasp.org",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://owasp.github.io/www-project-automated-threats-to-web-applications/assets/oats/EN/OAT-019_Account_Creation",
+      "name": "OAT-019 Account Creation",
+      "snippet": "OAT-019 Account Creation on the main website for The OWASP Foundation. OWASP is a nonprofit foundation that works to improve the security of software.",
+      "host_name": "owasp.github.io",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://community.f5.com/t/bots-fraud-and-the-owasp-automated-threats-project-overview/69568",
+      "name": "Bots, Fraud, and the OWASP Automated Threats Project (Overview)",
+      "snippet": "In this article series we will take a look at another very important threat classification list called the OWASP Automated Threats (OAT) Project ...",
+      "host_name": "community.f5.com",
+      "date": "Apr 21, 2022",
+      "rank": 2
+    },
+    {
+      "url": "https://owasp.org/projects/automated-threats-to-web-applications",
+      "name": "OWASP Automated Threats to Web Applications",
+      "snippet": "Web applications are subjected to unwanted automated usage – day in, day out. Often these events relate to misuse of inherent valid functionality, ...",
+      "host_name": "owasp.org",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.cequence.ai/learn/owasp-automated-threats-and-how-to-stop-them",
+      "name": "OWASP Automated Threats: The 21 OAT Threats and How to Stop Them",
+      "snippet": "Account Creation (OAT-019): Bots register large numbers of accounts using fabricated or controlled identities. These accounts may subsequently be used for ...",
+      "host_name": "www.cequence.ai",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://github.com/OWASP/www-project-automated-threats-to-web-applications/blob/master/assets/oats/EN/OAT-019_Account_Creation.md",
+      "name": "oats - www-project-automated-threats-to-web-applications",
+      "snippet": "Bulk account creation, and sometimes profile population, by using the application's account sign-up processes. The accounts are subsequently misused for ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=hmkP1x17WNg",
+      "name": "Vulnerability Scanning for Bad Bots – OWASP OAT- 014",
+      "snippet": "In this video, Ted Byerly, Senior Technical Marketing Engineer at F5, discusses OWASP Automated Threat OAT-014, focusing on vulnerability ...",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://prosopo.io/blog/owasp-automated-threats-oat",
+      "name": "OWASP automated threats: the 21 names your vendor should be using",
+      "snippet": "The OWASP Automated Threat Handbook gives every bot attack a vendor-neutral name and an OAT number. The full taxonomy, the five that cost ...",
+      "host_name": "prosopo.io",
+      "date": "Nov 12, 2026",
+      "rank": 7
+    }
+  ]
+}

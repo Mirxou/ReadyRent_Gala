@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "totp-nextjs-backup",
+    "query": "TOTP 2FA Next.js implementation backup codes QR code",
+    "fetched_at": "2026-12-17T14:46:58.130Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://supertokens.com/blog/add-mfa-to-nextjs",
+      "name": "Add MFA to Next.js in Minutes by Using SuperTokens",
+      "snippet": "TOTP generates six-digit codes. Users scan QR codes during setup to establish the shared secret between their authenticator app and the ...",
+      "host_name": "supertokens.com",
+      "date": "Sep 20, 2025",
+      "rank": 0
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=OHVHP7fyrRM",
+      "name": "Better Auth 2FA Tutorial – Next.js App Router + Prisma",
+      "snippet": "In this video, I show you how to implement Two-Factor Authentication (2FA) in a Next.js App Router application using Better Auth and Prisma.",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://help.nextcloud.com/t/setup-an-additional-authenticator-app-for-2fa-on-a-second-device/246346",
+      "name": "Setup an additional authenticator app for 2FA on a second device",
+      "snippet": "If you lose access to your authenticator, the intended recovery mechanism is the set of backup codes you can generate in advance.",
+      "host_name": "help.nextcloud.com",
+      "date": "Jun 28, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://www.turbostarter.dev/docs/web/auth/2fa",
+      "name": "Better Auth 2FA for Next.js: TOTP, OTP and Backup Codes",
+      "snippet": "Enable Better Auth two-factor authentication (MFA) in Next.js with TOTP authenticator apps, email or SMS OTP, and backup codes for recovery. A QR code is ...",
+      "host_name": "www.turbostarter.dev",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://medium.com/@farmaan30327/two-factor-authentication-with-nextjs-6a51299e5deb",
+      "name": "Two Factor Authentication with NextJS",
+      "snippet": "In this blog, you'll find how to implement Two-Factor Authentication (2FA) using an authenticator app in a Next.js application.",
+      "host_name": "medium.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.devas.life/how-i-implemented-totp-based-2fa-for-my-markdown-note-app",
+      "name": "How I implemented TOTP-based 2FA for my Markdown note app",
+      "snippet": "Generate backup code. Many websites provide backup codes in case you lost access to your second factor device. These codes are a single use only ...",
+      "host_name": "www.devas.life",
+      "date": "Mar 25, 2025",
+      "rank": 5
+    },
+    {
+      "url": "https://dev.to/abdur_rakibrony_349a3f89/implementing-two-factor-authentication-in-nextjs-14-with-nextauthjs-28jl",
+      "name": "Implementing Two-Factor Authentication in Next.js 14 with",
+      "snippet": "In this guide, I'll walk you through implementing a complete 2FA solution in a Next.js 14 application using NextAuth.js and TOTP (Time-based One ...",
+      "host_name": "dev.to",
+      "date": "Mar 6, 2025",
+      "rank": 6
+    },
+    {
+      "url": "https://better-auth.com/docs/plugins/2fa",
+      "name": "Two-Factor Authentication (2FA)",
+      "snippet": "OTP TOTP Backup Codes. TOTP (Time-based One-Time Password): Generating backup codes for account recovery … enables email/SMS-based codes immediately, with no ...",
+      "host_name": "better-auth.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

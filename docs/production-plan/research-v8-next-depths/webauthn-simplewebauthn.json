@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "webauthn-simplewebauthn",
+    "query": "SimpleWebAuthn TypeScript WebAuthn passkeys library GitHub stars",
+    "fetched_at": "2026-12-17T14:46:48.457Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://github.com/MasterKale/SimpleWebAuthn",
+      "name": "MasterKale/SimpleWebAuthn: WebAuthn, Simplified. A collection of",
+      "snippet": "WebAuthn, Simplified. A collection of TypeScript-first libraries for simpler WebAuthn integration. Supports modern browsers, Node, Deno, and more.",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://simplewebauthn.dev",
+      "name": "SimpleWebAuthn",
+      "snippet": "It's in the title! SimpleWebAuthn makes it as easy as possible to add WebAuthn-powered passkeys to your websites so that you can move on to the fun stuff.",
+      "host_name": "simplewebauthn.dev",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://cdnjs.com/libraries/simplewebauthn-browser",
+      "name": "simplewebauthn-browser @ 14.0.0 - Libraries",
+      "snippet": "SimpleWebAuthn for Browsers cdnjs is the free, open-source CDN for the web's most popular libraries. JavaScript, CSS, and font resources, globally cached on ...",
+      "host_name": "cdnjs.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://github.com/MasterKale/SimpleWebAuthn/blob/master/CHANGELOG.md",
+      "name": "SimpleWebAuthn/CHANGELOG.md at master",
+      "snippet": "WebAuthn, Simplified. A collection of TypeScript-first libraries for simpler WebAuthn integration. Supports modern browsers, Node, Deno, and more.",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://github.com/clerk/nextjs-passkeys-demo",
+      "name": "clerk/nextjs-passkeys-demo: A demonstration of implementing",
+      "snippet": "A demonstration of implementing WebAuthn passkeys authentication in Next.js using the SimpleWebAuthn library. This project shows how to build passwordless ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.corbado.com/blog/webauthn-server-implementation",
+      "name": "9 WebAuthn Server Implementation Libraries Compared",
+      "snippet": "SimpleWebAuthn (TypeScript, 1,000 GitHub stars) is rated most intuitive and uniquely provides both a server library and a frontend browser ...",
+      "host_name": "www.corbado.com",
+      "date": "Dec 15, 2023",
+      "rank": 5
+    },
+    {
+      "url": "https://github.com/yackermann/awesome-webauthn",
+      "name": "A curated list of awesome WebAuthn and Passkey resources",
+      "snippet": "A TypeScript-first browser library for simpler WebAuthn integration. Supports use in TypeScript and JavaScript projects. Partner library to the back end @ ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://www.npmjs.com/package/@simplewebauthn/browser",
+      "name": "simplewebauthn/browser",
+      "snippet": "SimpleWebAuthn for Browsers. Latest version: 14.2.0, last published: 4 days ago. Start using @simplewebauthn/browser in your project by ...",
+      "host_name": "www.npmjs.com",
+      "date": "Dec 8, 2026",
+      "rank": 7
+    }
+  ]
+}

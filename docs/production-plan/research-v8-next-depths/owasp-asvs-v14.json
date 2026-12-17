@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "owasp-asvs-v14",
+    "query": "OWASP ASVS V14 architecture verification requirements file upload",
+    "fetched_at": "2026-12-17T14:47:05.742Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://cheatsheetseries.owasp.org/IndexASVS.html",
+      "name": "Index ASVS",
+      "snippet": "The objective of this index is to help an OWASP Application Security Verification Standard (ASVS) user clearly identify which cheat sheets are useful for each ...",
+      "host_name": "cheatsheetseries.owasp.org",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://raw.githubusercontent.com/OWASP/ASVS/v4.0.3/4.0/OWASP%20Application%20Security%20Verification%20Standard%204.0.3-en.pdf",
+      "name": "Application Security Verification Standard 4.0.3 - GitHub",
+      "snippet": "1.12.2 Verify that user-uploaded files - if required to be displayed or downloaded from the application - are served by either octet stream downloads, or ...",
+      "host_name": "raw.githubusercontent.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://asvs.owasp.org",
+      "name": "OWASP Application Security Verification Standard: Overview",
+      "snippet": "A framework of security requirements for designing, developing and testing modern web applications and web services. Download ASVS 5.0.0 ↗ Get ...",
+      "host_name": "asvs.owasp.org",
+      "date": "May 30, 2025",
+      "rank": 2
+    },
+    {
+      "url": "https://github.com/OWASP/ASVS/blob/master/4.0/en/0x10-V1-Architecture.md",
+      "name": "V1 Architecture, Design and Threat Modeling",
+      "snippet": "Verify that user-uploaded files - if required to be displayed or downloaded from the application - are served by either octet stream downloads, or from an ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://cornucopia.owasp.org/taxonomy/cheat-sheets-asvs-4.0.3",
+      "name": "cheat-sheets-asvs-4.0.3 - OWASP Cornucopia",
+      "snippet": "V1.12 Secure File Upload Architecture Requirements; V1.13 API Architecture ... V14: Configuration Verification Requirements. V14.1 Build and Deploy ...",
+      "host_name": "cornucopia.owasp.org",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.opencre.org/search/asvs",
+      "name": "Results matching : asvs",
+      "snippet": "Standard : ASVS : V12.2.1 : Verify that files obtained from untrusted sources are validated to be of expected type based on the file's content.",
+      "host_name": "www.opencre.org",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://docs.detectify.com/security-and-compliance/compliance-frameworks/owasp-asvs",
+      "name": "OWASP ASVS - Detectify Docs",
+      "snippet": "Detectify's DAST capabilities map to ASVS requirements that can be verified through external testing. Requirements that need source code review, ...",
+      "host_name": "docs.detectify.com",
+      "date": "Nov 4, 2026",
+      "rank": 6
+    },
+    {
+      "url": "https://owasp-aasvs.readthedocs.io",
+      "name": "OWASP Annotated Application Security Verification Standard",
+      "snippet": "v1 Architecture ... v14 Internal security verification requirements · v15 Business logic verification requirements · v16 Files and resources verification ...",
+      "host_name": "owasp-aasvs.readthedocs.io",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

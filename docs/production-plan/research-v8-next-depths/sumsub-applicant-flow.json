@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "sumsub-applicant-flow",
+    "query": "Sumsub API applicant flow level steps webhook verification",
+    "fetched_at": "2026-12-17T14:47:22.198Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://docs.sumsub.com/docs/user-verification-webhooks",
+      "name": "User verification webhooks",
+      "snippet": "User verification webhooks are triggered throughout applicant verification. The flowchart below illustrates the standard verification flow and shows which ...",
+      "host_name": "docs.sumsub.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://docs.sumsub.com/reference/get-started-with-api",
+      "name": "Get started with API",
+      "snippet": "This page walks you through a complete sample verification flow, creating an applicant and configuring their verification level, and processing the results ...",
+      "host_name": "docs.sumsub.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://docs.sumsub.com/docs/receive-verification-results",
+      "name": "Receive verification results",
+      "snippet": "Verification results are delivered primarily via webhooks. This page explains how to receive and handle them, check applicant status manually as a fallback, and ...",
+      "host_name": "docs.sumsub.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://docs.sumsub.com/reference/about-sumsub-api",
+      "name": "About Sumsub API",
+      "snippet": "The Sumsub API lets you integrate identity verification directly into your product, giving you full control over the verification flow — from collecting ...",
+      "host_name": "docs.sumsub.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://docs.sumsub.com/reference/submit-applicant-data",
+      "name": "Submit applicant data for Non-Doc Verification",
+      "snippet": "Applicants should be redirected to the url where they can authenticate the external source. At the end of the auth journey, applicants will be redirected to the",
+      "host_name": "docs.sumsub.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://apis.io/providers/sumsub",
+      "name": "Sumsub API — Docs, Pricing & OpenAPI",
+      "snippet": "Unified dashboard for compliance reviewers to triage applicants, escalate cases, and capture audit notes. No-Code Unilink and Hosted Flows.",
+      "host_name": "apis.io",
+      "date": "Dec 12, 2026",
+      "rank": 5
+    },
+    {
+      "url": "https://docs.b2broker.com/b2core/how-to-articles/manage-verification-options/how-to-use-sumsubstance",
+      "name": "How to use SumSub",
+      "snippet": "In the SumSub interface, navigate to Integrations > Verification Flow. Click Add new. Select the required options. For each flow, select a compatible level.",
+      "host_name": "docs.b2broker.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://hookdeck.com/webhooks/platforms/guide-to-sumsub-webhooks-features-and-best-practices",
+      "name": "Guide to Sumsub Webhooks: Features and Best Practices",
+      "snippet": "Sumsub webhooks report what happens during identity verification: an applicant is created, submits documents, is approved or rejected, ...",
+      "host_name": "hookdeck.com",
+      "date": "Oct 21, 2026",
+      "rank": 7
+    }
+  ]
+}

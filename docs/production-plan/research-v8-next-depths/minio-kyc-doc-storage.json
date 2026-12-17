@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "minio-kyc-doc-storage",
+    "query": "MinIO self-hosted S3 object storage document storage KYC PII",
+    "fetched_at": "2026-12-17T14:47:00.158Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.min.io",
+      "name": "MinIO: Data and Memory Foundation for Enterprise AI",
+      "snippet": "MinIO unifies persistent AI memory, open tables, and S3-compatible object storage on a secure, governed foundation for AI training, inference, and agents.",
+      "host_name": "www.min.io",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://github.com/minio/minio",
+      "name": "MinIO is a high-performance, S3 compatible object store, open",
+      "snippet": "MinIO is a high-performance, S3 compatible object store, it powers AI/ML, analytics, and data-intensive workloads. Use the MinIO Documentation ...",
+      "host_name": "github.com",
+      "date": "Apr 25, 2026",
+      "rank": 1
+    },
+    {
+      "url": "https://www.reddit.com/r/softwarearchitecture/comments/1kgxzcf/why_you_should_consider_minio_over_aws_s3_how_to",
+      "name": "Why You Should Consider MinIO Over AWS S3 + How to Build Your Own S3-",
+      "snippet": "Hello !\n\nI just published a 2-part series exploring object storage and S3 alternatives.\n\n✅ In Part 1, I break down AWS S3 vs MinIO, their pros/cons, ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://www.ssdnodes.com/learn/minio-self-hosted-object-storage",
+      "name": "MinIO: self-hosted object storage on a VPS",
+      "snippet": "MinIO is self-hosted object storage that speaks the Amazon S3 API. Point restic or an S3 SDK at your own server, change one endpoint setting, ...",
+      "host_name": "www.ssdnodes.com",
+      "date": "Nov 11, 2026",
+      "rank": 3
+    },
+    {
+      "url": "https://internative.net/articles/minio",
+      "name": "What Is MinIO? Self-Hosted S3 Object Storage and Its Future",
+      "snippet": "MinIO is an S3-compatible object storage server you run yourself. storing files: user uploads, invoices as PDFs, product images, backups, logs, ...",
+      "host_name": "internative.net",
+      "date": "Dec 2, 2026",
+      "rank": 4
+    },
+    {
+      "url": "https://news.ycombinator.com/item?id=47729350",
+      "name": "I just want simple S3",
+      "snippet": "S3 has become the de facto API for object storage for many developers. OSS/self-hosted S3 projects. MinIO [3] is somewhat deprecated",
+      "host_name": "news.ycombinator.com",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=FjvDOGcTYyQ",
+      "name": "Introduction to MinIO",
+      "snippet": "MinIO is the only pure-play exascale object store for AI data. Comprehensive S3 Object Storage Guide for Beginners. Creating Self Hosted MinIO ...",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://www.min.io/blog/s3-security-access-control",
+      "name": "MinIO Best Practices - Security and Access Control",
+      "snippet": "S3 Object Locking enables you to store objects on MinIO using the write-once-read-many (WORM) model. You can either attach a retention period or ...",
+      "host_name": "www.min.io",
+      "date": "Feb 4, 2025",
+      "rank": 7
+    }
+  ]
+}

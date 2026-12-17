@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "key-custody-alternatives",
+    "query": "age encryption tool sops alternative lightweight key management",
+    "fetched_at": "2026-12-17T14:47:28.910Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://github.com/filosottile/age",
+      "name": "FiloSottile/age: A simple, modern and secure encryption tool (and Go",
+      "snippet": "age is a simple, modern and secure file encryption tool, format, and Go library. It features explicit keys, post-quantum security, no config options, and UNIX- ...",
+      "host_name": "github.com",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://news.ycombinator.com/item?id=32980141",
+      "name": "Age – a simple, modern and secure file encryption tool, format, and Go library",
+      "snippet": "It encourages the user to encrypt material with a public key in a way that is entirely unauthenticated.",
+      "host_name": "news.ycombinator.com",
+      "date": "Sep 26, 2022",
+      "rank": 1
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=1BquzE3Yb4I",
+      "name": "Encrypting with Mozilla SOPS and AGE",
+      "snippet": "If you're going to commit secrets to a git repo, private or public, you should encrypt them first using Mozilla SOPS (Secret Operations) and ...",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 2
+    },
+    {
+      "url": "https://getsops.io",
+      "name": "SOPS: Secrets OPerationS",
+      "snippet": "SOPS encrypts configuration files while keeping the structure visible. Keys are not encrypted, while values and comments are encrypted.",
+      "host_name": "getsops.io",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.reddit.com/r/cryptography/comments/1f4rr3r/agevault_directory_encryption_tool_using_age_file",
+      "name": "agevault - Directory encryption tool using age file encryption",
+      "snippet": "age - A simple, modern and secure encryption tool (and Go library) with small explicit keys, no config options, and UNIX-style composability.",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://nicholas-morris.com/articles/sops",
+      "name": "Secrets with SOPS & Age - NWM",
+      "snippet": "SOPS uses a DEK/KEK model for encryption. It encrypts data with a 256-bit data encryption key (DEK), then encrypts that data key with one or ...",
+      "host_name": "nicholas-morris.com",
+      "date": "Aug 27, 2023",
+      "rank": 5
+    },
+    {
+      "url": "https://forum.level1techs.com/t/advice-for-encryption-tool-needed/234813",
+      "name": "Advice for encryption tool needed - Operating Systems & Open Source",
+      "snippet": "The age crowd likes to hate on gpg, but as best as I can tell they avoid the biggest pitfalls of gpg (difficult UX around key management) by ...",
+      "host_name": "forum.level1techs.com",
+      "date": "Aug 7, 2025",
+      "rank": 6
+    },
+    {
+      "url": "https://blog.heylinux.com/en/2026/02/using-sops-age-to-encrypt-files",
+      "name": "Using SOPS + age to Encrypt Files - Hey! Linux",
+      "snippet": "Using SOPS + age to Encrypt Files · Install tools · Create directories and file · Generate age keys · Authorize and verify · Remove authorization and ...",
+      "host_name": "blog.heylinux.com",
+      "date": "Feb 3, 2026",
+      "rank": 7
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "kyc-periodic-refresh",
+    "query": "KYC periodic re-verification refresh requirement banks annual policy",
+    "fetched_at": "2026-12-17T14:47:32.460Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://www.axleruns.com/post/periodic-kyc-refresh",
+      "name": "KYC Refresh: How Often and What Triggers It | Axle Blog",
+      "snippet": "No U.S. rule mandates a fixed periodic KYC refresh interval. FinCEN is explicit that updating customer information is risk-based and driven ...",
+      "host_name": "www.axleruns.com",
+      "date": "Nov 6, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://www.ey.com/en_us/insights/financial-services/kyc-refresh-effective-risk-based-program",
+      "name": "KYC refresh: building an effective risk-based program",
+      "snippet": "Businesses face challenges to refresh their KYC models to reduce costs and improve anti-financial crime risk management. Learn more.",
+      "host_name": "www.ey.com",
+      "date": "Nov 8, 2024",
+      "rank": 1
+    },
+    {
+      "url": "https://www.roe-ai.com/glossary/periodic-review",
+      "name": "Periodic Review (KYC Refresh): How Often?",
+      "snippet": "A periodic review, often called a KYC refresh, is a scheduled re-check of a customer's due diligence file, including identity, ownership, ...",
+      "host_name": "www.roe-ai.com",
+      "date": "Dec 12, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://www.width.com/blog/how-often-should-banks-update-customer-kyc-information",
+      "name": "How Often Should Banks Update Customer KYC Information? - WIDTH",
+      "snippet": "FinCEN's CDD FAQs state that there is no categorical requirement to update every customer on a continuous or periodic schedule, although institutions may choose ...",
+      "host_name": "www.width.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://support.stripe.com/questions/kyc-refresh-upcoming-periodic-confirmation-requirements",
+      "name": "KYC Refresh: Upcoming periodic confirmation requirements",
+      "snippet": "No. KYC Refresh does not introduce new data fields or verification steps. Connected accounts are asked to confirm information they have already given. New ...",
+      "host_name": "support.stripe.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.botminds.ai/solutions/perpetual-kyc-review/how-often-should-kyc-be-updated",
+      "name": "How often should KYC be updated? The US, EU and UK answer differently",
+      "snippet": "Under US rules, whenever the risk calls for it; under many banks' own policies, at least once a year; and under the EU AMLR from July 2027, at ...",
+      "host_name": "www.botminds.ai",
+      "date": "Oct 26, 2026",
+      "rank": 5
+    },
+    {
+      "url": "https://www.pwc.com/sg/en/consulting/assets/pkyc-a-new-approach-to-periodic-reviews.pdf",
+      "name": "Perpetual KYC: A new approach to periodic reviews",
+      "snippet": "Under Know-Your-Customer (KYC) regulatory requirements, banks and FIs are expected to periodically review and refresh relevant information they hold on their ...",
+      "host_name": "www.pwc.com",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://plaid.com/resources/banking/what-is-kyc",
+      "name": "What KYC is and why it matters in financial services",
+      "snippet": "An example of KYC reverification is when initial due diligence and ongoing monitoring flag risk factors like frequent wire transfers, international activity, or ...",
+      "host_name": "plaid.com",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

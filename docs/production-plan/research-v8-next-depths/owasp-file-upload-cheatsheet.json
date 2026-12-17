@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "owasp-file-upload-cheatsheet",
+    "query": "OWASP file upload cheat sheet MIME type validation magic bytes",
+    "fetched_at": "2026-12-17T14:47:07.222Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+      "name": "File Upload Cheat Sheet",
+      "snippet": "Other than defining the extension of the uploaded file, its MIME-type can be checked for a quick protection against simple file upload attacks.",
+      "host_name": "cheatsheetseries.owasp.org",
+      "date": "",
+      "rank": 0
+    },
+    {
+      "url": "https://betterqa.co/cheat-sheet-guide-for-qa-file-upload-testing",
+      "name": "OWASP file upload cheat sheet: 11-step QA checklist",
+      "snippet": "OWASP recommends validating files using magic bytes (file signatures) rather than trusting the file extension or the Content-Type header sent ...",
+      "host_name": "betterqa.co",
+      "date": "Jul 28, 2021",
+      "rank": 1
+    },
+    {
+      "url": "https://pentrova.ai/blog/file-upload-vulnerability-prevention",
+      "name": "File Upload Security Checklist: Why Magic Bytes Aren't Enough",
+      "snippet": "Key strategies include strict server-side validation (extension allow-lists, magic bytes), storing files outside the web root, disabling ...",
+      "host_name": "pentrova.ai",
+      "date": "Aug 18, 2026",
+      "rank": 2
+    },
+    {
+      "url": "https://hunting.owasp.org/payloads/file-upload",
+      "name": "File Upload Vulnerabilities: payloads | OWASP Hunting",
+      "snippet": "Validate file type using content (magic bytes) not just extension or MIME header; Use an allowlist of permitted file types and extensions; Store uploaded ...",
+      "host_name": "hunting.owasp.org",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://german.opswat.com/solutions/file-security/compliance/owasp-file-upload-cheat-sheet",
+      "name": "Achieve OWASP File Upload Standards with MetaDefender Core",
+      "snippet": "The OWASP File Upload Cheat Sheet provides a proven foundation for securing file uploads, from validation to malware scanning to sanitization and safe storage.",
+      "host_name": "german.opswat.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://www.decryptiondigest.com/blog/file-upload-vulnerability-testing-remediation",
+      "name": "Testing and Remediating File Upload Vulnerabilities",
+      "snippet": "For example, a file that has valid JPEG magic bytes at the start (FFD8FF) but contains PHP code after the image header passes signature-based ...",
+      "host_name": "www.decryptiondigest.com",
+      "date": "Jun 19, 2026",
+      "rank": 5
+    },
+    {
+      "url": "https://owasp.github.io/www-chapter-pune/meetups/2023/Jan/File-upload-Vulnerability-Praveen-Sutar.pptx.pdf",
+      "name": "Attacking and Defending File Upload Vulnerability",
+      "snippet": "For every file upload page, there are some headers that always exist. Let name the main headers. • File name. • File Type. • Magic Number. • File Content.",
+      "host_name": "owasp.github.io",
+      "date": "",
+      "rank": 6
+    },
+    {
+      "url": "https://community.owasp.org/vulnerabilities/Unrestricted_File_Upload",
+      "name": "Unrestricted File Upload | OWASP Foundation",
+      "snippet": "The getimagesize() function will check if it is an image and will check “mime” to verify image type. “Content-Type” entity in the header of the request ...",
+      "host_name": "community.owasp.org",
+      "date": "",
+      "rank": 7
+    }
+  ]
+}

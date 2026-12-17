@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "key": "webauthn-node-integration",
+    "query": "WebAuthn passkeys Node.js integration guide credentials create options",
+    "fetched_at": "2026-12-17T14:46:49.978Z",
+    "tool": "web_search (z-ai-web-dev-sdk)",
+    "purpose": "RESEARCH v8 NEXT ADDITIONAL DEPTHS — raw input for 15-KYC-KYB-ACTIVATION.md §v8"
+  },
+  "results": [
+    {
+      "url": "https://developer.mozilla.org/en-US/docs/Web/API/Web_Authentication_API",
+      "name": "Web Authentication API - MDN Web Docs - Mozilla",
+      "snippet": "passkeys are implemented using the Web Authentication API. With conditional create, a website can create a new passkey for a user's account ...",
+      "host_name": "developer.mozilla.org",
+      "date": "Oct 27, 2026",
+      "rank": 0
+    },
+    {
+      "url": "https://medium.com/@Christopher_Tseng/ditch-the-password-a-practical-guide-to-implementing-passkey-authentication-in-2025-8dbe1659477b",
+      "name": "Ditch the Password: A Practical Guide to Implementing Passkey",
+      "snippet": "a Passkey is a discoverable FIDO credential. a user-friendly implementation of the WebAuthn standard, a Passkey is stored public key, ...",
+      "host_name": "medium.com",
+      "date": "",
+      "rank": 1
+    },
+    {
+      "url": "https://web.dev/articles/passkey-registration",
+      "name": "Create a passkey for passwordless logins",
+      "snippet": "Using passkeys enhances security, simplifies logins, and replaces passwords. To create a passkey, you use the WebAuthn API. Runs your ...",
+      "host_name": "web.dev",
+      "date": "Oct 12, 2022",
+      "rank": 2
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=helyWKUGxJU&vl=en",
+      "name": "Add Passkey (WebAuthn) Login to Your Web App with ReactJS + NodeJS",
+      "snippet": "In this video, I'll show you how to implement Passkey logins for the user for Passkeys for the first time and then logging them in using it.",
+      "host_name": "www.youtube.com",
+      "date": "",
+      "rank": 3
+    },
+    {
+      "url": "https://www.reddit.com/r/node/comments/18do4d2/passkey_tutorial_how_to_build_an_e2e_web_app_with",
+      "name": "How to build an e2e web app with passkeys (Node.js, Vanilla",
+      "snippet": "Passkey Tutorial: How to build an e2e web app with passkeys (Node.js, Vanilla ・ all necessary steps to set up a simple web app with passkey ...",
+      "host_name": "www.reddit.com",
+      "date": "",
+      "rank": 4
+    },
+    {
+      "url": "https://webauthn.guide",
+      "name": "WebAuthn Guide",
+      "snippet": "The publicKeyCredentialCreationOptions object contains a number of required and optional fields that a server specifies to create a new credential for a user.",
+      "host_name": "webauthn.guide",
+      "date": "",
+      "rank": 5
+    },
+    {
+      "url": "https://guptadeepak.com/guides/implement-passkeys-webauthn",
+      "name": "Implement Passkeys / WebAuthn (with code)",
+      "snippet": "A working guide to passkeys and WebAuthn: the ceremony, real server and browser code, synced vs device-bound tradeoffs, and the recovery design ...",
+      "host_name": "guptadeepak.com",
+      "date": "Jul 7, 2026",
+      "rank": 6
+    },
+    {
+      "url": "https://rebeccamdeprey.com/blog/passkeys-webauthn-nextjs-practical-guide",
+      "name": "Passkeys, WebAuthn, and Next.js: a Practical Guide",
+      "snippet": "Learn how to add passkey login to a Next.js app with WebAuthn and the @simplewebauthn library. Covers registration, authentication ...",
+      "host_name": "rebeccamdeprey.com",
+      "date": "Nov 23, 2025",
+      "rank": 7
+    }
+  ]
+}
