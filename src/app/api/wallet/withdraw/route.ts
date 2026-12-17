@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc-gate";
 
 const MAX_WITHDRAW = 50_000; // سقف السحب الواحد — حرفي من القديم
 const METHODS = ["baridimob", "ccp", "bank_card"];
@@ -30,6 +31,12 @@ export async function POST(req: NextRequest) {
         { error: "وسيلة السحب غير صالحة (baridimob / ccp / bank_card)" },
         { status: 400 }
       );
+    }
+
+    // ── بوابة KYC (15-KYC-KYB): السحب حركة مالية خارج المنصة —
+    // هوية موثّقة شرط مسبق (روح 05-01).
+    if (!(await isKycVerified(user.id))) {
+      return kycRequiredResponse();
     }
 
     const result = await db.$transaction(async (tx) => {

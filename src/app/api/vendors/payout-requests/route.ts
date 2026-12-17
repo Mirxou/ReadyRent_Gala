@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkPaymentRateLimit } from "@/lib/rate-limiter";
+import {
+  isKycVerified,
+  kycRequiredResponse,
+  kybRequiredResponse,
+} from "@/lib/kyc-gate";
 
 // ═══════════════════════════════════════════════════════════════
 // محرّك طلبات السحب (منقول من القديم + lib/payouts.ts):
@@ -231,13 +236,24 @@ export async function POST(req: NextRequest) {
 
     const vendor = await db.vendor.findFirst({
       where: { userId: user.id },
-      select: { id: true, nameAr: true },
+      select: { id: true, nameAr: true, kybStatus: true },
     });
     if (!vendor) {
       return NextResponse.json(
         { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
         { status: 404 }
       );
+    }
+
+    // ── بوابة KYC + KYB المزدوجة (15-KYC-KYB-ACTIVATION) ──
+    // سحب البائع = أموال تخرج من المنصة إلى حساب تجاري:
+    // 1) هوية الشخص موثّقة (KYC — روح 05-01)
+    // 2) الكيان التجاري موثّق (KYB — RC/NIF عبر مسار المراجعة)
+    if (!(await isKycVerified(user.id))) {
+      return kycRequiredResponse();
+    }
+    if (vendor.kybStatus !== "verified") {
+      return kybRequiredResponse();
     }
 
     const accountNumber = normalizeAccountNumber(rawDestination);

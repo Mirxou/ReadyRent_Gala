@@ -24,6 +24,8 @@ import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 interface WalletViewProps {
   refreshKey: number;
   onLoaded?: (walletBalance: number) => void;
+  /** الانتقال إلى قسم الهوية عند اعتراض بوابة KYC (15-KYC-KYB) */
+  onGoIdentity?: () => void;
 }
 
 // ═══════ قضيب التعبئة الموحّد: بطاقة عبر Chargily Pay (البوابة الوحيدة) ═══════
@@ -34,7 +36,7 @@ interface PendingTopup {
   amount: number;
 }
 
-export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
+export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewProps) {
   const [data, setData] = useState<WalletData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +54,7 @@ export function WalletView({ refreshKey, onLoaded }: WalletViewProps) {
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [kycBlocked, setKycBlocked] = useState(false);
 
   // ── مسار التعبئة عبر البوابة الوحيدة (Chargily Pay) ──
   const [topupStage, setTopupStage] = useState<TopupStage>("form");

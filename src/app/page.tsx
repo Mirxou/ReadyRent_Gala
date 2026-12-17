@@ -1336,6 +1336,10 @@ export default function Page() {
           setDialogProduct(null);
           setTab("cart");
         }}
+        onGoIdentity={() => {
+          setDialogProduct(null);
+          setTab("identity");
+        }}
         onCartChange={refreshCartCount}
       />
 

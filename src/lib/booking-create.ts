@@ -9,6 +9,7 @@
 import { db } from "@/lib/db";
 import { computeDepositHeld, countDays, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, shiftDate } from "@/lib/escrow";
 import { ensureContract } from "@/lib/booking-core";
+import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc-gate";
 
 const DZD = (n: number) => `${n.toLocaleString("ar-DZ")} دج`;
 
@@ -164,6 +165,25 @@ export async function createBookingCore(
       status: 400,
       error: "تواريخ غير صالحة — تاريخ النهاية يجب أن يكون بعد البداية",
     };
+  }
+
+  // ── بوابة KYC (15-KYC-KYB-ACTIVATION) ──
+  // الحجز تعاقد مالي: هوية موثّقة شرط مسبق (روح 05-01 + درس Airbnb/HURR
+  // «توثيق قبل الإعارة»). الاستثناء الوحيد: بائع يدير حجزًا نيابة عن متجره.
+  const kycOk = await isKycVerified(input.userId);
+  if (!kycOk) {
+    const user = await db.user.findUnique({
+      where: { id: input.userId },
+      select: { role: true },
+    });
+    if (user?.role !== "vendor" && user?.role !== "admin") {
+      return {
+        ok: false,
+        status: 403,
+        code: KYC_REQUIRED_CODE,
+        error: KYC_REQUIRED_ERROR,
+      };
+    }
   }
 
   // ── حد الاشتراك (من القديم) ──

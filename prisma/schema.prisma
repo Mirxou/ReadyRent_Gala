@@ -63,6 +63,7 @@ model User {
   verificationVotes    VerificationVote[]    @relation("VerificationVoter")
   sessions             Session[]
   vendors              Vendor[]
+  kybVerifications     KybVerification[]
   payoutRequests       PayoutRequest[]
 
   @@index([role])
@@ -149,11 +150,15 @@ model Vendor {
   joinedDate     String?  @map("joined_date")
   userId         String?  @map("user_id")
   organizationType String? @map("organization_type") // individual, organization
+  // ── KYB (15-KYC-KYB-ACTIVATION) — حالة توثيق الكيان التجاري:
+  // none | pending | admin_review | verified | rejected | ai_rejected
+  kybStatus      String   @default("none") @map("kyb_status")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   products Product[]
   user     User?     @relation(fields: [userId], references: [id])
+  kybVerifications KybVerification[]
   payoutRequests PayoutRequest[]
 
   @@map("vendors")
@@ -561,6 +566,38 @@ model PayoutRequest {
   user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("payout_requests")
+}
+
+// ──── KYB Verification (توثيق الكيان التجاري) ────
+// 15-KYC-KYB-ACTIVATION: نمط Ballerine — تقديم وثائق الأعمال (RC/NIF/عنوان/
+// هوية الممثل) → فحص VLM لكل وثيقة (جودة فقط — لا استخراج أرقام) →
+// طابور مراجعة أدمن → القرار يرفع Vendor.isVerified + kybStatus.
+// الأرقام (RC/NIF) يتحقق منها البشر عبر CNRC/Sidjilcom + DGI — لا API عام.
+model KybVerification {
+  id               String    @id @default(cuid())
+  vendorId         String    @map("vendor_id")
+  userId           String    @map("user_id") // مُقدّم الطلب (بائع)
+  organizationType String    @default("individual") @map("organization_type") // individual, organization
+  legalName        String    @map("legal_name") // الاسم التجاري المسجّل
+  rcNumber         String    @map("rc_number") // رقم السجل التجاري (CNRC)
+  nifNumber        String    @map("nif_number") // رقم التعريف الجبائي (15 رقمًا — DGI)
+  city             String?
+  // JSON: [{kind: rc_doc|nif_doc|address_proof|rep_id, dataUrl, vlm:{score,verdict,findings}}]
+  documents        String    @map("documents")
+  status           String    @default("pending") @map("status") // pending, admin_review, verified, rejected, ai_rejected
+  aiScore          Int       @default(0) @map("ai_score") // متوسط درجات VLM للوثائق
+  decisionNote     String?   @map("decision_note") // سبب القبول/الرفض (مرئي للبائع)
+  decidedBy        String?   @map("decided_by") // أدمن القرار
+  decidedAt        DateTime? @map("decided_at")
+  submittedAt      DateTime  @default(now()) @map("submitted_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@map("kyb_verifications")
 }
 
 // ──── Email Log (سجل البريد الصادر) ────

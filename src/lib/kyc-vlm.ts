@@ -149,3 +149,75 @@ export function statusFromVerdict(verdict: KycVerdict): string {
       return "pending"; // مراجعة يدوية/مجتمعية (كما قبل التفعيل)
   }
 }
+
+// ═══════════════════════════════════════════════════════════════
+// KYB — فحص وثائق الكيان التجاري (15-KYC-KYB-ACTIVATION)
+// نفس النموذج (glm-4.6v) ومبدأ الخصوصية نفسه: تقييم جودة الوثيقة
+// (حقيقية/كاملة/مقروءة/غير معدّلة بوضوح) — ممنوع استخراج أو قراءة
+// أرقام RC/NIF أو أي بيانات شخصية من الوثيقة. المطابقة الرقمية
+// عبر CNRC/DGI مسؤولية بشرية (لا يوجد API عام — أرض الواقع).
+// ═══════════════════════════════════════════════════════════════
+
+const KYB_DOC_PROMPT =
+  "You are a business-document photo QA system for an Algerian rental marketplace. " +
+  "Assess the submitted business document image (commercial registry extract, tax ID " +
+  "document, address proof, or representative ID) for verification suitability: the document " +
+  "is fully visible within the frame, appears to be an authentic official paper document " +
+  "(or card), text/stamps are legible, lighting and focus are acceptable, and it is not " +
+  "obviously edited, cropped suspiciously, or damaged. " +
+  "You must NEVER extract, read out, or transcribe any numbers, names, or personal data " +
+  "from the document — judge only visual quality and authenticity signals. " +
+  "Reply with ONLY a JSON object: " +
+  '{"score": <0-100 integer>, "verdict": "pass"|"review"|"fail", "findings": [<up to 3 short strings>]}. ' +
+  "Findings must be short and in Arabic.";
+
+/** تحليل وثيقة أعمال (data URL base64) — آمن الفشل كالأخت. */
+export async function analyzeBusinessDoc(
+  photoDataUrl: string
+): Promise<KycAnalysis> {
+  const fallback: KycAnalysis = {
+    score: 0,
+    verdict: "review",
+    findings: ["تعذّر إجراء الفحص الذكي للوثيقة — تنتقل المراجعة اليدوية"],
+  };
+
+  try {
+    const ZAI = (await import("z-ai-web-dev-sdk")).default;
+    const zai = await ZAI.create();
+
+    const response = await Promise.race([
+      zai.chat.completions.createVision({
+        model: "glm-4.6v",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: KYB_DOC_PROMPT },
+              { type: "image_url", image_url: { url: photoDataUrl } },
+            ],
+          },
+        ],
+        thinking: { type: "disabled" },
+      }),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("VLM timeout")), VLM_TIMEOUT_MS)
+      ),
+    ]);
+
+    const raw =
+      (response as { choices?: { message?: { content?: string } }[] })
+        ?.choices?.[0]?.message?.content ?? "";
+    const parsed = parseVlmJson(raw);
+    if (!parsed) return fallback;
+
+    const score = clampScore(parsed.score);
+    const verdict = verdictFromScore(score);
+    const findings = sanitizeFindings(parsed.findings);
+    return { score, verdict, findings };
+  } catch (e) {
+    logger.warn("kyc-vlm", "kyb doc analysis failed → manual review fallback", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return fallback;
+  }
+}

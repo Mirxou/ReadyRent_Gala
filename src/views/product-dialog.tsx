@@ -17,6 +17,7 @@ import {
   Clock3,
   ShoppingCart,
   Repeat,
+  Fingerprint,
 } from "lucide-react";
 import {
   Dialog,
@@ -46,6 +47,8 @@ interface ProductDialogProps {
   onGoBookings: () => void;
   /** الانتقال إلى تبويب السلة بعد الإضافة الناجحة */
   onGoCart: () => void;
+  /** الانتقال إلى قسم الهوية عند اعتراض بوابة KYC (15-KYC-KYB) */
+  onGoIdentity?: () => void;
   /** إشعار الصفحة بتغيّر عدد عناصر السلة */
   onCartChange: () => void;
 }
@@ -124,6 +127,7 @@ function ProductDialogBody({
   onBookingCreated,
   onGoBookings,
   onGoCart,
+  onGoIdentity,
   onCartChange,
 }: Omit<ProductDialogProps, "product"> & {
   product: CatalogProduct;
@@ -1002,6 +1006,34 @@ function ProductDialogBody({
             )}
             انضم لقائمة الانتظار — أعلمني عند التوفر
           </SovereignButton>
+        )}
+
+        {errorCode === "KYC_REQUIRED" && (
+          <div
+            role="alert"
+            className="flex flex-col gap-3 rounded-2xl border border-sovereign-gold/40 bg-sovereign-gold/10 p-4"
+          >
+            <div className="flex items-center gap-3">
+              <Fingerprint className="h-5 w-5 shrink-0 text-sovereign-gold" />
+              <p className="text-xs font-bold leading-relaxed text-sovereign-gold">
+                الحجز تعاقد مالي — يلزم توثيق الهوية أولاً (بوابة KYC).
+              </p>
+            </div>
+            {onGoIdentity ? (
+              <SovereignButton
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  onClose();
+                  onGoIdentity();
+                }}
+              >
+                <Fingerprint className="h-4 w-4" />
+                وثّق هويتي الآن — قسم الهوية
+              </SovereignButton>
+            ) : null}
+          </div>
         )}
 
         {waitlisted && (

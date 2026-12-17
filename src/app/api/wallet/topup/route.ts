@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isChargilyConfigured, createChargilyCheckout } from "@/lib/chargily";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc-gate";
 
 const MIN_TOPUP = 500;
 const MAX_TOPUP = 100_000; // سقف الدفعة الواحدة
@@ -29,6 +30,12 @@ export async function POST(req: NextRequest) {
         { error: `المبلغ يجب أن يكون بين ${MIN_TOPUP.toLocaleString("ar-DZ")} و ${MAX_TOPUP.toLocaleString("ar-DZ")} دج` },
         { status: 400 }
       );
+    }
+
+    // ── بوابة KYC (15-KYC-KYB): تعبئة المحفظة مسار دفع إلكتروني —
+    // روح 18-05 + 05-01: لا حركة مالية بلا هوية موثّقة.
+    if (!(await isKycVerified(user.id))) {
+      return kycRequiredResponse();
     }
 
     // ─────────── البوابة الوحيدة: Chargily Pay ───────────
