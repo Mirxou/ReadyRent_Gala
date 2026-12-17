@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://github.com/sindresorhus/file-type",
+    "name": "Detect the file type of a file, stream, or data",
+    "snippet": "The file type is detected by checking the magic number of the buffer. This package is for detecting binary-based file formats, not text-based formats like ...",
+    "host_name": "github.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.npmjs.com/package/file-type-checker",
+    "name": "file-type-checker",
+    "snippet": "Detect and validate file types by their signatures. Detects the type of a given file using a detection mechanism. MIME type, and file signature ...",
+    "host_name": "www.npmjs.com",
+    "rank": 1,
+    "date": "May 22, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.npmjs.com/search?q=keywords:file-type",
+    "name": "keywords:file-type - npm search",
+    "snippet": "Identifies file types based on magic bytes, patterns, and other unique file attributes. mimetics · magic numbers · file type · mime type · media type · binary ...",
+    "host_name": "www.npmjs.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/node/comments/8a8hyj/bored_today_made_an_npm_package_to_guess_the_file",
+    "name": "Bored today, made an npm package to guess the file type by doing some",
+    "snippet": "I tested my test suite with the 3 detection mechanism: using *nix \"file\", \"mimetype\", and magic numbers. The magic numbers are most accurate.",
+    "host_name": "www.reddit.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://stackoverflow.com/questions/66835639/how-to-use-file-type-npm-module-client-side",
+    "name": "How to Use \"file-type\" NPM Module Client-Side?",
+    "snippet": "I'm attempting to use the \"file-type\" NPM module (which I have working on the server) client side to validate mime type prior to a file upload to an S3 ...",
+    "host_name": "stackoverflow.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.npmjs.com/package/mimetics",
+    "name": "mimetics",
+    "snippet": "Mimetics identifies file types based on magic bytes, patterns, and other unique file attributes. various file formats including text, image, ...",
+    "host_name": "www.npmjs.com",
+    "rank": 5,
+    "date": "Aug 7, 2025",
+    "favicon": ""
+  }
+]

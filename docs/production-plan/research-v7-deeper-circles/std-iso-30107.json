@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://www.ibeta.com/iso-30107-3-presentation-attack-detection-confirmation-letters",
+    "name": "ISO 30107-3 Presentation Attack Detection Test Methodology  - iBeta",
+    "snippet": "For subsystem PAD evaluations, the classification error rates (APCER, BPCER and associated non-response rates) are determined whereas when evaluating full ...",
+    "host_name": "www.ibeta.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.nist.gov/system/files/documents/2020/09/15/12_buschthieme-ibpc-pad-160504.pdf",
+    "name": "The ISO/IeC 30107-3 standard for testing of Presentation Attack",
+    "snippet": "‣ NOTE An example of a non-response is a data capture subsystem “time out” if a presentation is not registered within a certain amount of time.",
+    "host_name": "www.nist.gov",
+    "rank": 1,
+    "date": "Sep 15, 2020",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.iso.org/standard/67381.html",
+    "name": "ISO/IEC 30107-3:2017 - Information technology — Biometric",
+    "snippet": "ISO/IEC 30107-3:2017 establishes: - principles and methods for performance assessment of presentation attack detection mechanisms;. - reporting of testing ...",
+    "host_name": "www.iso.org",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.christoph-busch.de/files/Busch-PAD-240701.pdf",
+    "name": "Presentation Attack Detection - ISO/IEC 30107",
+    "snippet": "•BPCER at a fixed APCER: One may report BPCER when APCERAPis 5% as ... for testing biometric presentation attack detection (PAD) mechanisms on ...",
+    "host_name": "www.christoph-busch.de",
+    "rank": 3,
+    "date": "Jul 1, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.vusecurity.com/en/glossary/iso-iec-30107-3",
+    "name": "ISO/IEC 30107-3: what it measures and what it excludes",
+    "snippet": "the proportion of attack presentations incorrectly classified as legitimate. How many attacks got through. BPCER — the proportion of legitimate ...",
+    "host_name": "www.vusecurity.com",
+    "rank": 4,
+    "date": "APCER",
+    "favicon": ""
+  },
+  {
+    "url": "https://cdn.standards.iteh.ai/samples/79520/fb3ad190fae543da90ea67f3335db4cb/ISO-IEC-30107-3-2023.pdf",
+    "name": "ISO/IEC 30107-3:2023",
+    "snippet": "PAD subsystem processing duration. PS-PD duration required for the presentation attack detection (PAD) subsystem to classify PAD data. 3.2.14 data capture ...",
+    "host_name": "cdn.standards.iteh.ai",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  }
+]

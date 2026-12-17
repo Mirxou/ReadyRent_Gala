@@ -1,0 +1,41 @@
+{
+  "generated": "2026-12-17T14:40:00.000Z",
+  "series": "research-v7-deeper-circles — «اكمل الغوص في دوائر إضافية اكثر واعمق» بعد v5 (مسح GitHub) وv6 (توسيع+مصفوفة فجوة)",
+  "new_circles_vs_v6": [
+    "A. Hugging Face نماذج (أول دخول لمنظومة HF): تزوير وثائق AI + liveness LiteRT + مساحة DTD",
+    "B. تحديد حالة نجوم/نشاط liveness فعلياً عبر GitHub API (التحقق المباشر)",
+    "C. المعايير: NIST SP 800-63 (IAL/AAL/FAL) + ISO/IEC 30107-3 (APCER/BPCER)",
+    "D. الأرض القانونية الجزائرية: قانون 18-07 حماية بيانات (25-11 معدل) + 18-05 تجارة إلكترونية + 05-01 AML + 09-04 جرائم معلوماتية (تصحيح قاموسي) + جدول زمني FATF (إدراج أكتوبر 2024 → حذف جوان 2026) + مشروع قانون الهوية الرقمية (نوفمبر 2025)",
+    "E. منظومة npm: file-type (magic bytes) + mrz-fast (TD3/ICAO 9303) + tesseract.js (عربي/فرنسي)",
+    "F. جنائية الصور: ELA + Splicebuster + PRNU + copy-move (Forensic-Image-Analysis-Toolkit)",
+    "G. بصمة الجهاز: FingerprintJS OSS (كشف عودة المحظورين)",
+    "H. C2PA (Content Credentials) معيار مستقبلي لإثبات أصالة الوسائط"
+  ],
+  "files": {
+    "hf-forgery-detection.json": "نماذج/بيانات كشف تزوير الوثائق AI",
+    "hf-liveness.json": "نماذج liveness في HF",
+    "std-nist-800-63.json": "NIST IAL/AAL/FAL",
+    "std-iso-30107.json": "ISO PAD APCER/BPCER",
+    "dz-law-18-07.json": "قانون حماية البيانات الجزائري",
+    "dz-law-09-04.json": "تحقق: 09-04 = جرائم معلوماتية (WIPO/ARPCE) — ليس AML؛ AML = 05-01 (2005)",
+    "dz-eid.json": "CNIBE وبطاقة الهوية",
+    "dz-digitalid-law.json": "مشروع قانون الهوية الرقمية نوفمبر 2025",
+    "fatf-dz.json": "جدول FATF الزمني",
+    "fingerprintjs-oss.json": "بصمة المتصفح",
+    "npm-mrz.json": "مكتبات MRZ",
+    "npm-filetype.json": "file-type magic bytes",
+    "ocr-arabic-french.json": "tesseract.js عربي/فرنسي",
+    "image-forensics.json": "ELA و12 تقنية جنائية",
+    "pdf-forensics.json": "جنائية PDF وأدوات تجارية",
+    "dz-law-09-04-correction.json": "تحقق WIPO/ARPCE/UNODC: 09-04 = جرائم معلوماتية 2009",
+    "c2pa-circle.json": "معيار C2PA"
+  },
+  "top_findings": {
+    "legal_game_changer": "قانون 18-07 هو حماية بيانات (GDPR-الجزائر) لا تجارة إلكترونية (الصواب 18-05) — خطة T1 (تشفير/احتفاظ/audit) صارت التزاماً قانونياً لا ممارسة جيدة فقط؛ ومشروع قانون الهوية الرقمية وثقة إلكترونية اعتُمد حكومياً 2 نوفمبر 2025 (توافق eIDAS)",
+    "fatf_timeline": "الجزائر: إدراج القائمة الرمادية أكتوبر 2024 → إصلاحات AML → الحذف في plenary يونيو 2026 (مع ناميبيا) — الإصلاحات رفعت المعايير المحلية: خطة watchman T2 تبقى صحيحة",
+    "liveness_champion": "minivision-ai/Silent-Face-Anti-Spoofing: 1871★ محدث اليوم 2026-12-17 — بطل المصدر المفتوح السالب (فريم RGB واحد) — مرشح T2 أقوى من التجاري FacePlugin (مع yakhyo 53★ ONNX-minimal محدث 2026-12-10)",
+    "hf_circle": "AIForge-Doc (ورقة 2602.20569): أول معيار لقياس كشف التزوير بتوليد-الانتشار — كواشف الحالية تفشل؛ نتيجتنا: VLM عندنا أمسك وثيقة AI-مزيفة بدرجة 20 = تصديق واقعي للموقع المتقدم",
+    "npm_circle": "sindresorhus/file-type = الحل الجاهز T1 لفجوة magic bytes (كشف من Buffer: JPEG/PNG/WebP/GIF/MP4/PDF)؛ mrz-fast TS صفر-اعتماديات TD3/ICAO 9303 لقراءة MRZ مستقبلاً",
+    "forensics_circle": "CodeRafay/Forensic-Image-Analysis-Toolkit (18★ نشط): 12 تقنية منشورة ELA/Splicebuster/JPEG-ghosts/copy-move/PRNU/C2PA — إما ندمج ELA خفيفاً TS في مسار KYC أو نتركه مرجعاً؛ بيلعما C2PA (PKI/X.509 manifests) معيار المستقبل للوسائط الموقعة"
+  }
+}

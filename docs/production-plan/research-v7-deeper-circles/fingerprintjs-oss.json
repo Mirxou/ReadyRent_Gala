@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://github.com/fingerprintjs/fingerprintjs",
+    "name": "The most advanced free and open-source browser fingerprinting library",
+    "snippet": "FingerprintJS is an open-source, client-side, browser fingerprinting library that queries browser attributes and computes a hashed visitor identifier from ...",
+    "host_name": "github.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://fingerprint.com/fingerprintjs",
+    "name": "FingerprintJS: The leading open-source browser fingerprinting library",
+    "snippet": "Detect bots, prevent abuse, and identify returning users with FingerprintJS—an open-source browser fingerprinting library trusted by developers.",
+    "host_name": "fingerprint.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/reactjs/comments/u7mhri/i_have_built_an_open_source_alternative_of",
+    "name": "I have built an open source alternative of fingerprint.js : r/reactjs",
+    "snippet": "It's written in typescript. A user can uniquely identify a browser by generating the device id with this library. Broprint.js is the world's ...",
+    "host_name": "www.reddit.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://sourceforge.net/projects/fingerprintjs.mirror",
+    "name": "FingerprintJS download",
+    "snippet": "FingerprintJS is a source-available, client-side, browser fingerprinting library that queries browser attributes and computes a hashed ...",
+    "host_name": "sourceforge.net",
+    "rank": 3,
+    "date": "Oct 7, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://github.com/fingerprintjs/home",
+    "name": "Welcome to the world of FingerprintJS open source software.",
+    "snippet": "Fingerprint Pro offers highly accurate browser fingerprinting technology (99.5%) and is used by over 8,000 websites. It can verify legitimate users and block ...",
+    "host_name": "github.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.bennythedoorman.com/blog/best-browser-fingerprinting-libraries",
+    "name": "Best Browser Fingerprinting Libraries in 2026 (Free and Open Source)",
+    "snippet": "The FingerprintJS open-source library is free and MIT-licensed, and returns a single per-browser hash. The commercial Fingerprint Pro platform ...",
+    "host_name": "www.bennythedoorman.com",
+    "rank": 5,
+    "date": "Jun 9, 2026",
+    "favicon": ""
+  }
+]

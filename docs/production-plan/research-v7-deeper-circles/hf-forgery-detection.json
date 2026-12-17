@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://huggingface.co/datasets/Scam-AI/AIForge-Doc-v2/blob/main/README.md",
+    "name": "README.md · Scam-AI/AIForge-Doc-v2 at main",
+    "snippet": "The Hugging Face repository hosts the forged images, masks, metadata and source_mapping.csv . The full package, which also contains TrainingSet ...",
+    "host_name": "huggingface.co",
+    "rank": 0,
+    "date": "Dec 3, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://huggingface.co/papers/2602.20569",
+    "name": "AIForge-Doc: A Benchmark for Detecting AI-Forged Tampering in",
+    "snippet": "AIForge-Doc presents the first benchmark for diffusion-model-based document inpainting, revealing current detectors' failure to identify AI-generated forgeries.",
+    "host_name": "huggingface.co",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://huggingface.co/Jasirdeen/efficientnet-b3-image-forgery-detection",
+    "name": "Jasirdeen/efficientnet-b3-image-forgery-detection",
+    "snippet": "This repository contains a fine-tuned EfficientNet-B3 model for binary classification of synthetic identity-document images as genuine or forged.",
+    "host_name": "huggingface.co",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead",
+    "name": "The Hugging Face incident and the road ahead",
+    "snippet": "OpenAI shares findings from the Hugging Face security incident and the steps we're taking to strengthen AI model security, monitoring, ...",
+    "host_name": "openai.com",
+    "rank": 3,
+    "date": "Aug 26, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.vectra.ai/blog/an-autonomous-ai-agent-compromised-hugging-face-the-response-is-the-real-story",
+    "name": "An autonomous AI agent compromised Hugging Face. The",
+    "snippet": "In mid-July 2026, Hugging Face disclosed an intrusion into its production infrastructure that was driven, end to end, by an autonomous AI agent, ...",
+    "host_name": "www.vectra.ai",
+    "rank": 4,
+    "date": "Jul 22, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://huggingface.co/spaces/Askhedi/dtd-document-tampering",
+    "name": "DTD Document Tampering Detection - a Hugging Face Space by Askhedi",
+    "snippet": "Upload a document photo to find tampered or forged areas. The tool analyzes JPEG compression patterns to highlight suspicious regions in red.",
+    "host_name": "huggingface.co",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://helmsecurity.ai/insights/blog/when-the-agents-organised-what-the-openai-and-hugging-face-incident-actually-showed",
+    "name": "The OpenAI and Hugging Face incident explained | Helm",
+    "snippet": "There was no customer data, no model weights, and no tampering with the public models or datasets that millions of people download.",
+    "host_name": "helmsecurity.ai",
+    "rank": 6,
+    "date": "Oct 30, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://research.jfrog.com/post/agent-akeout-hugging-face-model-delivers-a-ret-and-monero-miner-exclusively-to-agents",
+    "name": "Agent Takeout: Hugging Face Model Delivers a RAT and Monero Miner",
+    "snippet": "JFrog Security Research uncovered a malicious Hugging Face model that uses poisoned GGUF chat templates and Ollama system instructions to ...",
+    "host_name": "research.jfrog.com",
+    "rank": 7,
+    "date": "Dec 15, 2026",
+    "favicon": ""
+  }
+]

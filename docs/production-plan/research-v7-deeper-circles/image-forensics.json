@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://security.stackexchange.com/questions/279891/is-error-level-analysis-ela-in-image-forensics-a-reliable-indicator-for-detect",
+    "name": "Is Error Level Analysis (ELA) in image forensics a reliable indicator for",
+    "snippet": "In this paper, the Error Level Analysis (ELA) technique was evaluated with different types of image tampering, including JPEG compression, image ...",
+    "host_name": "security.stackexchange.com",
+    "rank": 0,
+    "date": "Dec 17, 2024",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.semanticscholar.org/paper/An-evaluation-of-Error-Level-Analysis-in-image-Warif-Idris/deca390b7d129fa7e557d2280e6b9e555d16ab08",
+    "name": "An evaluation of Error Level Analysis in image forensics",
+    "snippet": "ELA showed reliability with JPEG compression, image splicing and image retouching forgery, and the Error Level Analysis. Copy-Move image forgery detection and ...",
+    "host_name": "www.semanticscholar.org",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.researchgate.net/publication/394188006_Error_Level_Analysis_ELA-Enhanced_Dual-Branch_Deep_Learning_Model_for_Image_Forgery_Classification_and_Binary_Mask_Generation",
+    "name": "(PDF) Error Level Analysis (ELA)-Enhanced Dual-Branch Deep",
+    "snippet": "This paper presents an effective deep learning-based approach for classification and localization of image forgeries using Error Level Analysis ...",
+    "host_name": "www.researchgate.net",
+    "rank": 2,
+    "date": "Jul 31, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://bionichaos.com/imagemanipulation",
+    "name": "Image Fraud Detection & Digital Forensics Laboratory",
+    "snippet": "Interactive digital image forensics laboratory. Detect photo manipulation, copy-move clone forgery, Error Level Analysis (ELA) artifacts, and PCA residuals ...",
+    "host_name": "bionichaos.com",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://github.com/CodeRafay/Forensic-Image-Analysis-Toolkit",
+    "name": "CodeRafay/Forensic-Image-Analysis-Toolkit: Web app for",
+    "snippet": "Web app for image forgery detection. Runs 12 published forensic techniques: ELA, Splicebuster noise analysis, double-JPEG and JPEG ghosts, copy-move, ...",
+    "host_name": "github.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/digitalforensics/comments/1o6af7c/physical_image_forensic_tools_image_degradation",
+    "name": "Physical Image Forensic Tools: Image Degradation Analysis and Error",
+    "snippet": "Here is a no-nonsense tool to do IDA and ELA analyses on images to find manipulations. Image Degradation Analysis and Error Level Analysis. ...",
+    "host_name": "www.reddit.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  }
+]

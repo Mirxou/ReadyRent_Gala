@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://gethesperai.com/blog/document-fraud-detection-software-guide",
+    "name": "Document fraud detection software: the tools and the buyer's guide for 2026",
+    "snippet": "Compare document fraud detection tools across three lanes, the forensic techniques behind pixel-level AI, and a two-week PoC plan.",
+    "host_name": "gethesperai.com",
+    "rank": 0,
+    "date": "Mar 12, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.extend.ai/resources/snappt-alternatives-document-fraud-detection",
+    "name": "Best Snappt alternatives for document fraud detection (2026)",
+    "snippet": "Snappt's Applicant Trust Platform combines document fraud analysis, income and employment verification, identity verification with liveness ...",
+    "host_name": "www.extend.ai",
+    "rank": 1,
+    "date": "Nov 16, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://arxiv.org/html/2602.20569v1",
+    "name": "AIForge-Doc: A Benchmark for Detecting AI-Forged Tampering in",
+    "snippet": "We release a fully automated open-source pipeline that ingests raw source documents, selects high-priority numeric fields, generates ...",
+    "host_name": "arxiv.org",
+    "rank": 2,
+    "date": "Feb 24, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://paperwork.to/blog/best-document-fraud-detection-software",
+    "name": "Best Document Fraud Detection Software (2026) | paperwork",
+    "snippet": "Compare 12 document fraud detection tools for PDFs, bank statements and income documents: checks, API options, deployment and published pricing.",
+    "host_name": "paperwork.to",
+    "rank": 3,
+    "date": "Jul 7, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.miteksystems.com/en-gb/blog/document-liveness-detection",
+    "name": "Document Liveness Detection to Prevent Fraud",
+    "snippet": "It helps detect whether the document was instead spoofed using a printout, an image displayed on a screen, or a tampered version of a document.",
+    "host_name": "www.miteksystems.com",
+    "rank": 4,
+    "date": "Sep 2, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.botminds.ai/solutions/document-fraud-detection/pdf-forensics-tools",
+    "name": "PDF forensics tools: inside the agent that reads the file itself",
+    "snippet": "A PDF forensics tool reads what the page cannot show: saved revisions, fonts, text layers, metadata and re-encoded images.",
+    "host_name": "www.botminds.ai",
+    "rank": 5,
+    "date": "Oct 28, 2026",
+    "favicon": ""
+  }
+]

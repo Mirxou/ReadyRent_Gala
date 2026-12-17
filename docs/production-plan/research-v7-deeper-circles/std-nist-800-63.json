@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://pages.nist.gov/800-63-3/sp800-63-3.html",
+    "name": "NIST Special Publication 800-63-3",
+    "snippet": "For non-federated systems, agencies will select two components, referred to as Identity Assurance Level (IAL) and Authenticator Assurance Level (AAL). For ...",
+    "host_name": "pages.nist.gov",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://pages.nist.gov/800-63-3",
+    "name": "Digital Identity Guidelines",
+    "snippet": "The four-volume SP 800-63 Digital Identity Guidelines document suite is available in both PDF format and online. SP 800-63-3 Digital Identity Guidelines",
+    "host_name": "pages.nist.gov",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.pingidentity.com/en-us/docs/blogs/complying-with-nist-standards",
+    "name": "NIST SP 800-63-4 Compliance",
+    "snippet": "It focuses on three key components: Identity Assurance Level (IAL), Authenticator Assurance Level (AAL), and Federation Assurance Level (FAL).",
+    "host_name": "www.pingidentity.com",
+    "rank": 2,
+    "date": "Sep 8, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://digitalgovernmenthub.org/library/nist-digital-identity-guidelines",
+    "name": "NIST Digital Identity Guidelines",
+    "snippet": "It introduces three separate assurance levels—Identity Assurance Level (IAL), Authenticator Assurance Level (AAL), and Federation Assurance Level (FAL) ...",
+    "host_name": "digitalgovernmenthub.org",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://pages.nist.gov/800-63-4/sp800-63.html?utm_source=nhimg&utm_medium=NHIGlossary",
+    "name": "NIST Special Publication 800-63-4",
+    "snippet": "Identity Assurance Level (IAL) refers to identity proofing functions. Authentication Assurance Level (AAL) refers to authentication functions.",
+    "host_name": "pages.nist.gov",
+    "rank": 4,
+    "date": "by CC Log",
+    "favicon": ""
+  },
+  {
+    "url": "https://id.me/articles/what-are-the-nist-800-63-digital-identity-guidelines",
+    "name": "NIST",
+    "snippet": "Released in June 2017, the NIST Special Report 800-63-3 defines requirements for federal agencies implementing digital identity services.",
+    "host_name": "id.me",
+    "rank": 5,
+    "date": "Feb 19, 2021",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.vennfactory.com/blog-post/demystifying-nist-sp-800-63",
+    "name": "Demystifying NIST SP 800-63",
+    "snippet": "Identity Assurance Level (IAL): Levels 1-3. Authentication Assurance Level (AAL): Levels 1-3. Federation Assurance Level (FAL): Levels 1-3. The ...",
+    "host_name": "www.vennfactory.com",
+    "rank": 6,
+    "date": "Dec 2, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://learn.microsoft.com/en-us/azure/compliance/offerings/offering-nist-800-63",
+    "name": "NIST SP 800-63",
+    "snippet": "SP 800-63A Enrollment and Identity Proofing sets requirements to achieve a given Identity Assurance Level (IAL): IAL1, IAL2, and IAL3. SP ...",
+    "host_name": "learn.microsoft.com",
+    "rank": 7,
+    "date": "Feb 15, 2023",
+    "favicon": ""
+  }
+]

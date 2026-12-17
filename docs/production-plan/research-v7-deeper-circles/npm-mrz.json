@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://www.npmjs.com/search?q=keywords:td3",
+    "name": "keywords:td3 - npm search",
+    "snippet": "TypeScript library for parsing, validating, and generating passport MRZ codes (TD3 / ICAO 9303) with built-in error. MRZ reader supporting TD1, TD2, and TD3 ...",
+    "host_name": "www.npmjs.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://github.com/icodeforlove/mrz-fast",
+    "name": "mrz-fast - icodeforlove",
+    "snippet": "NPM. MRZ Fast. A high-performance, zero-dependency TypeScript library for parsing and generating passport MRZ codes (TD3 format). Supports the ICAO 9303 TD3 ...",
+    "host_name": "github.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.npmjs.com/package/passport",
+    "name": "Passport",
+    "snippet": "Passport is Express-compatible authentication middleware for Node.js. Passport's sole purpose is to authenticate requests,",
+    "host_name": "www.npmjs.com",
+    "rank": 2,
+    "date": "Nov 27, 2023",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.dynamsoft.com/codepool/node-js-mrz-scanner-sdk.html",
+    "name": "How to Recognize MRZ from Passport and ID Card with Node.js",
+    "snippet": "You can recognize the MRZ (Machine Readable Zone) on passports, ID cards, and visas in Node.js ・ returns both the parsed document fields ・ ...",
+    "host_name": "www.dynamsoft.com",
+    "rank": 3,
+    "date": "Oct 20, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.jsdelivr.com/package/npm/mrz-parser",
+    "name": "mrz-parser - A CDN for npm and GitHub",
+    "snippet": "A free, fast, and reliable CDN for mrz-parser. Parse MRZ (Machine Readable Zone) from identity documents.",
+    "host_name": "www.jsdelivr.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://medium.com/@umarnisar021/building-a-passport-data-fetching-app-with-react-and-mrz-library-5cbeb51100f1",
+    "name": "Building a Passport Data Fetching App with React and MRZ Library",
+    "snippet": "The MRZ library will help you extract information from the Machine Readable Zone on a passport, such as the passport number, holder's name, date ...",
+    "host_name": "medium.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  }
+]

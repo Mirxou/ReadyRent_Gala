@@ -1,0 +1,74 @@
+[
+  {
+    "url": "https://huggingface.co/litert-community/Silent-Face-Anti-Spoofing-LiteRT",
+    "name": "litert-community/Silent-Face-Anti-Spoofing-LiteRT",
+    "snippet": "Silent-Face-Anti-Spoofing detects presentation attacks — a printed photo or a replayed screen shown to the camera — so a live face passes and a ...",
+    "host_name": "huggingface.co",
+    "rank": 0,
+    "date": "Dec 5, 2026",
+    "favicon": ""
+  },
+  {
+    "url": "https://github.com/shenasa-ai/Face-Anti-Spoofing",
+    "name": "shenasa-ai/Face-Anti-Spoofing: Face Liveness detection",
+    "snippet": "Open-Source Implementations for Face Liveness Detection and Anti-Spoofing · Uses multi-channel convolutional neural networks to detect face spoofing. · Uses a ...",
+    "host_name": "github.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://axonlab.ai/best-open-source-face-liveness-detection-models",
+    "name": "Best Open-Source Face Liveness Detection Models 2026 - Axon Labs",
+    "snippet": "We benchmarked 6 best open-source face liveness detection models. See APCER, BPCER, ACER for Silent-FAS, IADG, CVPR 2024.",
+    "host_name": "axonlab.ai",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://huggingface.co/ArchitRastogi/vit-spoof-detection-pda",
+    "name": "ArchitRastogi/vit-spoof-detection-pda",
+    "snippet": "This model is intended for research and benchmarking in face anti spoofing and face liveness detection. Potential application domains include biometric ...",
+    "host_name": "huggingface.co",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.reddit.com/r/computervision/comments/1mhlo0c/creation_of_liveness_detection",
+    "name": "Creation of liveness detection : r/computervision",
+    "snippet": "People Tried to Spoof My Startup's Face Verification, So I Built a 15 MB Open-Source Liveness Model. 5. 8. What should readiness & liveness ...",
+    "host_name": "www.reddit.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://huggingface.co/papers?q=spoofing",
+    "name": "Daily Papers",
+    "snippet": "Pre-trained spoofing detection and speaker verification models are provided as open source and are used in two baseline SASV solutions. Both models and ...",
+    "host_name": "huggingface.co",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=UiK1aIjOBlQ",
+    "name": "Face Anti-Spoofing for Facial Recognition in Python",
+    "snippet": "In this video, we explore how to enhance the security of facial recognition systems using DeepFace in Python. We'll demonstrate real-time ...",
+    "host_name": "www.youtube.com",
+    "rank": 6,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.insightface.ai",
+    "name": "InsightFace: Enterprise Computer Vision Models & Licensing",
+    "snippet": "Commercial offline model weights and self-hosted runtimes for face recognition, person analysis (body ReID), video privacy, and deepfake detection.",
+    "host_name": "www.insightface.ai",
+    "rank": 7,
+    "date": "",
+    "favicon": ""
+  }
+]

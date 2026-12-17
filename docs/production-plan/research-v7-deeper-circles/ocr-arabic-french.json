@@ -1,0 +1,56 @@
+[
+  {
+    "url": "https://tesseract.projectnaptha.com",
+    "name": "Tesseract.js | Pure Javascript OCR for 100 Languages!",
+    "snippet": "Tesseract.js is a pure Javascript port of the popular Tesseract OCR engine. This library supports more than 100 languages, automatic text orientation and ...",
+    "host_name": "tesseract.projectnaptha.com",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://github.com/naptha/tesseract.js",
+    "name": "naptha/tesseract.js: Pure Javascript OCR for more than 100 Languages",
+    "snippet": "Tesseract.js does not support PDF files and does not modify the Tesseract recognition model to improve accuracy.",
+    "host_name": "github.com",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://stackoverflow.com/questions/79553473/how-to-prioritize-french-ocr-over-arabic-when-using-tesseract-fraara-on-bilin",
+    "name": "How to prioritize French OCR over Arabic when using Tesseract (fra",
+    "snippet": "Question: How can I ensure French text is not misinterpreted as Arabic when using Tesseract on bilingual documents? Is there a way to:.",
+    "host_name": "stackoverflow.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://sourceforge.net/projects/tesseract-js.mirror",
+    "name": "Tesseract.js download",
+    "snippet": "Tesseract.js is a pure Javascript port of the popular Tesseract OCR engine. Tesseract.js' library supports more than 100 languages, ...",
+    "host_name": "sourceforge.net",
+    "rank": 3,
+    "date": "Dec 15, 2025",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.atlantis-press.com/proceedings/acvait-22/125989866",
+    "name": "Tesseract OCR Recognition Based on Arabic Machine-Printed Document",
+    "snippet": "by R Ramteke · 2023 · Cited by 3 — The performance is 99.5 accuracy in OCR-tesseract for converting the Arabic image documents to text editable.",
+    "host_name": "www.atlantis-press.com",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://www.folio3.com/ai/blog/tesseract-ocr",
+    "name": "Tesseract OCR: Features, Applications, and Limitations",
+    "snippet": "Tesseract OCR is known for its high accuracy in text recognition. variety of languages, including English, French, Arabic, and Chinese, among others.",
+    "host_name": "www.folio3.com",
+    "rank": 5,
+    "date": "",
+    "favicon": ""
+  }
+]

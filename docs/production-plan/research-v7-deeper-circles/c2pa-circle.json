@@ -1,0 +1,47 @@
+[
+  {
+    "url": "https://c2pa.org",
+    "name": "C2PA | Verifying Media Content Sources",
+    "snippet": "Navigate media literacy with the use of media verification tools. C2PA provides an analysis of media content to ensure digital safety.",
+    "host_name": "c2pa.org",
+    "rank": 0,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://verify.contentauthenticity.org",
+    "name": "Verify Content Credentials - Content Authenticity Initiative",
+    "snippet": "Introducing the new standard for content authentication. Content Credentials provide deeper transparency into how content was created or edited.",
+    "host_name": "verify.contentauthenticity.org",
+    "rank": 1,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://c2paviewer.com",
+    "name": "Verify Content Credentials - Free C2PA Viewer & Inspector",
+    "snippet": "Free online tool to verify content credentials and inspect C2PA manifests. Check photo/video authenticity and detect AI content in your browser.",
+    "host_name": "c2paviewer.com",
+    "rank": 2,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://opensource.contentauthenticity.org/docs/getting-started",
+    "name": "Getting started with Content Credentials - CAI open source SDK",
+    "snippet": "For authentication, C2PA uses public key infrastructure (PKI) and X.509 certificates. The private key creates digital signatures; the corresponding public key ...",
+    "host_name": "opensource.contentauthenticity.org",
+    "rank": 3,
+    "date": "",
+    "favicon": ""
+  },
+  {
+    "url": "https://spec.c2pa.org/specifications/specifications/2.4/explainer/Explainer.html",
+    "name": "C2PA and Content Credentials Explainer",
+    "snippet": "The C2PA specifications for Content Credentials are open standards that are released under a royalty free license. This enables both open and closed source ...",
+    "host_name": "spec.c2pa.org",
+    "rank": 4,
+    "date": "",
+    "favicon": ""
+  }
+]
