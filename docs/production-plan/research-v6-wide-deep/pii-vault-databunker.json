@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "key": "pii-vault-databunker",
+    "query": "KYC PII vault tokenization — stars-sorted",
+    "fetched_at": "2026-12-17T11:30:00.000Z",
+    "tool": "GitHub native search + README deep-read",
+    "purpose": "الدائرة الجديدة (غير مغطاة في v5): خزنة تخزين وتوكنز للوثائق/PII — أين وكيف تُخزَّن وثائق KYC فعلياً"
+  },
+  "result": {
+    "full_name": "securitybunker/databunker",
+    "url": "https://github.com/securitybunker/databunker",
+    "stars": 1502,
+    "language": "Go",
+    "license": "MIT (free commercial use)",
+    "archived": false,
+    "active": "updated continuously, docker image, npm SDKs (@databunker/store, @databunker/session-store)",
+    "what": "خزنة شخصية self-hosted لتوكنز وتخزين سجلات PII/PHI/KYC — UUID token لكل سجل + تشفير AES-256 + فصل فيزيائي عن قاعدة بيانات التطبيق",
+    "core_features": [
+      "Tokenization Engine — UUID tokens بديلاً عن تخزين القيم الحساسة في قاعدة التطبيق",
+      "Encrypted Storage AES-256 at rest",
+      "منع SQL/GraphQL injection بحكم التصميم (hash-based indexing)",
+      "منع bulk retrieval افتراضياً (منع تسريب جماعي)",
+      "REST API شبيه NoSQL + SDK Node.js",
+      "GDPR جاهز: حق الوصول/النسيان/التصحيح/النقل/سحب الموافقة + consent management + audit trail كامل لكل عملية",
+      "تقليل البيانات data minimization",
+      "تموضع مثالي كـ backend لنظام KYC (حالة منشورة: crypto startup KYC backend)"
+    ],
+    "deployment": "docker pull securitybunker/databunker && docker run -p 3000:3000 — يدعم MySQL/PostgreSQL للتخزين الداخلي",
+    "fit_for_readyrent": {
+      "problem": "أرض الواقع الحالية: facePhoto + documents JSON + evidence dataUrl مخزنة base64 نصية صريحة داخل SQLite (Prisma TEXT columns) — لا تشفير ولا توكنز ولا audit trail لمن يفتح الوثيقة",
+      "solution_pattern": "نخزن الوثيقة في Databunker vault → نتلقى UUID token → نحفظ الـ token فقط في Prisma (facePhotoToken بدل facePhoto) → كل وصول للوثيقة يمر عبر API الخزنة مع تسجيل audit",
+      "integration": "mini-service على منفذ خاص + بوابة Caddy (XTransformPort) مثل نمط websocket — Node SDK جاهز",
+      "caveat": "إضافة خدمة تشغيلية جديدة (Go container) + تكلفة صيانة؛ البديل الداخلي الخفيف: تشفير متماثل AES-256-GCM بمفتاح env + فصل الوصول للوثائق عن المستخدم العادي"
+    },
+    "gdpr_rights_covered": ["Right of access", "Right to be forgotten", "Right to rectification", "Data portability", "Consent withdrawal", "Audit trail & tracing"],
+    "verdict": "المرشح الأول للطبقة التخزينية للـ KYC الحقيقي — ترخيص MIT يسمح بالاستخدام التجاري، وحالة استخدام KYB موثقة رسمياً في docs.databunker.org/use-cases"
+  }
+}

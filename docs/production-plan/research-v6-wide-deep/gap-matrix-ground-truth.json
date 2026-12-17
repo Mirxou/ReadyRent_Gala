@@ -1,0 +1,102 @@
+{
+  "meta": {
+    "key": "gap-matrix-ground-truth",
+    "query": "قراءة الكود الفعلي للمشروع (identity/submit, kyc-vlm, kyc-gate, vendors/kyb, admin/kyb, disputes/evidence) × أفضل ممارسات OSS",
+    "fetched_at": "2026-12-17T11:50:00.000Z",
+    "tool": "Read على ملفات المشروع مباشرة",
+    "purpose": "المصفوفة الأهم: أين يقف ReadyRent_Gala فعلياً مقابل المصادر المفتوحة — أساس خطة التفعيل الحقيقي"
+  },
+  "ground_truth_what_exists": {
+    "kyc_identity": [
+      "POST /api/identity/submit: صورة وجه data URL + فحص VLM glm-4.6v (pass>=70/review/fail<=40) → community_review/ai_rejected/pending",
+      "توثيق مجتمعي: 5 تزكيات من أعضاء موثقين",
+      "DELETE للسحب (تحيين عبر إعادة التقديم) — محجوب بعد verified",
+      "SVG محجوب صراحة، 5MB حد، 3 طلبات/ساعة"
+    ],
+    "kyb_vendor": [
+      "POST /api/vendors/kyb: RC (10-20 رقم) + NIF (15 رقم) + حتى 4 وثائق (rc_doc إلزامي، nif_doc، address_proof، rep_id)",
+      "فحص VLM لكل وثيقة (جودة فقط — لا استخراج أرقام: قرار خصوصية واعٍ لأن CNRC/DGI لا توفر API عامة)",
+      "أي فشل وثيقة = رفض آلي كامل؛ طابور أدمن مع قرار (approve/reject) عبر /api/admin/kyb/[id]/decision",
+      "DELETE للسحب — kybStatus يعود none"
+    ],
+    "gates": "kyc-gate.ts: isKycVerified + getKybVerifiedVendor + ردود 403 موحدة بأكواد KYC_REQUIRED/KYB_REQUIRED",
+    "evidence": "disputes/[id]/evidence: data URL JSON (صور+MP4، 5MB) — يخزن كرسالة DisputeMessage"
+  },
+  "gap_matrix": [
+    {
+      "domain": "تخزين الوثائق الحساسة",
+      "oss_best_practice": "Databunker: توكنز UUID + AES-256 + فصل فيزيائي + audit trail (MIT)",
+      "current": "base64 صريح في أعمدة TEXT داخل SQLite — facePhoto/documents JSON/evidence message",
+      "severity": "critical",
+      "fix_tier": "T1 (داخلي: تشفير AES-256-GCM بمفتاح env + حفظ ciphertext فقط) أو T2 (Databunker mini-service)"
+    },
+    {
+      "domain": "تحقق نوع الملف (magic bytes)",
+      "oss_best_practice": "التحقق من بصمة الملف الثنائية (JPEG SOI/EOI، PNG signature، WebP RIFF، GIF، MP4 ftyp، PDF %PDF-) — لا الامتداد/المقدم المعلن فقط",
+      "current": "فحص بادئة نصية لـ data URL فقط (يُعلنها العميل) — ملف executable بصورة مقلوبة/مزيف البادئة يمكن أن يمر",
+      "severity": "high",
+      "fix_tier": "T1: دالة bytes-validations خفيفة TS خالصة عند كل مسار رفع (identity/kyb/evidence)"
+    },
+    {
+      "domain": "دعم PDF للوثائق التجارية",
+      "oss_best_practice": "Ballerine react-pdf-toolkit — الوثائق الرسمية (مستخرج CNRC) تصدر PDF",
+      "current": "صور فقط (jpeg/png/webp/gif) — البائع الجزائري مضطر لتصوير مستخرج ورقي/PDF بشاشة",
+      "severity": "high",
+      "fix_tier": "T1: إضافة data:application/pdf (تحقق %PDF- + حد صفحات/حجم) في مسار KYB وevidence"
+    },
+    {
+      "domain": "liveness/anti-spoofing",
+      "oss_best_practice": "FacePlugin Docker (ISO 30107-3، APCER 0%) — صورة مطبوعة لوجه قد تجتاز فحص جودة VLM",
+      "current": "لا شيء — VLM يقيّم جودة الصورة فقط وليس حية الوجه",
+      "severity": "critical للتفعيل الحقيقي عالي الجودة",
+      "fix_tier": "T2/T3: تفعيل لاحق (تجاري الترخيص) — إجرائياً الآن: تعدد تزكيات مجتمعية + قرار بشري للأدمن يظل خط الدفاع"
+    },
+    {
+      "domain": "مطابقة الوجه مع الوثيقة (face match 1:1)",
+      "oss_best_practice": "IDV-Agent face compare",
+      "current": "غير موجود — لا مطابقة بين صورة وجه KYC وهوية rep_id في KYB",
+      "severity": "medium",
+      "fix_tier": "T3"
+    },
+    {
+      "domain": "فحص العقوبات/AML",
+      "oss_best_practice": "watchman (Apache 2.0): دقة 0.99، أوامر Docker واحدة",
+      "current": "لا شيء",
+      "severity": "medium (مبكراً على حجم السوق الحالي لكن مطلوب نمواً)",
+      "fix_tier": "T2 — أخف تكامل (خدمة واحدة عديمة الاعتماديات خلف Caddy)"
+    },
+    {
+      "domain": "استبقاء البيانات (data minimization)",
+      "oss_best_practice": "Databunker: minimization + حق النسيان",
+      "current": "facePhoto تبقى للأبد حتى بعد التوثيق النهائي",
+      "severity": "medium",
+      "fix_tier": "T1: سياسة احتفاظ (حذف/إتلاف الوثيقة بعد فترة من verified إن لم يُطلب خلافه) + رابط حذف بطلب المستخدم"
+    },
+    {
+      "domain": "سجل الوصول للوثائق (audit trail)",
+      "oss_best_practice": "Databunker audit لكل عملية وصول",
+      "current": "لا يوجد — معاينة الأدمن للوثيقة لا تُسجَّل",
+      "severity": "medium",
+      "fix_tier": "T1: جدول documentAccessLog بسيط (من فتح، متى، أي وثيقة) عند فتح معاينة الأدمن"
+    },
+    {
+      "domain": "فحص الفيروسات",
+      "oss_best_practice": "pompelmi/ClamAV (من v5)",
+      "current": "لا شيء — الصور base64 داخل JSON",
+      "severity": "low-medium (الهجوم السطح محدود: بيانات مرفقة كنص داخل DB، غير مخدومة كملفات ثابتة)",
+      "fix_tier": "T2 عند تحويل التخزين لملفات/objects فعلياً"
+    },
+    {
+      "domain": "إعادة رفع وثيقة واحدة (تحيين جزئي)",
+      "oss_best_practice": "Ballerine request resubmission لوثيقة محددة",
+      "current": "سحب الطلب كاملاً وإعادة تقديم الكل",
+      "severity": "low (وظيفياً مقبول في المرحلة الأولى)",
+      "fix_tier": "T3"
+    }
+  ],
+  "tier_plan": {
+    "T1_الآن_بدون_خدمات_جديدة": ["تشفير AES-256-GCM للوثائق المخزنة (crypto Node خالص)", "magic bytes validation", "دعم PDF في KYB/evidence", "documentAccessLog", "سياسة احتفاظ/إتلاف"],
+    "T2_خدمات_ذاتية_خفيفة": ["Databunker vault (mini-service)", "watchman AML (mini-service خلف Caddy)"],
+    "T3_توسع_عالي_الجودة": ["FacePlugin/FaceOnLive liveness + document recognition (تجاري ذاتي)", "face match 1:1", "resubmission جزئي"]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "key": "watchman-operational-deep",
+    "query": "moov-io/watchman README deep-read — operational + deployment caveats",
+    "fetched_at": "2026-12-17T11:40:00.000Z",
+    "tool": "get_file_contents README.md master",
+    "purpose": "تفاصيل تشغيلية أعمق من v5: الدقة المقيسة، معايير النشر، حدود التصميم — لقرار الاستخدام الفعلي في مرحلة AML"
+  },
+  "operational_facts": {
+    "license": "Apache 2.0",
+    "stars": 539,
+    "run": "docker run -p 8084:8084 -e INCLUDED_LISTS=us_ofac moov/watchman",
+    "lists": ["OFAC SDN + Non-SDN", "US CSL", "FinCEN 311", "EU consolidated", "UK", "UN", "OpenSanctions Senzing files", "CSV ingest مخصص"],
+    "measured_quality": {
+      "benchmark_set": "OpenSanctions Pairs — 472,477 شخص/شركة/سفينة معلَّمة",
+      "jaro_winkler_at_080": "precision 0.99 — كل تنبيه تقريباً حقيقي (طابور مراجعة نظيف)",
+      "cross_script_embeddings": "رفع recall من 0.69 إلى 0.82 مع precision 0.95 (أسماء عربية مكتوبة بأبجدية مختلفة)"
+    },
+    "scoring_model": {
+      "identity_keys": "جواز سفر/IMO/SWIFT/عنوان كريبتو مطابق = 1.0 مباشرة؛ رقم جبائي/بريد يرفع الدرجة؛ رقمان وطنيان متناقضان يخفضانها",
+      "policy_cutoff": "minMatch=0.80 للفحص الاعتيادي، ~0.59 للجرد عالي الاستدعاء — السياسة بيد المشغل",
+      "explainability": "debug=true يعيد تفكيك الدرجة حقلًا حقلًا (typed name comparison + token pairs)"
+    },
+    "deployment_constraints": [
+      "API غير موثّق بالتصميم: يجب أن يبقى خلف شبكة خاصة/بوابة عكسية — يوافق نمط Caddy عندنا مع منع الوصول العام للمنفذ",
+      "لا يحفظ استعلامات البحث: التطبيق (نحن) ملزم بأرشفة سجل الفحص (من فُحص، متى، بأي قائمة hash، بأي عتبة) — نظير ledger عندنا",
+      "التحميل الحكومي قد يفشل → watchman-cache (nginx cache) جانبي جاهز",
+      "منفذ إداري منفصل 9094 للجدار الناري"
+    ]
+  },
+  "fit_for_readyrent": {
+    "trigger_points": [
+      "فحص الاسم القانوني (legalName) عند تقديم KYB وقبل قرار الأدمن",
+      "فحص عند كل قرار توثيق هوية (اسم المستخدم الكامل)",
+      "إعادة فحص دوري عند تحيين القوائم (12h) — ongoing monitoring عمود FATF الرابع"
+    ],
+    "integration": "mini-service على منفذ مستقل + استدعاء داخلي من مسار قرار KYB — دون تعريضه للإنترنت العام",
+    "priority": "المرحلة الثانية: يبدأ منطقياً بعد اكتمال طبقة التخزين والرفع الآمن — لكنه أخف تكامل من Liveness (خدمة Docker واحدة عديمة الاعتماديات)"
+  }
+}

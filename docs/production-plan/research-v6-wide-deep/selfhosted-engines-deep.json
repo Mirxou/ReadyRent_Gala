@@ -1,0 +1,52 @@
+{
+  "meta": {
+    "key": "selfhosted-engines-deep",
+    "query": "FacePlugin FaceLivenessDetection-Docker + FaceOnLive ID-Card-Passport-Recognition-SDK-Linux README deep-read",
+    "fetched_at": "2026-12-17T11:45:00.000Z",
+    "tool": "get_file_contents README.md main",
+    "purpose": "المحركات الذاتية الاستضافة للliveness وقراءة الوثائق — تفاصيل API والقيود والترخيص لقرار التفعيل الحقيقي"
+  },
+  "faceplugin_liveness_docker": {
+    "full_name": "Faceplugin-ltd/FaceLivenessDetection-Docker",
+    "stars": 89,
+    "what": "محرك كشف الحياة (anti-spoofing) ذاتي الاستضافة بالكامل — REST API على Docker/Linux",
+    "api": {
+      "endpoints": ["GET /api/health", "GET /api/machinecode", "POST /api/activate", "GET /api/licenseStatus", "POST /api/liveness (base64 JPEG أو multipart)"],
+      "response": "{success, code, message, data: {score, result: Real|Spoof, pass}}",
+      "threshold": "ثابت في الكود الأصلي: score>=0.5 → Real — غير قابل للتهييم عبر HTTP"
+    },
+    "metrics": {
+      "standard": "ISO/IEC 30107-3 (PAD — Presentation Attack Detection)",
+      "BPCER": "3.3% (وجوه حقيقية مرفوضة خطأً)",
+      "APCER": "0% (هجمات مقبولة خطأً — مطبوعة/شاشة/قناع 3D) — تقييم داخلي لا مختبر مستقل",
+      "passive": "فريم RGB واحد يكفي — لا تفاعل مطلوب من المستخدم، لا عمق/أشعة تحت الحمراء"
+    },
+    "constraints": [
+      "Linux host فقط (machine-id ملزم) — Docker Desktop غير مدعوم",
+      "الترخيص مرتبط بآلة (offline، machine code) — تجاري بعد التقييم",
+      "API بلا مصادقة — يجب أن يعيش خلف بوابة خاصة (نمط Caddy عندنا يخدم هذا مباشرة)",
+      "CPU-only (2-4 cores, 4-8GB RAM) — يكفي لأحمال marketplace صغيرة"
+    ]
+  },
+  "faceonlive_document_recognition_linux": {
+    "full_name": "FaceOnLive/ID-Card-Passport-Recognition-SDK-Linux",
+    "stars": 276,
+    "what": "خدمة قراءة بطاقات/جوازات/رخص (OCR + MRZ + barcode/QR + NFC) + كشف حياة الوثيقة — REST API محلية كاملة",
+    "api": {
+      "main": "POST /api/v1/documents/process {images:[{image:base64, page_idx}], options:{}}",
+      "also": ["/api/v1/documents/recognize", "/api/v1/documents/liveness", "/api/v1/documents/general"],
+      "port": 8082,
+      "deployment": "docker أو native (glibc 2.38+)"
+    },
+    "scan_options_keeplist": {
+      "lang": "فلتر لغات OCR البصري — omit = كل اللغات",
+      "checks": "بوابات جودة الصورة: sharp/glare/cover",
+      "checksStrict": "فشل الجودة يُفشل الحالة العامة",
+      "verifyStrict": "وضع أصلاً أشد لفحص الأصالة/الأمن",
+      "fine.qa": "minDpi=150 افتراضياً، maxTilt=10°، margin=0% — عتبات جودة صورة قابلة للضبط",
+      "fine.mergeNames": "دمج تهجئة الأسماء عند اختلاف MRZ/barcode/OCR"
+    },
+    "value_for_us": "لو أُضيف لاحقاً: مطابقة رقم RC المُدخل يدوياً مع ما تقرأه الوثيقة (cross-check) + جودة صورة موضوعية (DPI/ميلان) قبل VLM — يرفع دقة الطابور ويقلل الأحمال"
+  },
+  "comparison_note": "كلاهما تجاري الترخيص لكن self-hosted بالكامل — البديل المفتوح البحثي: BioVerify (rPPG) غير جاهز للإنتاج. القرار: مرحلة أولى بدو VLM الحالي (جودة فقط) ثم تقييم هذه المحركات عند التوسع الحقيقي"
+}

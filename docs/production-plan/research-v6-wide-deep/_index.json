@@ -1,0 +1,32 @@
+{
+  "generated": "2026-12-17T12:00:00.000Z",
+  "series": "research-v6-wide-deep — توسيع وتعميق دائرة بحث OSS عن توجيه المستخدم «وسع دائرتك اكثر واعمق»",
+  "relation_to_v5": "v5 مسح أفق (7 دوائر/44 نتيجة). v6 يضيف دوائر جديدة غير مغطاة + غوص داخل المصدر (README/blobs) + أول مصفوفة فجوة مبنية على قراءة كود المشروع الفعلي",
+  "new_circles_vs_v5": [
+    "خزنة PII/توكنز (Databunker) — لم تكن في v5 إطلاقاً",
+    "تشريح Ballerine الداخلي (packages/apps) — v5 أوقفته عند الوصف",
+    "تفاصيل تشغيل watchman (دقة مقيسة/قيود نشر/عدم حفظ الاستعلامات)",
+    "تفاصيل محركات Liveness/OCR ذاتية الاستضافة (endpoints/عتبات ISO)",
+    "SSI/wallet للمستقبل (waltid/did-jwt-vc)",
+    "مصفوفة الفجوة على أرض الواقع (قراءة الكود الفعلي) — الناتج الحاسم"
+  ],
+  "files": [
+    { "key": "pii-vault-databunker", "results": 1 },
+    { "key": "ballerine-architecture-deep", "results": 1 },
+    { "key": "watchman-operational-deep", "results": 1 },
+    { "key": "selfhosted-engines-deep", "results": 2 },
+    { "key": "ssi-wallet-future", "results": 3 },
+    { "key": "gap-matrix-ground-truth", "results": "10 فجوات × 3 طبقات تنفيذ" }
+  ],
+  "top_findings": {
+    "biggest_new_discovery": "securitybunker/databunker (1502★، MIT) — خزنة KYC مكتملة: توكنز+تشفير+audit+GDPR — تعالج فجوة التخزين الحرجة (base64 صريح في SQLite عندنا)",
+    "architecture_insight": "Ballerine تحتوي react-pdf-toolkit — وثائق KYB الحقيقية PDF (مستخرج CNRC) بينما مساراتنا تقبل صوراً فقط",
+    "operational_insight": "watchman: دقة 0.99 مثبتة على 472k سجل معلَّم + القيد الحاسم: لا يحفظ استعلامات البحث — التطبيق ملزم بأرشفة سجل الفحص",
+    "ground_truth": "المشروع يمتلك فعلاً: KYC (VLM+مجتمع) + KYB (4 أنواع وثائق+طابور أدمن+قرار) + بوابات 403 — الفجوات: تشفير التخزين، magic bytes، PDF، liveness، AML، audit، احتفاظ"
+  },
+  "tier_plan": {
+    "T1": "داخل stack الحالي بدون خدمات: AES-256-GCM، magic bytes، PDF، access-log، سياسة احتفاظ",
+    "T2": "mini-services خلف Caddy: Databunker (خزنة)، watchman (AML)",
+    "T3": "محركات تجارية ذاتية عند التوسع: liveness + OCR/MRZ + face match"
+  }
+}

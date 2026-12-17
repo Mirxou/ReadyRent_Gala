@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "key": "ssi-wallet-future",
+    "query": "verifiable credentials / eIDAS wallet / SSI — المستقبل البعيد",
+    "fetched_at": "2026-12-17T11:55:00.000Z",
+    "tool": "search_repositories + deep picks",
+    "purpose": "دائرة موسعة: مسار الهوية الذاتية السيادية — سيناريو المستقبل إذا أطلقت الجزائر محفظة هوية رقمية وطنية"
+  },
+  "results": [
+    {
+      "full_name": "walt-id/waltid-identity",
+      "stars": 333,
+      "license": "Apache 2.0 (community edition)",
+      "what": "بنية هوية رقمية ومحفظة معتمدات مفتوحة: إصدار/حفظ/تحقق verifiable credentials — متوافق eIDAS 2، EUDI wallet، ISO 18013-5 (mDL/mdocs)، OID4VC/SD-JWT",
+      "relevance": "المسار النظري إذا أصبحت الهوية الرقمية الجزائرية قابلة للتحقق بمعيار مفتوح — مراقبة فقط، لا تكامل اليوم"
+    },
+    {
+      "full_name": "VibeTensor/attestix",
+      "stars": 609,
+      "what": "هوية ووكلاء AI: اعتمادات موقعة ed25519 + تفويض + حوكمة — did/ucan/verifiable credentials",
+      "relevance": "اتجاه ناشئ — لا صلة مباشرة الآن"
+    },
+    {
+      "full_name": "decentralized-identity/did-jwt-vc",
+      "stars": 213,
+      "license": "Apache-2.0 (DIF)",
+      "what": "إنشاء/تحقق W3C Verifiable Credentials بصيغة JWT — TypeScript",
+      "relevance": "لو أردنا لاحقاً إصدار «اعتماد بائع موثق» رقمي موقّع قابل للتحقق خارجياً (proof-of-kyb style) — خفيف ومناسب stack TS"
+    }
+  ],
+  "strategic_note": "قيمة فورية صفرية، لكن did-jwt-vc خفيف بما يكفي ليكون خيار «ختم موثّق رقمي قابل للتحقق» لاحقاً على غرار SHA-256 contract fingerprint عندنا — يُحفظ في الأرشيف فقط"
+}

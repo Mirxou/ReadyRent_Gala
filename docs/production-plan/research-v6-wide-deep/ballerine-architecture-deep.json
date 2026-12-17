@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "key": "ballerine-architecture-deep",
+    "query": "ballerine-io/ballerine dev branch — internal packages structure dissection",
+    "fetched_at": "2026-12-17T11:35:00.000Z",
+    "tool": "get_file_contents على refs/heads/dev",
+    "purpose": "تشريح معماري أعمق من v5 (التي أوقفت عند المستوى الوصفي): كيف يبنى منص KYC/KYB من الداخل"
+  },
+  "discovered_structure": {
+    "apps": [
+      "backoffice-v2 — لوحة المراجعة اليدوية (نظيرنا: kyb-admin-queue.tsx + /api/admin/kyb/[id]/decision)",
+      "kyb-app — سير جمع الوثائق للمستخدم/البائع (نظيرنا: kyb-panel.tsx + /api/vendors/kyb)",
+      "workflows-dashboard — تحرير سير العمل ديناميكياً"
+    ],
+    "packages": [
+      "workflow-core — محرك السير: يعرّف خطوات العملية ويصل المجموعة باللوحة",
+      "rules-engine — قواعد المخاطر JSON (عندنا: عتبات VLM المثبتة 70/40 كوداً)",
+      "blocks — مكوّنات UI القابلة للتجميع لسير الجمع (عندنا: مكونات مخصصة)",
+      "react-pdf-toolkit — أهم اكتشاف: معالجة PDF في سير جمع الوثائق — الوثائق التجارية (مستخرج CNRC) تصدر غالباً PDF بينما نحن نقبل صوراً فقط",
+      "ui — نظام التصميم"
+    ]
+  },
+  "flow_pattern_extracted": {
+    "step_1_collection": "واجهة جمع ديناميكية تعدل نفسها آنياً حسب مخاطر المستخدم (dynamic journeys)",
+    "step_2_workflow": "محرك السير يمرر الحالة بين المجموعة والمراجعة (collect → manual_review)",
+    "step_3_backoffice": "مراجع بشري: approve / reject / request resubmission — resubmission يعيد فتح سير الجمع نفسه",
+    "step_4_resubmission": "طلب إعادة رفع وثيقة محددة — نظيرنا: DELETE + إعادة التقديم الكاملة (نموذج أدنى)"
+  },
+  "gaps_vs_ours": [
+    "PDF: عندنا ALLOWED_MIME = jpeg/png/webp/gif فقط — مستخرج السجل التجاري (rc_doc) في الجزائر يُصدَّر PDF من CNRC — فجوة صيغة حقيقية على أرض الواقع",
+    "قرار إعادة رفع وثيقة واحدة (partial resubmission): عندنا سحب الطلب كاملاً وإعادة تقديم كل شيء",
+    "قواعد مخاطر قابلة للتهييم دون نشر: عندنا عتبات مثبتة في الكود"
+  ],
+  "caveat": "المستودع مؤرشف (كما وثّقت v5) — القيمة هنا معمارية استرشادية فقط، لا استنساخ مباشر"
+}
