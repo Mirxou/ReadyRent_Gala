@@ -25,7 +25,12 @@ services:
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?NEXTAUTH_SECRET must be set}
       - CHARGILY_API_KEY=${CHARGILY_API_KEY:?CHARGILY_API_KEY must be set}
       - CHARGILY_MODE=live
-      - CRON_SECRET=${CRON_SECRET:?CRON_SECRET must be set}
+      # M-11: CRON_SECRET كان مطلوباً هنا ولا يُقرأ في أي سطر — أُزيل
+      # من الإلزامية. أعد إضافته عند ربط أول cron فعلي.
+      # P0-1: أول مدير يُنشأ من متغيرات بيئة صريحة — لا حساب بـ password123
+      # في قاعدة جديدة بعد الآن (entrypoint يخلق admin واحد فقط إن لم يوجد).
+      - BOOTSTRAP_ADMIN_EMAIL=${BOOTSTRAP_ADMIN_EMAIL:-}
+      - BOOTSTRAP_ADMIN_PASSWORD=${BOOTSTRAP_ADMIN_PASSWORD:-}
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - CLOUDINARY_CLOUD_NAME=${CLOUDINARY_CLOUD_NAME:-}
       - CLOUDINARY_API_KEY=${CLOUDINARY_API_KEY:-}
@@ -58,7 +63,7 @@ services:
     ports:
       - '127.0.0.1:3004:3004'  # Only localhost — Caddy proxies via XTransformPort
     environment:
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?NEXTAUTH_SECRET must be set}
+      # M-6: المصادقة الآن sr_session + SHA-256 + epoch-ms — لا حاجة لـ NEXTAUTH_SECRET
       - DB_PATH=/app/data/custom.db
       - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://readyrent.gala}
       - NODE_ENV=production
@@ -78,6 +83,8 @@ services:
       options:
         max-size: '5m'
         max-file: '3'
+    depends_on:
+      - app
 
   caddy:
     image: caddy:2-alpine

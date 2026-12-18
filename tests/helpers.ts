@@ -21,7 +21,7 @@ export interface ApiResult<T = Record<string, unknown>> {
 
 /** عميل API مصغّر — يدير كوكي الجلسة يدوياً (HttpOnly لا يُدار آلياً). */
 export async function api<T = Record<string, unknown>>(
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   path: string,
   opts: { body?: unknown; cookie?: string; headers?: Record<string, string> } = {}
 ): Promise<ApiResult<T>> {

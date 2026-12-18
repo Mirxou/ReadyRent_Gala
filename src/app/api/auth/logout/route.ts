@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/session";
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+  hashSessionToken,
+} from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   try {
     const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
     if (token) {
       const session = await db.session
-        .findUnique({ where: { token } })
+        .findUnique({ where: { token: hashSessionToken(token) } })
         .catch(() => null);
       if (session) {
         await db.session.delete({ where: { id: session.id } }).catch(() => {});

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { SESSION_COOKIE_NAME } from "@/lib/session";
+import { SESSION_COOKIE_NAME, hashSessionToken } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
   try {
@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
     }
 
     const session = await db.session.findUnique({
-      where: { token },
+      where: { token: hashSessionToken(token) },
       include: { user: true },
     });
 

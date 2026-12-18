@@ -14,6 +14,18 @@ export async function register() {
       // eslint-disable-next-line no-console
       console.log('[Startup] All critical env vars present.');
 
+      // SEC-DB-LEAK (P0-1): تنظيف الجلسات المنتهية عند الإقلاع — تقليل
+      // البصمة الحساسة في ملف القاعدة (كل جلسة قديمة هي باب دخول محتمل
+      // إن سُرِب الملف). التنظيف الدوري يظل من مسارات الحذف الفردية.
+      const { db } = await import('@/lib/db');
+      await db.session
+        .deleteMany({ where: { expiresAt: { lt: new Date() } } })
+        .then((r) => {
+          // eslint-disable-next-line no-console
+          if (r.count > 0) console.log(`[Startup] Purged ${r.count} expired session(s).`);
+        })
+        .catch(() => {});
+
       // GRAFT: escrow-trust-engine — start the late-return sweep (every 30s).
       // Idempotent + build-phase guarded inside startScheduler().
       const { startScheduler } = await import('@/lib/scheduler');

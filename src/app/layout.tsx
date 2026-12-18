@@ -1,29 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Cairo, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
+// M-11 fix: الخطوط محلية الآن (fonts.css + src/fonts/*.woff2) —
+// next/font/google كان يفشل بلا إنترنت أثناء البناء.
+import "./fonts.css";
 import { Toaster } from "@/components/ui/toaster";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const cairo = Cairo({
-  variable: "--font-cairo",
-  subsets: ["arabic", "latin"],
-});
-
-/* خط السيادة العربي من النظام القديم — Elite Arabic Pairing */
-const ibmPlexArabic = IBM_Plex_Sans_Arabic({
-  variable: "--font-ibm-plex",
-  weight: ["400", "500", "600", "700"],
-  subsets: ["arabic", "latin"],
-});
 
 export const metadata: Metadata = {
   title: "STANDARD | هنا الأصول بضمان رقمي",
@@ -54,9 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
-      <body
-        className={`${ibmPlexArabic.variable} ${cairo.variable} ${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
-      >
+      <body className="antialiased bg-background text-foreground">
         {children}
         <Toaster />
       </body>

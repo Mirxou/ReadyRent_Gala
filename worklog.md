@@ -4899,3 +4899,85 @@ rate limit 3/ساعة قائم يحمي حصة VLM حالياً.
 T1-UPLOAD (تنفيذ+اختبار) → rebrand (مؤكد) → e1359 (مؤكد) → محفظة العرض
 (غير موجودة أصلاً) → bun test (35/35). لم يبق إلا بنود التقييم المستقبلية
 (ALTCHA PoW، T2 SeaweedFS، passkeys) المسجلة في الخطط.
+
+---
+## 2026-12-18 — مراجعة الإنتاج الخارجية (Mirxou/ReadyRent_Gala): إصلاح البنود الحرجة كلها
+Task ID: 6 — Main Agent (audit response)
+
+**السياق**: مراجعة إنتاج مستقلة أجراها طرف خارجي على المستودع المستنسخ (337 commit، tsc/ESLint/build/فحص أسرار/مصفوفة مصادقة 98 مساراً). الحكم: غير جاهز للنشر — 3 حرجة + 2 عالية + 6 متوسطة. هذه الجلسة نفّذت الإصلاحات بالترتيب المقترح كاملاً.
+
+### الحرج 2 — سباق يضاعف الأموال في الضمان (إصلاح + إثبات)
+- **التحقق**: تأكدت من الكود سطراً سطراً — `releaseEscrow`/`cancelBooking`/`refundEscrowAdmin` تقرأ `escrowStatus==="held"` قبل المعاملة ثم تحدّث بلا شرط حالة. القاعدة الحية: صفر payout مكرر حتى الآن (لم يُستغل السباق بعد).
+- **الإصلاح (booking-core.ts)**: استحواذ ذرّي بكل المسارات المالية الأربعة —
+  - `releaseEscrow`: `tx.booking.updateMany({ where: { id, escrowStatus:"held", status: in[confirmed,active] }, data: released+completed })` + `count===0 → throw ESCROW_ALREADY_SETTLED → 409`
+  - `cancelBooking`: استحواذ بشرط `escrowStatus:"held"` عند وجود ضمان (لا إلغاء فوق تحرير متزامن)
+  - `refundEscrowAdmin`: استحواذ `escrowStatus:"held" + status not completed`
+  - `chargeBookingFromWallet`: استحواذ `{ status:"pending", escrowStatus:"none" }` **قبل** فحص الرصيد — الخاسر ينصحب بلا خصم ثانٍ (المعاملة تتراجع كاملة)
+  - `transitionBookingStatus`: CAS ذرّي بشرط (status + escrowStatus) معاً
+- **قيود التفرد (schema.prisma + db push)**: `payout_records @@unique([bookingId])`، `refund_records @@unique([bookingId,paymentId])`، `platform_revenue @@unique([bookingId,source])` — تم التحقق من عدم وجود تكرارات قبل التطبيق. ملاحظة: القيد المقترح على payments(user,booking) **مرفوض صحّياً** — القاعدة الحية فيها دفعتان مشروعتان لنفس user+booking (83640 محتجزة + 1200 رسوم) فالاستحواذ على الحجز هو الحارس الصحيح.
+- **تحسين مسك الدفاتر**: اختيار الدفعة المحتجزة تحديداً (`escrowStatus:"held"`) في cancel/release/refund بدل "أحدث دفعة" — حساب الوديعة لا يصح على دفعة رسوم خدمة.
+- **الإثبات (اختبار تزامن جديد tests/concurrency-escrow.test.ts — 4 اختبارات)**:
+  - 5 طلبات release-escrow متزامنة → **فائز واحد بالضبط**، payout_records=1، عمولة ≤1، الحالة النهائية completed/released
+  - 5 طلبات pay متزامنة → فائز واحد، خصم محفظة واحد بالضبط (quote.charge)، دفعة held واحدة
+  - cancel بعد تحرير → رفض (400/409) بلا استرداد مزدوج، وrefund-escrow الإداري مرفوض أيضاً
+  - pending بلا سداد → PATCH confirmed يدوي = **402** (حرج 5 أدناه)
+  - النتيجة: **4/4 pass** بعد إصلاح المسبار نفسه (token routing + DATE_CONFLICT retry + timeout 30s)
+
+### الحرج 1 — قاعدة الاختبار في الإنتاج + جلسات admin صالحة (إصلاح)
+- **التحقق**: القاعدة الحية = 246 جلسة منها **173 سارية**، admin@standard.dz هو المدير الوحيد، دفعات مكررة 0.
+- **إيقاف التتبع**: `git rm --cached db/custom.db` (كان متتبعاً رغم .gitignore).
+- **build.sh**: استبدال نسخ قاعدة الاختبار بإنشاء **قاعدة إنتاج نظيفة** عبر `db push` على ملف جديد + bootstrap-admin اختياري من البيئة + تذكير حتمي بأوامر `git filter-repo` (db/custom.db + .env) قبل أول دفع.
+- **Docker**: `entrypoint.sh` يُشغّل `prisma db push --skip-generate` عند كل إقلاع (idempotent) قبل `node server.js` — volume فارغ لم يعد يخدم "table does not exist".
+- **bootstrap-admin.mjs**: أول مدير يُنشأ **فقط** من `BOOTSTRAP_ADMIN_EMAIL/PASSWORD` وعندما يكون عدد المدراء صفراً — لا حساب بـ password123 في قاعدة جديدة.
+- **تدوير الرموز ( hashing)**: `src/lib/session.ts` يخزن **SHA-256** للرمز (`hashSessionToken`) — الكوكي يحمل الخام والقاعدة البصمة فقط. مُطبَّق على login/register/phone-verify/logout/session-route + خدمة الإشعارات.
+- **إبطال الجلسات المسرّبة**: البصمة تجعل الجلسات الـ173 الخام ميتة تلقائياً — **مُثبت تجريبياً**: 3 رموز خام من الملف المرفوع سابقاً → `/api/auth/session` ترد `user:null` للجميع.
+- **تنظيف عند الإقلاع**: instrumentation.ts يحذف الجلسات المنتهية (deleteMany expired).
+
+### الحرج 3 — مسار Docker/compose للإنتاج (إصلاح)
+- **المخطط**: entrypoint.sh (أعلاه) — bootstrap فعلي عند الإقلاع.
+- **healthcheck يكذب**: `/api/health` لمس `SELECT COUNT(*) FROM "users"` — غياب الجداول = 503 فوراً (كان `SELECT 1` أخضر دائماً). الحي: `{"status":"ok","schema":"ok"}`.
+- **migration قديمة**: إعادة توليد `0_init/migration.sql` عبر `prisma migrate diff --from-empty --to-schema-datamodel` (42 CREATE TABLE — كانت تنقص 7 جداول و15 عموداً) + إضافة `migration_lock.toml` المفقود.
+- **Caddyfile.prod**: `localhost:3000/3004` → **`app:3000`** و **`notifications:3004`** (localhost من حاوية Caddy = 502 دائم).
+- **compose**: إلزام CRON_SECRET أُلغي (لا يُقرأ في أي سطر — M-11)، NEXTAUTH_SECRET أُزيل من خدمة الإشعارات (لا HMAC بعد إصلاح M-6)، أضيفت BOOTSTRAP_ADMIN_*، وnotifications أصبحت depends_on app.
+
+### العالية 4 — أسرار في تاريخ git
+- لا يمكن إعادة كتابة التاريخ بأمان من هنا (force-push قرار نشر). build.sh يسجل الأوامر الحتمية (`git filter-repo --path db/custom.db --invert-paths` + `.env`) والتدوير الإلزامي. التتبع مستوقف منذ الآن — لا تسريب جديد.
+
+### العالية 5 — المستأجر يتخطى الدفع (إصلاح + اختبار)
+- `transitionBookingStatus`: confirmed/active تتطلب `escrowStatus==="held"` (**402**)، وcompleted تتطلب `escrowStatus==="released"` (**400**) — الإتمام حصراً عبر مسار وصل الاستلام. مُثبت باختبار (فوق): حجز pending يدوياً → 402 والحالة تظل pending.
+
+### المتوسطة 6 — خدمة الإشعارات (إصلاح كامل)
+- الكوكي `session_token` → **`sr_session`**، HMAC الوهمي حُذف → **SHA-256 مطابق للتطبيق**، `datetime('now')` → **`Date.now()` بالملّي ثانية** (كان يعيد صفر نتائج لجلسة سارية)، + معالج `/health` صريح (كان socket.io يرد 400 على GET العادي فينكسر healthcheck الحاوية).
+
+### المتوسطة 7 — webhook غير ذرّي (إصلاح)
+- `handlePaymentSuccess` كله داخل `$transaction` واحدة: استئثار الدفعة + تحديث الحجز (بـ updateMany حيث `status:"pending"` فقط — لا إعادة تأكيد حجز ملغى) + سجلات الدفتر + الإشعار. فشل أي خطوة = تراجع كامل = إعادة التسليم تعيد بنجاح. ensureContract خارج المعاملة (قراءة صافية).
+
+### المتوسطة 8 — CI (إصلاح)
+- ci.yml: مهمة `lint-type-build` (lint + **type-check** + generate + build) + مهمة `api-tests` منفصلة: db push → seed (SEED_DEMO) → build → start standalone → انتظار health (فحص مخطط حقيقي) → `bun test`.
+- `next.config.ts`: `ignoreBuildErrors: false` **فعلياً** (كان التعليق يدّعي تفعيله والقيمة true).
+
+### المتوسطة 9 — Google OAuth (إصلاح كامل)
+- `/api/auth/google/callback` منفّذ من الصفر: تحقق state ضد كوكي `google_oauth_state` (CSRF) → تبديل code عند oauth2.googleapis.com → userinfo → upsert بالبريد (hash عشوائي غير قابل للدخول بكلمة مرور) → جلسة sr_session بصمة SHA-256 → /panel. البداية تضبط state الكوكي (10 دقائق).
+
+### المتوسطة 10 — magic bytes (توسيع التغطية)
+- identity/submit و vendors/kyb كانا يستخدمان الحارس sharp أصلاً؛ **disputes evidence** كان يفحص البادئة والحجم فقط → أضيف: صور عبر `verifyImageDocument` (فك فعلي + مطابقة مُعلن/فعلي + pixel-bomb) و MP4 عبر فحص `ftyp` عند الإزاحة 4.
+
+### المتوسطة 11 — أصغر البنود (كلها)
+- `better-sqlite3` حُذفت من dependencies (0 استخدامات) + `@types/dompurify` حُذفت (النسخة المصابة 3.4.14 أنواع فقط — المصدر isomorphic 3.4.17 سليم).
+- CSP: `wss://standard.rent` (نطاق لا يطابق compose) → `'self'` + localhost:3004 للتطوير فقط.
+- `getClientIp`: أول قيمة XFF (قابلة للتزوير) → **آخر مدخل** (البروكسي الموثوق الأقرب).
+- middleware → **proxy.ts** (Next 16، تصدير `proxy`) — CSRF guard يعمل (اختبارات CSRF الـ9 خضراء).
+- **الخطوط**: `next/font/google` (فشل بناء بلا إنترنت) → **next local**: 30 ملف woff2 منقّل إلى `src/fonts/` + `src/app/fonts.css` (unicode-range كما توزعه Google) + متغيرات CSS بنفس الأسماء (`--font-geist-sans` إلخ) — layout.tsx نظيف من next/font/google.
+
+### الحصيلة الرقمية
+- `bun run type-check`: **0 أخطاء**
+- `bun run lint`: **0 أخطاء** (18 تحذير no-console في سكربتات أبحاث — مسبقة)
+- `bun test`: **39/39** (35 سابقة + 4 تزامن/حراس)
+- متصفح: الصفحة الرئيسية + دخول + محفظة (16.490 دج متطابق) — صفر أخطاء console، RTL سليم، الموبايل 390px سليم، footer داسر طبيعياً (gap=1px عند نهاية المستند)
+- الرموز الخام المسرّبة (173): ميتة — مُثبت بأول 3 رموز → user:null
+- حدود هذه الجلسة: تاريخ git لم يُعاد كتابته (قرار نشر)، Docker لم يُشغَّل حاوياً هنا (entrypoint مُراجَع نصياً فقط)، callback Google لم يُختبر ضد Google الحية (يتطلب GOOGLE_CLIENT_ID حقيقي).
+
+### المتبقي للنشر (بترتيب الناشر)
+1. `git filter-repo` (db/custom.db + .env) + force-push — قرار خارجي
+2. تدوير NEXTAUTH_SECRET / PAYMENT_HMAC_SECRET / مفتاح Chargily (كلها في التاريخ القديم)
+3. حذف `@types/dompurify` أُنجز — فحص secrets بعد filter-repo

@@ -237,7 +237,19 @@ export async function chargeBookingFromWallet(
   const totalDue = charge + renterFeeShare;
 
   try {
-    const result = await db.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
+      // SEC-RACE (P0-2): استحواذ ذرّي على الحجز — نمط webhook/settle.ts نفسه.
+      // الطلب الأول يربح الشرط (pending/none) وينفّذ الآثار المالية،
+      // والطلبات المتزامنة (نفس المستأجر، سباق كامل HTTP) تكتشف count=0
+      // وتنسحب بلا خصم ثانٍ ولا قيدَي دفع مزدوجين. المعاملة تتراجع كاملة.
+      const claimed = await tx.booking.updateMany({
+        where: { id: booking.id, status: "pending", escrowStatus: "none" },
+        data: { status: "confirmed", escrowStatus: "held" },
+      });
+      if (claimed.count === 0) {
+        throw new Error("BOOKING_NOT_PAYABLE");
+      }
+
       const fresh = await tx.user.findUnique({
         where: { id: userId },
         select: { walletBalance: true },
@@ -261,11 +273,6 @@ export async function chargeBookingFromWallet(
           escrowStatus: "held",
           requires3DSecure: false,
         },
-      });
-
-      const updated = await tx.booking.update({
-        where: { id: booking.id },
-        data: { status: "confirmed", escrowStatus: "held" },
       });
 
       const cycleLabel =
@@ -327,7 +334,7 @@ export async function chargeBookingFromWallet(
         },
       });
 
-      return { payment, updated };
+      return { payment };
     });
 
     // توليد العقد خارج المعاملة (عملية قراءة صافية — آمنة)
@@ -337,8 +344,8 @@ export async function chargeBookingFromWallet(
       ok: true,
       booking: {
         id: booking.id,
-        status: result.updated.status,
-        escrowStatus: result.updated.escrowStatus,
+        status: "confirmed",
+        escrowStatus: "held",
       },
       charge,
       rent,
@@ -359,6 +366,14 @@ export async function chargeBookingFromWallet(
         })`,
         code: "INSUFFICIENT_FUNDS",
         charge: totalDue,
+      };
+    }
+    if (e instanceof Error && e.message === "BOOKING_NOT_PAYABLE") {
+      return {
+        ok: false,
+        status: 409,
+        error: "الحجز غير قابل للسداد الآن — ربما سُدِّد أو غُيِّرت حالته للتو",
+        code: "BOOKING_NOT_PAYABLE",
       };
     }
     console.error("chargeBookingFromWallet error:", e);
@@ -619,10 +634,48 @@ export async function transitionBookingStatus(
     );
   }
 
-  const updated = await db.booking.update({
-    where: { id: booking.id },
+  // SEC-FLOW (P0-5): لا انتقال للحالة «الأمامية» دون أموال محتجزة فعلًا.
+  // الدرس: المستأجر كان يستطيع pending→confirmed→active→completed يدويًا
+  // بلا سداد، فيرى البائع حجزًا «مؤكدًا» بلا ضمان وتنتفخ درجة الثقة.
+  //   confirmed/active → تتطلبان escrow=held (سداد حقيقي محتجز)
+  //   completed        → يتم حصراً عبر تحرير الضمان (escrow=released)؛
+  //                      مسار release-escrow هو من يضع completed بنفسه.
+  if (
+    (newStatus === "confirmed" || newStatus === "active") &&
+    booking.escrowStatus !== "held"
+  ) {
+    return json(
+      {
+        error: "لا يمكن تأكيد الحجز أو تفعيله قبل السداد والاحتجاز في الضمان — استخدم مسار السداد",
+      },
+      402
+    );
+  }
+  if (newStatus === "completed" && booking.escrowStatus !== "released") {
+    return json(
+      {
+        error: "إتمام الحجز يتم عبر تحرير الضمان (مسار وصل الاستلام) — لا يمكن إتمامه يدويًا",
+      },
+      400
+    );
+  }
+
+  // SEC-RACE (P0-2): CAS ذرّي — الشرط يعيد التحقق من (الحالة + الضمان)
+  // لحظة التنفيذ داخل قاعدة البيانات؛ المتسابق الثاني يكتشف count=0.
+  const claimed = await db.booking.updateMany({
+    where: {
+      id: booking.id,
+      status: booking.status,
+      escrowStatus: booking.escrowStatus,
+    },
     data: { status: newStatus },
   });
+  if (claimed.count === 0) {
+    return json(
+      { error: "حالة الحجز تغيّرت للتو — أعد المحاولة" },
+      409
+    );
+  }
 
   if (booking.userId) {
     await db.notification
@@ -639,9 +692,9 @@ export async function transitionBookingStatus(
 
   return json({
     booking: {
-      id: updated.id,
-      status: updated.status,
-      escrowStatus: updated.escrowStatus,
+      id: booking.id,
+      status: newStatus,
+      escrowStatus: booking.escrowStatus,
     },
     previousStatus: booking.status,
     newStatus,
@@ -676,7 +729,9 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
 
   const payment = booking.userId
     ? await db.payment.findFirst({
-        where: { bookingId },
+        // SEC-RACE: الدفعة المحتجزة تحديداً — أحدث دفعة قد تكون رسوم خدمة
+        // بلا escrow، وحساب الوديعة على غيرها يفسد مسك الدفاتر.
+        where: { bookingId, escrowStatus: "held" },
         orderBy: { createdAt: "desc" },
       })
     : null;
@@ -692,14 +747,26 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
 
   const productName = booking.productName ?? "حجز";
 
-  const result = await db.$transaction(async (tx) => {
-    await tx.booking.update({
-      where: { id: bookingId },
+  let result: { refundAmount: number; depositHeld: number };
+  try {
+    result = await db.$transaction(async (tx) => {
+    // SEC-RACE (P0-2): استحواذ ذرّي — عند وجود ضمان محتجز يتطلب الاستحواذ
+    // escrow=held أيضاً: إن سبقنا تحرير الضمان (release) أو الاسترداد الإداري
+    // في سباق متزامن فسيتخطى الإلغاء بلا استرداد مزدوج.
+    const claimed = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        status: { in: ["pending", "confirmed", "active"] },
+        ...(escrowWasHeld ? { escrowStatus: "held" } : {}),
+      },
       data: {
         status: "cancelled",
         ...(escrowWasHeld ? { escrowStatus: "refunded" } : {}),
       },
     });
+    if (claimed.count === 0) {
+      throw new Error("BOOKING_ALREADY_SETTLED");
+    }
 
     await tx.contract.updateMany({
       where: { bookingId, status: { in: ["draft", "signed"] } },
@@ -768,7 +835,16 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
     }
 
     return { refundAmount, depositHeld };
-  });
+    });
+  } catch (e) {
+    if (e instanceof Error && e.message === "BOOKING_ALREADY_SETTLED") {
+      return json(
+        { error: "الحجز سُوِّيَ للتو (إلغاء/تحرير) — لا إلغاء مزدوج" },
+        409
+      );
+    }
+    throw e;
+  }
 
   return json({
     booking: { id: booking.id, status: "cancelled", escrowStatus: escrowWasHeld ? "refunded" : booking.escrowStatus },
@@ -808,7 +884,9 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
   if (!booking.userId) return json({ error: "الحجز لا يملك مستخدماً" }, 400);
 
   const payment = await db.payment.findFirst({
-    where: { bookingId },
+    // SEC-RACE: الدفعة المحتجزة تحديداً — حساب الوديعة (المُدفَع − الكراء)
+    // لا يصحّ على أي دفعة أخرى (رسوم خدمة مثلاً).
+    where: { bookingId, escrowStatus: "held" },
     orderBy: { createdAt: "desc" },
   });
   if (!payment) return json({ error: "لم يتم العثور على دفعة لهذا الحجز" }, 404);
@@ -846,10 +924,29 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
   // الوديعة المحتجزة = المدفوع − الكراء — تُعاد كاملة لمحفظة المستأجر
   const depositHeld = Math.max(0, payment.amount - booking.totalPrice);
 
-  const result = await db.$transaction(async (tx) => {
-    const updatedBooking = await tx.booking.update({
-      where: { id: bookingId },
+  let result: {
+    updatedBooking: Awaited<ReturnType<typeof db.booking.findUniqueOrThrow>>;
+    payoutRecord: { id: string } | null;
+  };
+  try {
+    result = await db.$transaction(async (tx) => {
+    // SEC-RACE (P0-2): استحواذ ذرّي — نمط webhook/settle.ts نفسه.
+    // الطلب الأول يربح الشرط (held + confirmed/active) وينفّذ كل الآثار
+    // المالية (وديعة المستأجر + دفعة البائع + العمولة)، والطلبات الخمسة
+    // المتزامنة تكتشف count=0 وتنسحب — لا وديعة مضاعفة ولا payout مكرر.
+    const claimed = await tx.booking.updateMany({
+      where: {
+        id: bookingId,
+        escrowStatus: "held",
+        status: { in: ["confirmed", "active"] },
+      },
       data: { escrowStatus: "released", status: "completed" },
+    });
+    if (claimed.count === 0) {
+      throw new Error("ESCROW_ALREADY_SETTLED");
+    }
+    const updatedBooking = await tx.booking.findUniqueOrThrow({
+      where: { id: bookingId },
     });
 
     await tx.payment.update({
@@ -941,7 +1038,16 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
     }
 
     return { updatedBooking, payoutRecord };
-  });
+    });
+  } catch (e) {
+    if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
+      return json(
+        { error: "الضمان سُوِّيَ للتو (تحرير/إلغاء/استرداد) — لا تحرير مزدوج" },
+        409
+      );
+    }
+    throw e;
+  }
 
   // إتمام حجز نظيف مكوّن ثقة (S7): إعادة اشتقاق درجة المستأجر
   // بعد الصيرورة إلى «مكتمل» — خارج المعاملة عمدًا حتى لا يعلّقها فشل
@@ -990,7 +1096,8 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
   const reason = String((body as Record<string, unknown>)?.reason ?? "customer_request").slice(0, 40);
 
   const payment = await db.payment.findFirst({
-    where: { bookingId },
+    // SEC-RACE: الدفعة المحتجزة تحديداً — الاسترداد يطابق ما هو محتجز فعلًا
+    where: { bookingId, escrowStatus: "held" },
     orderBy: { createdAt: "desc" },
   });
   if (!payment || !booking.userId) {
@@ -999,11 +1106,18 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
 
   const refundAmount = payment.amount; // الكراء + الوديعة كما دُفع فعلاً
 
-  await db.$transaction(async (tx) => {
-    await tx.booking.update({
-      where: { id: bookingId },
+  try {
+    await db.$transaction(async (tx) => {
+    // SEC-RACE (P0-2): استحواذ ذرّي — إن سبقنا تحرير الضمان أو الإلغاء
+    // في سباق متزامن فسيتخطى الاسترداد الإداري بلا ائتمان مزدوج.
+    const claimed = await tx.booking.updateMany({
+      where: { id: bookingId, escrowStatus: "held", status: { not: "completed" } },
       data: { status: "cancelled", escrowStatus: "refunded" },
     });
+    if (claimed.count === 0) {
+      throw new Error("ESCROW_ALREADY_SETTLED");
+    }
+
     await tx.payment.update({
       where: { id: payment.id },
       data: { escrowStatus: "refunded", status: "refunded" },
@@ -1048,7 +1162,16 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
         message: `تم استرداد ${refundAmount.toLocaleString("ar-DZ")} دج كاملة إلى محفظتك بقرار إداري (${reason}).`,
       },
     });
-  });
+    });
+  } catch (e) {
+    if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
+      return json(
+        { error: "الضمان سُوِّيَ للتو (تحرير/إلغاء) — لا استرداد مزدوج" },
+        409
+      );
+    }
+    throw e;
+  }
 
   return json({
     booking: { id: booking.id, status: "cancelled", escrowStatus: "refunded" },

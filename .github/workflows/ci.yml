@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  lint-and-build:
+  lint-type-build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,5 +15,46 @@ jobs:
           bun-version: '1.3.14'
       - run: bun install --frozen-lockfile
       - run: bun run lint
+      # M-8 (audit): type-check كان غائباً عن CI رغم أن next.config.ts
+      # ادّعى إعادة تفعيله — الآن صريح ويمنع مرور أخطاء الأنواع.
+      - run: bun run type-check
       - run: bun run db:generate
       - run: bun run build
+      # M-8: ignoreBuildErrors=false في next.config.ts — البناء نفسه
+      # يفشل على أول خطأ أنواع، فلا حاجة لخطوة معزولة بعد build.
+
+  # M-8 (audit): الاختبارات الـ35 والسباقات كانت غائبة تماماً —
+  # الاختبارات API-level تضرب خادماً حياً (tests/helpers.ts) لذا:
+  # build → start standalone → wait health → bun test
+  api-tests:
+    runs-on: ubuntu-latest
+    needs: lint-type-build
+    env:
+      DATABASE_URL: file:./db/test-ci.db
+      NEXTAUTH_SECRET: ci-only-secret-not-used-by-auth
+      PAYMENT_HMAC_SECRET: ci-only-payment-secret
+      CHARGILY_API_KEY: test_sk_ci_placeholder
+      NODE_ENV: production
+      SEED_DEMO: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.14'
+      - run: bun install --frozen-lockfile
+      - run: bun run db:generate
+      - run: bunx prisma db push --skip-generate
+      - run: bun prisma/seed.ts
+      - name: Start server
+        run: |
+          bun run build
+          node .next/standalone/server.js &
+          # wait for /api/health to go green (real schema check)
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3000/api/health > /dev/null; then
+              echo "server healthy"; exit 0
+            fi
+            sleep 2
+          done
+          echo "server did not become healthy"; exit 1
+      - run: bun test tests/

@@ -29,7 +29,7 @@ readyrent.gala {
         header Upgrade websocket
     }
     handle @ws_notifications {
-        reverse_proxy localhost:3004 {
+        reverse_proxy notifications:3004 {
             header_up Host {host}
             header_up X-Forwarded-For {remote_host}
             header_up X-Forwarded-Proto {scheme}
@@ -46,8 +46,10 @@ readyrent.gala {
     }
 
     # ──── Default: proxy to Next.js app (port 3000) ────
+    # P0-3: اسم الخدمة داخل شبكة compose — localhost من حاوية Caddy
+    # يشير إلى نفسها فتعطي 502 دائماً.
     handle {
-        reverse_proxy localhost:3000 {
+        reverse_proxy app:3000 {
             header_up Host {host}
             header_up X-Forwarded-For {remote_host}
             header_up X-Forwarded-Proto {scheme}

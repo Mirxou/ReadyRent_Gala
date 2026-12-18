@@ -109,65 +109,71 @@ async function handleWalletTopupSuccess(paymentId: string) {
 
 // ═══════════════════════════════════════════════════════════════
 // الأثر الجانبي: نجاح دفع الحجز (مرآة الدفع من المحفظة — بلا خصم محفظة)
+// SEC-WEBHOOK (M-7): كل شيء الآن داخل معاملة واحدة — الاستئثار الذرّي
+// + تحديث الحجز + سجلات الدفتر + الإشعار. إن فشلت أي خطوة تتراجع
+// المعاملة كاملة، فلا يبقى العميل دافعاً والحجز معلقاً، وإعادة
+// التسليم من البوابة تعيد المحاولة بنجاح.
 // ═══════════════════════════════════════════════════════════════
 async function handlePaymentSuccess(paymentId: string, bookingId: string | null) {
-  // SEC-VICTORY-V2: استئثار ذرّي — نمط settle.ts نفسه. تسليمات
-  // webhook المتزامنة/المكرّرة: الأولى تكسب الشرط وتنفّذ الآثار
-  // الجانبية، والبقية تكتشف count=0 وتنسحب — لا قيود محاسبية
-  // مزدوجة ولا إشعارات مكررة.
-  const claimed = await db.payment.updateMany({
-    where: { id: paymentId, status: { not: "completed" } },
-    data: { status: "completed", escrowStatus: "held" },
-  });
-  if (claimed.count === 0) return;
+  await db.$transaction(async (tx) => {
+    // استئثار ذرّي — تسليمات webhook المتزامنة/المكرّرة: الأولى تكسب
+    // الشرط وتنفّذ الآثار الجانبية، والبقية تكتشف count=0 وتنسحب.
+    const claimed = await tx.payment.updateMany({
+      where: { id: paymentId, status: { not: "completed" } },
+      data: { status: "completed", escrowStatus: "held" },
+    });
+    if (claimed.count === 0) return;
 
-  if (!bookingId) return;
+    if (!bookingId) return;
 
-  await db.booking.update({
-    where: { id: bookingId },
-    data: { status: "confirmed", escrowStatus: "held" },
-  });
+    // حارس الحجز: لا نعيد تأكيد حجز سبق أن غيّرت حالته (ملغى/مكتمل/
+    // مؤكد عبر سكة أخرى) — الحجز pending فقط ينتقل إلى confirmed.
+    await tx.booking.updateMany({
+      where: { id: bookingId, status: "pending" },
+      data: { status: "confirmed", escrowStatus: "held" },
+    });
 
-  const payment = await db.payment.findUnique({
-    where: { id: paymentId },
-    select: { userId: true, amount: true },
-  });
+    const payment = await tx.payment.findUnique({
+      where: { id: paymentId },
+      select: { userId: true, amount: true },
+    });
 
-  if (!payment?.userId) return;
+    if (!payment?.userId) return;
 
-  await db.transaction
-    .createMany({
-      data: [
-        {
+    await tx.transaction
+      .createMany({
+        data: [
+          {
+            userId: payment.userId,
+            type: "EXPENDITURE",
+            amount: payment.amount,
+            referenceId: bookingId,
+            note: `دفع حجز #${bookingId} — عبر Chargily Pay`,
+          },
+          {
+            userId: payment.userId,
+            type: "ESCROW_HELD",
+            amount: payment.amount,
+            referenceId: bookingId,
+            note: `احتجاز ${payment.amount.toLocaleString("ar-DZ")} دج في الضمان لحجز #${bookingId}`,
+          },
+        ],
+      })
+      .catch(() => {});
+
+    await tx.notification
+      .create({
+        data: {
           userId: payment.userId,
-          type: "EXPENDITURE",
-          amount: payment.amount,
-          referenceId: bookingId,
-          note: `دفع حجز #${bookingId} — عبر Chargily Pay`,
+          type: "financial",
+          title: "تم تأكيد الدفع",
+          message:
+            "تم استلام دفع حجزك بنجاح. المبلغ محتجز في الضمان السيادي حتى تأكيد الاستلام — مسودة عقدك جاهزة للتوقيع.",
         },
-        {
-          userId: payment.userId,
-          type: "ESCROW_HELD",
-          amount: payment.amount,
-          referenceId: bookingId,
-          note: `احتجاز ${payment.amount.toLocaleString("ar-DZ")} دج في الضمان لحجز #${bookingId}`,
-        },
-      ],
-    })
-    .catch(() => {});
-
-  await db.notification
-    .create({
-      data: {
-        userId: payment.userId,
-        type: "financial",
-        title: "تم تأكيد الدفع",
-        message:
-          "تم استلام دفع حجزك بنجاح. المبلغ محتجز في الضمان السيادي حتى تأكيد الاستلام — مسودة عقدك جاهزة للتوقيع.",
-      },
-    })
-    .catch(() => {});
+      })
+      .catch(() => {});
+  });
 
   // مسودة العقد (إن لم توجد — إنشاء الحجز الحديث يضمنها أصلاً)
-  await ensureContract(bookingId).catch(() => null);
+  if (bookingId) await ensureContract(bookingId).catch(() => null);
 }

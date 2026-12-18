@@ -1,6 +1,3 @@
-warn The configuration property `package.json#prisma` is deprecated and will be removed in Prisma 7. Please migrate to a Prisma config file (e.g., `prisma.config.ts`).
-For more information, see: https://pris.ly/prisma-config
-
 -- CreateTable
 CREATE TABLE "users" (
     "id" TEXT NOT NULL PRIMARY KEY,
@@ -14,9 +11,10 @@ CREATE TABLE "users" (
     "trust_score" INTEGER NOT NULL DEFAULT 0,
     "wallet_balance" INTEGER NOT NULL DEFAULT 0,
     "is_verified" BOOLEAN NOT NULL DEFAULT false,
-    "is_2fa_enabled" BOOLEAN NOT NULL DEFAULT false,
-    "two_fa_secret" TEXT,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "is_2fa_enabled" BOOLEAN NOT NULL DEFAULT false,
+    "failed_login_attempts" INTEGER NOT NULL DEFAULT 0,
+    "locked_until" DATETIME,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL
 );
@@ -80,8 +78,12 @@ CREATE TABLE "vendors" (
     "website" TEXT,
     "commission_rate" REAL,
     "joined_date" TEXT,
+    "user_id" TEXT,
+    "organization_type" TEXT,
+    "kyb_status" TEXT NOT NULL DEFAULT 'none',
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    "updated_at" DATETIME NOT NULL
+    "updated_at" DATETIME NOT NULL,
+    CONSTRAINT "vendors_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
 
 -- CreateTable
@@ -163,6 +165,12 @@ CREATE TABLE "bookings" (
     "size" TEXT,
     "color" TEXT,
     "notes" TEXT,
+    "fee_payer" TEXT NOT NULL DEFAULT 'vendor',
+    "recurrence" TEXT NOT NULL DEFAULT 'none',
+    "renewals_left" INTEGER NOT NULL DEFAULT 0,
+    "parent_booking_id" TEXT,
+    "cycle_price" INTEGER NOT NULL DEFAULT 0,
+    "auto_renew" BOOLEAN NOT NULL DEFAULT false,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL,
     CONSTRAINT "bookings_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
@@ -296,6 +304,8 @@ CREATE TABLE "payments" (
     "escrow_status" TEXT,
     "requires_3d_secure" BOOLEAN NOT NULL DEFAULT false,
     "redirect_url" TEXT,
+    "provider_payment_id" TEXT,
+    "verified_at" DATETIME,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" DATETIME NOT NULL
 );
@@ -306,10 +316,134 @@ CREATE TABLE "transactions" (
     "user_id" TEXT NOT NULL,
     "type" TEXT NOT NULL,
     "amount" INTEGER NOT NULL DEFAULT 0,
+    "reference_id" TEXT,
     "note" TEXT,
     "hash" TEXT,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "transactions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "ledger_entries" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "transaction_id" TEXT,
+    "account_id" TEXT NOT NULL,
+    "entry_type" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "balance_after" INTEGER NOT NULL,
+    "reference_id" TEXT,
+    "reference_type" TEXT,
+    "description" TEXT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "ledger_entries_transaction_id_fkey" FOREIGN KEY ("transaction_id") REFERENCES "transactions" ("id") ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "refund_records" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "booking_id" TEXT NOT NULL,
+    "payment_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "reason" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending_manual_transfer',
+    "requested_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "refundDeadline" DATETIME NOT NULL,
+    "completed_at" DATETIME,
+    "transfer_method" TEXT,
+    "transfer_ref" TEXT,
+    "processed_by" TEXT,
+    "notes" TEXT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" DATETIME NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "payout_records" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "booking_id" TEXT NOT NULL,
+    "vendor_id" TEXT,
+    "user_id" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending_payout',
+    "requested_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "paid_at" DATETIME,
+    "transfer_method" TEXT,
+    "transfer_ref" TEXT,
+    "processed_by" TEXT,
+    "notes" TEXT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" DATETIME NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "payout_requests" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "booking_id" TEXT,
+    "vendor_id" TEXT,
+    "user_id" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "method" TEXT,
+    "account_name" TEXT,
+    "account_number" TEXT,
+    "admin_note" TEXT,
+    "transfer_ref" TEXT,
+    "processed_by" TEXT,
+    "processed_at" DATETIME,
+    "requested_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" DATETIME NOT NULL,
+    CONSTRAINT "payout_requests_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "vendors" ("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "payout_requests_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "kyb_verifications" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "vendor_id" TEXT NOT NULL,
+    "user_id" TEXT NOT NULL,
+    "organization_type" TEXT NOT NULL DEFAULT 'individual',
+    "legal_name" TEXT NOT NULL,
+    "rc_number" TEXT NOT NULL,
+    "nif_number" TEXT NOT NULL,
+    "city" TEXT,
+    "documents" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "ai_score" INTEGER NOT NULL DEFAULT 0,
+    "decision_note" TEXT,
+    "decided_by" TEXT,
+    "decided_at" DATETIME,
+    "submitted_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" DATETIME NOT NULL,
+    CONSTRAINT "kyb_verifications_vendor_id_fkey" FOREIGN KEY ("vendor_id") REFERENCES "vendors" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "kyb_verifications_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "users" ("id") ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "email_logs" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "to" TEXT NOT NULL,
+    "subject" TEXT NOT NULL,
+    "kind" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'queued',
+    "error" TEXT,
+    "booking_id" TEXT,
+    "user_id" TEXT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" DATETIME NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "platform_revenue" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "source" TEXT NOT NULL,
+    "amount" INTEGER NOT NULL,
+    "booking_id" TEXT,
+    "rate" REAL,
+    "note" TEXT,
+    "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- CreateTable
@@ -456,6 +590,7 @@ CREATE TABLE "branches" (
     "latitude" REAL,
     "longitude" REAL,
     "is_active" BOOLEAN NOT NULL DEFAULT true,
+    "vendor_id" TEXT,
     "created_at" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -482,6 +617,7 @@ CREATE TABLE "identity_verifications" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "user_id" TEXT NOT NULL,
     "face_photo" TEXT NOT NULL,
+    "phash" TEXT,
     "status" TEXT NOT NULL DEFAULT 'pending',
     "ai_analysis" TEXT,
     "ai_score" INTEGER NOT NULL DEFAULT 0,
@@ -522,13 +658,121 @@ CREATE TABLE "sessions" (
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
 
 -- CreateIndex
+CREATE INDEX "users_role_idx" ON "users"("role");
+
+-- CreateIndex
+CREATE INDEX "users_is_active_idx" ON "users"("is_active");
+
+-- CreateIndex
+CREATE INDEX "users_is_verified_idx" ON "users"("is_verified");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "categories_slug_key" ON "categories"("slug");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "products_slug_key" ON "products"("slug");
 
 -- CreateIndex
+CREATE INDEX "products_category_id_idx" ON "products"("category_id");
+
+-- CreateIndex
+CREATE INDEX "products_vendor_id_idx" ON "products"("vendor_id");
+
+-- CreateIndex
+CREATE INDEX "products_is_available_idx" ON "products"("is_available");
+
+-- CreateIndex
+CREATE INDEX "products_listing_type_idx" ON "products"("listing_type");
+
+-- CreateIndex
+CREATE INDEX "reviews_product_id_idx" ON "reviews"("product_id");
+
+-- CreateIndex
+CREATE INDEX "reviews_status_idx" ON "reviews"("status");
+
+-- CreateIndex
+CREATE INDEX "bookings_user_id_idx" ON "bookings"("user_id");
+
+-- CreateIndex
+CREATE INDEX "bookings_product_id_idx" ON "bookings"("product_id");
+
+-- CreateIndex
+CREATE INDEX "bookings_status_idx" ON "bookings"("status");
+
+-- CreateIndex
+CREATE INDEX "cart_items_user_id_idx" ON "cart_items"("user_id");
+
+-- CreateIndex
+CREATE INDEX "wishlist_user_id_idx" ON "wishlist"("user_id");
+
+-- CreateIndex
+CREATE INDEX "wishlist_product_id_idx" ON "wishlist"("product_id");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "wishlist_user_id_product_id_key" ON "wishlist"("user_id", "product_id");
+
+-- CreateIndex
+CREATE INDEX "notifications_user_id_idx" ON "notifications"("user_id");
+
+-- CreateIndex
+CREATE INDEX "notifications_is_read_idx" ON "notifications"("is_read");
+
+-- CreateIndex
+CREATE INDEX "disputes_booking_id_idx" ON "disputes"("booking_id");
+
+-- CreateIndex
+CREATE INDEX "disputes_status_idx" ON "disputes"("status");
+
+-- CreateIndex
+CREATE INDEX "payments_user_id_idx" ON "payments"("user_id");
+
+-- CreateIndex
+CREATE INDEX "payments_booking_id_idx" ON "payments"("booking_id");
+
+-- CreateIndex
+CREATE INDEX "payments_status_idx" ON "payments"("status");
+
+-- CreateIndex
+CREATE INDEX "transactions_user_id_idx" ON "transactions"("user_id");
+
+-- CreateIndex
+CREATE INDEX "transactions_type_idx" ON "transactions"("type");
+
+-- CreateIndex
+CREATE INDEX "ledger_entries_account_id_idx" ON "ledger_entries"("account_id");
+
+-- CreateIndex
+CREATE INDEX "ledger_entries_transaction_id_idx" ON "ledger_entries"("transaction_id");
+
+-- CreateIndex
+CREATE INDEX "ledger_entries_reference_id_idx" ON "ledger_entries"("reference_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "refund_records_booking_id_payment_id_key" ON "refund_records"("booking_id", "payment_id");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "payout_records_booking_id_key" ON "payout_records"("booking_id");
+
+-- CreateIndex
+CREATE INDEX "kyb_verifications_status_idx" ON "kyb_verifications"("status");
+
+-- CreateIndex
+CREATE INDEX "email_logs_status_idx" ON "email_logs"("status");
+
+-- CreateIndex
+CREATE INDEX "email_logs_kind_idx" ON "email_logs"("kind");
+
+-- CreateIndex
+CREATE INDEX "email_logs_created_at_idx" ON "email_logs"("created_at");
+
+-- CreateIndex
+CREATE INDEX "platform_revenue_source_idx" ON "platform_revenue"("source");
+
+-- CreateIndex
+CREATE INDEX "platform_revenue_created_at_idx" ON "platform_revenue"("created_at");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "platform_revenue_booking_id_source_key" ON "platform_revenue"("booking_id", "source");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "subscription_plans_plan_id_key" ON "subscription_plans"("plan_id");
@@ -559,4 +803,7 @@ CREATE UNIQUE INDEX "sessions_token_key" ON "sessions"("token");
 
 -- CreateIndex
 CREATE INDEX "sessions_token_idx" ON "sessions"("token");
+
+-- CreateIndex
+CREATE INDEX "sessions_userId_idx" ON "sessions"("userId");
 

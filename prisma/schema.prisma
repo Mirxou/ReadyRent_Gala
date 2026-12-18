@@ -520,6 +520,10 @@ model RefundRecord {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
+  // SEC-RACE (P0-2): استرداد واحد لكل (حجز، دفعة) — حاجز قاعدة البيانات
+  // النهائي ضد سباقات الاسترداد المتزامنة (الاستحواذ الذري وحده لا يكفي
+  // إن أدخل مسار جديد مستقبلاً).
+  @@unique([bookingId, paymentId])
   @@map("refund_records")
 }
 
@@ -539,6 +543,10 @@ model PayoutRecord {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
+  // SEC-RACE (P0-2): دفعة بائع واحدة لكل حجز — الحاجز النهائي ضد
+  // سباق release-escrow المتزامن الذي يضاعف الأموال (المستأجر نفسه
+  // يملك صلاحية التحرير عبر canManageBooking).
+  @@unique([bookingId])
   @@map("payout_records")
 }
 
@@ -625,13 +633,16 @@ model EmailLog {
 // Written by: release-escrow (commission), subscribe (subscription), insurance purchase.
 model PlatformRevenue {
   id        String   @id @default(cuid())
-  source    String // commission, subscription, insurance
+  source    String // commission, commission_renter_share, subscription, insurance
   amount    Int // DZD
   bookingId String?  @map("booking_id") // null for subscription/insurance
   rate      Float?   // percentage used at time of charge (commission only)
   note      String?
   createdAt DateTime @default(now()) @map("created_at")
 
+  // SEC-RACE (P0-2): مصدر واحد لكل حجز — السماح بمصدرين مشروعين لكل
+  // حجز (عمولة التحرير + حصة المستأجر) لكن بلا تكرار لنفس المصدر.
+  @@unique([bookingId, source])
   @@index([source])
   @@index([createdAt])
   @@map("platform_revenue")

@@ -51,7 +51,7 @@ function originMatchesHost(originUrl: string, host: string): boolean {
   }
 }
 
-export function middleware(req: NextRequest) {
+export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (!UNSAFE_METHODS.has(req.method) || CSRF_EXEMPT_PATHS.has(pathname)) {

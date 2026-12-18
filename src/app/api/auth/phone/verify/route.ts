@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { db } from "@/lib/db";
-import { SESSION_COOKIE_NAME, sessionCookieOptions } from "@/lib/session";
+import {
+  SESSION_COOKIE_NAME,
+  sessionCookieOptions,
+  hashSessionToken,
+} from "@/lib/session";
 import { checkLoginRateLimit, getClientIp } from "@/lib/rate-limiter";
 import { normalizeDzPhone, verifyOtp } from "../_otp-store";
 
@@ -134,7 +138,9 @@ export async function POST(req: NextRequest) {
     const expiresAt = new Date(
       Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
     );
-    await db.session.create({ data: { userId: user.id, token, expiresAt } });
+    await db.session.create({
+      data: { userId: user.id, token: hashSessionToken(token), expiresAt },
+    });
     await db.user.update({
       where: { id: user.id },
       data: { failedLoginAttempts: 0, lockedUntil: null },

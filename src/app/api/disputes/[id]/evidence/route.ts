@@ -6,6 +6,7 @@ import {
   checkCreateRateLimit,
   getClientIp,
 } from "@/lib/rate-limiter";
+import { verifyImageDocument } from "@/lib/kyc-upload-guard";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/evidence — إرفاق دليل بنزاع
@@ -32,6 +33,14 @@ const ALLOWED_DATA_URL_PREFIXES = [
   "data:image/gif",
   "data:video/mp4",
 ];
+
+/** M-10: فحص magic bytes لملف MP4 — صندوق ftyp عند الإزاحة 4
+ *  (لا sharp للفيديو، فالفحص اليدوي هو خط الدفاع ضد التزوير). */
+function looksLikeMp4(buffer: Buffer): boolean {
+  if (buffer.length < 12) return false;
+  const ftyp = buffer.subarray(4, 8).toString("latin1");
+  return ftyp === "ftyp";
+}
 
 /** POST — طرف النزاع فقط (صاحبه / بائع المنتج / إدارة) + حد إنشاء عام. */
 export async function POST(
@@ -112,6 +121,29 @@ export async function POST(
         { error: "حجم الدليل يتجاوز الحد الأقصى (5 ميجابايت تقريباً)" },
         { status: 413 }
       );
+    }
+
+    // M-10: فحص المحتوى الفعلي (magic bytes) لا البادئة المُعلنة فقط —
+    // البادئة نصية قابلة للتزوير، والصورة المفكوكة هي الحقيقة.
+    const evidenceBuffer = Buffer.from(
+      dataUrl.slice(dataUrl.indexOf(",") + 1),
+      "base64"
+    );
+    if (dataUrl.startsWith("data:video/")) {
+      if (!looksLikeMp4(evidenceBuffer)) {
+        return NextResponse.json(
+          { error: "محتوى الملف ليس فيديو MP4 صالحاً (فحص المحتوى الفعلي)" },
+          { status: 415 }
+        );
+      }
+    } else {
+      const guard = await verifyImageDocument(dataUrl, ALLOWED_DATA_URL_PREFIXES);
+      if (!guard.ok) {
+        return NextResponse.json(
+          { error: guard.reason ?? "محتوى الدليل ليس صورة صالحة" },
+          { status: 415 }
+        );
+      }
     }
 
     // الدليل رسالة طرفية محتواها JSON — الواجهة تفكّ kind:"evidence"

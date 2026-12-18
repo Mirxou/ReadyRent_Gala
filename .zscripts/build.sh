@@ -77,20 +77,37 @@ if [ -d "public" ]; then
     cp -r public "$BUILD_DIR/next-service-dist/"
 fi
 
-# 将测试环境数据库复制到构建产物中，生产环境直接使用这份数据库
-if [ -f "./db/custom.db" ]; then
-    echo "🗄️  复制测试环境数据库到构建产物..."
-    mkdir -p "$BUILD_DIR/db"
-    cp -r ./db/. "$BUILD_DIR/db/"
+# ─── SEC-DB-LEAK (P0-1): القاعدة النظيفة ───
+# القديم: كان ينسخ db/custom.db (قاعدة الاختبار — 246 جلسة منها 173
+# سارية و16 جلسة admin، و8 حسابات بـ password123) إلى الحزمة ويستخدمها
+# الإنتاج مباشرة. الجديد: قاعدة جديدة فارغة تُنشأ هنا عبر db push،
+# والمخطط يطبَّق عند إقلاع الحاوية أيضاً (entrypoint.sh)، وأول مدير
+# يُنشأ من متغيرات البيئة (BOOTSTRAP_ADMIN_*) لا من بيانات مخبوزة.
+echo "🗄️  إنشاء قاعدة إنتاج نظيفة (بلا مستخدمين ولا جلسات)..."
 
-    echo "🗄️  同步构建产物中的数据库结构..."
-    DATABASE_URL="file:$BUILD_DIR/db/custom.db" bun run db:push
-    echo "✅ 构建产物数据库已准备完成"
-    ls -lah "$BUILD_DIR/db"
-else
-    echo "❌ 未找到测试环境数据库文件 ./db/custom.db，无法继续构建生产包"
-    exit 1
+# أوقف العمليات المفتوحة على قاعدة التطوير ثم انسخ بنيةً مجردة؟ لا —
+# الأدق: db push على ملف جديد بالكامل.
+mkdir -p "$BUILD_DIR/db"
+rm -f "$BUILD_DIR/db/custom.db" "$BUILD_DIR/db/custom.db-wal" "$BUILD_DIR/db/custom.db-shm"
+DATABASE_URL="file:$BUILD_DIR/db/custom.db" bun run db:push
+
+# admin اختياري من البيئة — نفس عقد bootstrap-admin.mjs في Docker
+if [ -n "$BOOTSTRAP_ADMIN_EMAIL" ] && [ -n "$BOOTSTRAP_ADMIN_PASSWORD" ]; then
+    DATABASE_URL="file:$BUILD_DIR/db/custom.db" \
+    BOOTSTRAP_ADMIN_EMAIL="$BOOTSTRAP_ADMIN_EMAIL" \
+    BOOTSTRAP_ADMIN_PASSWORD="$BOOTSTRAP_ADMIN_PASSWORD" \
+    node bootstrap-admin.mjs || true
 fi
+
+echo "✅ قاعدة إنتاج نظيفة جاهزة (مخطط كامل، صفر مستخدمين، صفر جلسات)"
+ls -lah "$BUILD_DIR/db"
+
+# ⚠️ تذكير حتمي (خارج نطاق هذا السكربت): تاريخ git ما زال يحمل db/custom.db
+# و.env القديمة. قبل أول دفع للإنتاج:
+#   git filter-repo --path db/custom.db --invert-paths
+#   git filter-repo --path .env --invert-paths
+#   ثم force-push + تدوير كل الأسرار (NEXTAUTH_SECRET / PAYMENT_HMAC_SECRET /
+#   CHARGILY test key) — القيم القديمة في التاريخ تعتبر مكشوفة.
 
 # 复制 Caddyfile（如果存在）
 if [ -f "Caddyfile" ]; then

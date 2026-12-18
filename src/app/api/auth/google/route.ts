@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomBytes } from "crypto";
 
 /**
  * GET /api/auth/google — بدء الدخول عبر Google OAuth 2.0.
@@ -13,10 +14,10 @@ import { NextRequest, NextResponse } from "next/server";
  *     response_type=code + scope openid/email/profile) بتحويل 302.
  *   - طلبات fetch (Accept: application/json) تأخذ { authUrl } بدلاً من
  *     التحويل — يتبعها المتصفح بـ window.location (تجنّب حاجز CORS
- *     على ملاحقة التحويلات عبر fetch).
- * ملاحظة: redirect_uri يشير إلى /api/auth/google/callback — مسار ردّ
- * النداء غير موجود في المانح ولا هنا (خارج نطاق هذه المهمة)؛ إعداد
- * GOOGLE_CLIENT_ID يجب أن يسمح بهذا العنوان.
+ *     على ملاقة التحويلات عبر fetch).
+ * M-9 (مراجعة الإنتاج): callback لم يكن موجوداً — الزر كان ينتهي بـ 404.
+ * الآن: state عشوائي يُخزَّن بكوكي httpOnly (google_oauth_state) ويُدسَ
+ * في رابط الموافقة؛ callback يتحقق منه ضد CSRF قبل تبديل الرمز.
  */
 export async function GET(req: NextRequest) {
   try {
@@ -32,23 +33,41 @@ export async function GET(req: NextRequest) {
     }
 
     const origin = new URL(req.url).origin;
+    const state = randomBytes(24).toString("hex");
+
     const params = new URLSearchParams({
       client_id: clientId,
       redirect_uri: `${origin}/api/auth/google/callback`,
       response_type: "code",
       scope: "openid email profile",
+      state,
       access_type: "offline",
       prompt: "select_account",
     });
     const consentUrl = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 
-    // عملاء fetch (JSON) يأخذون الرابط لفتحه من المتصفح مباشرة
     if ((req.headers.get("accept") ?? "").includes("application/json")) {
-      return NextResponse.json({ authUrl: consentUrl });
+      const res = NextResponse.json({ authUrl: consentUrl });
+      res.cookies.set("google_oauth_state", state, {
+        httpOnly: true,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 600, // 10 دقائق — عمر دورة الموافقة
+        secure: process.env.NODE_ENV === "production",
+      });
+      return res;
     }
 
-    // التنقل المباشر من المتصفح → تحويل إلى Google
-    return NextResponse.redirect(consentUrl, 302);
+    // التنقل المباشر من المتصفح → تحويل إلى Google (مع state)
+    const res = NextResponse.redirect(consentUrl, 302);
+    res.cookies.set("google_oauth_state", state, {
+      httpOnly: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 600,
+      secure: process.env.NODE_ENV === "production",
+    });
+    return res;
   } catch (e) {
     console.error("auth/google GET error:", e);
     return NextResponse.json(

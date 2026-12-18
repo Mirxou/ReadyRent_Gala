@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { createHash } from "crypto";
 import { db } from "@/lib/db";
 
 /**
@@ -8,13 +9,24 @@ import { db } from "@/lib/db";
  */
 export const SESSION_COOKIE_NAME = "sr_session";
 
+/**
+ * SEC-DB-LEAK (P0-1): الرمز في الكوكي خام، وفي قاعدة البيانات بصمة
+ * SHA-256 فقط — من يملك ملف القاعدة (تسريب/نسخة اختبار) لا يستطيع
+ * إعادة بناء الكوكي من البصمة، بينما الاستعلام يظل فهرسياً O(1).
+ * تغيير التخزين إلى البصمة يُبطل كل الجلسات القديمة المخزّنة خاماً
+ * تلقائياً (لا تطابق لأي رمز قديم).
+ */
+export function hashSessionToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+
 export async function getSessionUser(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
   const session = await db.session
     .findUnique({
-      where: { token },
+      where: { token: hashSessionToken(token) },
       include: { user: true },
     })
     .catch(() => null);

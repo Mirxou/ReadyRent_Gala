@@ -10,11 +10,11 @@ const nextConfig: NextConfig = {
     output: 'standalone',
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
     // NOTE: typescript.ignoreBuildErrors was previously `true` to mask unknown→string JSX casts
-    // in cart/bundles/artisans pages. P0 fix: re-enable type checking so type errors
-    // surface at build time instead of silently shipping to production.
-    // If `next build` fails after this change, fix the offending types in the listed pages.
+    // in cart/bundles/artisans pages. P0-8 fix (audit M-8): the comment claimed it was
+    // re-enabled but the flag was still `true`. Types are clean today (0 errors via
+    // `bun run type-check`, also enforced in CI), so the flag is now honestly off.
     typescript: {
-        ignoreBuildErrors: true, // TODO: fix remaining unknown→string JSX casts in cart, bundles, artisans pages
+        ignoreBuildErrors: false,
     },
     // NOTE (team P2-42): `experimental.serverActions.bodySizeLimit` removed —
     // verified 0 'use server' usages across src/, dead config.
@@ -107,8 +107,11 @@ const nextConfig: NextConfig = {
                             "style-src 'self' 'unsafe-inline'",
                             "img-src 'self' data: https://res.cloudinary.com https://picsum.photos https://*.picsum.photos https://images.unsplash.com blob:",
                             "font-src 'self' data:",
-                            // P2 fix: pin WS to app origin + known notifications service instead of wildcard ws:/wss:
-                            "connect-src 'self' wss://standard.rent ws://localhost:3004 wss://localhost:3004",
+                            // M-11 fix: wss://standard.rent was pinned while the deploy domain is
+                            // readyrent.gala — same-origin WebSocket goes through the same host
+                            // via Caddy, so 'self' already covers production; only the dev
+                            // notifications service (localhost:3004) needs an explicit entry.
+                            "connect-src 'self' ws://localhost:3004 wss://localhost:3004",
                             "frame-ancestors 'self'",
                             "base-uri 'self'",
                             // P2 hardening: defense-in-depth directives

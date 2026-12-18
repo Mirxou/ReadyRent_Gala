@@ -1,18 +1,15 @@
 import { createServer } from 'http';
 import { Server } from 'socket.io';
 import { Database } from 'bun:sqlite';
-import { createHmac, timingSafeEqual } from 'crypto';
+import { createHash } from 'crypto';
 
 // ──── Configuration ────
-// P0-5 fix: throw on missing NEXTAUTH_SECRET instead of silently using ''
-// (prevents an attacker from forging any session token with an empty HMAC)
-const AUTH_SECRET = process.env.NEXTAUTH_SECRET;
-if (!AUTH_SECRET || AUTH_SECRET.trim() === '') {
-  console.error('[AUTH] NEXTAUTH_SECRET not set — WebSocket auth will reject all connections. Set NEXTAUTH_SECRET in your environment.');
-}
-
-// P2 fix: DB_PATH now configurable (was hardcoded to /home/z/my-project/db/custom.db
-// which doesn't exist inside the Docker container)
+// SEC-WS-AUTH (M-6): مصادقة الجلسة الآن مطابقة تماماً لآلية التطبيق:
+//   1. الكوكي الصحيح sr_session (كان session_token — اسم لا يضعه التطبيق)
+//   2. بصمة SHA-256 للرمز قبل المقارنة (التطبيق يخزّن البصمة — P0-1)
+//   3. المقارنة الزمنية بالملّي ثانية (expires_at عمود epoch-ملّي ثانية،
+//      و datetime('now') يعيد نصاً ثانويًا فكانت النتيجة دائماً فارغة)
+// NEXTAUTH_SECRET لم يعد مطلوباً هنا — لم يكن التطبيق يوقّع الرموز أصلاً.
 const DB_PATH = process.env.DB_PATH || '/app/data/custom.db';
 
 // P2 fix: ALLOWED_ORIGINS env-configurable (was hardcoded with a production IP)
@@ -31,56 +28,43 @@ try {
   console.error(`[DB] Failed to open ${DB_PATH}:`, err);
 }
 
-// ──── HMAC Token Verification ────
-// Matches auth-server.ts verifyTokenSignature()
-function verifyTokenSignature(signedToken: string): string | null {
-  if (!AUTH_SECRET) return null;
-
-  const dotIndex = signedToken.lastIndexOf('.');
-  if (dotIndex === -1) return null;
-
-  const rawToken = signedToken.slice(0, dotIndex);
-  const providedHmac = signedToken.slice(dotIndex + 1);
-
-  const expectedHmac = createHmac('sha256', AUTH_SECRET)
-    .update(rawToken)
-    .digest('hex');
-
-  try {
-    if (!timingSafeEqual(Buffer.from(providedHmac, 'hex'), Buffer.from(expectedHmac, 'hex'))) {
-      return null;
-    }
-  } catch {
-    return null;
-  }
-
-  return rawToken;
-}
-
 // ──── Session Validation ────
 // Table name is "sessions" (Prisma @@map("sessions") from model Session)
-function validateSession(signedToken: string): { userId: string } | null {
-  if (!AUTH_SECRET || !db) return null;
+function validateSession(rawToken: string): { userId: string } | null {
+  if (!db) return null;
+  if (!rawToken || rawToken.length < 16) return null;
 
-  const rawToken = verifyTokenSignature(signedToken);
-  if (!rawToken) return null;
+  // P0-1 parity: hash the raw cookie token exactly like src/lib/session.ts
+  const hashed = createHash('sha256').update(rawToken).digest('hex');
 
   const row = db.query<{ userId: string }>(
-    `SELECT "userId" FROM sessions WHERE token = ? AND expires_at > datetime('now') LIMIT 1`
-  ).get(rawToken);
+    // expires_at is epoch milliseconds (Prisma DateTime on SQLite) —
+    // compare against Date.now() in ms, NOT datetime('now') (seconds).
+    `SELECT "userId" FROM sessions WHERE token = ? AND expires_at > ? LIMIT 1`
+  ).get(hashed, Date.now());
 
   return row ?? null;
 }
 
-// ──── Extract session_token from cookie string ────
+// ──── Extract sr_session from cookie string ────
 function extractSessionToken(cookieHeader: string | undefined): string | null {
   if (!cookieHeader) return null;
-  const match = cookieHeader.match(/session_token=([^;]+)/);
+  const match = cookieHeader.match(/sr_session=([^;]+)/);
   return match ? match[1] : null;
 }
 
 // ──── HTTP + Socket.IO Server ────
-const httpServer = createServer();
+// M-6: معالج /health صريح — كان healthcheck الـ compose يضرب مساراً
+// غير موجود (socket.io يرد 400 على GET العادي) فينكسر الـ container.
+const httpServer = createServer((req, res) => {
+  if (req.url === '/health') {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok', db: !!db, service: 'notifications' }));
+    return;
+  }
+  res.writeHead(404, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ error: 'not found' }));
+});
 const io = new Server(httpServer, {
   path: '/',
   cors: {

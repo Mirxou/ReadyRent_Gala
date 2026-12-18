@@ -157,10 +157,19 @@ export async function checkForgotPasswordRateLimit(email: string): Promise<RateL
   return rateLimit(`forgotpw:${email.toLowerCase()}`, 3, 60 * 60 * 1000);
 }
 
-/** استخراج عنوان IP العميل */
+/** استخراج عنوان IP العميل.
+ * M-11 fix: كان يأخذ أول قيمة في X-Forwarded-For — قابل للتزوير إذا
+ * انكشف التطبيق مباشرة (العميل يرسل رأساً مزوّراً فيُحدَّد المعدّل
+ * بذيله). القاعدة الصحيحة خلف بروكسي موثوق واحد: أخذ **آخر** مدخل
+ * (أقرب بروكسي إلينا هو من كتبه — Caddy يضع remote_host الحقيقي)،
+ * ثم x-real-ip (يضبطه Caddy أيضاً)، ثم الأمان الصامت. */
 export function getClientIp(request: Request): string {
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) {
+    const parts = xff.split(",").map((s) => s.trim()).filter(Boolean);
+    if (parts.length > 0) return parts[parts.length - 1];
+  }
   return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     request.headers.get("x-real-ip") ||
     "unknown"
   );
