@@ -35,7 +35,7 @@ async function main() {
       passwordHash: hash('password123'),
       firstName: 'مستخدم',
       lastName: 'سيادي',
-      phone: '0770 123 456',
+      phone: '0770123456',
       role: 'customer',
       trustScore: 72,
       walletBalance: 45250,
@@ -72,7 +72,7 @@ async function main() {
       passwordHash: hash('vendor123'),
       firstName: 'بائع',
       lastName: 'دار القصر',
-      phone: '0770 456 789',
+      phone: '0770456789',
       role: 'vendor',
       trustScore: 96,
       walletBalance: 250000,
@@ -138,7 +138,9 @@ async function main() {
         passwordHash: hash('vendor123'),
         firstName: u.first,
         lastName: u.last,
-        phone: `0770 45${i} 78${i}`,
+        // PHONE-UNIQUE (v): أرقام مُطبَّعة بلا مسافات وفريدة — User.phone
+        // صار @unique، وأي تكرار/صيغة حرة هنا يُفشل التغذية.
+        phone: `077045${i}78${i}`,
         role: 'vendor',
         trustScore: u.trust,
         walletBalance: 0,

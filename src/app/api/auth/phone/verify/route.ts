@@ -76,7 +76,9 @@ export async function POST(req: NextRequest) {
     }
 
     // ── find-or-create مستخدم برقم الهاتف ──
-    let user = await db.user.findFirst({ where: { phone } });
+    // PHONE-UNIQUE (v): phone @unique الآن — findUnique حتمي ومفهرس O(1)
+    // بدل findFirst الذي كان يُعيد صفاً عشوائياً لو تكرر الرقم تاريخياً.
+    let user = await db.user.findUnique({ where: { phone } });
 
     // نفس حراس مسار الدخول: معطّل → 403، مُقفل → 423
     if (user && !user.isActive) {

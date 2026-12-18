@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { normalizeDzPhone } from "@/lib/phone";
 
 /**
  * ═══════════════════════════════════════════════════════════════
@@ -110,6 +112,19 @@ export async function PUT(req: NextRequest) {
     if (phone !== undefined && phone.length > 20) {
       return NextResponse.json({ error: "رقم الهاتف غير صالح" }, { status: 400 });
     }
+    // PHONE-UNIQUE (v): الهاتف معرّف دخول — إن قُدّم فيجب أن يكون جزائرياً
+    // صالحاً ويُخزَّن مُطبَّعاً (null يسمح بمسحه). سابقاً: أي نص ≤ 20 حرفاً.
+    const normalizedPhone =
+      phone !== undefined && phone !== "" ? normalizeDzPhone(phone) : null;
+    if (phone !== undefined && phone !== "" && !normalizedPhone) {
+      return NextResponse.json(
+        {
+          error:
+            "صيغة رقم الهاتف غير صحيحة — أدخل رقماً جزائرياً مثل 0555123456",
+        },
+        { status: 400 }
+      );
+    }
     if (
       username !== undefined &&
       username !== "" &&
@@ -130,7 +145,7 @@ export async function PUT(req: NextRequest) {
     } = {};
     if (firstName !== undefined) updateData.firstName = firstName || null;
     if (lastName !== undefined) updateData.lastName = lastName || null;
-    if (phone !== undefined) updateData.phone = phone || null;
+    if (phone !== undefined) updateData.phone = normalizedPhone;
     if (username !== undefined) updateData.username = username || null;
 
     // ── فرادة اسم المستخدم (منقولة من مسار التسجيل في المانح) ──
@@ -147,10 +162,43 @@ export async function PUT(req: NextRequest) {
       }
     }
 
-    const updatedUser = await db.user.update({
-      where: { id: user.id },
-      data: updateData,
-    });
+    // ── فرادة الهاتف (PHONE-UNIQUE v): نفس حارس اسم المستخدم —
+    // منع التعارض قبل التحديث، مع صيد P2002 كشبكة أمان أخيرة
+    // (سباق محتمل بين فحصنا والكتابة) بدل 500 خام. ──
+    if (
+      updateData.phone &&
+      updateData.phone !== user.phone
+    ) {
+      const existingPhone = await db.user.findUnique({
+        where: { phone: updateData.phone },
+        select: { id: true },
+      });
+      if (existingPhone && existingPhone.id !== user.id) {
+        return NextResponse.json(
+          { error: "رقم الهاتف مرتبط بحساب آخر" },
+          { status: 409 }
+        );
+      }
+    }
+
+    let updatedUser;
+    try {
+      updatedUser = await db.user.update({
+        where: { id: user.id },
+        data: updateData,
+      });
+    } catch (e) {
+      if (
+        e instanceof Prisma.PrismaClientKnownRequestError &&
+        e.code === "P2002"
+      ) {
+        return NextResponse.json(
+          { error: "رقم الهاتف مرتبط بحساب آخر" },
+          { status: 409 }
+        );
+      }
+      throw e;
+    }
 
     return NextResponse.json(profilePayload(updatedUser));
   } catch (e) {

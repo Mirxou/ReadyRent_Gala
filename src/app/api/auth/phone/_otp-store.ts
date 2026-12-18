@@ -6,7 +6,12 @@
 // (كافية لنسخة تطوير أحادية النسخة — نفس فلسفة lib/rate-limiter).
 // الملف داخل مجلد المسار لكنه ليس route.ts فلا يُسجَّل كمسار HTTP،
 // ويُستورد من مساري send و verify لمشاركة الحالة.
+// PHONE-UNIQUE (v): المطبّع normalizeDzPhone نُقل إلى lib/phone.ts
+// ليشاركه register/profile/resolve-recipient — يبقى إعادة تصدير من
+// هنا حفاظاً على مساحة الاستيراد القديمة دون تغيير أي مستدعٍ.
 // ═══════════════════════════════════════════════════════════════
+
+export { normalizeDzPhone } from "@/lib/phone";
 
 export interface OtpEntry {
   code: string;
@@ -21,25 +26,6 @@ export const OTP_TTL_MS = 10 * 60 * 1000;
 export const OTP_MAX_ATTEMPTS = 5;
 
 const otpStore = new Map<string, OtpEntry>();
-
-/**
- * توحيد رقم هاتف جزائري إلى الصيغة المحلية 0XXXXXXXXX.
- * يقبل: 0555123456 / +213555123456 / 00213555123456 (مع مسافات وشرطات).
- * يعيد null إن كان الرقم بصيغة غير جزائرية.
- * (المانح تحقق من الصيغة داخل lib/social-auth — أُعيد بناء نفس القواعد
- * المعروفة للشبكة الجزائرية: 0[5-7] + 8 أرقام.)
- */
-export function normalizeDzPhone(raw: string): string | null {
-  const compact = raw.replace(/[\s\-().]/g, "");
-  if (/^0[5-7]\d{8}$/.test(compact)) {
-    return compact;
-  }
-  const intl = /^(?:\+213|00213)([5-7]\d{8})$/.exec(compact);
-  if (intl) {
-    return `0${intl[1]}`;
-  }
-  return null;
-}
 
 /** إصدار رمز OTP لهاتف مُطبَّع — يُلغي أي رمز سابق وينظّف المنتهية. */
 export function issueOtp(phone: string, code: string): void {

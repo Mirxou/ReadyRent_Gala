@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { normalizeDzPhone } from "@/lib/phone";
 
 /**
  * ═══════════════════════════════════════════════════════════════
@@ -11,7 +12,8 @@ import { getSessionUser } from "@/lib/session";
  * - المغلف {success, data} ← JSON مجرّد بأسلوب camelCase للتطبيق النشط
  * - getSessionFromRequest ← getSessionUser / logger ← console.error
  * المنطق حرفياً: يحوّل معرّف بشري مقروء (بريد أو هاتف) إلى معرّف مستخدم
- * (البريد بأحرف صغيرة، الهاتف مطابقة تامة، المستخدم النشط فقط).
+ * (البريد بأحرف صغيرة، الهاتف مُطبَّع قبل المطابقة — PHONE-UNIQUE v:
+ * كل الأرقام المخزّنة بصيغة 0XXXXXXXXX الموحّدة، والمستخدم النشط فقط).
  * لا نكشف إن كان المستقبِل هو المرسل نفسه — مسار التحويل يتكفل بذلك.
  */
 
@@ -33,10 +35,16 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    // البريد أولاً (غير حساس للحالة) ثم الهاتف (مطابقة تامة) — كما في المانح
+    // البريد أولاً (غير حساس للحالة) ثم الهاتف — PHONE-UNIQUE (v):
+    // المُدخَل يُطبَّع (05…/‎+213…/مسافات) قبل المطابقة كي يجد الحساب
+    // مهما كانت صيغة الكتابة، والمخزون كلّه بصيغة موحّدة مضمونة فريدة.
+    const normalizedIdentifier = normalizeDzPhone(identifier);
+    const phoneCondition = normalizedIdentifier
+      ? { phone: normalizedIdentifier }
+      : { phone: { in: [] } as never }; // ليست هاتفاً صالحاً → فرع الهاتف مستحيل التطابق
     const found = await db.user.findFirst({
       where: {
-        OR: [{ email: identifier.toLowerCase() }, { phone: identifier }],
+        OR: [{ email: identifier.toLowerCase() }, phoneCondition],
         isActive: true,
       },
       select: {

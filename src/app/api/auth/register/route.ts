@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
+import { normalizeDzPhone } from "@/lib/phone";
 import crypto from "crypto";
 import { db } from "@/lib/db";
 import {
@@ -106,6 +107,9 @@ export async function POST(req: NextRequest) {
     if (phone && phone.length > 20) {
       return NextResponse.json({ error: "رقم الهاتف غير صالح" }, { status: 400 });
     }
+    // PHONE-UNIQUE (v): الهاتف صار معرّف دخول (OTP) — إن قُدّم فيجب أن
+    // يكون رقماً جزائرياً صالحاً، ويُخزَّن مُطبَّعاً (0XXXXXXXXX) كي
+    // يطابق مؤشر الفرادة ومسار الدخول بالهاتف. (سابقاً: أي نص ≤ 20 حرفاً)
 
     // ── فرادة البريد (غير حساسة للحالة — التخزين موحّد بأحرف صغيرة) ──
     const existingUser = await db.user.findUnique({
@@ -116,6 +120,29 @@ export async function POST(req: NextRequest) {
         { error: "هذا البريد الإلكتروني مسجل مسبقاً" },
         { status: 409 }
       );
+    }
+
+    // ── فرادة الهاتف (مثل البريد) قبل الإنشاء ──
+    const normalizedPhone = phone ? normalizeDzPhone(phone) : undefined;
+    if (phone && !normalizedPhone) {
+      return NextResponse.json(
+        {
+          error:
+            "صيغة رقم الهاتف غير صحيحة — أدخل رقماً جزائرياً مثل 0555123456",
+        },
+        { status: 400 }
+      );
+    }
+    if (normalizedPhone) {
+      const existingPhone = await db.user.findUnique({
+        where: { phone: normalizedPhone },
+      });
+      if (existingPhone) {
+        return NextResponse.json(
+          { error: "رقم الهاتف مرتبط بحساب آخر" },
+          { status: 409 }
+        );
+      }
     }
 
     // ── اسم المستخدم: اختياري، يُشتق من البريد إن غاب، ويجب أن يكون فريداً ──
@@ -147,7 +174,7 @@ export async function POST(req: NextRequest) {
         username: finalUsername,
         firstName: firstName || null,
         lastName: lastName || null,
-        phone: phone || null,
+        phone: normalizedPhone ?? null,
         role: "customer",
         // trustScore/walletBalance تُترك لقيم المخطط الافتراضية كما يفعل المانح
       },

@@ -32,7 +32,11 @@ model User {
   passwordHash        String    @map("password_hash")
   firstName           String?   @map("first_name")
   lastName            String?   @map("last_name")
-  phone               String?
+  // PHONE-UNIQUE (v): الرقم معرّف دخول (OTP) — يجب أن يكون فريداً
+  // ومُطبَّعاً (0XXXXXXXXX) كي تعمل findUnique وتظل مطابقة الدخول
+  // بالهاتف حتمية (تم التطهير: بيانات قديمة بمسافات وتكرار vendor2/3).
+  // nullable عمداً — SQLite يسمح بعدد غير محدود من NULL تحت مؤشر فريد.
+  phone               String?   @unique
   role                String    @default("customer") // customer, vendor, admin, staff
   trustScore          Int       @default(0) @map("trust_score")
   walletBalance       Int       @default(0) @map("wallet_balance")
