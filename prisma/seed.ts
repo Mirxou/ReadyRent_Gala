@@ -112,10 +112,49 @@ async function main() {
     vendorIds.push(vendor.id);
   }
 
-  // ربط حساب البائع بمتجر دار القصر للأزياء (userId — يقرأه /api/vendors/dashboard)
-  await db.vendor
-    .update({ where: { id: vendorIds[0] }, data: { userId: vendorUserId } })
-    .catch(() => {});
+  // TAB-AUDIT F1: كل متجر يملكه مستخدم بائع فعلي — لا بائعين يتامى.
+  // سابقاً 5 من 6 متاجر كانت بلا user_id ⇒ أرباحها (payout_records) لا
+  // يستطيع أحد المطالبة بها (لا حساب يدخل لوحة البائع لطلب السحب).
+  // الآن: حساب بائع لكل متجر (vendor1..6@standard.dz) — كلمة vendor123
+  // (نفس سياسة SEED_DEMO التجريبية أعلاه).
+  const extraVendorUsers = [
+    { email: 'vendor2@standard.dz', username: 'بائع_كوتور_القصبة', first: 'بائع', last: 'كوتور القصبة', trust: 92, city: 'الجزائر العاصمة' },
+    { email: 'vendor3@standard.dz', username: 'بائع_تراث_تلمساني', first: 'بائع', last: 'تراث تلمساني', trust: 95, city: 'تلمسان' },
+    { email: 'vendor4@standard.dz', username: 'بائع_أناقة_وهران', first: 'بائع', last: 'أناقة وهران', trust: 87, city: 'وهران' },
+    { email: 'vendor5@standard.dz', username: 'بائع_ستوديو_عنابة', first: 'بائع', last: 'ستوديو عروس عنابة', trust: 89, city: 'عنابة' },
+    { email: 'vendor6@standard.dz', username: 'بائع_غاليري_سطيف', first: 'بائع', last: 'غاليري أزياء سطيف', trust: 83, city: 'سطيف' },
+  ];
+
+  const extraVendorUserIds: string[] = [];
+  for (let i = 0; i < extraVendorUsers.length; i++) {
+    const u = extraVendorUsers[i];
+    const created = await db.user.upsert({
+      where: { email: u.email },
+      update: {},
+      create: {
+        id: cid('usr', 4 + i),
+        email: u.email,
+        username: u.username,
+        passwordHash: hash('vendor123'),
+        firstName: u.first,
+        lastName: u.last,
+        phone: `0770 45${i} 78${i}`,
+        role: 'vendor',
+        trustScore: u.trust,
+        walletBalance: 0,
+        isVerified: true,
+      },
+    });
+    extraVendorUserIds.push(created.id);
+  }
+
+  // ربط حسابات البائع بمتاجرها (userId — يقرأه /api/vendors/dashboard)
+  const vendorUserIds = [vendorUserId, ...extraVendorUserIds];
+  for (let i = 0; i < vendorIds.length; i++) {
+    await db.vendor
+      .update({ where: { id: vendorIds[i] }, data: { userId: vendorUserIds[i] } })
+      .catch(() => {});
+  }
 
   // ──── Products (20) ────
   const productsData = [
@@ -320,6 +359,9 @@ async function main() {
       { title: 'سياسة الخصوصية', slug: 'privacy', content: '<h2>سياسة الخصوصية</h2><p>نحترم خصوصيتك ونحمي بياناتك الشخصية وفقاً للتشريع الجزائري.</p>', status: 'published' },
       { title: 'شروط الاستخدام', slug: 'terms', content: '<h2>شروط الاستخدام</h2><p>باستخدامك منصة ستاندرد، فإنك توافق على هذه الشروط والأحكام.</p>', status: 'published' },
       { title: 'من نحن', slug: 'about', content: '<h2>من نحن</h2><p>ستاندرد هي منصة كراء ملابس فاخرة رقمية في الجزائر.</p>', status: 'published' },
+      // TAB-AUDIT F3: رابط التذييل «الأسئلة الشائعة» يشير إلى slug=faq
+      // وكان غير موجود في القاعدة ⇒ «الصفحة غير موجودة».
+      { title: 'الأسئلة الشائعة', slug: 'faq', content: '<h2>الأسئلة الشائعة</h2><h3>كيف يعمل الضمان؟</h3><p>يُحتجز مبلغ الكراء في الضمان حتى تأكيد الاستلام، ثم يُحرَّر للمؤجر بعد عمولة المنصة وتُعاد وديعة العناية كاملة للمستأجر.</p><h3>متى تُعاد وديعة العناية؟</h3><p>فور تأكيدك استلام المنتج وسلامته (المادة 17 من القانون 18-05) — تعود إلى محفظتك مباشرة.</p><h3>كيف أرفع درجة ثقتي؟</h3><p>أكمل الحجوزات، اطلب توثيق الهوية، واحصل على تزكيات المجتمع — كل حدث يعيد حساب النقاط تلقائياً.</p><h3>ما وسائل الدفع؟</h3><p>بطاقة CIB / EDAHABIA عبر بوابة Chargily Pay — البوابة الوحيدة المدعومة حالياً.</p>', status: 'published' },
     ],
   });
 

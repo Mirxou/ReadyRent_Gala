@@ -215,7 +215,11 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
                           <p className="text-[11px] font-black text-white/75">
                             {SOURCE_LABELS[r.source] ?? r.source}
                             {r.rate ? (
-                              <span className="text-white/30"> ({(r.rate * 100).toFixed(0)}%)</span>
+                              /* TAB-AUDIT F2: rate مخزَّن كنسبة مئوية أصلاً
+                                 (10 = 10% — انظر booking-core commissionRate
+                                 حيث serviceFee = rent * rate / 100) — كان
+                                 العرض يضربها في 100 فتُظهر «1000%». */
+                              <span className="text-white/30"> ({r.rate.toFixed(0)}%)</span>
                             ) : null}
                           </p>
                           <p dir="ltr" className="text-[9px] font-mono text-white/25">
