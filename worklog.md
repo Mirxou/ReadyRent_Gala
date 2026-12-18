@@ -5019,3 +5019,18 @@ Task ID: REVIEW-COMPLETE-1 — تكملة جلسة المراجعة الشامل
 - رمز استعادة كلمة المرور يُعرض في الواجهة (بيئة تطوير بلا RESEND_API_KEY) — في الإنتاج سيكون عبر البريد
 - قفل الحساب (5 محاولات/15 دقيقة) حساس للتخبط التجريبي — حماية مقصودة لكن تستدعي الحذر عند العروض الحية
 - أثر أتمتة متكرر (ليس خللاً في الكود): بعض نقرات agent-browser الإحداثية على أزرار خارج الشاشة/حوارية لا تُطلق onClick بينما نقر JS المباشر يعمل — النقر اليدوي البشري سليم دائماً كما تحقق elementFromPoint
+
+## 2026-12-18 (2) — تحقق كامل من المستودع GitHub + تطهير التاريخ + إصلاح تقلب الاختبارات
+### المستودع (Mirxou/ReadyRent_Gala) — «كليا ودون إستثناء»
+- **المزامنة**: البعيد كان متأخراً 5 commits (SEC-AUDIT-P0 + إصلاحات الجولة السابقة) → دُفعت (`dce6115..2b487d1`).
+- **حفر التاريخ (git log --all + diff-filter=A)**: `.env` في 30 commit (NEXTAUTH_SECRET×7، AUTH_SECRET، PAYMENT_HMAC، Chargily test_sk)، `backend/.env.pii_keys` + `backend/.env.new_keys` بمفاتيح PII حقيقية ×3 لكل منهما، `db/custom.db` في 95 commit (173 جلسة خام + وجهان JPEG + KYB). ملفات `.example` قوالب نظيفة — بقيت.
+- **التطهير**: git-filter-repo (pip a40bce548d2c) `--invert-paths` على المسارات الستة عبر كل المراجع — 469 commit أعيدت كتابتها، ثم `git push --force --all` للفروع الـ24 (17 منها لا تكون في main: dependabot×5، fix×7، phase4، baseline، kilo، security-sweep + backup-main جديد الدفع).
+- **التحقق البعدي (GitHub API)**: 0 commits لـ`.env`، 0 لـ`db/custom.db`، 0 لـ`pii_keys` على فرع backup، مجلد `db/` معدوم بالشجرة البعيدة، SEC-AUDIT-P0 حي بالبعيد (`042e3214`) بمحتواه الكامل. remote main = `952dd57`.
+- **ملاحظة**: البحث الكودي أعاد 0 بسبب فهرسة GitHub بعد force-push — الحكم عبر get_commit/get_file_contents المباشر.
+### إصلاح تقلب الاختبارات (TEST-RL-BYPASS) — اكتُشف أثناء التحقق
+- العرض: bun test = 1 فشل ثم 0 ثم 4 عبر جولات متتالية (غير حتمي). الجذر: `create` 20/دقيقة/IP يتراكم عبر الجولات → 429، والباقي تأثير متتالٍ (405، contractId فارغ).
+- الحل المركزي: `src/lib/rate-limiter.ts` — `isRateLimitBypassed` (رأس `x-rl-bypass` يطابق `RATE_LIMIT_BYPASS_SECRET` **بشرط** NODE_ENV≠production — مستحيل بالإنتاج) + `RL_BYPASS_IP` مرسل يعيده `getClientIp` ويتخطاه `rateLimitMemory`/`isRateLimited` — بلا لمس 21 موقع استدعاء/20 ملفاً. `tests/helpers.ts` يرسل الرأس.
+- الإثبات: type-check 0، lint 0 أخطاء، **39/39 × 3 جولات متتالية** متطابقة.
+### متصفح (ما بعد كل التغييرات)
+- العنوان «STANDARD | هنا الأصول بضمان رقمي»، دخول user@standard.dz/password123 ناجح، المحفظة السيادية تعرض الرصيد، **صفر أخطاء صفحة** وكونسول نظيف (ملاحظة: خطا «RL_BYPASS_IP defined multiple times» كان لحظة تكرار عابر أثناء التحرير — أُزيل وأثبت النظيف بعد إعادة التحميل).
+- التفاصيل الكاملة: docs/production-plan/16-REPO-VERIFICATION.md

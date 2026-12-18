@@ -27,6 +27,9 @@ export async function api<T = Record<string, unknown>>(
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {
     "content-type": "application/json",
+    // تجاوز مُحدِّد المعدل لطلبات الاختبار فقط (TEST-RL-BYPASS):
+    // يمنع تقلب 429 عند الجولات المتتالية — الخادم يرفضه في الإنتاج
+    "x-rl-bypass": process.env.RATE_LIMIT_BYPASS_SECRET ?? "local-test-bypass",
   };
   if (opts.cookie) headers.cookie = `sr_session=${opts.cookie}`;
   if (opts.headers) Object.assign(headers, opts.headers);
