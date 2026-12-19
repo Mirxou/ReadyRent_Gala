@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/session";
+import { CONTRACT_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 /**
  * GET /api/contracts — عقود المستخدم (كمستأجر) أو عقود بائعه (كمؤجر)
@@ -55,11 +56,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       contracts: contracts.map((c) => {
-        const parties = parseJsonArray(c.parties) as {
-          role: string;
-          name: string;
-          signed?: boolean;
-        }[];
+        const parties = parseJsonArray<{           role: string;           name: string;           signed?: boolean;         }>(c.parties);
         const viewerIsRenter = c.booking.userId === user.id;
         return {
           id: c.id,
@@ -70,16 +67,7 @@ export async function GET(req: NextRequest) {
           totalPrice: c.booking.totalPrice,
           bookingStatus: c.booking.status,
           status: c.status,
-          statusAr:
-            c.status === "draft"
-              ? "مسودة بانتظار التوقيع"
-              : c.status === "signed"
-                ? "موقّع"
-                : c.status === "finalized"
-                  ? "مُصاغ ومُبرم"
-                  : c.status === "expired"
-                    ? "منتهي (ملغى)"
-                    : c.status,
+          statusAr: CONTRACT_STATUS_LABELS_AR[c.status] ?? c.status,
           signedAt: c.signedAt,
           hasHash: !!c.contractHash,
           renterName: parties.find((p) => p.role === "renter")?.name ?? null,

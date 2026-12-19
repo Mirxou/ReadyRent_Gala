@@ -12,7 +12,8 @@ import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
  * موسّعاً بالحظر على التعطيل الذاتي). يُسجَّل سجل نشاط عربي يصف التغيير
  * ويُخطَر المستخدم المتأثر عند تغيير الدور.
  */
-const ROLES = ["customer", "vendor", "admin", "staff"];
+
+import { ROLES } from "@/lib/roles";
 
 export async function PATCH(
   req: NextRequest,
@@ -62,7 +63,9 @@ export async function PATCH(
         ? b.trustScore
         : undefined;
     const role =
-      typeof b.role === "string" && ROLES.includes(b.role) ? b.role : undefined;
+      typeof b.role === "string" && (ROLES as readonly string[]).includes(b.role)
+        ? b.role
+        : undefined;
 
     if (
       role === undefined &&

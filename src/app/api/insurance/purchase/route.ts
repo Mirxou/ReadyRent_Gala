@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
@@ -130,7 +131,7 @@ export async function POST(req: NextRequest) {
           userId: user.id,
           type: "financial",
           title: "تم شراء خطة التأمين بنجاح",
-          message: `مرحباً ${userName}، تم خصم ${plan.price.toLocaleString("ar-DZ")} د.ج من محفظتك مقابل خطة التأمين "${planName}"${bookingId ? ` للحجز #${bookingId.slice(-6)}` : " كبوليصة مستقلة"}.`,
+          message: `مرحباً ${userName}، تم خصم ${formatDZD(plan.price)} من محفظتك مقابل خطة التأمين "${planName}"${bookingId ? ` للحجز #${bookingId.slice(-6)}` : " كبوليصة مستقلة"}.`,
         },
       });
 

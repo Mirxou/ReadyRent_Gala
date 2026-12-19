@@ -34,3 +34,36 @@ export const PAYOUT_STATUS_LABELS_AR: Record<string, string> = {
   paid: "مدفوع",
   rejected: "مرفوض",
 };
+
+/** أسماء الأدوار بالعربية — كانت مكرّرة في dashboard-view وsystem-view
+ *  وثلاثية شرطية منحرفة في identity-view. */
+export const ROLE_LABELS_AR: Record<string, string> = {
+  customer: "زبون",
+  vendor: "بائع",
+  admin: "مدير",
+  staff: "طاقم",
+};
+
+/** حالات العقود — كانت في views/types.ts ثم نسخة منحرفة داخل
+ *  contracts/route.ts (expired = «منتهي (ملغى)»). */
+export const CONTRACT_STATUS_LABELS_AR: Record<string, string> = {
+  draft: "مسودة بانتظار التوقيع",
+  signed: "موقّع",
+  finalized: "مُصاغ ومُبرم",
+  expired: "منتهي",
+};
+
+/** حالات المراجعات. */
+export const REVIEW_STATUS_LABELS_AR: Record<string, string> = {
+  pending: "قيد المراجعة",
+  approved: "معتمد",
+  rejected: "مرفوض",
+};
+
+/** حالات الضمان. */
+export const ESCROW_LABELS_AR: Record<string, string> = {
+  none: "بدون ضمان",
+  held: "محتجز في الضمان",
+  released: "تم التفرج",
+  refunded: "تم الاسترداد",
+};

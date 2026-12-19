@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { formatDZD } from "@/lib/dzd";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -18,7 +19,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
 import type { WalletData } from "./types";
-import { formatDZD } from "./types";
 import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
 
 interface WalletViewProps {
@@ -525,7 +525,7 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
                         onClick={() => setAmount(String(v))}
                         className="rounded-xl border border-white/10 px-4 py-1.5 text-[11px] font-bold text-white/60 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
                       >
-                        {v.toLocaleString("ar-DZ")} دج
+                        {formatDZD(v)}
                       </button>
                     ))}
                   </div>

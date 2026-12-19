@@ -22,6 +22,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
 import { cn } from "@/lib/utils";
+import { ROLE_LABELS_AR } from "@/lib/status-labels";
 import type {
   CommunityMember,
   IdentityVerificationInfo,
@@ -604,7 +605,7 @@ export function IdentityView({
                     </p>
                     <p className="text-[10px] font-bold text-white/40">
                       ثقة {m.trustScore}/100 ·{" "}
-                      {m.role === "admin" ? "مدير" : m.role === "vendor" ? "بائع" : "زبون"}
+                      {ROLE_LABELS_AR[m.role] ?? m.role}
                     </p>
                   </div>
                   <SovereignButton

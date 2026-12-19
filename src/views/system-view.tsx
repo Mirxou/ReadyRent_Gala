@@ -43,6 +43,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { isStaff } from "@/lib/roles";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
@@ -401,14 +402,7 @@ interface AnalyticsSalesReport {
   categories: AnalyticsSalesCategory[];
 }
 
-const ROLE_LABELS: Record<string, string> = {
-  customer: "زبون",
-  vendor: "بائع",
-  admin: "مدير",
-  staff: "طاقم",
-};
-
-import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS } from "@/lib/status-labels";
+import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS, ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
 
 const STATUS_CHIPS: Record<string, string> = {
   pending: "border-yellow-500/20 bg-yellow-500/10 text-yellow-400",
@@ -446,7 +440,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
   const [busyPayoutId, setBusyPayoutId] = useState<string | null>(null);
 
   const isAdmin = me?.role === "admin";
-  const allowed = isAdmin || me?.role === "staff";
+  const allowed = isStaff(me?.role);
 
   // ── قراءة دور الجلسة (البوابة) ──
   useEffect(() => {
@@ -474,7 +468,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
   // ── جلب بيانات الإدارة — فقط حين يسمح الدور ──
   useEffect(() => {
     if (me === undefined || me === null) return;
-    if (me.role !== "admin" && me.role !== "staff") return;
+    if (!isStaff(me.role)) return;
 
     let alive = true;
     // حدود غير متزامن أولاً (قاعدة set-state-in-effect): setState بعده

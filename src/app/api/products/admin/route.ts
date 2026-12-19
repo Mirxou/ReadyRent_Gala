@@ -19,7 +19,7 @@ const MAX_LOCATION_LEN = 120;
 /** استخراج الصورة الرئيسية: primaryImage أو أول صورة من مصفوفة images */
 function resolveMainImage(primaryImage: string | null, imagesRaw: string): string | null {
   if (primaryImage) return primaryImage;
-  const images = parseJsonArray(imagesRaw) as { url?: string; is_main?: boolean }[];
+  const images = parseJsonArray<{ url?: string; is_main?: boolean }>(imagesRaw);
   return images.find((i) => i?.is_main)?.url ?? images[0]?.url ?? null;
 }
 

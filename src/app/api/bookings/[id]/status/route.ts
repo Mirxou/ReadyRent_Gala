@@ -16,5 +16,17 @@ export async function PATCH(
   if (!newStatus) {
     return NextResponse.json({ error: "حقل status مطلوب" }, { status: 400 });
   }
-  return transitionBookingStatus(req, id, newStatus);
+
+// SLPF-2: حماية عقد الأخطاء الموحّد — الرفع الخام من الدالة الأساسية
+// (SQLite busy/timeout مثلاً) كان يهرب من مغلف {error} JSON الذي
+// يلتزم به باقي الـ~94 مساراً. الآن أي استثناء غير مرسل يعود 500 JSON.
+  try {
+    return await transitionBookingStatus(req, id, newStatus);
+  } catch (err) {
+    console.error("transitionBookingStatus route error:", err);
+    return NextResponse.json(
+      { error: "تعذّر إتمام العملية — حاول لاحقاً" },
+      { status: 500 }
+    );
+  }
 }

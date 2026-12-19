@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
         nameAr: p.nameAr,
         price: p.price,
         bookingsLimit: p.bookingsLimit,
-        features: parseJsonArray(p.features) as string[],
+        features: parseJsonArray<string>(p.features),
       })),
       insurance: insurancePlans.map((p) => ({
         id: p.id,

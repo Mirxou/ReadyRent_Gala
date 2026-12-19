@@ -389,25 +389,10 @@ export interface ReviewItem {
   createdAt: string;
 }
 
-export const CONTRACT_STATUS_LABELS: Record<string, string> = {
-  draft: "مسودة بانتظار التوقيع",
-  signed: "موقّع",
-  finalized: "مُصاغ ومُبرم",
-  expired: "منتهي",
-};
+export { CONTRACT_STATUS_LABELS_AR as CONTRACT_STATUS_LABELS } from "@/lib/status-labels";
+export { REVIEW_STATUS_LABELS_AR as REVIEW_STATUS_LABELS } from "@/lib/status-labels";
 
-export const REVIEW_STATUS_LABELS: Record<string, string> = {
-  pending: "قيد المراجعة",
-  approved: "معتمد",
-  rejected: "مرفوض",
-};
-
-export const ESCROW_LABELS: Record<string, string> = {
-  none: "بدون ضمان",
-  held: "محتجز في الضمان",
-  released: "تم التفرج",
-  refunded: "تم الاسترداد",
-};
+export { ESCROW_LABELS_AR as ESCROW_LABELS } from "@/lib/status-labels";
 
 /** VICTORY-V2: دفاع حقيقي ضد القيم الغائبة (undefined/null → 0).
  *  الآن إعادة تصدير من المصدر الوحيد lib/dzd.ts — كانت هنا نسخة

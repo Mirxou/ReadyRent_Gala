@@ -30,10 +30,7 @@ export async function GET(_req: NextRequest) {
             listingType: it.product.listingType,
             categoryName: it.product.category?.nameAr ?? null,
           }));
-        const includes = parseJsonArray(b.includes) as {
-          nameAr?: string;
-          label?: string;
-        }[];
+        const includes = parseJsonArray<{           nameAr?: string;           label?: string;         }>(b.includes);
         return {
           id: b.id,
           nameAr: b.nameAr,

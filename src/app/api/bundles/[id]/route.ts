@@ -41,10 +41,7 @@ export async function GET(
       return NextResponse.json({ error: "الباقة غير موجودة" }, { status: 404 });
     }
 
-    const includes = parseJsonArray(bundle.includes) as {
-      nameAr?: string;
-      label?: string;
-    }[];
+    const includes = parseJsonArray<{       nameAr?: string;       label?: string;     }>(bundle.includes);
 
     return NextResponse.json({
       bundle: {

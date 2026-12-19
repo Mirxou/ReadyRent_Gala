@@ -27,7 +27,8 @@ const MAX_VOUCH_SCORE = 45;
 const MAX_RATING_SCORE = 40;
 const MAX_COMPLETED_SCORE = 10;
 
-/** أوزان الدرجات — تُصدَّر للعرض في واجهة الثقة. */
+/** أوزان الدرجات — تحكم recomputeTrustScore فقط؛ لا واجهة تستهلكها
+ *  حالياً (ادّعاء التصدير للعرض القديم لم يصح). */
 export const TRUST_WEIGHTS = {
   verification: 15,
   perVouch: 3,

@@ -29,7 +29,7 @@ const candidateSelect = {
 
 /** يحل الصورة الرئيسية كما في مسار الكتالوج: primaryImage ثم is_main ثم الأولى. */
 function resolvePrimaryImage(p: { images: string; primaryImage: string | null }): string | null {
-  const images = parseJsonArray(p.images) as { url?: string; is_main?: boolean }[];
+  const images = parseJsonArray<{ url?: string; is_main?: boolean }>(p.images);
   return p.primaryImage || images.find((i) => i?.is_main)?.url || images[0]?.url || null;
 }
 

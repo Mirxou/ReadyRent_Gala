@@ -7,6 +7,7 @@
 // كل مسارات API ومسار لوحة البائع تستدعي هذه الدوال — لا ازدواجية.
 // ═══════════════════════════════════════════════════════════════
 import { NextRequest } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
@@ -71,7 +72,6 @@ export const VALID_TRANSITIONS: Record<string, string[]> = {
   active: ["completed"],
 };
 
-export const STATUS_LABELS_AR: Record<string, string> = BOOKING_STATUS_LABELS_AR;
 
 /** هل المستخدم صاحب الحجز / مشرف / بائع يملك منتج الحجز؟ */
 export async function canManageBooking(userId: string, booking: { userId: string | null; productId: string | null }) {
@@ -80,7 +80,7 @@ export async function canManageBooking(userId: string, booking: { userId: string
     where: { id: userId },
     select: { role: true },
   });
-  if (user?.role === "admin" || user?.role === "staff") {
+  if (isStaff(user?.role)) {
     return { allowed: true, as: "admin" as const };
   }
   if (booking.productId) {
@@ -97,6 +97,30 @@ export async function canManageBooking(userId: string, booking: { userId: string
     }
   }
   return { allowed: false, as: null };
+}
+
+/** دور مشاهد النزاع: صاحب النزاع → بائع منتج الحجز → إدارة — كان منسوخاً
+ *  حرفياً في 4 مسارات نزاع ([id]/messages/evidence/history). */
+export async function resolveDisputeViewerRole(
+  userId: string,
+  userRole: string,
+  dispute: {
+    userId: string | null;
+    booking?: { userId: string | null; productId: string | null } | null;
+  }
+): Promise<"owner" | "vendor" | "admin" | "staff" | "none"> {
+  if (dispute.userId === userId || dispute.booking?.userId === userId) {
+    return "owner";
+  }
+  const authz = await canManageBooking(
+    userId,
+    dispute.booking ?? { userId: null, productId: null }
+  );
+  if (authz.allowed) {
+    if (authz.as === "vendor") return "vendor";
+    return userRole === "staff" ? "staff" : "admin";
+  }
+  return "none";
 }
 
 /** بناء أطراف العقد + الشروط + البصمة (حرفي من القديم). */
@@ -245,7 +269,7 @@ async function chargeBookingFromWalletInner(
     return {
       ok: false,
       status: 400,
-      error: `حالة الحجز "${STATUS_LABELS_AR[booking.status] ?? booking.status}" لا تسمح بالسداد`,
+      error: `حالة الحجز "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" لا تسمح بالسداد`,
     };
   }
 
@@ -365,9 +389,9 @@ async function chargeBookingFromWalletInner(
           userId,
           type: "financial",
           title: "تم تأكيد الحجز",
-          message: `تم سداد ${totalDue.toLocaleString("ar-DZ")} دج (كراء + وديعة${
-            renterFeeShare > 0 ? ` + رسوم خدمة ${renterFeeShare.toLocaleString("ar-DZ")} دج` : ""
-          }) واحتجاز ${charge.toLocaleString("ar-DZ")} دج في الضمان${cycleLabel} — مسودة عقدك جاهزة للتوقيع.`,
+          message: `تم سداد ${formatDZD(totalDue)} (كراء + وديعة${
+            renterFeeShare > 0 ? ` + رسوم خدمة ${formatDZD(renterFeeShare)}` : ""
+          }) واحتجاز ${formatDZD(charge)} في الضمان${cycleLabel} — مسودة عقدك جاهزة للتوقيع.`,
         },
       });
 
@@ -398,7 +422,7 @@ async function chargeBookingFromWalletInner(
       return {
         ok: false,
         status: 402,
-        error: `رصيد المحفظة غير كافٍ — المطلوب ${totalDue.toLocaleString("ar-DZ")} دج (كراء + وديعة${
+        error: `رصيد المحفظة غير كافٍ — المطلوب ${formatDZD(totalDue)} (كراء + وديعة${
           renterFeeShare > 0 ? " + رسوم خدمة" : ""
         })`,
         code: "INSUFFICIENT_FUNDS",
@@ -539,7 +563,7 @@ export async function renewBookingCycle(
       ok: false,
       status: 400,
       code: "INVALID_STATUS",
-      error: `حالة الحجز "${STATUS_LABELS_AR[booking.status] ?? booking.status}" لا تسمح بالتجديد — العقد جارٍ أو مكتمل فقط`,
+      error: `حالة الحجز "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" لا تسمح بالتجديد — العقد جارٍ أو مكتمل فقط`,
     };
   }
 
@@ -604,7 +628,7 @@ export async function renewBookingCycle(
         userId: booking.userId!,
         type: "booking",
         title: "دورة كراء متكرر جديدة",
-        message: `دورة جديدة (${booking.recurrence === "weekly" ? "أسبوعية" : "شهرية"}) لحجز «${renewal.productName ?? "منتج"}» من ${nextStart} إلى ${nextEnd} بقيمة ${cyclePrice.toLocaleString("ar-DZ")} دج — تتوفر دورات متبقية: ${renewal.renewalsLeft}.${
+        message: `دورة جديدة (${booking.recurrence === "weekly" ? "أسبوعية" : "شهرية"}) لحجز «${renewal.productName ?? "منتج"}» من ${nextStart} إلى ${nextEnd} بقيمة ${formatDZD(cyclePrice)} — تتوفر دورات متبقية: ${renewal.renewalsLeft}.${
           booking.autoRenew ? " التجديد التلقائي مفعّل من محفظتك." : " أكمل السداد لتأكيدها."
         }`,
       },
@@ -665,7 +689,7 @@ export async function transitionBookingStatus(
   if (!allowedTargets || !allowedTargets.includes(newStatus)) {
     return json(
       {
-        error: `لا يمكن الانتقال من "${STATUS_LABELS_AR[booking.status] ?? booking.status}" إلى "${STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
+        error: `لا يمكن الانتقال من "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" إلى "${BOOKING_STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
       },
       400
     );
@@ -721,7 +745,7 @@ export async function transitionBookingStatus(
           userId: booking.userId,
           type: "booking",
           title: "تحديث حالة الحجز",
-          message: `تم تحديث حالة حجز "${booking.productName ?? "منتج"}" إلى "${STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
+          message: `تم تحديث حالة حجز "${booking.productName ?? "منتج"}" إلى "${BOOKING_STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
         },
       })
       .catch(() => {});
@@ -753,7 +777,7 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
 
   if (!["pending", "confirmed", "active"].includes(booking.status)) {
     return json(
-      { error: `لا يمكن إلغاء حجز بحالة "${STATUS_LABELS_AR[booking.status] ?? booking.status}"` },
+      { error: `لا يمكن إلغاء حجز بحالة "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}"` },
       400
     );
   }
@@ -865,7 +889,7 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
           type: "financial",
           title: "تم إلغاء الحجز",
           message: escrowWasHeld
-            ? `تم إلغاء حجز "${productName}" واسترداد ${refundAmount.toLocaleString("ar-DZ")} دج إلى محفظتك (كراء ${policy.refundPercent}% + وديعة).${cancelReason ? ` السبب: ${cancelReason}` : ""}`
+            ? `تم إلغاء حجز "${productName}" واسترداد ${formatDZD(refundAmount)} إلى محفظتك (كراء ${policy.refundPercent}% + وديعة).${cancelReason ? ` السبب: ${cancelReason}` : ""}`
             : `تم إلغاء حجز "${productName}". لا يوجد مبلغ لاسترداده لأن السداد لم يتم.${cancelReason ? ` السبب: ${cancelReason}` : ""}`,
         },
       });
@@ -914,7 +938,7 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
   }
   if (booking.status !== "confirmed" && booking.status !== "active") {
     return json(
-      { error: `حالة الحجز "${STATUS_LABELS_AR[booking.status] ?? booking.status}" غير صالحة — يجب أن تكون مؤكدة أو نشطة` },
+      { error: `حالة الحجز "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" غير صالحة — يجب أن تكون مؤكدة أو نشطة` },
       400
     );
   }
@@ -1027,7 +1051,7 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
         userId: booking.userId!,
         type: "financial",
         title: "تحرير الضمان",
-        message: `تم تحرير الكراء للمؤجر وإعادة وديعتك (${depositHeld.toLocaleString("ar-DZ")} دج) إلى المحفظة — وصل الاستلام مسجل (مادة 17)`,
+        message: `تم تحرير الكراء للمؤجر وإعادة وديعتك (${formatDZD(depositHeld)}) إلى المحفظة — وصل الاستلام مسجل (مادة 17)`,
       },
     });
 
@@ -1165,7 +1189,7 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
         type: "ESCROW_REFUNDED",
         amount: refundAmount,
         referenceId: booking.id,
-        note: `استرداد إداري كامل (${reason}) — ${refundAmount.toLocaleString("ar-DZ")} دج إلى المحفظة`,
+        note: `استرداد إداري كامل (${reason}) — ${formatDZD(refundAmount)} إلى المحفظة`,
       },
     });
     await tx.refundRecord.create({
@@ -1188,7 +1212,7 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
         userId: booking.userId!,
         type: "financial",
         title: "استرداد إداري",
-        message: `تم استرداد ${refundAmount.toLocaleString("ar-DZ")} دج كاملة إلى محفظتك بقرار إداري (${reason}).`,
+        message: `تم استرداد ${formatDZD(refundAmount)} كاملة إلى محفظتك بقرار إداري (${reason}).`,
       },
     });
     }, TX_BUDGET);

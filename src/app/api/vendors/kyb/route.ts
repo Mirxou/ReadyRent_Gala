@@ -1,3 +1,4 @@
+import { canManageVendorArea } from "@/lib/roles";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "vendor" && user.role !== "admin") {
+    if (!canManageVendorArea(user.role)) {
       return NextResponse.json(
         { error: "توثيق الكيان التجاري مخصّص للبائعين" },
         { status: 403 }
@@ -166,7 +167,7 @@ export async function DELETE(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "vendor" && user.role !== "admin") {
+    if (!canManageVendorArea(user.role)) {
       return NextResponse.json(
         { error: "توثيق الكيان التجاري مخصّص للبائعين" },
         { status: 403 }
@@ -241,7 +242,7 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "vendor" && user.role !== "admin") {
+    if (!canManageVendorArea(user.role)) {
       return NextResponse.json(
         { error: "توثيق الكيان التجاري مخصّص للبائعين" },
         { status: 403 }

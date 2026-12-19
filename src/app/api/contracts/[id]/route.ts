@@ -32,12 +32,7 @@ export async function GET(
       return NextResponse.json({ error: "غير مصرّح بالوصول لهذا العقد" }, { status: 403 });
     }
 
-    const parties = parseJsonArray(contract.parties) as {
-      role: string;
-      name: string;
-      email: string;
-      signed?: boolean;
-    }[];
+    const parties = parseJsonArray<{       role: string;       name: string;       email: string;       signed?: boolean;     }>(contract.parties);
 
     return NextResponse.json({
       contract: {

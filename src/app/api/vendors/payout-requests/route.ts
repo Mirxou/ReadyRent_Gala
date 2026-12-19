@@ -1,3 +1,5 @@
+import { canManageVendorArea } from "@/lib/roles";
+import { formatDZD } from "@/lib/dzd";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -28,7 +30,7 @@ const PAYOUT_METHOD_LABELS: Record<string, string> = {
   rib: "حساب بنكي (RIB)",
 };
 
-import { PAYOUT_STATUS_LABELS_AR as STATUS_LABELS_AR } from "@/lib/status-labels";
+import { PAYOUT_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 function isPayoutMethod(value: unknown): value is PayoutMethod {
   return typeof value === "string" && (PAYOUT_METHODS as readonly string[]).includes(value);
@@ -64,7 +66,7 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "vendor" && user.role !== "admin") {
+    if (!canManageVendorArea(user.role)) {
       return NextResponse.json(
         { error: "طلبات السحب مخصّصة للبائعين" },
         { status: 403 }
@@ -145,7 +147,7 @@ export async function GET(req: NextRequest) {
         accountName: r.accountName,
         accountNumber: r.accountNumber,
         status: r.status,
-        statusLabelAr: STATUS_LABELS_AR[r.status] ?? r.status,
+        statusLabelAr: PAYOUT_STATUS_LABELS_AR[r.status] ?? r.status,
         adminNote: r.adminNote,
         transferRef: r.transferRef,
         processedAt: r.processedAt?.toISOString() ?? null,
@@ -168,7 +170,7 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "vendor" && user.role !== "admin") {
+    if (!canManageVendorArea(user.role)) {
       return NextResponse.json(
         { error: "طلبات السحب مخصّصة للبائعين" },
         { status: 403 }
@@ -199,14 +201,14 @@ export async function POST(req: NextRequest) {
     // ── التحقق من المدخلات ──
     if (!Number.isInteger(amount) || amount < MIN_PAYOUT_AMOUNT) {
       return NextResponse.json(
-        { error: `أدنى مبلغ للسحب هو ${MIN_PAYOUT_AMOUNT.toLocaleString("ar-DZ")} دج` },
+        { error: `أدنى مبلغ للسحب هو ${formatDZD(MIN_PAYOUT_AMOUNT)}` },
         { status: 400 }
       );
     }
     if (amount > MAX_PAYOUT_AMOUNT) {
       return NextResponse.json(
         {
-          error: `أقصى مبلغ للسحب في الطلب الواحد هو ${MAX_PAYOUT_AMOUNT.toLocaleString("ar-DZ")} دج`,
+          error: `أقصى مبلغ للسحب في الطلب الواحد هو ${formatDZD(MAX_PAYOUT_AMOUNT)}`,
         },
         { status: 400 }
       );
@@ -303,7 +305,7 @@ export async function POST(req: NextRequest) {
           userId: user.id,
           type: "financial",
           title: "تم استلام طلب السحب",
-          message: `تم استلام طلب سحب بقيمة ${amount.toLocaleString("ar-DZ")} دج إلى ${PAYOUT_METHOD_LABELS[method]} (الحساب: ${accountNumber}). ستتم مراجعته وتحويله من قبل الإدارة في أقرب وقت.`,
+          message: `تم استلام طلب سحب بقيمة ${formatDZD(amount)} إلى ${PAYOUT_METHOD_LABELS[method]} (الحساب: ${accountNumber}). ستتم مراجعته وتحويله من قبل الإدارة في أقرب وقت.`,
         },
       })
       .catch(() => null);

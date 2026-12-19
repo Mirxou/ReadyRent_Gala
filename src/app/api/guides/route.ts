@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
         isVerified: a.isVerified,
         trustScore: a.trustScore,
         completedOrders: a.completedOrders,
-        specialties: parseJsonArray(a.specialties) as string[],
+        specialties: parseJsonArray<string>(a.specialties),
         responseTime: a.responseTime,
       })),
     });

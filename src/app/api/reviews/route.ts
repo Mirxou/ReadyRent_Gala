@@ -19,14 +19,14 @@ async function recalcProductRating(productId: string) {
 }
 
 /**
- * GET /api/reviews?product_id= — التقييمات المعتمدة لمنتج (عام).
+ * GET /api/reviews?productId= — التقييمات المعتمدة لمنتج (عام).
  * GET /api/reviews?status=pending — طابور إشراف التقييمات:
  *   • admin/staff: كل التقييمات بانتظار الاعتماد
  *   • بائع: تقييمات منتجاته فقط (جسر /admin/reviews + /reviews/moderation من القديم)
  */
 export async function GET(req: NextRequest) {
   try {
-    const productId = req.nextUrl.searchParams.get("product_id");
+    const productId = req.nextUrl.searchParams.get("productId");
     const moderation = req.nextUrl.searchParams.get("status") === "pending";
 
     // ── طابور الإشراف (بائع/إدارة) ──

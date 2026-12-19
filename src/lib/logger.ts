@@ -1,6 +1,11 @@
 // ═══════════════════════════════════════════════════════════════
 // STANDARD — Minimal Logger
-// Replaces console.error/console.warn/console.log in production
+// Opt-in structured logger. Current consumers (grep-verified):
+// vendors/kyb route, kyc-vlm, trust-score. Most other route
+// handlers keep direct console.error on purpose — one line per
+// failure, uniform shape, no import ceremony. Do NOT migrate
+// routes here unless you also plan to sweep all ~92 catch blocks
+// in the same commit.
 // ═══════════════════════════════════════════════════════════════
 
 const isDev = process.env.NODE_ENV !== 'production';
@@ -53,22 +58,4 @@ export const logger = {
     }
   },
 
-  /**
-   * Audit log — persists an action to the ActivityLog table if available,
-   * otherwise falls back to console.log.
-   */
-  async auditLog(action: string, userId: string, details?: Record<string, unknown>) {
-    try {
-      const { db } = await import('@/lib/db');
-      // NOTE: the ActivityLog table (prisma schema) has no `details` column —
-      // only action/userId/target/ip/createdAt. Persist the core fields; the
-      // structured details remain visible via the console fallback below.
-      await db.activityLog.create({
-        data: { action, userId },
-      });
-    } catch {
-      // ActivityLog table may not exist yet — fallback to console
-      console.warn(formatMessage('info', 'audit', `${action} by ${userId}`, details));
-    }
-  },
 };

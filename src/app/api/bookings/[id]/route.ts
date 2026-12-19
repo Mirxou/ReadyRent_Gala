@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { canManageBooking, ensureContract } from "@/lib/booking-core";
@@ -279,7 +280,7 @@ export async function PATCH(
         userId: user.id,
         type: "booking_update",
         title: "تم تعديل حجزك",
-        message: `عُدّل حجز «${updated.productName}» — السعر الآن ${totalPrice.toLocaleString("ar-DZ")} دج`,
+        message: `عُدّل حجز «${updated.productName}» — السعر الآن ${formatDZD(totalPrice)}`,
       },
     }).catch(() => null);
 

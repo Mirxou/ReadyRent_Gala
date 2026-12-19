@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
         productCount: c.productCount,
       })),
       products: products.map((p) => {
-        const images = parseJsonArray(p.images) as { url?: string; is_main?: boolean }[];
+        const images = parseJsonArray<{ url?: string; is_main?: boolean }>(p.images);
         const mainImg =
           p.primaryImage ||
           images.find((i) => i?.is_main)?.url ||

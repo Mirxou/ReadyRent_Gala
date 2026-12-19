@@ -37,30 +37,10 @@ export function computeDepositHeld(
   return Math.ceil(Math.max(0, rentalBasis) * SOVEREIGN_DEPOSIT_RATE);
 }
 
-export interface QuoteBreakdown {
-  rentalTotal: number; // السعر اليومي × الأيام
-  depositAmount: number; // محتجزة، ليست مُكتسبة
-  grandTotal: number; // ما يدفعه الزبون فعلياً الآن
-}
-
 /** عدد الأيام — مطابق للقديم: ceil(الفرق/يوم) بحد أدنى يوم واحد. */
 export function countDays(start: Date, end: Date): number {
   const ms = end.getTime() - start.getTime();
   return Math.max(1, Math.ceil(ms / 86_400_000));
-}
-
-export function quoteBreakdown(
-  pricePerDay: number,
-  days: number,
-  depositAmount: number
-): QuoteBreakdown {
-  const rentalTotal = pricePerDay * days;
-  const deposit = Math.max(0, Math.round(depositAmount));
-  return {
-    rentalTotal,
-    depositAmount: deposit,
-    grandTotal: rentalTotal + deposit,
-  };
 }
 
 /** رسوم التأخير اليومية مجمّدة من السعر اليومي عند الالتقاط. */

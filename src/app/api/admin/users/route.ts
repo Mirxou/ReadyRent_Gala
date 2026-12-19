@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const q = (searchParams.get("q") ?? searchParams.get("search") ?? "").trim();
+    const q = (searchParams.get("q") ?? "").trim(); // المفردات الموحّدة: q فقط
     const role = (searchParams.get("role") ?? "").trim();
 
     const where: Prisma.UserWhereInput = {};

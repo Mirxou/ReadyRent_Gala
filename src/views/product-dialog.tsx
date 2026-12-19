@@ -80,7 +80,7 @@ interface RecommendationItem {
   rating: number;
 }
 
-/* ── تقييمات المستأجرين المعتمدة من /api/reviews?product_id= ── */
+/* ── تقييمات المستأجرين المعتمدة من /api/reviews?productId= ── */
 interface ReviewItem {
   id: string;
   reviewerName: string | null;
@@ -167,7 +167,7 @@ function ProductDialogBody({
     const pid = product.id;
     if (reviewsFetchedRef.current.has(pid)) return;
     reviewsFetchedRef.current.add(pid);
-    fetch(`/api/reviews?product_id=${encodeURIComponent(pid)}`)
+    fetch(`/api/reviews?productId=${encodeURIComponent(pid)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { reviews?: ReviewItem[] } | null) => {
         const list = Array.isArray(data?.reviews) ? data.reviews : [];

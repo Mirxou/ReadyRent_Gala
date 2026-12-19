@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { canManageBooking } from "@/lib/booking-core";
+import { resolveDisputeViewerRole } from "@/lib/booking-core";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/disputes/[id] — تفاصيل ملف النزاع الكامل
@@ -80,20 +80,8 @@ export async function GET(
       return NextResponse.json({ error: "النزاع غير موجود" }, { status: 404 });
     }
 
-    // التفويض + تحديد دور المشاهد: صاحب النزاع → بائع المنتج → إدارة
-    let myRole: "owner" | "vendor" | "admin" | "staff" | "none" = "none";
-    if (dispute.userId === user.id || dispute.booking?.userId === user.id) {
-      myRole = "owner";
-    } else {
-      const authz = await canManageBooking(
-        user.id,
-        dispute.booking ?? { userId: null, productId: null }
-      );
-      if (authz.allowed) {
-        if (authz.as === "vendor") myRole = "vendor";
-        else myRole = user.role === "staff" ? "staff" : "admin";
-      }
-    }
+    // التفويض: صاحب النزاع / بائع منتج الحجز / إدارة — عبر resolveDisputeViewerRole
+    const myRole = await resolveDisputeViewerRole(user.id, user.role, dispute);
     if (myRole === "none") {
       return NextResponse.json(
         { error: "غير مصرّح بالوصول لهذا النزاع" },

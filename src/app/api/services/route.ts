@@ -7,12 +7,12 @@ import { db } from "@/lib/db";
 // الجديد: مسار واحد يجمع الفئات والخدمات (نفس نمط /api/guides).
 // ═══════════════════════════════════════════════════════════════════
 
-/** GET /api/services — الفئات + الخدمات، مع تصفية ?category= وبحث ?search= */
+/** GET /api/services — الفئات + الخدمات، مع تصفية ?category= وبحث ?q= (مفردات البحث الموحّدة) */
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const categorySlug = searchParams.get("category") ?? "";
-    const search = (searchParams.get("search") ?? "").trim();
+    const search = (searchParams.get("q") ?? "").trim();
     const limitParam = parseInt(searchParams.get("limit") ?? "", 10);
     const limit =
       Number.isInteger(limitParam) && limitParam > 0

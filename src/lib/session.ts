@@ -57,11 +57,14 @@ export function sessionCookieOptions(maxAgeSeconds: number) {
 }
 
 /** Safely parses a JSON array column stored as a JSON string. */
-export function parseJsonArray(raw: string | null | undefined): unknown[] {
+/** SLPF-2: عام — <T> يلغي إكراه `as` في كل موضع استدعاء (~16). */
+export function parseJsonArray<T = unknown>(
+  raw: string | null | undefined
+): T[] {
   if (!raw) return [];
   try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
   } catch {
     return [];
   }

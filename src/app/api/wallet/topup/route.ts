@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isChargilyConfigured, createChargilyCheckout } from "@/lib/chargily";
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
 
     if (!Number.isInteger(amount) || amount < MIN_TOPUP || amount > MAX_TOPUP) {
       return NextResponse.json(
-        { error: `المبلغ يجب أن يكون بين ${MIN_TOPUP.toLocaleString("ar-DZ")} و ${MAX_TOPUP.toLocaleString("ar-DZ")} دج` },
+        { error: `المبلغ يجب أن يكون بين ${formatDZD(MIN_TOPUP)} و ${formatDZD(MAX_TOPUP)}` },
         { status: 400 }
       );
     }

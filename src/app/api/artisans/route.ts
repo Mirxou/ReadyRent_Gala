@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       artisans: artisans.map((a) => {
-        const specialties = parseJsonArray(a.specialties) as string[];
+        const specialties = parseJsonArray<string>(a.specialties);
         const craftTags = [a.specialtyAr, ...specialties].filter(
           (tag): tag is string => typeof tag === "string" && tag.length > 0
         );

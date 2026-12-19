@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc-gate";
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
 
     if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_WITHDRAW) {
       return NextResponse.json(
-        { error: `مبلغ السحب يجب أن يكون بين 1 و ${MAX_WITHDRAW.toLocaleString("ar-DZ")} دج` },
+        { error: `مبلغ السحب يجب أن يكون بين 1 و ${formatDZD(MAX_WITHDRAW)}` },
         { status: 400 }
       );
     }
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
           userId: user.id,
           type: "financial",
           title: "طلب سحب مسجّل",
-          message: `طلب سحب ${amount.toLocaleString("ar-DZ")} دج قيد المعالجة — يُحوَّل خلال 48 ساعة.`,
+          message: `طلب سحب ${formatDZD(amount)} قيد المعالجة — يُحوَّل خلال 48 ساعة.`,
         },
       });
       return { walletBalance: updated.walletBalance, withdrawalId: record.id };

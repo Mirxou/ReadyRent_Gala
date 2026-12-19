@@ -112,12 +112,7 @@ export async function POST(
     });
 
     const updated = await db.$transaction(async (tx) => {
-      const parties = parseJsonArray(contract.parties) as {
-        role: string;
-        name: string;
-        email: string;
-        signed?: boolean;
-      }[];
+      const parties = parseJsonArray<{         role: string;         name: string;         email: string;         signed?: boolean;       }>(contract.parties);
       const marked = parties.map((p) =>
         p.role === "renter" ? { ...p, signed: true } : p
       );

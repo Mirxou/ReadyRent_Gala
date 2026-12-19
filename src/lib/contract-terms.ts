@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { formatDZD } from "@/lib/dzd";
 
 // ═══════════════════════════════════════════════════════════════
 // شروط العقد (نقل حرفي من lib/contract-terms.ts القديم)
@@ -29,7 +30,6 @@ export function generateContractTerms(data: ContractTermsData): string {
     )
   );
   const dailyPrice = Math.round(data.totalPrice / days);
-  const currency = data.currency || "د.ج";
 
   const sections = [
     `بند 1: بيانات الأطراف`,
@@ -52,8 +52,8 @@ ${data.productDescription ? `الوصف: ${data.productDescription}` : ""}
 المدة: ${days} يوم`,
 
     `بند 4: التكلفة`,
-    `السعر اليومي: ${dailyPrice.toLocaleString("ar-DZ")} ${currency}
-الإجمالي: ${data.totalPrice.toLocaleString("ar-DZ")} ${currency}${data.depositAmount ? `\nالوديعة: ${data.depositAmount.toLocaleString("ar-DZ")} ${currency}` : ""}`,
+    `السعر اليومي: ${formatDZD(dailyPrice)}
+الإجمالي: ${formatDZD(data.totalPrice)}${data.depositAmount ? `\nالوديعة: ${formatDZD(data.depositAmount)}` : ""}`,
 
     `بند 5: شروط الاستخدام`,
     `يتعهد المستأجر باستخدام المنتج وفقًا للغرض المحدد وبحالة جيدة.

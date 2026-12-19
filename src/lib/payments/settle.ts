@@ -9,6 +9,7 @@
 // المبلغ يُقرأ دائماً من سجل الدفعة الخادمي، لا من العميل.
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
+import { formatDZD } from "@/lib/dzd";
 
 export type SettleSource = "chargily_webhook" | "sandbox_card";
 
@@ -93,7 +94,7 @@ export async function settlePaymentToWallet(
         userId: payment.userId,
         type: "financial",
         title: "تمت التعبئة",
-        message: `أُضيف ${payment.amount.toLocaleString("ar-DZ")} دج إلى محفظتك عبر ${SOURCE_LABELS[context.source]}.`,
+        message: `أُضيف ${formatDZD(payment.amount)} إلى محفظتك عبر ${SOURCE_LABELS[context.source]}.`,
       },
     });
 

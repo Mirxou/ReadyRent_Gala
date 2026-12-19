@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { verifyChargilyWebhookSignature } from "@/lib/chargily";
 import { ensureContract } from "@/lib/booking-core";
@@ -155,7 +156,7 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
             type: "ESCROW_HELD",
             amount: payment.amount,
             referenceId: bookingId,
-            note: `احتجاز ${payment.amount.toLocaleString("ar-DZ")} دج في الضمان لحجز #${bookingId}`,
+            note: `احتجاز ${formatDZD(payment.amount)} في الضمان لحجز #${bookingId}`,
           },
         ],
       })

@@ -15,9 +15,14 @@ export const STAFF_ROLES = ["admin", "staff"] as const;
 export const CATALOG_MANAGER_ROLES = ["admin", "staff", "vendor"] as const;
 
 export function isStaff(role: string | null | undefined): boolean {
-  return role === "admin" || role === "staff";
+  return (STAFF_ROLES as readonly string[]).includes(role ?? "");
 }
 
 export function canManageCatalog(role: string | null | undefined): boolean {
-  return role === "admin" || role === "staff" || role === "vendor";
+  return (CATALOG_MANAGER_ROLES as readonly string[]).includes(role ?? "");
+}
+
+/** منطقة البائع (لوحة البائع/KYB/محاسبة/طلبات السحب) — البائع أو الإدارة. */
+export function canManageVendorArea(role: string | null | undefined): boolean {
+  return role === "vendor" || role === "admin";
 }

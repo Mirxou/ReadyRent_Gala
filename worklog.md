@@ -5217,3 +5217,50 @@ lint 0 أخطاء · tsc نظيف · HTTP 200 · dev.log نظيف بعد الا�
 ### تغييرات غير ملتزَمة بعد الجولة
 - `src/app/page.tsx` — إصلاح DEMO_ACCOUNTS (الكلمات الصحيحة للعرض التجريبي).
 - `.desloppify/config.json` (كاشفات)، `docs/production-plan/17-TAB-BROWSER-AUDIT.md` و`src/lib/phone.ts` (فروق صلاحيات mode-only من قبل).
+
+## 2026-12-19 (Session 3) — استئناف بعد إعادة تهيئة الصندوق: SLF-1/SLF-2 (desloppify wave)
+
+Task ID: SLPF-1 → SLPF-2. السياق: الصندوق أُعيد تهيئته (إقلاع حاوية) → فقدت حالة desloppify كاملة (`.desloppify/` لم يبق منه إلا config.json) وفُقدت الدرجة 81.7 من الجولة السابقة، واختفت أداة desloppify من PATH. عملة dev.db أُعيد بذرها ذاتياً بفضل SELF-HEAL (pg-up.sh) — .env وDB عادا تلقائياً.
+
+### المرحلة 0: استعادة الأداة + خط الأساس
+- `pip3 install desloppify` → 1.0. `scan --profile ci` → **541 مشكلة مفتوحة، البُعد الذاتي 0%** (كما توقع المستخدم: 18.5).
+
+### المرحلة SLF-1: موجة إصلاح العيوب الموصّقة (من سجل الجولات السابقة — كانت مكتوبة قبل فقدان الحالة)
+- **D1 — late-check.ts:77 حارس زائف**: `lateWarningSent = false` مُدمجة في الكود → بريد التحذير يُرسل كل 30 ثانية (كل دورة sweep) لكل حجز متأخر، عكس تعاقد الملف («Never sent twice»). الإصلاح: استعلام حقيقي `emailLog.findFirst({bookingId, kind:'LATE_WARNING'})` — صفر تغيير schema (تجنّباً لتوسيع انحراف migration القائم).
+- **D2 — formatDZD ×6 نسخ**: نسخة UI بـ`ar-DZ` ونسخة escrow بـ`fr-DZ` (نفس المبلغ بفاصلين!) + 3 ثوابت محلية `const DZD =` مخفية (booking-create, bundles/book, contract-print — الأخيرة بلاحقة «د.ج» مختلفة). الإصلاح: `src/lib/dzd.ts` مصدر وحيد (ar-DZ — عرف الأغلبية: 41 موقعاً داخلياً) + re-export من escrow.ts وviews/types.ts.
+- **D3 — خرائط status-label ×6 مواقع**: خريطة UI كانت **بلا مفتاح overdue** → الحالات المتأخرة تسرّب «overdue» إنجليزياً في الواجهة (bookings/system/justice). الإصلاح: `src/lib/status-labels.ts` (BOOKING/DISPUTE/PAYOUT_STATUS_LABELS_AR) + إعادة توصيل: types.ts، booking-core.ts، vendors/dashboard، admin/bookings، disputes ×2، payout-requests، system-view. موحّد «pending» للسحب («قيد الانتظار» كانت «قيد المراجعة» للبائع لنفس الحالة).
+- **D4 — حراس الأدوار ×21 موقعاً**: `!== "admin" && !== "staff"` مكررة في 14 ملفاً + ثلاثية vendor ×5 + `=== admin || === staff` ×4 → `src/lib/roles.ts` (isStaff/canManageCatalog) مع import لكل ملف.
+- **D5 — رياضيات العمولة ×3 نسخ**: تطبيع feePayer + ثلاثية حصة المستأجر + صيغة serviceFee مكررة حرفياً (booking-core ×2 + booking-create). الإصلاح: دوال خالصة في escrow.ts (normalizeFeePayer/effectiveCommissionRate/computeServiceFee/renterFeeShareOf/vendorCommissionDue). + تصحيح تعليقين يشيران إلى `lib/validators.ts` غير الموجود. (اكتشفت أثناء التنفيذ أن سطر payout-requests المشكوك به سليماً — انحياز RTL في عرض sed/grep فقط).
+- **D6 — compose الإنتاج/التطوير**: خدمة notifications (socket.io) **بلا أي عميل** في الكود (لا socket.io-client، واجهة الإشعارات تعمل بـpolling) → أُزيلت من docker-compose.yml وdocker-compose.prod.yml (الخدمة تبقى في mini-services/ ليوم يحتاج real-time). YAML صالح.
+- **انحدار SLF-1**: tsc نظيف، lint 0 أخطاء (18 تحذير أساس)، كل المسارات المعاد توصيلها تُقيَّم (401/200)، دخول user@standard.dz → 200 وbookings → 200. التقطت HMR خطأ ReferenceError عابر بين خطوتَي تعديل types.ts (ثابت قبل import) — اختفى ذاتياً بعد الخطوة الثانية.
+
+### المرحلة SLF-2: إعادة بناء البُعد الذاتي (review --prepare → 20 مراجعاً → import)
+- **الجولة الرئيسية (run 20261219_205346)**: 20 مراجعاً فرعياً متوازياً (موجتان ×10). ملاحظة: مستورد الأداة يطلب `results/batch-N.raw.txt` وليس .json — نُسخت. دفعة 14 (incomplete_migration) انهارت بيوكيلها وسط جلسة (502) لكنها سلّمت JSON كاملاً نصياً — كتبتُه يدوياً بعد التحقق من اقتباسها (framer-motion عاد فعلاً إلى glass-panel/identity-shield — انحدار موثّق في worklog:3273).
+- **النتيجة**: 18.5 → **80.9** (+62.4)، 131 بند عمل. الدرجات: abstraction 88, ai-debt 90, type-safety 88, init-coupling 88, naming 87, mid-elegance 87.5, cross-module 88, high-elegance 84, authz 84.5, api-surface 84, contracts 82.5, low-elegance 83.5, convention 78.5, error 78.5, package-org 78.5, incomplete-migration 78, logic 74, design 73, test 72, **dependency-health 64 (الأدنى: 23/42 حزمة إنتاج بلا مستورد)**.
+- **إنذار الأداة الذاتي (risk of gaming)**: طلبت إعادة تشغيل أبعاد الأناقة الثلاثة → أُعيدت بموجة مستقلة (run 211341): high 82.0، low 78.5، mid 88.0 — كلها **تختلف عن الأولى** (برهان موضوعية) → **80.3** بلا إنذار.
+
+### معالجة طابور البنود (desloppify next → fix → plan resolve) — 14 بنداً
+1. dispute-viewer-role-duplicated → **تحقق أولي خاطئ مني** (فحصت [id]/resolve/appeal/list فقط وأسقطتُه skip) — عاد في إعادة المراجعة بحجّة. فحص ثانٍ كامل أكد: الكتلة منسوخة حرفياً في **4 مسارات** (messages/evidence/history/[id]) → استُخرج `resolveDisputeViewerRole()` في booking-core.ts وأُعيد توصيل الأربعة. **درس مسجل: الفحص الناقص أسوأ من عدم الفحص.**
+2. isstaff-bypass-inline → booking-core:83 → isStaff، system-view ×2 → isStaff.
+3. role-labels-duplicated → ROLE_LABELS_AR في status-labels.ts (dashboard/system استوردت، identity-view الثلاثية الشرطية استُبدلت).
+4. roles-vocabulary-unwired → admin/users/[id] يستورد ROLES من roles.ts؛ isStaff/canManageCatalog اشتُقتا من مصفوفتي STAFF_ROLES/CATALOG_MANAGER_ROLES.
+5. status-labels-hub-incomplete → CONTRACT/REVIEW/ESCROW_LABELS_AR انتقلت إلى status-labels.ts (types.ts يعيد تصديرها بالأسماء القديمة — صفر كسر استيرادات)؛ ثلاثية contracts/route.ts المضمّنة استُبدلت ببحث الخريطة.
+6. vendor-guard-no-helper → canManageVendorArea في roles.ts ×8 مواقع (dashboard/kyb/payouts/accounting).
+7. dead_logger_auditlog → حُذف من logger.ts (صفر مستدعين).
+8. dead_quotebreakdown_export → حُذف من escrow.ts.
+9. logger_dual_channel_adoption_gap → لافتة logger صُحّحت لتصف الواقع (opt-in) — ثم **فشلت في تدقيق حقيقة إعادة المراجعة** (ذكرت مستخدمين من الذاكرة: email-outbox/scheduler لا يستوردانه!) → أُعيدت كتابتها **بعد grep إلزامي**: kyb-route/kyc-vlm/trust-score فقط. **درس ثانٍ: كل ادعاء مستهلكين يثبت بـgrep لا بالذاكرة.**
+10. roles_local_duplicate_in_admin_route → بند مكرر (أصلحه البند 4) — resolve بإشارة للأساس.
+11. stale_trust_weights_export_claim → docstring صُحّح (لا مستهلك UI).
+12. booking-lifecycle-uncaught-500 → 4 مسارات (cancel/release-escrow/refund-escrow/status) لُفّت بـtry/catch يعيد مغلف {error} JSON-500 — **ثم اكتشفت إعادة مراجعة api-surface خلل إصلاحي**: `try { return promise() } catch` بلا `return await` → الرفض غير المتزامن يهرب من catch! (تحقق تجريبي بـnode). أُصلح: `return await` في الأربعة. **درس ثالث: إصلاح الأخطاء غير المتزامنة يتطلب await داخل try.**
+13. formatDZD-adoption-and-doc-mismatch → استبدال ميكانيكي لـ28 موقعاً (`X.toLocaleString("ar-DZ")} دج` → `formatDZD(X)`) + تصحيح docstring dzd.ts (العرض الفعلي dot-grouped في Node ICU لا space-grouped). الباقي 12 موقعاً كلها Date formatting (صحيحة كما هي). لقطتُ نفسي أثناء الاستبدال: السكربت لمس **dzd.ts نفسها** (استدعاء ذاتي!) — أُعيدت فوراً. ولقطت إعادة المراجعة **لاحقة مزدوجة في contract-terms** («1.250 دج د.ج») من دمج formatDZD مع لاحقة `${currency}` قائمة → أُزيلت اللاحقة القديمة.
+14. parseJsonArray-unknown-forces-casts → أصبحت generic `<T>`؛ 11 موقع استدعاء حُوّلت من `as T` إلى `parseJsonArray<T>(...)` (لقطت أول تمريرة regex حشرت `[]` داخل الوسيط العام — أُصلحت).
+15. search-param-vocabulary-drift → البحث الحر = `q` موحّداً (services، وأُسقط shim من admin/users)، reviews `product_id` → `productId` (الطرفان). إعادة تسمية مجلد analytics (URL عام) أُرجئت عمداً — استقرار URL أولاً.
+
+### إعادة مراجعة ما بعد الإصلاح (run 213155، 3 أبعاد)
+- abstraction_fitness: **87.5** — «موجة التوحيد حقيقية ومتحقق منها من جديد»؛ أثبتت التصحيح للبند 1 (dispute ×4).
+- api_surface_coherence: **79.0** (نزول صادق من 84) — وجدت خلل return-await (أُصلح) واللاحقة المزدوجة (أُصلحت) و5 مواضع دج خام متبقية.
+- ai_generated_debt: **88.0** — فحص 5 إصلاحات مدّعية: 4 صحيحة، 1 (لافتة logger) فشل فحص الحقائق (أُصلح بـgrep).
+- **الدرجة الصارمة النهائية: 80.2** (plan-start 18.5 → +61.7). الطابور: 133 بنداً (كل استيراد إعادة مراجعة يكشف طبقة findings التالية — سير عمل حي مستمر عبر `desloppify next`).
+
+### الانحدار الختامي
+lint: **0 أخطاء** (18 تحذير أساس) · tsc --noEmit: نظيف · كل الوحدات الملموسة أُعيد تقييمها HTTP (401/200/405/404 كلها متوقعة) · دخول ذهبي user@standard.dz → 200 → /api/contracts 200 · dev.log: صفر أخطاء جديدة بعد الاستقرار (5 أخطاء «defined multiple times» كلها من نافذة HMR العابرة أثناء الاستبدال الميكانيكي — توقفت العدّة عن الزيادة).

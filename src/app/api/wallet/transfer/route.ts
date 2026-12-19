@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
 
     if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_TRANSFER) {
       return NextResponse.json(
-        { error: `مبلغ التحويل يجب أن يكون بين 1 و ${MAX_TRANSFER.toLocaleString("ar-DZ")} دج` },
+        { error: `مبلغ التحويل يجب أن يكون بين 1 و ${formatDZD(MAX_TRANSFER)}` },
         { status: 400 }
       );
     }
@@ -104,7 +105,7 @@ export async function POST(req: NextRequest) {
           userId: recipient.id,
           type: "financial",
           title: "تحويل وارد",
-          message: `استلمت ${amount.toLocaleString("ar-DZ")} دج في محفظتك.`,
+          message: `استلمت ${formatDZD(amount)} في محفظتك.`,
         },
       });
       return { walletBalance: sender.walletBalance, recipientBalance: receiver.walletBalance };

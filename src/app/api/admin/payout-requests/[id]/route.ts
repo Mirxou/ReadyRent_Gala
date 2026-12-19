@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkAdminMutationRateLimit } from "@/lib/rate-limiter";
@@ -131,18 +132,18 @@ export async function PATCH(
     }
 
     // ── إشعار صاحب الطلب (بدل بريد المانح — انحراف موثّق أعلاه) ──
-    const amountLabel = payoutRequest.amount.toLocaleString("ar-DZ");
+    const amountLabel = formatDZD(payoutRequest.amount);
     let title = "";
     let message = "";
     if (action === "approve") {
       title = "تمت الموافقة على طلب السحب";
-      message = `تمت الموافقة على طلب سحب ${amountLabel} دج. سيتم تنفيذ الحوالة قريباً وستصلك بياناتها.`;
+      message = `تمت الموافقة على طلب سحب ${amountLabel}. سيتم تنفيذ الحوالة قريباً وستصلك بياناتها.`;
     } else if (action === "mark_paid") {
-      title = `تم تحويل ${amountLabel} دج`;
-      message = `تم تحويل ${amountLabel} دج من أرباحك. مرجع الحوالة: ${transferRef} — احتفظ به للمراجعة.`;
+      title = `تم تحويل ${amountLabel}`;
+      message = `تم تحويل ${amountLabel} من أرباحك. مرجع الحوالة: ${transferRef} — احتفظ به للمراجعة.`;
     } else {
       title = "تم رفض طلب السحب";
-      message = `تم رفض طلب سحب ${amountLabel} دج. السبب: ${note}. المبلغ يبقى في رصيدك المتاح ويمكنك إعادة المحاولة بعد تصحيح بيانات الحساب.`;
+      message = `تم رفض طلب سحب ${amountLabel}. السبب: ${note}. المبلغ يبقى في رصيدك المتاح ويمكنك إعادة المحاولة بعد تصحيح بيانات الحساب.`;
     }
     await db.notification
       .create({

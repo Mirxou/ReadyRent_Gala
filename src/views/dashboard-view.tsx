@@ -21,13 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SessionUser } from "./types";
 import { formatDZD } from "./types";
-
-const ROLE_LABELS: Record<string, string> = {
-  customer: "زبون",
-  vendor: "بائع",
-  admin: "مدير",
-  staff: "طاقم",
-};
+import { ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
 
 export function DashboardView({
   user,
