@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
 
 /**
  * GET /api/admin/users — قائمة المستخدمين (منقول من النسخة القديمة).
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff") {
+    if (!isStaff(user.role)) {
       return NextResponse.json(
         { error: "هذه الواجهة مخصّصة للإدارة" },
         { status: 403 }

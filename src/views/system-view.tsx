@@ -408,12 +408,7 @@ const ROLE_LABELS: Record<string, string> = {
   staff: "طاقم",
 };
 
-const PAYOUT_STATUS_LABELS: Record<string, string> = {
-  pending: "قيد الانتظار",
-  approved: "معتمد",
-  paid: "مدفوع",
-  rejected: "مرفوض",
-};
+import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS } from "@/lib/status-labels";
 
 const STATUS_CHIPS: Record<string, string> = {
   pending: "border-yellow-500/20 bg-yellow-500/10 text-yellow-400",

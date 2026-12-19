@@ -109,8 +109,47 @@ export function computeRefundPolicy(
 }
 
 /**
- * تنسيق مبلغ بالدينار الجزائري — موحَّد هنا (كان في نسخة الجذر المكررة).
+ * تنسيق مبلغ بالدينار الجزائري — إعادة تصدير من المصدر الوحيد
+ * lib/dzd.ts (كانت هنا نسخة fr-DZ بينما واجهة UI نسخة ar-DZ → سلوك منحرف).
  */
-export function formatDZD(amount: number): string {
-  return `${new Intl.NumberFormat("fr-DZ").format(Math.round(amount))} دج`;
+export { formatDZD } from './dzd';
+
+// ── رياضيات عمولة الخدمة («من يدفع الرسوم» — درس RentSpree) ──
+// كانت موزّعة على 3 نسخ (booking-core ×2 + booking-create) بصيَغ متطابقة؛
+// الآن المصدر الوحيد هنا (دوال خالصة).
+
+/** من يتحمّل رسوم الخدمة. */
+export type FeePayer = "vendor" | "renter" | "split";
+
+/** توحيد قيمة feePayer القادمة من العميل — الافتراضي التاريخي: المؤجر. */
+export function normalizeFeePayer(value: unknown): FeePayer {
+  return value === "renter" || value === "split" ? value : "vendor";
+}
+
+/** نسبة العمولة الفعّالة: نسبة البائع إن وُجدت وإلا 10% (الافتراضي التاريخي). */
+export function effectiveCommissionRate(commissionRate: number | null | undefined): number {
+  return commissionRate ?? 10;
+}
+
+/** رسوم الخدمة على مبلغ الكراء: round(rent × rate / 100). */
+export function computeServiceFee(rentAmount: number, commissionRate: number | null | undefined): number {
+  return Math.round((rentAmount * effectiveCommissionRate(commissionRate)) / 100);
+}
+
+/** حصة المستأجر المحصَّلة وقت السداد: كاملة / مناصفة / صفر. */
+export function renterFeeShareOf(feePayer: FeePayer, serviceFee: number): number {
+  return feePayer === "renter"
+    ? serviceFee
+    : feePayer === "split"
+      ? Math.round(serviceFee / 2)
+      : 0;
+}
+
+/** حصة المنصة المقتطعة من المؤجر وقت التحرير (ما لم يُحصَّل مسبقاً). */
+export function vendorCommissionDue(feePayer: FeePayer, fullCommission: number): number {
+  return feePayer === "renter"
+    ? 0
+    : feePayer === "split"
+      ? fullCommission - Math.round(fullCommission / 2)
+      : fullCommission;
 }

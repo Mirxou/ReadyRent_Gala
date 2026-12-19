@@ -3,9 +3,10 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 import { ensureContract } from "@/lib/booking-core";
+import { formatDZD } from "@/lib/dzd";
 
 const MAX_DAYS = 365;
-const DZD = (n: number) => `${n.toLocaleString("ar-DZ")} دج`;
+const DZD = formatDZD;
 
 /**
  * POST /api/bundles/[id]/book — حجز باقة كاملة بدفعة واحدة من المحفظة.

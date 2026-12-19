@@ -1,5 +1,7 @@
 /** Shared types for the STANDARD SPA views. */
 
+import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
+
 export interface SessionUser {
   id: string;
   email: string;
@@ -311,13 +313,7 @@ export interface BlogPostItem {
   createdAt: string;
 }
 
-export const STATUS_LABELS: Record<string, string> = {
-  pending: "بانتظار التأكيد",
-  confirmed: "مؤكّد",
-  active: "قيد التنفيذ",
-  completed: "مكتمل",
-  cancelled: "ملغى",
-};
+export const STATUS_LABELS: Record<string, string> = BOOKING_STATUS_LABELS_AR;
 
 /* ── العقود ── */
 export interface ContractListItem {
@@ -413,7 +409,7 @@ export const ESCROW_LABELS: Record<string, string> = {
   refunded: "تم الاسترداد",
 };
 
-/** VICTORY-V2: دفاع حقيقي ضد القيم الغائبة — undefined/null تُعرض 0
- *  ولا ينهار العرض (formatDZD(undefined) كان TypeError إنتاجياً). */
-export const formatDZD = (n: number | null | undefined) =>
-  `${(n ?? 0).toLocaleString("ar-DZ")} دج`;
+/** VICTORY-V2: دفاع حقيقي ضد القيم الغائبة (undefined/null → 0).
+ *  الآن إعادة تصدير من المصدر الوحيد lib/dzd.ts — كانت هنا نسخة
+ *  ar-DZ بينما الخادم fr-DZ → نفس المبلغ يُعرض بفاصلين مختلفين. */
+export { formatDZD } from "@/lib/dzd";

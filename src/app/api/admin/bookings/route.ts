@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
 
 /**
  * GET /api/admin/bookings — كل الحجوزات (منقول من النسخة القديمة).
@@ -8,13 +9,7 @@ import { getSessionUser } from "@/lib/session";
  * واسم المنتج والحالة وحالة الضمان والمبلغ الإجمالي. مرشّح حالة اختياري
  * ?status= (منطق المانح دون ترقيم الصفحات).
  */
-const BOOKING_STATUS_LABELS: Record<string, string> = {
-  pending: "قيد الانتظار",
-  confirmed: "مؤكّد",
-  active: "جارٍ الآن",
-  completed: "مكتمل",
-  cancelled: "ملغى",
-};
+import { BOOKING_STATUS_LABELS_AR as BOOKING_STATUS_LABELS } from "@/lib/status-labels";
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,7 +17,7 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff") {
+    if (!isStaff(user.role)) {
       return NextResponse.json(
         { error: "هذه الواجهة مخصّصة للإدارة" },
         { status: 403 }

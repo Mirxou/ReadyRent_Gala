@@ -96,7 +96,7 @@ export async function PUT(req: NextRequest) {
     const username =
       typeof b.username === "string" ? b.username.trim() : undefined;
 
-    // ── قواعد التحقق من المانح (registerSchema في lib/validators.ts) ──
+    // ── قواعد التحقق من المانح (مضمّنة هنا — لا ملف validators.ts) ──
     if (firstName !== undefined && firstName.length > 100) {
       return NextResponse.json(
         { error: "الاسم الأول طويل جداً" },

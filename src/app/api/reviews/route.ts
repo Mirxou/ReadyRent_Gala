@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
 import { recomputeTrustScore } from "@/lib/trust-score";
 
 /** إعادة حساب تقييم المنتج من التقييمات المعتمدة (إصلاح فجوة القديم). */
@@ -34,7 +35,7 @@ export async function GET(req: NextRequest) {
       if (!user) {
         return NextResponse.json({ error: "سجّل الدخول لعرض طابور الإشراف" }, { status: 401 });
       }
-      const isAdmin = user.role === "admin" || user.role === "staff";
+      const isAdmin = isStaff(user.role);
       if (isAdmin) {
         const pending = await db.review.findMany({
           where: { status: "pending" },
@@ -215,7 +216,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     // admin/staff أو بائع المنتج
-    let allowed = user.role === "admin" || user.role === "staff";
+    let allowed = isStaff(user.role);
     if (!allowed && review.product?.vendorId) {
       const vendor = await db.vendor.findUnique({
         where: { id: review.product.vendorId },

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
 
 /** VICTORY-V2: مفتاح اليوم بتقويم العمل (Africa/Algiers) بدل UTC —
  *  حدود النافذة تُعرض بتاريخ الجزائر الفعلي لا بتاريخ UTC. */
@@ -26,7 +27,7 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff") {
+    if (!isStaff(user.role)) {
       return NextResponse.json(
         { error: "هذه التقارير للمشرفين فقط" },
         { status: 403 }

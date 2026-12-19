@@ -9,14 +9,7 @@ const CLAIM_LABELS: Record<string, string> = {
   general: "نزاع عام",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  filed: "مودع",
-  under_review: "قيد المراجعة",
-  mediation: "وساطة العدالة",
-  appealed: "استئناف",
-  resolved: "محسوم",
-  closed: "مغلق",
-};
+import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 /** GET /api/disputes — نزاعاتي (إن سُجّلت) + سجل العدالة العام (المحسومة) */
 export async function GET(req: NextRequest) {

@@ -7,11 +7,12 @@
 // تُستدعى من: POST /api/bookings + إخراج السلة (cart checkout).
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
-import { computeDepositHeld, countDays, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, shiftDate } from "@/lib/escrow";
+import { formatDZD } from "@/lib/dzd";
+import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf, shiftDate } from "@/lib/escrow";
 import { ensureContract } from "@/lib/booking-core";
 import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc-gate";
 
-const DZD = (n: number) => `${n.toLocaleString("ar-DZ")} دج`;
+const DZD = formatDZD; // المصدر الوحيد: lib/dzd.ts
 
 // ── الكراء المتكرر (درس PayRent) — المعرفات في escrow.ts (رياضيات خالصة) ──
 
@@ -292,21 +293,16 @@ export async function createBookingCore(
   // ── خيار «من يدفع رسوم الخدمة» (درس RentSpree) ──
   // العمولة المرجعية: نسبة البائع أو 10% (نفس منطق التحرير) — تُعرض
   // للطرفين في الواجهة قبل السداد (شفافية Vinted/Wise).
-  const feePayer: "vendor" | "renter" | "split" =
-    input.feePayer === "renter" || input.feePayer === "split"
-      ? input.feePayer
-      : "vendor"; // الافتراضي التاريخي: المؤجر يتحمّل العمولة
+  const feePayer = normalizeFeePayer(input.feePayer); // الافتراضي التاريخي: المؤجر يتحمّل العمولة
 
   const vendorProfileForFee = await db.vendor.findFirst({
     where: { products: { some: { id: product.id } } },
     select: { commissionRate: true },
   });
-  const commissionRate = vendorProfileForFee?.commissionRate ?? 10;
   const rentPortion = product.pricePerDay * days * quantity;
-  const serviceFee = Math.round((rentPortion * commissionRate) / 100);
+  const serviceFee = computeServiceFee(rentPortion, vendorProfileForFee?.commissionRate);
   // حصة المستأجر تُحصّل وقت السداد (خارج الضمان — رسم خدمة غير قابلة للاسترداد)
-  const renterFeeShare =
-    feePayer === "renter" ? serviceFee : feePayer === "split" ? Math.round(serviceFee / 2) : 0;
+  const renterFeeShare = renterFeeShareOf(feePayer, serviceFee);
 
   const extraServicesJson = JSON.stringify(
     Array.isArray(input.extraServices) ? input.extraServices.slice(0, 12) : []

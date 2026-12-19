@@ -74,8 +74,14 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
       else summary.accrued += 1;
 
       // One-shot human warning BEFORE fees bite. Never sent twice.
-      const lateWarningSent = false;
-      if (!lateWarningSent && booking.user?.email) {
+      // Guard = emailLog lookup (kind+bookingId) — idempotent across
+      // restarts; the scheduler runs every 30s so a local flag would
+      // be lost (and a hardcoded false re-spams on every pass).
+      const alreadyWarned = await db.emailLog.findFirst({
+        where: { bookingId: booking.id, kind: 'LATE_WARNING' },
+        select: { id: true },
+      });
+      if (!alreadyWarned && booking.user?.email) {
         await queueEmail({
           to: booking.user.email,
           kind: 'LATE_WARNING',

@@ -9,10 +9,17 @@
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
+import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
 import {
   computeDepositHeld,
   computeRefundPolicy,
+  computeServiceFee,
+  effectiveCommissionRate,
+  normalizeFeePayer,
+  renterFeeShareOf,
+  vendorCommissionDue,
 } from "@/lib/escrow";
 import {
   RECURRENCE_CYCLE_DAYS,
@@ -64,14 +71,7 @@ export const VALID_TRANSITIONS: Record<string, string[]> = {
   active: ["completed"],
 };
 
-export const STATUS_LABELS_AR: Record<string, string> = {
-  pending: "قيد الانتظار",
-  confirmed: "مؤكد",
-  active: "نشط",
-  completed: "مكتمل",
-  cancelled: "ملغي",
-  overdue: "متأخر",
-};
+export const STATUS_LABELS_AR: Record<string, string> = BOOKING_STATUS_LABELS_AR;
 
 /** هل المستخدم صاحب الحجز / مشرف / بائع يملك منتج الحجز؟ */
 export async function canManageBooking(userId: string, booking: { userId: string | null; productId: string | null }) {
@@ -259,19 +259,16 @@ async function chargeBookingFromWalletInner(
   // حصة المستأجر من رسوم الخدمة (خيار RentSpree «من يدفع») — رسم
   // خدمة غير محتجز: يُحصّل خارج الضمان ويُقيَّد إيراد منصة فوراً.
   // يُعاد حسابها خادميّاً من نفس نسبة التحرير (اتساق لا ثقة للعميل).
-  const feePayer = (booking.feePayer === "renter" || booking.feePayer === "split")
-    ? booking.feePayer
-    : "vendor";
+  const feePayer = normalizeFeePayer(booking.feePayer);
   const vendorProfileForFee = booking.productId
     ? await db.vendor.findFirst({
         where: { products: { some: { id: booking.productId } } },
         select: { commissionRate: true },
       })
     : null;
-  const commissionRate = vendorProfileForFee?.commissionRate ?? 10;
-  const serviceFee = Math.round((rent * commissionRate) / 100);
-  const renterFeeShare =
-    feePayer === "renter" ? serviceFee : feePayer === "split" ? Math.round(serviceFee / 2) : 0;
+  const serviceFee = computeServiceFee(rent, vendorProfileForFee?.commissionRate);
+  const commissionRate = effectiveCommissionRate(vendorProfileForFee?.commissionRate);
+  const renterFeeShare = renterFeeShareOf(feePayer, serviceFee);
 
   const charge = rent + deposit;
   const totalDue = charge + renterFeeShare;
@@ -946,19 +943,11 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
   //   vendor (الافتراضي التاريخي): المؤجر يتحمّلها كاملة عند التحرير
   //   renter: المستأجر حصّلها كاملة وقت السداد (إيراد مسجّل) → المؤجر يستلم صافي الكراء كاملاً
   //   split: مناصفة — نصف مسجّل وقت السداد، والنصف الآخر يُقتطع هنا
-  const commissionRate = vendorProfile?.commissionRate ?? 10;
-  const fullCommission = Math.round((booking.totalPrice * commissionRate) / 100);
-  const bookingFeePayer =
-    booking.feePayer === "renter" || booking.feePayer === "split"
-      ? booking.feePayer
-      : "vendor";
+  const commissionRate = effectiveCommissionRate(vendorProfile?.commissionRate);
+  const fullCommission = computeServiceFee(booking.totalPrice, commissionRate);
+  const bookingFeePayer = normalizeFeePayer(booking.feePayer);
   // حصة المؤجر فقط هي ما يُقتطع الآن (الباقي حُصّل مسبقاً وقت السداد)
-  const platformFeeRounded =
-    bookingFeePayer === "renter"
-      ? 0
-      : bookingFeePayer === "split"
-        ? fullCommission - Math.round(fullCommission / 2)
-        : fullCommission;
+  const platformFeeRounded = vendorCommissionDue(bookingFeePayer, fullCommission);
   const vendorNetAmount = booking.totalPrice - platformFeeRounded;
 
   // الوديعة المحتجزة = المدفوع − الكراء — تُعاد كاملة لمحفظة المستأجر
@@ -1119,7 +1108,7 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
   if (!user) {
     return json({ error: "سجّل الدخول أولاً" }, 401);
   }
-  if (user.role !== "admin" && user.role !== "staff") {
+  if (!isStaff(user.role)) {
     return json({ error: "هذا الإجراء للمشرفين فقط" }, 403);
   }
 

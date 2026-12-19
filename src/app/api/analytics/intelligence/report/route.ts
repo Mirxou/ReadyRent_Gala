@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/analytics/intelligence/report — تقرير الذكاء السوقي
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
     }
 
     // تقرير الذكاء السوقي: حكر إداري (admin/staff) كما في المانح
-    if (user.role !== "admin" && user.role !== "staff") {
+    if (!isStaff(user.role)) {
       return NextResponse.json({ error: "ممنوع" }, { status: 403 });
     }
 

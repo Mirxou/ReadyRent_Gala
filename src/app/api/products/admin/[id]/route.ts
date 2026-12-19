@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isStaff, canManageCatalog } from "@/lib/roles";
 import { db } from "@/lib/db";
 import { getSessionUser, parseJsonArray } from "@/lib/session";
 
@@ -32,7 +33,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff" && user.role !== "vendor") {
+    if (!canManageCatalog(user.role)) {
       return NextResponse.json(
         { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
         { status: 403 }
@@ -95,7 +96,7 @@ export async function PUT(req: NextRequest, ctx: RouteCtx) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff" && user.role !== "vendor") {
+    if (!canManageCatalog(user.role)) {
       return NextResponse.json(
         { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
         { status: 403 }
@@ -237,7 +238,7 @@ export async function PUT(req: NextRequest, ctx: RouteCtx) {
       }
       updateData.isAvailable = body.isAvailable;
     }
-    if (body.isPremium !== undefined && (user.role === "admin" || user.role === "staff")) {
+    if (body.isPremium !== undefined && isStaff(user.role)) {
       if (typeof body.isPremium !== "boolean") {
         return NextResponse.json(
           { error: "قيمة التمييز غير صالحة" },
@@ -262,7 +263,7 @@ export async function PUT(req: NextRequest, ctx: RouteCtx) {
         ? JSON.stringify(body.colorOptions)
         : String(body.colorOptions);
     }
-    if (body.slug !== undefined && (user.role === "admin" || user.role === "staff")) {
+    if (body.slug !== undefined && isStaff(user.role)) {
       const slug = String(body.slug).trim();
       if (slug && slug !== existing.slug) {
         const clash = await db.product.findUnique({ where: { slug } });
@@ -305,7 +306,7 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff" && user.role !== "vendor") {
+    if (!canManageCatalog(user.role)) {
       return NextResponse.json(
         { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
         { status: 403 }

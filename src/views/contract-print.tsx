@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Printer, X, ShieldCheck, FileText, Award } from "lucide-react";
+import { formatDZD } from "@/lib/dzd";
 import type { ContractDetail, ContractSignatureData } from "./types";
 
 /**
@@ -30,8 +31,7 @@ const fmtDate = (d: string | null | undefined) =>
 const fmtDateTime = (d: string | null | undefined) =>
   d ? new Date(d).toLocaleString("ar-DZ") : "—";
 
-const DZD = (n: number) =>
-  `${new Intl.NumberFormat("ar-DZ").format(n)} د.ج`;
+const DZD = formatDZD; // المصدر الوحيد: lib/dzd.ts (كانت هنا «د.ج» بفارق عن «دج» الباقية)
 
 interface ContractPrintProps {
   contract: ContractDetail;

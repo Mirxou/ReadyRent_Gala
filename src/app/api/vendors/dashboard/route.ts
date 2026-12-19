@@ -14,13 +14,7 @@ import {
  * الدخول محصور بدور vendor (أو admin للإشراف).
  */
 
-const BOOKING_STATUS_LABELS: Record<string, string> = {
-  pending: "قيد الانتظار",
-  confirmed: "مؤكّد",
-  active: "جارٍ الآن",
-  completed: "مكتمل",
-  cancelled: "ملغى",
-};
+import { BOOKING_STATUS_LABELS_AR as BOOKING_STATUS_LABELS } from "@/lib/status-labels";
 
 export async function GET(req: NextRequest) {
   try {

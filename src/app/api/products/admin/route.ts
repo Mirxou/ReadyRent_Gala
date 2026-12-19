@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { canManageCatalog } from "@/lib/roles";
 import { db } from "@/lib/db";
 import { getSessionUser, parseJsonArray } from "@/lib/session";
 import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff" && user.role !== "vendor") {
+    if (!canManageCatalog(user.role)) {
       return NextResponse.json(
         { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
         { status: 403 }
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff" && user.role !== "vendor") {
+    if (!canManageCatalog(user.role)) {
       return NextResponse.json(
         { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
         { status: 403 }

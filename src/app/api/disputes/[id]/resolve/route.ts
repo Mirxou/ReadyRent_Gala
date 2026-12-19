@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
 import { checkEscrowRateLimit } from "@/lib/rate-limiter";
 
 // ═══════════════════════════════════════════════════════════════
@@ -43,7 +44,7 @@ export async function POST(
     if (!user) {
       return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
     }
-    if (user.role !== "admin" && user.role !== "staff") {
+    if (!isStaff(user.role)) {
       return NextResponse.json(
         { error: "هذا الإجراء للمشرفين فقط" },
         { status: 403 }

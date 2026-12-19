@@ -28,29 +28,7 @@ services:
     # P2 fix: resource limits to prevent OOM affecting the host
     mem_limit: 1g
     cpus: '1.5'
-    depends_on:
-      - notifications
+    # dead-weight removal (desloppify finding): notifications socket.io
+    # service had ZERO frontend clients — notifications UI polls
+    # /api/notifications. Service stays in mini-services/ for future use.
 
-  notifications:
-    build: ./mini-services/notifications-service
-    # P2 fix: bind to 127.0.0.1 only — WS should be reachable via Caddy, not directly
-    ports:
-      - '127.0.0.1:3004:3004'
-    # P0-3 fix: was missing environment block entirely → NEXTAUTH_SECRET='' and DB_PATH
-    # pointing to a non-existent path → every WS connection was rejected
-    environment:
-      - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?NEXTAUTH_SECRET must be set in .env}
-      - DB_PATH=/app/data/custom.db
-      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://standard.rent}
-      - NODE_ENV=production
-    volumes:
-      - ./db:/app/data:ro
-    restart: unless-stopped
-    healthcheck:
-      test: ['CMD', 'wget', '-qO-', 'http://localhost:3004/health']
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    mem_limit: 256m
-    cpus: '0.5'
