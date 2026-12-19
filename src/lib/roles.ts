@@ -18,6 +18,11 @@ export function isStaff(role: string | null | undefined): boolean {
   return (STAFF_ROLES as readonly string[]).includes(role ?? "");
 }
 
+/** Type guard: قيمة دخل مجهولة أدوار صالحة؟ — يمنع إضافة دور مستقبلاً من أن يُقبل بصمت. */
+export function isRole(value: string): value is Role {
+  return (ROLES as readonly string[]).includes(value);
+}
+
 export function canManageCatalog(role: string | null | undefined): boolean {
   return (CATALOG_MANAGER_ROLES as readonly string[]).includes(role ?? "");
 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
+import { maskAuditAction } from "@/lib/audit-masking";
 
 /**
  * GET /api/admin/activity-logs — سجل النشاط (منقول من النسخة القديمة).
@@ -46,16 +47,20 @@ export async function GET(req: NextRequest) {
     ]);
 
     return NextResponse.json({
-      logs: logs.map((log) => ({
-        id: log.id,
-        userEmail: log.user?.email ?? "نظام",
-        userName: log.user?.username ?? null,
-        action: log.action,
-        target: log.target,
-        description: log.target ? `${log.action} — ${log.target}` : log.action,
-        ip: log.ip ?? "",
-        createdAt: log.createdAt.toISOString(),
-      })),
+      logs: logs.map((log) => {
+        // سياسة التقنيع الموحّدة — هاشات reset_token لا تغادر الخادم أبداً
+        const action = maskAuditAction(log.action);
+        return {
+          id: log.id,
+          userEmail: log.user?.email ?? "نظام",
+          userName: log.user?.username ?? null,
+          action,
+          target: log.target,
+          description: log.target ? `${action} — ${log.target}` : action,
+          ip: log.ip ?? "",
+          createdAt: log.createdAt.toISOString(),
+        };
+      }),
       total,
     });
   } catch (e) {

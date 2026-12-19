@@ -13,7 +13,7 @@ import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
  * ويُخطَر المستخدم المتأثر عند تغيير الدور.
  */
 
-import { ROLES } from "@/lib/roles";
+import { isRole } from "@/lib/roles";
 
 export async function PATCH(
   req: NextRequest,
@@ -63,9 +63,7 @@ export async function PATCH(
         ? b.trustScore
         : undefined;
     const role =
-      typeof b.role === "string" && (ROLES as readonly string[]).includes(b.role)
-        ? b.role
-        : undefined;
+      typeof b.role === "string" && isRole(b.role) ? b.role : undefined;
 
     if (
       role === undefined &&

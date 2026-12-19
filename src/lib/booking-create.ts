@@ -8,6 +8,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
 import { formatDZD } from "@/lib/dzd";
+import { canManageVendorArea } from "@/lib/roles";
 import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf, shiftDate } from "@/lib/escrow";
 import { ensureContract } from "@/lib/booking-core";
 import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc-gate";
@@ -177,7 +178,7 @@ export async function createBookingCore(
       where: { id: input.userId },
       select: { role: true },
     });
-    if (user?.role !== "vendor" && user?.role !== "admin") {
+    if (!canManageVendorArea(user?.role)) {
       return {
         ok: false,
         status: 403,

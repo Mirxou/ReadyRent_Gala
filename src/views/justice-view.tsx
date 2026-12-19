@@ -39,6 +39,7 @@ import {
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
+import { isStaff } from "@/lib/roles";
 import type { DisputeItem, LedgerCase, BookingItem } from "./types";
 import { formatDZD, STATUS_LABELS, ESCROW_LABELS } from "./types";
 
@@ -367,7 +368,7 @@ function DisputeDetailDialog({
 
   const canResolve =
     !!detail &&
-    (detail.viewerRole === "admin" || detail.viewerRole === "staff") &&
+    isStaff(detail.viewerRole) &&
     RESOLVABLE_STATUSES.includes(detail.status);
   const canAppeal =
     !!detail &&

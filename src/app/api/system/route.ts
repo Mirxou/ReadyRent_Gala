@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
+import { maskAuditAction } from "@/lib/audit-masking";
 
 /**
  * GET /api/system — نبض النظام: صحة + سجل التدقيق + الإيرادات
@@ -54,9 +56,12 @@ export async function GET(req: NextRequest) {
       insurance: sourceSum("insurance"),
     };
 
+    // AUDIT-THRESHOLD: staff sees the audit here exactly as in /api/admin/activity-logs
+    // (was admin-only, rendering a silent-empty "no activity" lie for an audience
+    // allowed the full log). Revenue stays admin-only: explicit lock UI, not silence.
     let audit: { id: string; action: string; target: string | null; createdAt: string }[] =
       [];
-    if (withAudit && isAdmin) {
+    if (withAudit && isStaff(user?.role)) {
       const logs = await db.activityLog.findMany({
         orderBy: { createdAt: "desc" },
         take: 15,
@@ -64,9 +69,7 @@ export async function GET(req: NextRequest) {
       audit = logs.map((l) => ({
         id: l.id,
         // تقنيع هاشات رموز إعادة التعيين — لا تغادر الخادم كاملة أبداً
-        action: l.action.startsWith("reset_token:")
-          ? "reset_token:[masked]"
-          : l.action,
+        action: maskAuditAction(l.action),
         target: l.target,
         createdAt: l.createdAt.toISOString(),
       }));
