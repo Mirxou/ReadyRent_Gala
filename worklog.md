@@ -5087,3 +5087,25 @@ Task ID: REVIEW-COMPLETE-1 — تكملة جلسة المراجعة الشامل
 
 ### الانحدار بعد التكامل
 - lint: 0 أخطاء (18 تحذير سابقة بلا تغيير) · tsc --noEmit: نظيف · استعادة mode-only diffs (phone.ts/17-TAB) قبل الالتزام.
+
+## 2026-12-19 — تحقق نهائي من desloppify عبر GitHub Actions الحقيقي + إصلاح انهيار api-tests القديم (CI-FIX)
+
+### التحقق الميداني (أول مرة على GitHub لا محاكاة)
+- **commit 2db994d** (DESLOPPIFY-CI) وصل main فعلاً — مؤكد عبر GitHub API: main == 2db994d، والدفع منتهي (origin/main..HEAD فارغ).
+- **run 50464161862** شغّل الـworkflow الثلاثي: **desloppify-scan ✅ success كامل** (checkout → setup-python 3.12 → `pip install desloppify` → scan `--profile ci` → dashboard في $GITHUB_STEP_SUMMARY → رفع artifact) — **الأداة المفتوحة المصدر تعمل الآن في CI على GitHub فعلياً، ليست مجرد محاكاة محلية**.
+- `lint-type-build ✅` أيضاً (lint 0 + type-check + db:generate + build).
+- لكن الـrun ككل = **failure** بسبب `api-tests ❌` — وتاريخه أقدم من desloppify (الـcommits الأربعة السابقة كلها حمراء بنفس الخطوة).
+
+### تشريح السبب الجذري (api-tests / خطوة Start server)
+- السجل: `Error code 14: Unable to open the database file` يعاد حتى 60 محاولة → "server did not become healthy" → exit 1.
+- **الآلية**: محرك Prisma داخل خادم standalone يحل المسار النسبي `file:./db/test-ci.db` **مقابل موقع نسخة schema.prisma داخل `.next/standalone/node_modules/.prisma/client`** — لا جذر المستودع — فالملف غير موجود هناك → SQLITE_CANTOPEN.
+- **لماذا لا يظهر محلياً**: `.env` المحلي يستخدم مساراً مطلقاً منذ البداية (`DATABASE_URL=file:/home/z/my-project/db/custom.db`) فلم يجرّب أبداً المسار النسبي.
+- **عامل ثانٍ مُخفي**: `db/*.db` كلها gitignored → مجلد `db/` نفسه غير موجود بعد checkout، وSQLite لا ينشئ المجلد الأب.
+
+### الإصلاح (commit 7864f63)
+- `DATABASE_URL: file:${{ github.workspace }}/db/test-ci.db` — مسار مطلق يوحّد الحل بين CLI/client/standalone بغضّ النظر عن قاعدة الحل الخاصة بأي منها (مع تعليق عربي موثّق في الـyml).
+- خطوة `mkdir -p db` قبل `bunx prisma db push`.
+- commit message يسجّل السبب الجذري كاملاً + run id + إثبات أن العطل سابق لـdesloppify.
+
+### الحالة الراهنة
+- بانتظار run الجديد على 7864f63 للتأكد من تحوّل CI كله إلى أخضر (نتيجة المراقبة تُسجَّل لاحقاً في هذا القسم).
