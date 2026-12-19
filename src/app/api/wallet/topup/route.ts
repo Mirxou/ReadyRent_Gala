@@ -94,8 +94,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Chargily غير مهيّأ: محاكاة مصرّح بها في بيئة الاختبار فقط
-    if (process.env.NODE_ENV === "production") {
+    // Chargily غير مهيّأ: محاكاة مصرّح بها في بيئة الاختبار فقط.
+    // CI-TESTS (CI-FIX): الراية الصريحة PAYMENT_GATEWAY_SANDBOX=1 تسمح
+    // بالمحاكاة حتى تحت runtime إنتاجي في CI — وبشرط ألا تكون البوابة
+    // مُهيّأة أصلاً (فرع Chargily المُهيّأ أعلاه يستبقها). الإنتاج
+    // الحقيقي بلا الراية يفشل صريحاً 503 كما كان تماماً.
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.PAYMENT_GATEWAY_SANDBOX !== "1"
+    ) {
       return NextResponse.json(
         { error: "بوابة Chargily غير مهيّأة — تعذّر بدء التعبئة" },
         { status: 503 }

@@ -18,7 +18,13 @@ import {
   futureDatePair,
 } from "./helpers";
 
-const db = new PrismaClient();
+// TEST-DB-OVERRIDE (CI-FIX): نفس تعليق helpers — datasourceUrl صريح
+// يتجاوز schemaEnvPath/.env لضرب القاعدة نفسها التي يضربها الخادم.
+const db = new PrismaClient(
+  process.env.TEST_DATABASE_URL
+    ? { datasourceUrl: process.env.TEST_DATABASE_URL }
+    : undefined
+);
 
 let cookie = "";
 let userId = "";

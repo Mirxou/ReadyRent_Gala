@@ -11,15 +11,24 @@
 // (create 20/دقيقة) فيبدو 39/39 ثم 429 في الجولة التالية — تقلب
 // زائف لا يمس الكود. الحل: طلبات تحمل رأس السر تُعامل بـ IP مرسل
 // خاص لا تُحصى له الأنحاء، بشرطين صارمين:
-// 1) NODE_ENV !== "production" — في الإنتاج الرأس مُهمَل كلياً.
+// 1) NODE_ENV !== "production" — في الإنتاج الرأس مُهمَل كلياً،
+//    إلا إذا ضُبطت راية الاختبار الصريحة CI_RL_BYPASS=1 (حصرياً
+//    لبيئة CI التي تختبر ضد خادم standalone إنتاجي — CI-FIX).
 // 2) الرأس يجب أن يطابق RATE_LIMIT_BYPASS_SECRET (افتراضي محلي).
 // ═══════════════════════════════════════════════════════════════
 
 export const RL_BYPASS_IP = "rl-bypass-client";
 
-/** هل يحق لهذا الطلب تجاوز المحدِّد؟ (اختبارات فقط — مستحيل في الإنتاج) */
+/** هل يحق لهذا الطلب تجاوز المحدِّد؟ (اختبارات فقط — مستحيل في الإنتاج بلا راية صريحة) */
 export function isRateLimitBypassed(request: Request): boolean {
-  if (process.env.NODE_ENV === "production") return false;
+  // CI-TESTS (CI-FIX): بواب الاختبار الصريح تحت runtime إنتاجي —
+  // بلا CI_RL_BYPASS=1 يبقى الرأس مُهمَلاً في الإنتاج تماماً كما كان.
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.CI_RL_BYPASS !== "1"
+  ) {
+    return false;
+  }
   const expected =
     process.env.RATE_LIMIT_BYPASS_SECRET ?? "local-test-bypass";
   return request.headers.get("x-rl-bypass") === expected;

@@ -9,8 +9,17 @@ import bcrypt from "bcryptjs";
 
 export const BASE_URL = process.env.TEST_BASE_URL ?? "http://127.0.0.1:3000";
 
-/** Prisma مستقل عن خادم التطبيق (بلا سجلات query) — للمهيّئ فقط. */
-const setupDb = new PrismaClient();
+/** Prisma مستقل عن خادم التطبيق (بلا سجلات query) — للمهيّئ فقط.
+ * TEST-DB-OVERRIDE (CI-FIX): عميل Prisma يحلّ env() عبر schemaEnvPath
+ * (.env المولّد نسبياً) وقيمته تغلب متغير العملية — في بيئة فيها .env
+ * محلي (لا CI) ينحرف هذا العميل إلى قاعدة التطوير رغم DATABASE_URL.
+ * TEST_DATABASE_URL يتجاوز كل شيء صراحةً فتضرب الاختبارات القاعدة نفسها
+ * التي يضربها الخادم المُختبر. */
+const setupDb = new PrismaClient(
+  process.env.TEST_DATABASE_URL
+    ? { datasourceUrl: process.env.TEST_DATABASE_URL }
+    : undefined
+);
 
 export interface ApiResult<T = Record<string, unknown>> {
   status: number;

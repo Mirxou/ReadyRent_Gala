@@ -45,7 +45,14 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
-    if (process.env.NODE_ENV === "production") {
+    // CI-TESTS (CI-FIX): نفس بواب topup — راية PAYMENT_GATEWAY_SANDBOX=1
+    // تسمح بتسوية المحاكاة تحت runtime إنتاجي في CI حصراً (والبوابة
+    // غير مهيّأة هنا أصلاً وإلا لَرُدّ 409 أعلاه). الإنتاج الحقيقي
+    // بلا الراية يفشل صريحاً 503 كما كان.
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.PAYMENT_GATEWAY_SANDBOX !== "1"
+    ) {
       return NextResponse.json(
         { error: "بوابة Chargily غير مهيّأة — لا محاكاة في الإنتاج" },
         { status: 503 }
