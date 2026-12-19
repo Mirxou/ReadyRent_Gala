@@ -606,7 +606,10 @@ export function BookingsView({
             variant="primary"
             size="md"
             className="mt-4 w-full"
-            disabled={busyId === payFor.id || user.walletBalance < payFor.totalPrice}
+            disabled={
+              busyId === payFor.id ||
+              user.walletBalance < payFor.totalPrice + Math.max(0, payFor.depositAmount)
+            }
             onClick={() => void doPay(payFor)}
           >
             {busyId === payFor.id ? (
