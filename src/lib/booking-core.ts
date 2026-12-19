@@ -26,6 +26,38 @@ import {
 const json = (data: unknown, status = 200) =>
   Response.json(data as object, { status });
 
+// ═══ CI-SLOW-IO (CI-FIX) — ميزانية المعاملات المالية ═══
+// الافتراضي في Prisma للمعاملات التفاعلية: maxWait=2000 وtimeout=5000.
+// على CI (run 50475388964) فشل سباق السداد 5×متزامن كاملاً (0 فائز) لأن
+// المعاملات المتزامنة تجاوزت maxWait/timeout على قرص الـrunner البطيء —
+// والمستخدم الحقيقي على وسيط تخزين بطيء يمر بنفس المصير. رفع صريح:
+// نفس فلسفة hardenSqlite (WAL + busy_timeout) — تحمّل IO بطيء، لا تغيير
+// في الدلالات (الاستحواذ الذرّي updateMany هو حكم السباق الحقيقي).
+const TX_BUDGET = { maxWait: 10_000, timeout: 20_000 } as const;
+
+// ═══ SEC-RACE (CI-FIX) — قفل تسلسلي لكل حجز (سيادة أحادية النسخة) ═══
+// الاستحواذ الذرّي (updateMany حيث pending/none) هو حكم السباق عبر
+// النسخ المتعددة، لكن داخل النسخة الواحدة تتراكم المعاملات المتزامنة
+// على قفل الكاتب الوحيد في SQLite فتنفد ميزانية maxWait/timeout فوق
+// قبل أن يصل أي طلب إلى حكمه. القفل الداخلي يسلسل الوصول لكل حجز:
+// الفائز ينفّذ بلا مزاحمة، والخاسرون يصلون إلى الحالة الجديدة فيقرؤون
+// 400 نظيف. خريطة وعد قياسية بلا اعتماد خارجي — نفس مبدأ rate-limiter.
+const bookingLocks = new Map<string, Promise<void>>();
+
+export function withBookingLock<T>(bookingId: string, fn: () => Promise<T>): Promise<T> {
+  const prev = bookingLocks.get(bookingId) ?? Promise.resolve();
+  const task = prev.catch(() => undefined).then(fn);
+  const chained = task.then(
+    () => undefined,
+    () => undefined
+  );
+  bookingLocks.set(bookingId, chained);
+  void chained.then(() => {
+    if (bookingLocks.get(bookingId) === chained) bookingLocks.delete(bookingId);
+  });
+  return task;
+}
+
 export const VALID_TRANSITIONS: Record<string, string[]> = {
   pending: ["confirmed"],
   confirmed: ["active"],
@@ -189,7 +221,15 @@ export type ChargeOutcome =
  * تُستدعى من مسار /pay ومن تجديد الكراء المتكرر (درس PayRent —
  * تحصيل الدورات الدورية منتج بحد ذاته) — لا منطق مالي مكرر.
  */
-export async function chargeBookingFromWallet(
+/** SEC-RACE (CI-FIX): المدخل العام للسداد — تحت قفل الحجز التسلسلي. */
+export function chargeBookingFromWallet(
+  userId: string,
+  bookingId: string
+): Promise<ChargeOutcome> {
+  return withBookingLock(bookingId, () => chargeBookingFromWalletInner(userId, bookingId));
+}
+
+async function chargeBookingFromWalletInner(
   userId: string,
   bookingId: string
 ): Promise<ChargeOutcome> {
@@ -335,7 +375,7 @@ export async function chargeBookingFromWallet(
       });
 
       return { payment };
-    });
+    }, TX_BUDGET);
 
     // توليد العقد خارج المعاملة (عملية قراءة صافية — آمنة)
     const contract = await ensureContract(booking.id).catch(() => null);
@@ -835,7 +875,7 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
     }
 
     return { refundAmount, depositHeld };
-    });
+    }, TX_BUDGET);
   } catch (e) {
     if (e instanceof Error && e.message === "BOOKING_ALREADY_SETTLED") {
       return json(
@@ -1038,7 +1078,7 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
     }
 
     return { updatedBooking, payoutRecord };
-    });
+    }, TX_BUDGET);
   } catch (e) {
     if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
       return json(
@@ -1162,7 +1202,7 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
         message: `تم استرداد ${refundAmount.toLocaleString("ar-DZ")} دج كاملة إلى محفظتك بقرار إداري (${reason}).`,
       },
     });
-    });
+    }, TX_BUDGET);
   } catch (e) {
     if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
       return json(
