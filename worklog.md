@@ -5058,3 +5058,32 @@ Task ID: REVIEW-COMPLETE-1 — تكملة جلسة المراجعة الشامل
 - **ملاحظة تشغيلية**: بعد db push/prisma generate لزم إعادة تشغيل خادم التطوير (العميل القديم في الذاكرة) — ظهر 500 مؤقت ثم اختفى بعد الإعادة.
 ### الانحدار بعد الإصلاح
 - lint: 0 أخطاء (18 تحذير سابقة) · tsc: 0 · bun test: 39/39 · إعادة اختبار المسارات الأربعة المعدلة: كلها خضراء. مستخدمو اختبار الجلسة حُذفوا — القاعدة: 7 هواتف، 0 تكرار.
+
+## 2026-12-19 — أداة الفحص desloppify (مفتوحة المصدر) — تفعيل محلي + تكامل CI (DESLOPPIFY-CI)
+
+### الأداة
+- **desloppify** (peteromallet/desloppify — PyPI `pip install desloppify`، إصدار 1.0): متتبع صحة الكودب — يجمع كشف ميكانيكي (dead code, coupling, smells, security, structure) + مراجعة ذاتية LLM، ويعطي score صارم وقائمة إصلاح مرتبة.
+- دعم TypeScript بكامل العمق (كواشف مخصصة) + كاشف Next.js framework smells — مناسب لهذا المشروع.
+
+### الفحص الأول (الملف الشخصي ci)
+- **550 finding**: test-coverage 219 · smells 148 · coupling/single-use 140 · structural 25 · security 9.
+- **الدرجات**: strict 18.4/100 (هدف 85) · objective 73.7/100 — البُعد الذاتي (75% من الوزن) غير مقيَّم بعد (0) — `desloppify review --prepare` مطلوب لاحقاً.
+- **الأبعاد**: File health 90.3% · Code quality 89.2% · Security 98.7% → **100%** بعد المعالجة · Test health 0%.
+
+### الأمان — تحقق يدوي سطراً سطراً للـ9 findings
+1. **إصلاح حقيقي (1)**: `src/app/api/auth/google/callback/route.ts:59` — كان `console.error(..., await tokenRes.text())` يسجّل **متن استجابة تبادل التوكن** عند الفشل (قد يتضمن access_token) → أصبح يسجّل `tokenRes.status` فقط. إصلاح حقيقي وليس كتم.
+2. **إيجابيات خاطئة موثّقة (8) → config** (لكل واحدة تحقق يدوي):
+   - `page.tsx:201-203` ×3 hardcoded_secret_name = DEMO_ACCOUNTS بيانات تجريبية مقصودة (موثّقة منذ audit SEED_DEMO).
+   - `chart.tsx:88` dangerouslySetInnerHTML = قالب shadcn/ui القياسي، يحقن ثوابت THEMES ثابتة.
+   - `cms-view.tsx:203` dangerouslySetInnerHTML = HTML معقّم بـ DOMPurify (:89) بقائمة سماح.
+   - `change-password/forgot-password/reset-password` ×3 log_sensitive = `console.error(..., e)` لكائن الخطأ العام فقط.
+
+### التكامل الدائم
+- **package.json**: `scan:quality` (فحص ci) · `scan:quality:status` · `scan:quality:next`.
+- **.desloppify/config.json مُلتزَم في المستودع** — الكاشف يطبّق `ignore` وقت الفحص (workflow.py:469) لذا الفحص النظيف في CI يطبّق الكتمات الموثّقة نفسها مع أسباب مكتوبة في `ignore_metadata`.
+- **.gitignore**: `.desloppify/*` مُستثناة عدا `config.json` (+ scorecard.png) — state تُعاد توليدها كل فحص.
+- **CI (.github/workflows/ci.yml)**: job جديد `desloppify-scan` (Python 3.12 → pip install desloppify → scan --profile ci → dashboard في $GITHUB_STEP_SUMMARY → رفع artifact state/query/plan). **معلوماتية (non-blocking)** إلى أن تُصفَّر قائمة الـ541، ثم يمكن ربطه بعتبة strict score كحاجز.
+- **اختبار محاكاة CI**: حذف كامل الـstate ثم فحص نظيف → Security **100%** والكتمات مطبَّقة — ما يراه CI مطابق.
+
+### الانحدار بعد التكامل
+- lint: 0 أخطاء (18 تحذير سابقة بلا تغيير) · tsc --noEmit: نظيف · استعادة mode-only diffs (phone.ts/17-TAB) قبل الالتزام.

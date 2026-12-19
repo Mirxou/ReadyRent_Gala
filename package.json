@@ -2,7 +2,7 @@
   "name": "standard-rent",
   "version": "0.1.0",
   "private": true,
-  "description": "STANDARD \u2014 \u0647\u0646\u0627 \u0627\u0644\u0623\u0635\u0648\u0644 \u0628\u0636\u0645\u0627\u0646 \u0631\u0642\u0645\u064a (\u0643\u0631\u0627\u0621 + \u0628\u064a\u0639)",
+  "description": "STANDARD — هنا الأصول بضمان رقمي (كراء + بيع)",
   "scripts": {
     "dev": "bash scripts/pg-up.sh && next dev -p 3000 --turbopack",
     "build": "next build",
@@ -14,7 +14,10 @@
     "db:push": "prisma db push",
     "db:seed": "bun prisma db seed",
     "db:studio": "prisma studio",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "scan:quality": "desloppify --lang typescript scan --profile ci --no-badge",
+    "scan:quality:status": "desloppify status",
+    "scan:quality:next": "desloppify next"
   },
   "dependencies": {
     "@chargily/chargily-pay": "^2.1.0",

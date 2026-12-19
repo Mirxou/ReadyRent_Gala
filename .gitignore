@@ -85,3 +85,9 @@ db/*.db-shm
 db/*.db-wal
 db/custom.db.bak*
 db/custom.db-wal.bak
+
+# desloppify scan state (regenerated per run) — config.json is committed
+# so CI fresh scans apply the same verified false-positive ignores.
+.desloppify/*
+!.desloppify/config.json
+scorecard.png

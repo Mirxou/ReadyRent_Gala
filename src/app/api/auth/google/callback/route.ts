@@ -56,7 +56,8 @@ export async function GET(req: NextRequest) {
       }),
     });
     if (!tokenRes.ok) {
-      console.error("google token exchange failed:", await tokenRes.text().catch(() => "?"));
+      // لا نسجّل متن الاستجابة — قد يتضمن access_token في بعض أنماط الفشل.
+      console.error("google token exchange failed with status:", tokenRes.status);
       return fail("google_token_failed");
     }
     const tokenJson = (await tokenRes.json()) as { access_token?: string };

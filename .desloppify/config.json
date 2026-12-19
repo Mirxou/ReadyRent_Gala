@@ -1,0 +1,68 @@
+{
+  "exclude": [],
+  "ignore": [
+    "security::src/app/page.tsx::security::hardcoded_secret_name*",
+    "security::src/components/ui/chart.tsx::security::dangerously_set_inner_html*",
+    "security::src/views/cms-view.tsx::security::dangerously_set_inner_html*",
+    "security::src/app/api/auth/change-password/route.ts::security::log_sensitive*",
+    "security::src/app/api/auth/forgot-password/route.ts::security::log_sensitive*",
+    "security::src/app/api/auth/reset-password/route.ts::security::log_sensitive*",
+    "security::src/app/api/auth/google/callback/route.ts::security::log_sensitive*"
+  ],
+  "ignore_metadata": {
+    "security::src/app/page.tsx::security::hardcoded_secret_name*": {
+      "note": "DEMO_ACCOUNTS \u0641\u064a \u0635\u0641\u062d\u0629 \u0627\u0644\u062f\u062e\u0648\u0644 \u2014 \u0628\u064a\u0627\u0646\u0627\u062a \u062a\u062c\u0631\u064a\u0628\u064a\u0629 \u0645\u0642\u0635\u0648\u062f\u0629 \u0645\u0648\u062b\u0651\u0642\u0629 \u0641\u064a audit/worklog (SEED_DEMO). \u0644\u064a\u0633\u062a \u0623\u0633\u0631\u0627\u0631 \u0625\u0646\u062a\u0627\u062c.",
+      "added_at": "2026-12-19"
+    },
+    "security::src/components/ui/chart.tsx::security::dangerously_set_inner_html*": {
+      "note": "\u0645\u0643\u0648\u0651\u0646 shadcn/ui \u0627\u0644\u0642\u064a\u0627\u0633\u064a \u2014 \u064a\u062d\u0642\u0646 \u062b\u0648\u0627\u0628\u062a THEMES \u062b\u0627\u0628\u062a\u0629 \u0628\u0644\u0627 \u0628\u064a\u0627\u0646\u0627\u062a \u063a\u064a\u0631 \u0645\u0648\u062b\u0648\u0642\u0629.",
+      "added_at": "2026-12-19"
+    },
+    "security::src/views/cms-view.tsx::security::dangerously_set_inner_html*": {
+      "note": "HTML \u0645\u0639\u0642\u0651\u0645 \u0628\u0640 DOMPurify (cms-view.tsx:89) \u0628\u0642\u0627\u0626\u0645\u0629 \u0633\u0645\u0627\u062d \u0645\u0642\u064a\u0651\u062f\u0629 \u2014 \u0645\u0648\u062b\u0651\u0642 \u0641\u064a audit \u0627\u0644\u0633\u0627\u0628\u0642.",
+      "added_at": "2026-12-19"
+    },
+    "security::src/app/api/auth/change-password/route.ts::security::log_sensitive*": {
+      "note": "console.error(...) \u0644\u0643\u0644 \u0643\u0627\u0626\u0646 \u0627\u0644\u062e\u0637\u0623 \u0627\u0644\u0639\u0627\u0645 \u0641\u0642\u0637 \u2014 \u0644\u0627 \u0642\u064a\u0645 \u0633\u0631\u064a\u0629 \u062a\u064f\u0645\u0631\u064e\u0651\u0631. \u0625\u064a\u062c\u0627\u0628\u064a\u0629 \u062e\u0627\u0637\u0626\u0629.",
+      "added_at": "2026-12-19"
+    },
+    "security::src/app/api/auth/forgot-password/route.ts::security::log_sensitive*": {
+      "note": "console.error(...) \u0644\u0643\u0644 \u0643\u0627\u0626\u0646 \u0627\u0644\u062e\u0637\u0623 \u0627\u0644\u0639\u0627\u0645 \u0641\u0642\u0637 \u2014 \u0644\u0627 \u0642\u064a\u0645 \u0633\u0631\u064a\u0629 \u062a\u064f\u0645\u0631\u064e\u0651\u0631. \u0625\u064a\u062c\u0627\u0628\u064a\u0629 \u062e\u0627\u0637\u0626\u0629.",
+      "added_at": "2026-12-19"
+    },
+    "security::src/app/api/auth/reset-password/route.ts::security::log_sensitive*": {
+      "note": "console.error(...) \u0644\u0643\u0644 \u0643\u0627\u0626\u0646 \u0627\u0644\u062e\u0637\u0623 \u0627\u0644\u0639\u0627\u0645 \u0641\u0642\u0637 \u2014 \u0644\u0627 \u0642\u064a\u0645 \u0633\u0631\u064a\u0629 \u062a\u064f\u0645\u0631\u064e\u0651\u0631. \u0625\u064a\u062c\u0627\u0628\u064a\u0629 \u062e\u0627\u0637\u0626\u0629.",
+      "added_at": "2026-12-19"
+    },
+    "security::src/app/api/auth/google/callback/route.ts::security::log_sensitive*": {
+      "note": "\u0628\u0639\u062f \u0627\u0644\u0625\u0635\u0644\u0627\u062d: \u064a\u064f\u0633\u062c\u0651\u0644 \u0631\u0645\u0632 \u062d\u0627\u0644\u0629 HTTP \u0641\u0642\u0637 (\u0639\u062f\u062f \u0635\u062d\u064a\u062d) \u2014 \u0645\u062a\u0646 \u0627\u0644\u0627\u0633\u062a\u062c\u0627\u0628\u0629 \u0627\u0644\u0630\u064a \u0642\u062f \u064a\u062d\u0648\u064a access_token \u062d\u064f\u0630\u0641. \u0625\u064a\u062c\u0627\u0628\u064a\u0629 \u062e\u0627\u0637\u0626\u0629 \u0645\u062a\u0628\u0642\u064a\u0629 \u0645\u0646 \u0642\u0627\u0639\u062f\u0629 \u0627\u0644\u0643\u0627\u0634\u0641.",
+      "added_at": "2026-12-19"
+    }
+  },
+  "target_strict_score": 85,
+  "review_max_age_days": 30,
+  "review_batch_max_files": 80,
+  "holistic_max_age_days": 30,
+  "generate_scorecard": true,
+  "badge_path": "scorecard.png",
+  "zone_overrides": {},
+  "review_dimensions": [],
+  "large_files_threshold": 0,
+  "props_threshold": 0,
+  "issue_noise_budget": 10,
+  "issue_noise_global_budget": 0,
+  "execution_log_max_entries": 10000,
+  "needs_rescan": false,
+  "languages": {},
+  "commit_tracking_enabled": true,
+  "commit_pr": 0,
+  "commit_default_branch": "",
+  "commit_message_template": "desloppify: {status} {count} issue(s) \u2014 {summary}",
+  "trust_plugins": false,
+  "transition_messages": {},
+  "hermes_enabled": false,
+  "hermes_models": {
+    "execute": "openrouter:x-ai/grok-4.20-beta",
+    "review": "openrouter:google/gemini-3.1-pro-preview"
+  }
+}

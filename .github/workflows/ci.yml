@@ -58,3 +58,39 @@ jobs:
           done
           echo "server did not become healthy"; exit 1
       - run: bun test tests/
+
+  # desloppify — فحص جودة الكود (dead code, smells, coupling, security).
+  # مهمة معلوماتية (non-blocking) إلى أن تُصفَّر قائمة الـ550 finding الحالية؛
+  # بعدئذ يمكن تحويلها إلى حاجز بواسطة عتبة strict score.
+  # .desloppify/config.json مُلتزَم في المستودع — الإيجابيات الخاطئة
+  # الموثّقة (بيانات تجريبية/قوالب shadcn/DOMPurify) تُطبَّق في كل فحص نظيف.
+  desloppify-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install desloppify
+      - name: Scan codebase quality
+        run: desloppify --lang typescript scan --profile ci --no-badge
+      - name: Publish quality dashboard
+        if: always()
+        run: |
+          {
+            echo "## desloppify — لوحة جودة الكود"
+            echo ""
+            echo '```'
+            desloppify status
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload scan state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desloppify-state
+          path: |
+            .desloppify/state-typescript.json
+            .desloppify/query.json
+            .desloppify/plan.json
+          if-no-files-found: warn
