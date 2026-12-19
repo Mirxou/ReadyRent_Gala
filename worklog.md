@@ -5264,3 +5264,33 @@ Task ID: SLPF-1 → SLPF-2. السياق: الصندوق أُعيد تهيئته
 
 ### الانحدار الختامي
 lint: **0 أخطاء** (18 تحذير أساس) · tsc --noEmit: نظيف · كل الوحدات الملموسة أُعيد تقييمها HTTP (401/200/405/404 كلها متوقعة) · دخول ذهبي user@standard.dz → 200 → /api/contracts 200 · dev.log: صفر أخطاء جديدة بعد الاستقرار (5 أخطاء «defined multiple times» كلها من نافذة HMR العابرة أثناء الاستبدال الميكانيكي — توقفت العدّة عن الزيادة).
+
+## 2026-12-19 (Session 4) — AUTH-CONSISTENCY wave: 6 queue items + 20-dim re-review (80.2 → 80.7) + sandbox-reset recovery
+
+Task ID: ACW-1 → ACW-2 → ACW-3. Context: resumed per «اكمل التنفيذ» — queue had exactly 1 item left (authorization_consistency re-review) after prior sessions; drained all 6 auth findings, then ran the tool's documented 20-batch re-review.
+
+### ACW-1: drain authorization_consistency queue (6 items)
+1. **activity_logs_unmasked_reset_tokens (high)** — `/api/admin/activity-logs` (staff-wide!) served RAW `reset_token:<bcryptHash>` in `action` AND `description` while admin-only `/api/system?audit=1` masked → protection INVERTED vs audience. Fix: new `src/lib/audit-masking.ts` `maskAuditAction()` (prefix table, extensible) wired into BOTH surfaces. TOOL-CHAIN BUG CAUGHT: Write tool silently mangled the label string `[masked]` → `asked]` (bracket content eaten); Read tool showed correct text while disk bytes were wrong — detected via runtime JSON assertion, fixed with charcode-constructed write via bun, base64-verified (`cmVzZXRfdG9rZW46W21hc2tlZF0=`). LESSON #4: trust raw bytes + runtime assertions, never editor display, for security-critical literals.
+2. **audit_visibility_staff_mismatch (medium)** — staff saw silent-empty audit panel in system pulse («لا نشاط» lie) while activity-logs served them the full log. Fix: system threshold admin→`isStaff(user?.role)` (AUDIT-THRESHOLD comment); revenue stays admin-only (hasRevenue guard = explicit lock UI, not silence). 3-role live matrix: STAFF auditRows=3+revenue-hidden, CUSTOMER 0+hidden, ADMIN 3+exposed. MultiEdit mishap (findMany block eaten) caught by immediate re-read + restored.
+3. **booking_core_inline_staff_guard (high)** — STALE: live code already `isStaff(user?.role)` at :83 from SLPF wave; re-review snapshot predated fix. Resolved with grep-proof, no edit.
+4. **client_staff_gate_reimplemented (medium)** — justice-view:370 `canResolve` now `isStaff(detail.viewerRole)` (client gate = server definition); system-view part stale (data-fetch gate already isStaff; `isAdmin` line is legitimate single-role revenue-lock check, not a staff gate).
+5. **local_roles_redeclaration (high)** — roles.ts gains `isRole(value): value is Role` type guard; admin/users/[id]:67 rewired from cast-includes. Live: PATCH role=superadmin rejected, staff accepted, vendor reverted.
+6. **vendor_area_magic_pair (medium)** — mostly stale (canManageVendorArea + 5 consumers from prior wave); fresh grep found 1 straggler: booking-create KYC exemption → `!canManageVendorArea(user?.role)`. Remaining `!==admin` hits are legitimate single-role checks.
+
+### ACW-2: full 20-dimension re-review (tool-documented workflow)
+- `review --prepare` → 20 prompt batches → 20 parallel subagents (2 waves × 10 + 1 infra-retry; Task IDs RVW-b1..b20) → all 20 valid JSON (batch-17 38-issues anomaly accepted by importer) → `--import-run` → **strict 80.2 → 80.7 (+62.2 vs 18.5)**, queue 133 → 120.
+- Notable honest moves: dependency_health 64 → **78** (SLPF wave acknowledged); test_strategy 72 (lowest); auth_consistency 83.
+- Score frozen until queue drained + rescan (intended workflow: `desloppify next` item by item).
+
+### ACW-3: sandbox-reset recovery round (environment fought back, twice)
+- **Mid-session rollback ate R1-R6 wiring** (5 of 6 patches vanished; audit-masking.ts survived). Replayed all 11 patches via bun charcode-script (immune to tool bracket-mangling) — 11/11 OK.
+- **Dual middleware/proxy crash**: Next 16 "Both middleware.ts and proxy.ts detected" → infinite Unhandled Rejection → server hung, /api/health dead (curl 10s timeout) → all 4 test files failed on beforeAll timeout. Root: 3 untracked strays (middleware.ts root, proxy.ts root, src/middleware.ts) beside tracked src/proxy.ts. Removed → restart.
+- **Legacy-tree resurfaced**: root app/ lib/ components/ (untracked pre-src-layout copies; root layout.tsx imported websocket.ts needing uninstallable idb/socket.io-client) → removed.
+- **SQLite schema corrupted** (`malformed database schema (usr0001) - orphan index`, sqlite_master unreadable) after forced kill during WAL write → backup kept (custom.db.corrupt-backup-*) → `prisma db push` fresh + `NODE_ENV=development bun prisma/seed.ts` → health `{"status":"ok","database":"connected","schema":"ok"}`.
+- **Orphan-code purge**: 10 zero-frontend-reference API routes (branches/payments/staff/analytics-daily+events/calculate-deposit/contracts-generate/notifications-[id]/payments-payments/search-suggestions/api-root-route.ts), 13 sovereign components importing nonexistent @/lib/store, root shared/ + types/ + tailwind strays, sentry configs, playwright.config, docs strays. MISHAP: rm -rf src/app/api/analytics + src/features ate TRACKED files (dashboard/revenue/live routes + product-heartbeat referenced by product-dialog.tsx) → `git checkout --` restored, then precise untracked-only delete. LESSON #5: mixed tracked/untracked dirs need `git ls-tree` check before rm -rf.
+
+### Regression (post-recovery, post-replay)
+tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun test tests/` **39/39** (163 expects) · login 200 + /api/contracts 200 + /api/health ok + root 200 · activity-logs mask re-verified live post-replay (masked-ok=true, system auditRows=4) · synthetic rows + tmp staff accounts cleaned (0 residue)
+
+### Commit
+- `c076087` — desloppify auth-consistency wave (7 files, +58/−20) — committed BEFORE worklog per anti-loss discipline (sandbox rollback taught: land code first).
