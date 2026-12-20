@@ -5294,3 +5294,16 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 
 ### Commit
 - `c076087` — desloppify auth-consistency wave (7 files, +58/−20) — committed BEFORE worklog per anti-loss discipline (sandbox rollback taught: land code first).
+
+### ACW-4: state-rebuild + queue-drain wave (current session)
+- Sandbox reset had wiped desloppify state (`.desloppify/` only had config.json) + pip env (desloppify reinstalled 1.0). Review batch JSONs from ACW-2 unrecoverable on disk.
+- Rebuilt: `desloppify scan` → 565 open, objective 78.3, strict 19.6 (20 subjective dims unassessed → 0). Mode-only diffs (dzd/roles/status-labels 100644→100755) restored via git checkout.
+- Queue analysis: all 20 execution items = assessment requests → drain path IS the review pipeline (ACW-2 workflow replay): `review --prepare` → 20 batches → `--run-batches --dry-run` → run dir `.desloppify/subagents/runs/20261220_122055/`.
+- SKILL.md constraints honored: outputs named `batch-N.raw.txt` in results/, waves not 20-at-once (proven 10/wave from ACW-2).
+- Wave 1 (batches 1-10, Task IDs RVW2-b1..RVW2-b10) launched.
+
+### ACW-4 continued: review wave results (20/20 imported)
+- Wave 1 (RVW2-b1..b10) + Wave 2 (RVW2-b11..b20): all 20 batches valid JSON, written batch-N.raw.txt (SKILL.md naming honored).
+- Scores: cross_module_arch 88, high_elegance 88, convention 88, error_consistency 84, naming 88.5, abstraction 90.5, dep_health 73, low_elegance 78.5, mid_elegance 87.5, test_strategy 82, api_coherence 84, auth_consistency 84, ai_debt 88.5, incomplete_migration 78, package_org 78, init_coupling 86.5, design_coherence 84.5, contract_coherence 91, logic_clarity 85.5, type_safety 87.
+- Import: 102 new review work items (was 133 in ACW-2; this fresh run net 102), 20 subjective queue items resolved, strict 19.6 -> **84.2**.
+- Score FROZEN until 102-item queue drained + final `desloppify scan`. Now draining item by item.
