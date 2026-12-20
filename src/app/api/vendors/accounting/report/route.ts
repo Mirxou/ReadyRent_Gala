@@ -1,4 +1,4 @@
-import { canManageVendorArea } from "@/lib/roles";
+import { canManageVendorArea, isAdmin } from "@/lib/roles";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
     }
 
     let vendor = await db.vendor.findFirst({ where: { userId: user.id } });
-    if (!vendor && user.role === "admin") {
+    if (!vendor && isAdmin(user.role)) {
       vendor = await db.vendor.findFirst({ orderBy: { trustScore: "desc" } });
     }
     if (!vendor) {

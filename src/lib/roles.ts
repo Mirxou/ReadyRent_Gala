@@ -14,6 +14,11 @@ export const STAFF_ROLES = ["admin", "staff"] as const;
 /** من يدير الكتالوج: الطاقم الإداري + البائع صاحب المتجر. */
 export const CATALOG_MANAGER_ROLES = ["admin", "staff", "vendor"] as const;
 
+/** الإدارة الحصرية (admin فقط — أدنى من الطاقم أدنى سلمياً من الإدارة). */
+export function isAdmin(role: string | null | undefined): boolean {
+  return role === "admin";
+}
+
 export function isStaff(role: string | null | undefined): boolean {
   return (STAFF_ROLES as readonly string[]).includes(role ?? "");
 }

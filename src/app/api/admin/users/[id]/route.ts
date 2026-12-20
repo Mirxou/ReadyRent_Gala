@@ -13,7 +13,7 @@ import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
  * ويُخطَر المستخدم المتأثر عند تغيير الدور.
  */
 
-import { isRole } from "@/lib/roles";
+import { isRole, isAdmin } from "@/lib/roles";
 
 export async function PATCH(
   req: NextRequest,
@@ -24,7 +24,7 @@ export async function PATCH(
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin") {
+    if (!isAdmin(user.role)) {
       return NextResponse.json(
         { error: "هذا الإجراء مخصّص للمدير فقط" },
         { status: 403 }

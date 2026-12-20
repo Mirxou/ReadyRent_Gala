@@ -20,8 +20,8 @@ export async function GET(req: NextRequest) {
       if (!user) {
         return NextResponse.json({ error: "سجّل الدخول لعرض طابور الإشراف" }, { status: 401 });
       }
-      const isAdmin = isStaff(user.role);
-      if (isAdmin) {
+      const staffViewer = isStaff(user.role);
+      if (staffViewer) {
         const pending = await db.review.findMany({
           where: { status: "pending" },
           orderBy: { createdAt: "asc" },

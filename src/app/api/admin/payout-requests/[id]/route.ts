@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { checkAdminMutationRateLimit } from "@/lib/rate-limiter";
+import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
+import { isAdmin } from "@/lib/roles";
 
 /**
  * PATCH /api/admin/payout-requests/[id] — صمّام خروج النقود من جهة الإدارة
@@ -42,7 +43,7 @@ export async function PATCH(
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin") {
+    if (!isAdmin(user.role)) {
       return NextResponse.json(
         { error: "هذا الإجراء مخصّص للمدير فقط" },
         { status: 403 }
@@ -126,6 +127,18 @@ export async function PATCH(
         { status: 409 }
       );
     }
+
+    // تدقيق مركزي: قرار الإدارة على طلب السحب (بنمط admin/users)
+    await db.activityLog
+      .create({
+        data: {
+          userId: user.id,
+          action: `admin_payout_${action}`,
+          target: `payout_request:${id}`,
+          ip: getClientIp(req),
+        },
+      })
+      .catch(() => {});
 
     // ── إشعار صاحب الطلب (بدل بريد المانح — انحراف موثّق أعلاه) ──
     const amountLabel = formatDZD(payoutRequest.amount);

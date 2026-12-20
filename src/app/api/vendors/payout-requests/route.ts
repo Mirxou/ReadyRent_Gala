@@ -1,4 +1,4 @@
-import { canManageVendorArea } from "@/lib/roles";
+import { canManageVendorArea, isAdmin } from "@/lib/roles";
 import { formatDZD } from "@/lib/dzd";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
@@ -78,7 +78,7 @@ export async function GET(req: NextRequest) {
       where: { userId: user.id },
       select: { id: true, nameAr: true },
     });
-    if (!vendor && user.role === "admin") {
+    if (!vendor && isAdmin(user.role)) {
       vendor = await db.vendor.findFirst({
         orderBy: { trustScore: "desc" },
         select: { id: true, nameAr: true },

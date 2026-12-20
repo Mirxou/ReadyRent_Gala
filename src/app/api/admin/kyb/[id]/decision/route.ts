@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { checkAdminMutationRateLimit } from "@/lib/rate-limiter";
+import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
+import { isAdmin } from "@/lib/roles";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/admin/kyb/[id]/decision — صمّام قرار توثيق الكيان
@@ -25,7 +26,7 @@ export async function POST(
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
     }
-    if (user.role !== "admin") {
+    if (!isAdmin(user.role)) {
       return NextResponse.json(
         { error: "هذا الإجراء مخصّص للمدير فقط" },
         { status: 403 }
@@ -97,6 +98,18 @@ export async function POST(
         { status: 409 }
       );
     }
+
+    // تدقيق مركزي: قرار الإدارة على توثيق الكيان (بنمط admin/users)
+    await db.activityLog
+      .create({
+        data: {
+          userId: user.id,
+          action: `admin_kyb_${action}`,
+          target: `kyb_submission:${id}`,
+          ip: getClientIp(req),
+        },
+      })
+      .catch(() => {});
 
     // ── الأثر الجانبي على المتجر (قبول فقط) ──
     if (action === "approve") {
