@@ -62,11 +62,7 @@ export async function PATCH(
     const action = body?.action as Action | undefined;
     const note = typeof body?.note === "string" ? body.note.trim() : "";
     const transferRef =
-      typeof body?.transferRef === "string"
-        ? body.transferRef.trim()
-        : typeof body?.transfer_ref === "string"
-          ? body.transfer_ref.trim()
-          : "";
+      typeof body?.transferRef === "string" ? body.transferRef.trim() : "";
 
     if (!action || !(action in ALLOWED_TRANSITIONS)) {
       return NextResponse.json(

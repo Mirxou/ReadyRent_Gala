@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { createVouch } from "@/lib/vouch";
 import { recomputeTrustScore } from "@/lib/trust-score";
 
 /** استخراج ملاحظات الفحص الذكي من aiAnalysis (JSON نصي). */
@@ -130,30 +131,23 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => null);
     const action = body?.action;
 
-    // تزكية عضو آخر (بوابة: نقاط الثقة)
+    // تزكية عضو آخر — نفس نواة /api/social/vouch (حرّاس وأثر موحّدون)
     if (action === "vouch") {
       const targetId = typeof body.targetId === "string" ? body.targetId : "";
-      if (!targetId || targetId === user.id) {
+      if (!targetId) {
         return NextResponse.json(
           { error: "عضو التزكية غير صالح" },
           { status: 400 }
         );
       }
-      const existing = await db.socialVouch.findUnique({
-        where: { senderId_receiverId: { senderId: user.id, receiverId: targetId } },
-      });
-      if (existing) {
+      const outcome = await createVouch(user.id, user.isVerified, targetId);
+      if (!outcome.ok) {
         return NextResponse.json(
-          { error: "سبق أن وكّدت هذا العضو" },
-          { status: 409 }
+          { error: outcome.error },
+          { status: outcome.status }
         );
       }
-      await db.socialVouch.create({
-        data: { senderId: user.id, receiverId: targetId },
-      });
-      // إعادة اشتقاق درجة الثقة المتزكّى (خوارزمية حتمية — لا زيادات يدوية)
-      const newScore = await recomputeTrustScore(targetId);
-      return NextResponse.json({ ok: true, trustScore: newScore });
+      return NextResponse.json({ ok: true, trustScore: outcome.trustScore });
     }
 
     // تصويت موثّق على طلب توثيق في قائمة المراجعة المجتمعية

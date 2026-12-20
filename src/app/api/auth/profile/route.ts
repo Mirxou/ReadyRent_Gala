@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-export async function PUT(req: NextRequest) {
+export async function PATCH(req: NextRequest) {
   try {
     const user = await getSessionUser(req);
     if (!user) {

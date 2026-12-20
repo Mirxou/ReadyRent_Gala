@@ -332,7 +332,7 @@ function AccountSection({ user }: { user: SessionUser }) {
     setProfileFlash(null);
     try {
       const res = await fetch("/api/auth/profile", {
-        method: "PUT",
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ firstName, lastName, phone, username }),
       });

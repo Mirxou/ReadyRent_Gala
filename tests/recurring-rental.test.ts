@@ -156,7 +156,7 @@ describe("الكراء المتكرر (درس PayRent): حجز → سداد → 
         feePayer: "vendor",
       },
     });
-    expect(r.status).toBe(200);
+    expect(r.status).toBe(201);
     firstBookingId = r.data.booking.id;
     expect(r.data.booking.status).toBe("pending");
     expect(r.data.quote.recurrence).toBe("weekly");
@@ -249,7 +249,7 @@ describe("الكراء المتكرر (درس PayRent): حجز → سداد → 
         endDate: datePlus(startDate, 103),
       },
     });
-    expect(create.status).toBe(200);
+    expect(create.status).toBe(201);
     const r = await api<{ code?: string }>(
       "POST",
       `/api/bookings/${create.data.booking.id}/renew`,

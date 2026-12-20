@@ -37,14 +37,11 @@ const SYSTEM_PROMPT =
 const VLM_TIMEOUT_MS = 45_000;
 
 /**
- * تحليل صورة هوية (data URL base64) عبر نموذج الرؤية.
- * آمنة الفشل: أي خطأ → verdict "review" (لا يحجب المستخدم).
- */
-/**
- * نواة الفحص البصري المشتركة — الأختان (هوية/وثيقة أعمال) تفرقان فقط
- * في: المطالبة، نص الفشل الآمن، وسياق السجل (درس kyc_vlm_twin_functions:
- * جسمانا متطابقان ~55 سطراً يتشعّبان في ثلاثة رموز فقط). خطأ/مهلة
- * واحدة → verdict "review" آمن الفشل (لا يحجب المستخدم).
+ * نواة الفحص البصري المشتركة (صورة هوية أو وثيقة أعمال، data URL
+ * base64) — الأختان تفرقان فقط في: المطالبة، نص الفشل الآمن، وسياق
+ * السجل (درس kyc_vlm_twin_functions: جسمانا متطابقان ~55 سطراً
+ * يتشعّبان في ثلاثة رموز فقط). خطأ/مهلة واحدة → verdict "review"
+ * آمن الفشل (لا يحجب المستخدم).
  */
 async function runVlmDocAnalysis(
   prompt: string,
@@ -195,5 +192,3 @@ const KYB_DOC_PROMPT =
   "Reply with ONLY a JSON object: " +
   '{"score": <0-100 integer>, "verdict": "pass"|"review"|"fail", "findings": [<up to 3 short strings>]}. ' +
   "Findings must be short and in Arabic.";
-
-/** تحليل وثيقة أعمال (data URL base64) — آمن الفشل كالأخت. */

@@ -67,7 +67,7 @@ describe("المسار الذهبي: دخول → حجز → محفظة → ضم
         notes: "اختبار المسار الذهبي الآلي",
       },
     });
-    expect(r.status).toBe(200);
+    expect(r.status).toBe(201);
     expect(r.data.booking.status).toBe("pending");
     expect(r.data.booking.escrowStatus).toBe("none");
     bookingId = r.data.booking.id;

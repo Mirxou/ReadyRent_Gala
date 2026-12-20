@@ -574,7 +574,7 @@ export function VendorView({
       };
       const res = editingProductId
         ? await fetch(`/api/products/admin/${editingProductId}`, {
-            method: "PUT",
+            method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
           })

@@ -91,7 +91,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
   }
 }
 
-export async function PUT(req: NextRequest, ctx: RouteCtx) {
+export async function PATCH(req: NextRequest, ctx: RouteCtx) {
   try {
     const user = await getSessionUser(req);
     if (!user) {

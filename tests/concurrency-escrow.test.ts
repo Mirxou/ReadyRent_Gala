@@ -76,7 +76,7 @@ async function createPaidBooking(): Promise<{
         notes: "اختبار سباق التزامن — SEC-RACE P0-2",
       },
     });
-    if (res.status === 200) {
+    if (res.status === 201) {
       booking = res;
       bookingId = (res.data as { booking: { id: string } }).booking.id;
       quoteCharge = (res.data as { quote: { charge: number } }).quote.charge;
@@ -178,7 +178,7 @@ describe("SEC-RACE P0-2: سباق التزامن على مسارات الضما�
         },
       }
     );
-    expect(booking.status).toBe(200);
+    expect(booking.status).toBe(201);
     const bookingId = booking.data.booking.id;
 
     const topupAmount = booking.data.quote.charge * 3 + 5000;
@@ -280,7 +280,7 @@ describe("SEC-RACE P0-2: سباق التزامن على مسارات الضما�
           notes: "اختبار حارس الدفع — P0-5",
         },
       });
-      if (res.status === 200) {
+      if (res.status === 201) {
         bookingId = res.data.booking.id;
         break;
       }

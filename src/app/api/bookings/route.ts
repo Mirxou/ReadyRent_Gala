@@ -170,11 +170,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({
-      booking: result.booking,
-      quote: result.quote,
-      nextStep: "pay",
-    });
+    return NextResponse.json(
+      {
+        booking: result.booking,
+        quote: result.quote,
+        nextStep: "pay",
+      },
+      { status: 201 }
+    );
   } catch (e) {
     console.error("booking POST error:", e);
     return NextResponse.json(

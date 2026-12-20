@@ -128,8 +128,13 @@ export async function pickCheapestRentalProduct(): Promise<RentalProduct> {
  * زوج تواريخ مستقبلي فريد لكل جلسة (2028) — يمنع تعارض بقايا
  * جلسات فاشلة سابقة على نفس المنتج (حجز confirmed غير محرر).
  */
+let pairCursor = Math.floor(Math.random() * 200); // بداية عشوائية للجلسة
 export function futureDatePair(): { startDate: string; endDate: string } {
-  const dayOffset = Math.floor(Math.random() * 280) + 1;
+  // مؤشر تزايدّي فريد داخل العملية — الملفات المتزامنة لا تتقاسم
+  // نفس اليوم أبداً (كانت العشوائية الخالصة تصادم ~27% بلفريز
+  // من 280 يوماً وتُسقط ملفاً كاملاً بتعارض تواريخ).
+  pairCursor += 1;
+  const dayOffset = pairCursor;
   const start = new Date(Date.UTC(2028, 0, 1) + dayOffset * 86_400_000);
   const end = new Date(start.getTime() + 86_400_000);
   const iso = (d: Date) => d.toISOString().slice(0, 10);

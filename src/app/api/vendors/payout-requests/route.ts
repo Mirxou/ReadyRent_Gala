@@ -190,13 +190,11 @@ export async function POST(req: NextRequest) {
     const amount = Number(body?.amount);
     const method = body?.method;
 
-    // الوجهة: حقل واحد (destination) أو الزوج الكامل من القديم
-    // (account_name + account_number) — كلاهما مقبول.
+    // الوجهة: حقل واحد (destination) — camelCase حصراً (بدون قيود
+    // snake_case القديمة: لا مرسل ولا اختبار يرسلها).
     const rawDestination =
-      (typeof body?.destination === "string" ? body.destination : "") ||
-      (typeof body?.account_number === "string" ? body.account_number : "");
-    const providedAccountName =
-      typeof body?.account_name === "string" ? body.account_name.trim() : "";
+      typeof body?.destination === "string" ? body.destination : "";
+    const providedAccountName = "";
 
     // ── التحقق من المدخلات ──
     if (!Number.isInteger(amount) || amount < MIN_PAYOUT_AMOUNT) {

@@ -154,8 +154,11 @@ export async function PATCH(
         product: { select: { id: true, pricePerDay: true, depositAmount: true, isAvailable: true } },
       },
     });
-    if (!booking || booking.userId !== user.id) {
+    if (!booking) {
       return NextResponse.json({ error: "الحجز غير موجود" }, { status: 404 });
+    }
+    if (booking.userId !== user.id) {
+      return NextResponse.json({ error: "غير مصرّح بالوصول لهذا الحجز" }, { status: 403 });
     }
     if (booking.status !== "pending") {
       return NextResponse.json(
@@ -177,8 +180,9 @@ export async function PATCH(
       );
     }
 
-    const startDate = body.startDate ?? body.start_date;
-    const endDate = body.endDate ?? body.end_date;
+    // العقد house: camelCase حصراً (بدون قيود snake_case قديمة — لا مرسل).
+    const startDate = body.startDate;
+    const endDate = body.endDate;
     const quantity = body.quantity;
     const wantsSchedule = startDate !== undefined || endDate !== undefined || quantity !== undefined;
 
