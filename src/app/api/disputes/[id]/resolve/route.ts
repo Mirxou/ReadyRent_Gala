@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
 import { checkEscrowRateLimit } from "@/lib/rate-limiter";
+import { findVendorUserId } from "@/lib/disputes";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/resolve — الفصل في نزاع (إدارة فقط)
@@ -20,19 +21,6 @@ const RESOLVABLE_STATUSES = ["filed", "under_review", "mediation", "appealed"];
 const MAX_NOTE = 500;
 
 /** مستخدم البائع المالك لمنتج الحجز (لإشعاره بالفصل). */
-async function findVendorUserId(productId: string | null) {
-  if (!productId) return null;
-  const product = await db.product.findUnique({
-    where: { id: productId },
-    select: { vendorId: true },
-  });
-  if (!product?.vendorId) return null;
-  const vendor = await db.vendor.findUnique({
-    where: { id: product.vendorId },
-    select: { userId: true },
-  });
-  return vendor?.userId ?? null;
-}
 
 /** POST — إدارة فقط (admin/staff) + حد الضمان. */
 export async function POST(

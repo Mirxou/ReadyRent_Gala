@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { resolveDisputeViewerRole } from "@/lib/booking-core";
+import { findVendorUserId } from "@/lib/disputes";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/messages — إضافة رسالة إلى نزاع
@@ -14,19 +15,6 @@ import { resolveDisputeViewerRole } from "@/lib/booking-core";
 const MAX_CONTENT = 2000;
 
 /** مستخدم البائع المالك لمنتج الحجز (لإشعار الطرف المقابل). */
-async function findVendorUserId(productId: string | null) {
-  if (!productId) return null;
-  const product = await db.product.findUnique({
-    where: { id: productId },
-    select: { vendorId: true },
-  });
-  if (!product?.vendorId) return null;
-  const vendor = await db.vendor.findUnique({
-    where: { id: product.vendorId },
-    select: { userId: true },
-  });
-  return vendor?.userId ?? null;
-}
 
 /** POST — طرف النزاع فقط (صاحبه / بائع المنتج / إدارة). */
 export async function POST(

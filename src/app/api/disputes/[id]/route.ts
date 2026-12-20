@@ -23,20 +23,9 @@ const CLAIM_LABELS: Record<string, string> = {
 };
 
 import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
+import { findVendorForDispute } from "@/lib/disputes";
 
 /** استخراج البائع المالك لمنتج الحجز (سلسلة product → vendor). */
-async function findVendorForBooking(productId: string | null) {
-  if (!productId) return null;
-  const product = await db.product.findUnique({
-    where: { id: productId },
-    select: { vendorId: true },
-  });
-  if (!product?.vendorId) return null;
-  return db.vendor.findUnique({
-    where: { id: product.vendorId },
-    select: { userId: true, nameAr: true, name: true, isVerified: true },
-  });
-}
 
 const displayName = (u: {
   username: string | null;
@@ -89,7 +78,7 @@ export async function GET(
       );
     }
 
-    const vendor = await findVendorForBooking(dispute.booking?.productId ?? null);
+    const vendor = await findVendorForDispute(dispute.booking?.productId ?? null);
 
     // أسماء مرسلي الرسائل (رسائل النظام بلا مرسل)
     const senderIds = [
