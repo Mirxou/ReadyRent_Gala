@@ -87,7 +87,7 @@ export async function PUT(req: NextRequest) {
     }
     const b = body as Record<string, unknown>;
 
-    // ── استخراج الحقول (camelCase أو snake_case كما في المانح) ──
+    // ── استخراج الحقول (camelCase فقط — الواجهة ترسل camelCase) ──
     const firstName =
       typeof b.firstName === "string" ? b.firstName.trim() : undefined;
     const lastName =

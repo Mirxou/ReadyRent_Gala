@@ -5308,3 +5308,12 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - Import: 102 new review work items (was 133 in ACW-2; this fresh run net 102), 20 subjective queue items resolved, strict 19.6 -> **84.2**.
 - Score FROZEN until 102-item queue drained + final `desloppify scan`. Now draining item by item.
 - Wave 1 DONE (commit 7dc0107): toast ecosystem purge (4 files + layout + 4 deps), tailwind v3 config + animate plugin removed, postcss/browserslist→dev, @serwist overrides purged, zustand/tanstack/rio removed, ghost dirs (src/server, src/features) purged (heartbeat→components), useBodyScrollLock→hooks/ (4 importers), formatDZD facade killed (2 direct + 12 views rewired, 4 facade re-exports removed). Regression: tsc 0 / lint 0 errors / 39/39. Queue 102→79 resolved via reorder-top + attested resolve (23 items).
+- Waves 2-3 progress (all committed, tsc 0 / lint 0 / 39/39 after each):
+  * 2a booking_core_http_domain_split + request_reauth_at_core_seam (f64dcf5): 4 wrappers -> userId-based outcome-union cores; payBookingFromWallet deleted; 5 routes + vendors dashboard own session/shaping.
+  * 2b find_vendor_user_id_triplicated: src/lib/disputes.ts single source, 3 routes rewired.
+  * 2c kyc_vlm_twin_functions: runVlmDocAnalysis core, twins -> wrappers.
+  * 2d trust_weights + rating_aggregation cluster (5 items): getVendorRatingStats in trust engine; social/score routes + engine consume it; weights literal -> TRUST_WEIGHTS.
+  * 2e creation_status_split_201_vs_200: 13 POSTs -> 201 (auth/resolve/webhook kept 200 deliberately); test contracts updated in lockstep; NOTE: bulk patcher corrupted reviews/route.ts doc comment (regex crossed comment boundary) — fixed in 3b; cleaned 2 orphaned pending bookings (test residue caused DATE_CONFLICT 409).
+  * 3a lib_result_shape_fragmentation: ChargilyCheckoutResult -> house discriminated union; AGENTS.md declares house outcome convention.
+  * 3b mixed_resource_addressing_styles: PATCH /api/reviews/[id] created (id-in-path), recalcProductRating -> lib/reviews.ts, vendor-view rewired, addressing rule documented; reviews POST -> 201.
+- Resolved so far: 23 (wave1) + 2 + 1 + 1 + 5 + 1 + 1 + 1 = 35. Queue ~67.
