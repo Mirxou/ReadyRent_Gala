@@ -125,12 +125,12 @@ export async function POST(req: NextRequest) {
       failureUrl: `${baseUrl}/checkout?status=failed&payment_id=${payment.id}`,
     });
 
-    if (!result.success) {
+    if (!result.ok) {
       await db.payment
         .update({ where: { id: payment.id }, data: { status: "failed" } })
         .catch(() => {});
       return NextResponse.json(
-        { error: "فشل إنشاء عملية الدفع", code: result.error },
+        { error: "فشل إنشاء عملية الدفع", code: result.code },
         { status: 502 }
       );
     }

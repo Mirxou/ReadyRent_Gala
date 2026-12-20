@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## House result convention (lib modules)
+
+Fallible lib operations return the house outcome union — `{ ok: true, ...payload } | { ok: false, status?, code?, error }` — as established by `src/lib/booking-core.ts` (ChargeOutcome/TransitionOutcome/…) and adopted by `src/lib/chargily.ts` (ChargilyCheckoutResult). Rules:
+- Discriminate on `ok` so callers get type narrowing; never ship all-optional fields.
+- HTTP status lives in route layers, not in domain cores (cores may carry `status` only when the union doubles as an HTTP-shaped outcome, as in booking-core).
+- When touching a module that still uses `success/error` flat shapes, migrate it to the house union in the same diff.

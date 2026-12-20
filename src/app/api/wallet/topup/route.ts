@@ -70,12 +70,12 @@ export async function POST(req: NextRequest) {
         successUrl: `${baseUrl}/?topup=success&payment_id=${payment.id}`,
         failureUrl: `${baseUrl}/?topup=failed&payment_id=${payment.id}`,
       });
-      if (!result.success) {
+      if (!result.ok) {
         await db.payment
           .update({ where: { id: payment.id }, data: { status: "failed" } })
           .catch(() => {});
         return NextResponse.json(
-          { error: "فشل إنشاء عملية الدفع لدى Chargily", code: result.error },
+          { error: "فشل إنشاء عملية الدفع لدى Chargily", code: result.code },
           { status: 502 }
         );
       }

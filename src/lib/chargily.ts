@@ -9,13 +9,16 @@ import {
   verifySignature,
 } from "@chargily/chargily-pay";
 
-export interface ChargilyCheckoutResult {
-  success: boolean;
-  checkoutUrl?: string;
-  checkoutId?: string;
-  paymentId?: string;
-  error?: string;
-}
+/**
+ * ناتج إنشاء جلسة دفع — اتحاد متمايز وفق اتحاد النتائج المنزلي
+ * ({ ok: false, code } | { ok: true, ...payload}) ف يتميّز المستدعي
+ * التضييق النمطي بدل الحقول الاختيارية العمياء (درس
+ * lib_result_shape_fragmentation: success?:string اختيارية كانت
+ * تمنع narrowing وتجبر فحوص null في كل مستدعي).
+ */
+export type ChargilyCheckoutResult =
+  | { ok: true; checkoutUrl: string; checkoutId: string; paymentId: string }
+  | { ok: false; code: string };
 
 let _client: ChargilyClient | null = null;
 
@@ -50,7 +53,7 @@ export async function createChargilyCheckout(params: {
   failureUrl: string;
 }): Promise<ChargilyCheckoutResult> {
   if (!isChargilyConfigured()) {
-    return { success: false, error: "CHARGILY_NOT_CONFIGURED" };
+    return { ok: false, code: "CHARGILY_NOT_CONFIGURED" };
   }
 
   try {
@@ -71,20 +74,19 @@ export async function createChargilyCheckout(params: {
     });
 
     if (!checkout?.id || !checkout?.checkout_url) {
-      return { success: false, error: "FAILED_TO_CREATE_CHECKOUT" };
+      return { ok: false, code: "FAILED_TO_CREATE_CHECKOUT" };
     }
 
     return {
-      success: true,
+      ok: true,
       checkoutUrl: checkout.checkout_url,
       checkoutId: checkout.id,
       paymentId: params.paymentId,
     };
   } catch (error) {
     return {
-      success: false,
-      error:
-        error instanceof Error ? error.message : "CHARGILY_ERROR",
+      ok: false,
+      code: error instanceof Error ? error.message : "CHARGILY_ERROR",
     };
   }
 }
