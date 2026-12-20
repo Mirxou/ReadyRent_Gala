@@ -236,6 +236,145 @@ export async function DELETE(req: NextRequest) {
 }
 
 /** POST — تقديم/إعادة تقديم طلب KYB. */
+
+// ═══ أنابيب تقديم KYB — مفصولة عن المعالج (درس kyb-route-mixed):
+// كل مرحلة دالة واحدة باسم صريح، والمعالج POST ينسّق فقط.
+
+/** توقيعات الوثائق الواردة من الجسم (قبل التحقق). */
+
+type GuardedDoc = { kind: DocKind; dataUrl: string; phash: string };
+
+type GuardResult =
+  | { ok: true; docs: GuardedDoc[] }
+  | { ok: false; error: string; status: number };
+
+/** التحقق من الوارد + حارس الرفع الفعلي لكل وثيقة (OWASP v8-D). */
+async function guardKybDocs(incoming: IncomingDoc[]): Promise<GuardResult> {
+  const docs: GuardedDoc[] = [];
+  for (const d of incoming) {
+    const kind = parseDocKind(d?.kind);
+    const dataUrl = typeof d?.dataUrl === "string" ? d.dataUrl : "";
+    if (!kind) {
+      return {
+        ok: false,
+        error: `نوع وثيقة غير صالح — المسموح: ${DOC_KINDS.join(" / ")}`,
+        status: 400,
+      };
+    }
+    if (!ALLOWED_MIME_PREFIXES.some((p) => dataUrl.startsWith(p))) {
+      return {
+        ok: false,
+        error: `صيغة «${DOC_KIND_LABELS[kind]}» غير مدعومة — استخدم JPG أو PNG أو WebP`,
+        status: 400,
+      };
+    }
+    if (dataUrl.length > MAX_DOC_DATA_URL) {
+      return {
+        ok: false,
+        error: `«${DOC_KIND_LABELS[kind]}» يتجاوز 5 ميجابايت`,
+        status: 413,
+      };
+    }
+    const guard = await verifyImageDocument(dataUrl, ALLOWED_MIME_PREFIXES);
+    if (!guard.ok) {
+      return {
+        ok: false,
+        error: `«${DOC_KIND_LABELS[kind]}»: ${guard.reason ?? "محتوى غير صالح"}`,
+        status: 400,
+      };
+    }
+    if (!docs.some((x) => x.kind === kind)) {
+      docs.push({ kind, dataUrl, phash: guard.phash });
+    }
+  }
+  return { ok: true, docs };
+}
+
+export type AnalyzedDoc = {
+  kind: DocKind;
+  dataUrl: string;
+  phash: string;
+  vlm: { score: number; verdict: string; findings: string[] };
+  duplicateSignal?: "exact" | "near";
+};
+
+/** الفحص الذكي لكل وثيقة + إشارة التكرار عبر المتاجر (pHash/Hamming). */
+async function analyzeKybDocs(
+  vendorId: string,
+  docs: GuardedDoc[]
+): Promise<{ analyzed: AnalyzedDoc[]; aiScore: number; failCount: number }> {
+  const analyzed: AnalyzedDoc[] = [];
+  let failCount = 0;
+  let scoreSum = 0;
+  for (const d of docs) {
+    const analysis: KycAnalysis = await analyzeBusinessDoc(d.dataUrl);
+    analyzed.push({
+      kind: d.kind,
+      dataUrl: d.dataUrl,
+      phash: d.phash,
+      vlm: {
+        score: analysis.score,
+        verdict: analysis.verdict,
+        findings: analysis.findings,
+      },
+    });
+    scoreSum += analysis.score;
+    if (analysis.verdict === "fail") failCount++;
+  }
+  const aiScore = Math.round(scoreSum / analyzed.length);
+
+  // إشارة التكرار: وثيقة متجر آخر = إشارة احتيال موثقة (لا حجب —
+  // القرار البشري صاحب السيادة، مبدأ آمن الفشل).
+  try {
+    const otherSubs = await db.kybVerification.findMany({
+      where: { vendorId: { not: vendorId } },
+      select: { documents: true },
+      orderBy: { createdAt: "desc" },
+      take: 300,
+    });
+    const storedHashes: { phash: string; kind: string }[] = [];
+    for (const sub of otherSubs) {
+      try {
+        const subDocs = JSON.parse(sub.documents) as {
+          phash?: string;
+          kind: string;
+        }[];
+        if (Array.isArray(subDocs)) {
+          for (const sd of subDocs) {
+            if (typeof sd.phash === "string") {
+              storedHashes.push({ phash: sd.phash, kind: sd.kind });
+            }
+          }
+        }
+      } catch {
+        // وثائق قديمة قبل عصر البصمة — تُتجاهل بصمت
+      }
+    }
+    for (const doc of analyzed) {
+      const exact = storedHashes.find((s) => s.phash === doc.phash);
+      const near = exact
+        ? undefined
+        : storedHashes.find(
+            (s) => hammingDistanceHex(s.phash, doc.phash) <= PHASH_NEAR_THRESHOLD
+          );
+      if (exact || near) {
+        doc.duplicateSignal = exact ? "exact" : "near";
+        doc.vlm.findings = [
+          exact
+            ? `وثيقة مطابقة تماماً لوثيقة متجر آخر (${DOC_KIND_LABELS[doc.kind]})`
+            : `وثيقة شبه مطابقة لوثيقة متجر آخر (${DOC_KIND_LABELS[doc.kind]})`,
+          ...doc.vlm.findings,
+        ];
+      }
+    }
+  } catch (dupScanError) {
+    logger.warn("kyb duplicate scan", "skipped", {
+      error: dupScanError instanceof Error ? dupScanError.message : String(dupScanError),
+    });
+  }
+  return { analyzed, aiScore, failCount };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser(req);
@@ -311,48 +450,12 @@ export async function POST(req: NextRequest) {
     }
 
     // تنظيف الوثائق: نوع صالح + data URL بصيغة مسموحة
-    // ── حارس الرفع (v8-D OWASP): فك فعلي عبر sharp لكل وثيقة — magic bytes
-    // + مطابقة الصيغة المُعلنة (منع polyglot) + حد pixel-bomb + بصمة إدراكية
-    // لكل وثيقة (التكرار عبر المتاجر يُكشف في خطوة لاحقة) ──
-    const docs: { kind: DocKind; dataUrl: string; phash: string }[] = [];
-    for (const d of incomingDocs) {
-      const kind = parseDocKind(d?.kind);
-      const dataUrl = typeof d?.dataUrl === "string" ? d.dataUrl : "";
-      if (!kind) {
-        return NextResponse.json(
-          {
-            error: `نوع وثيقة غير صالح — المسموح: ${DOC_KINDS.join(" / ")}`,
-          },
-          { status: 400 }
-        );
-      }
-      if (!ALLOWED_MIME_PREFIXES.some((p) => dataUrl.startsWith(p))) {
-        return NextResponse.json(
-          {
-            error: `صيغة «${DOC_KIND_LABELS[kind]}» غير مدعومة — استخدم JPG أو PNG أو WebP`,
-          },
-          { status: 400 }
-        );
-      }
-      if (dataUrl.length > MAX_DOC_DATA_URL) {
-        return NextResponse.json(
-          { error: `«${DOC_KIND_LABELS[kind]}» يتجاوز 5 ميجابايت` },
-          { status: 413 }
-        );
-      }
-      const guard = await verifyImageDocument(dataUrl, ALLOWED_MIME_PREFIXES);
-      if (!guard.ok) {
-        return NextResponse.json(
-          {
-            error: `«${DOC_KIND_LABELS[kind]}»: ${guard.reason ?? "محتوى غير صالح"}`,
-          },
-          { status: 400 }
-        );
-      }
-      if (!docs.some((x) => x.kind === kind)) {
-        docs.push({ kind, dataUrl, phash: guard.phash });
-      }
+    // ── حارس الرفع عبر الأنبوب المشترك (guardKybDocs) ──
+    const guarded = await guardKybDocs(incomingDocs);
+    if (!guarded.ok) {
+      return NextResponse.json({ error: guarded.error }, { status: guarded.status });
     }
+    const docs = guarded.docs;
     // مستخرج السجل إلزامي (الوثيقة الجوهرية للكيان)
     if (!docs.some((d) => d.kind === "rc_doc")) {
       return NextResponse.json(
@@ -384,85 +487,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // ── الفحص الذكي لكل وثيقة (glm-4.6v — جودة فقط، لا أرقام) ──
-    const analyzed: {
-      kind: DocKind;
-      dataUrl: string;
-      phash: string;
-      vlm: { score: number; verdict: string; findings: string[] };
-      duplicateSignal?: "exact" | "near";
-    }[] = [];
-    let failCount = 0;
-    let scoreSum = 0;
-    for (const d of docs) {
-      const analysis: KycAnalysis = await analyzeBusinessDoc(d.dataUrl);
-      analyzed.push({
-        kind: d.kind,
-        dataUrl: d.dataUrl,
-        phash: d.phash,
-        vlm: {
-          score: analysis.score,
-          verdict: analysis.verdict,
-          findings: analysis.findings,
-        },
-      });
-      scoreSum += analysis.score;
-      if (analysis.verdict === "fail") failCount++;
-    }
-    const aiScore = Math.round(scoreSum / analyzed.length);
-
-    // ── إشارة التكرار عبر المتاجر (v8-F pHash + Hamming) ──
-    // نفس وثيقة السجل/الهوية مرفوعة من متجر آخر = إشارة احتيال
-    // موثقة (OWASP OAT) تُسجَّل في findings فتظهر في طابور الأدمن —
-    // إشارة لا حجب (القرار البشري صاحب السيادة، مبدأ آمن الفشل).
-    try {
-      const otherSubs = await db.kybVerification.findMany({
-        where: { vendorId: { not: vendor.id } },
-        select: { documents: true },
-        orderBy: { createdAt: "desc" },
-        take: 300,
-      });
-      const storedHashes: { phash: string; kind: string }[] = [];
-      for (const sub of otherSubs) {
-        try {
-          const subDocs = JSON.parse(sub.documents) as {
-            phash?: string;
-            kind: string;
-          }[];
-          if (Array.isArray(subDocs)) {
-            for (const sd of subDocs) {
-              if (typeof sd.phash === "string") {
-                storedHashes.push({ phash: sd.phash, kind: sd.kind });
-              }
-            }
-          }
-        } catch {
-          // وثائق قديمة قبل عصر البصمة — تُتجاهل بصمت
-        }
-      }
-      for (const doc of analyzed) {
-        const exact = storedHashes.find((s) => s.phash === doc.phash);
-        const near = exact
-          ? undefined
-          : storedHashes.find(
-              (s) => hammingDistanceHex(s.phash, doc.phash) <= PHASH_NEAR_THRESHOLD
-            );
-        if (exact || near) {
-          doc.duplicateSignal = exact ? "exact" : "near";
-          doc.vlm.findings = [
-            exact
-              ? `وثيقة مطابقة تماماً لوثيقة متجر آخر (${DOC_KIND_LABELS[doc.kind]})`
-              : `وثيقة شبه مطابقة لوثيقة متجر آخر (${DOC_KIND_LABELS[doc.kind]})`,
-            ...doc.vlm.findings,
-          ];
-        }
-      }
-    } catch (dupScanError) {
-      // فشل فحص التكرار لا يمنع التقديم — إشارة تحسينية لا بوابة
-      logger.warn("kyb duplicate scan", "skipped", {
-        error: dupScanError instanceof Error ? dupScanError.message : String(dupScanError),
-      });
-    }
+    // ── الفحص الذكي + إشارة التكرار عبر الأنبوب المشترك (analyzeKybDocs) ──
+    const { analyzed, aiScore, failCount } = await analyzeKybDocs(vendor.id, docs);
 
     // أي فشل آلي → رفض آلي بالكامل (وثيقة سيئة تُفسد الملف) — التكرار ليس رفضاً
     const status = failCount > 0 ? "ai_rejected" : "pending";
