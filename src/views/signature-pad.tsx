@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { useBodyScrollLock } from "@/lib/use-body-scroll-lock";
+import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import { AlertCircle, Eraser, Keyboard, PenLine, ShieldCheck, XCircle } from "lucide-react";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";

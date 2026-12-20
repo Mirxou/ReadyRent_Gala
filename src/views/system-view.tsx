@@ -48,7 +48,8 @@ import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
 import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
-import { ESCROW_LABELS, STATUS_LABELS, formatDZD } from "./types";
+import { ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
+import { formatDZD } from "@/lib/dzd";
 import { KybAdminQueue } from "./kyb-admin-queue";
 
 interface SystemData {

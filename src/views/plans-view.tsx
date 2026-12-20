@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import type { InsurancePlanItem, MyPlanItem, SubscriptionPlanItem } from "./types";
-import { formatDZD } from "./types";
+import { formatDZD } from "@/lib/dzd";
 import { cn } from "@/lib/utils";
 
 interface PlansData {

@@ -20,7 +20,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SessionUser } from "./types";
-import { formatDZD } from "./types";
+import { formatDZD } from "@/lib/dzd";
 import { ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
 
 export function DashboardView({

@@ -389,12 +389,8 @@ export interface ReviewItem {
   createdAt: string;
 }
 
-export { CONTRACT_STATUS_LABELS_AR as CONTRACT_STATUS_LABELS } from "@/lib/status-labels";
-export { REVIEW_STATUS_LABELS_AR as REVIEW_STATUS_LABELS } from "@/lib/status-labels";
 
-export { ESCROW_LABELS_AR as ESCROW_LABELS } from "@/lib/status-labels";
 
 /** VICTORY-V2: دفاع حقيقي ضد القيم الغائبة (undefined/null → 0).
  *  الآن إعادة تصدير من المصدر الوحيد lib/dzd.ts — كانت هنا نسخة
  *  ar-DZ بينما الخادم fr-DZ → نفس المبلغ يُعرض بفاصلين مختلفين. */
-export { formatDZD } from "@/lib/dzd";

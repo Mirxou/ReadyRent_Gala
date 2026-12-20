@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
-import { formatDZD } from "./types";
+import { formatDZD } from "@/lib/dzd";
 
 interface CartItemView {
   id: string;

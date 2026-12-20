@@ -31,9 +31,9 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
-import { ProductHeartbeat } from "@/features/analytics/components/product-heartbeat";
+import { ProductHeartbeat } from "@/components/product-heartbeat";
 import type { CatalogProduct, SessionUser } from "./types";
-import { formatDZD } from "./types";
+import { formatDZD } from "@/lib/dzd";
 
 interface ProductDialogProps {
   product: CatalogProduct | null;
