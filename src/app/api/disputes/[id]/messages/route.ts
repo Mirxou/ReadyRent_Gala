@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { resolveDisputeViewerRole } from "@/lib/booking-core";
+import { resolveDisputeViewerRole } from "@/lib/booking-access";
 import { findVendorUserId } from "@/lib/disputes";
 
 // ═══════════════════════════════════════════════════════════════

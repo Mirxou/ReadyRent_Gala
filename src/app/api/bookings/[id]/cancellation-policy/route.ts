@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { canManageBooking } from "@/lib/booking-core";
+import { canManageBooking } from "@/lib/booking-access";
 import { computeRefundPolicy, computeDepositHeld } from "@/lib/escrow";
 
 /**

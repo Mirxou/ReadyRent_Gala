@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
 import { computeContractHash } from "@/lib/contract-terms";
-import { canManageBooking } from "@/lib/booking-core";
+import { canManageBooking } from "@/lib/booking-access";
 
 /**
  * GET /api/contracts/[id] — نص العقد الكامل + الأطراف + البصمة.

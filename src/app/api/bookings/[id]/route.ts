@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { canManageBooking, ensureContract } from "@/lib/booking-core";
+import { ensureContract } from "@/lib/booking-core";
+import { canManageBooking } from "@/lib/booking-access";
 import { computeRefundPolicy } from "@/lib/escrow";
 
 /**
