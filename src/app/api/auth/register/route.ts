@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { normalizeDzPhone } from "@/lib/phone";
-import crypto from "crypto";
 import { db } from "@/lib/db";
 import {
   SESSION_COOKIE_NAME,
