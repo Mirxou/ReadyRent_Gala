@@ -36,17 +36,22 @@ const DECLARED_TO_SHARP: Record<string, string> = {
 /** جدول popcount لكل nibble — مسافة Hamming على hex بلا BigInt */
 const NIBBLE_POPCOUNT = [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4];
 
-export interface ImageGuardResult {
-  ok: boolean;
-  /** سبب الرفض بالعربية (للعرض على المستخدم) */
-  reason?: string;
-  /** الصيغة الفعلية كما قرأها sharp */
-  format?: string;
-  width?: number;
-  height?: number;
-  /** بصمة إدراكية 64-bit (16 محرف hex) — لكشف التكرار عبر الحسابات */
-  phash?: string;
-}
+/**
+ * نتيجة حارس الرفع — اتحاد مميز حسب公约 AGENTS.md: الفرع الناجح
+ * يحمل كل حقول القياس مضمونة (بلا حقول اختيارية معلقة)، وفرع
+ * الرفض يكفيه سبب العرض. التضييق بـ if (!result.ok) يكفي بلا يكرة.
+ */
+export type ImageGuardResult =
+  | {
+      ok: true;
+      /** الصيغة الفعلية كما قرأها sharp */
+      format: string;
+      width: number;
+      height: number;
+      /** بصمة إدراكية 64-bit (16 محرف hex) — لكشف التكرار عبر الحسابات */
+      phash: string;
+    }
+  | { ok: false; /** سبب الرفض بالعربية (للعرض على المستخدم) */ reason: string };
 
 /** فك data URL إلى buffer ثنائي — يعيد null عند البنية غير الصالحة */
 export function decodeDataUrl(dataUrl: string): Buffer | null {
@@ -134,8 +139,7 @@ export async function verifyImageDocument(
         ok: false,
         reason:
           "محتوى الملف ليس صورة صالحة من الصيغ المسموحة (فحص المحتوى الفعلي)",
-        format: meta.format,
-      };
+        };
     }
     format = meta.format;
     width = meta.width;
@@ -147,9 +151,6 @@ export async function verifyImageDocument(
       return {
         ok: false,
         reason: `محتوى الملف (${format}) لا يطابق الصيغة المُعلنة — أعد الرفع بصورة سليمة`,
-        format,
-        width,
-        height,
       };
     }
   } catch {
@@ -164,9 +165,6 @@ export async function verifyImageDocument(
     return {
       ok: false,
       reason: `أبعاد الصورة (${width}×${height}) تتجاوز الحد المسموح (40 ميغابكسل)`,
-      format,
-      width,
-      height,
     };
   }
 
@@ -176,7 +174,6 @@ export async function verifyImageDocument(
     return {
       ok: false,
       reason: "تعذّرت معالجة بيانات الصورة — الملف تالف",
-      format,
     };
   }
 

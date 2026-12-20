@@ -33,8 +33,8 @@ export interface QueueEmailInput {
 }
 
 export interface QueueEmailResult {
-  logId: string;
-  status: 'sent' | 'failed' | 'queued';
+  logId: string | null; // null عند فشل الكتابة نفسها (لا صف دفتر)
+  status: 'sent' | 'failed';
   error?: string;
 }
 
@@ -44,16 +44,26 @@ export interface QueueEmailResult {
  * transaction that triggered it (payment, release, overdue sweep).
  */
 export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResult> {
-  const log = await db.emailLog.create({
-    data: {
-      to: input.to,
-      subject: input.subject,
-      kind: input.kind,
-      bookingId: input.bookingId ?? null,
-      userId: input.userId ?? null,
-      status: 'queued',
-    },
-  });
+  let logId: string;
+  try {
+    const log = await db.emailLog.create({
+      data: {
+        to: input.to,
+        subject: input.subject,
+        kind: input.kind,
+        bookingId: input.bookingId ?? null,
+        userId: input.userId ?? null,
+        status: 'queued',
+      },
+    });
+    logId = log.id;
+  } catch (err) {
+    // وعد «لا يرمي» يشمل أيضاً فشل الكتابة في دفتر الصادر نفسه —
+    // المتصل (مسار مالي/مسح خلفي) لا يجب أن يُفشل بسبب البريد.
+    const error = err instanceof Error ? err.message : String(err);
+    console.error('[OUTBOX] emailLog.create failed:', error);
+    return { logId: null, status: 'failed', error };
+  }
 
   try {
     const result = await sendEmail({
@@ -62,18 +72,21 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
       html: input.html,
     });
 
-    if (result.success) {
-      await db.emailLog.update({ where: { id: log.id }, data: { status: 'sent' } });
-      return { logId: log.id, status: 'sent' };
+    if (result.ok) {
+      await db.emailLog.update({ where: { id: logId }, data: { status: 'sent' } });
+      return { logId, status: 'sent' };
     }
 
-    const error = 'provider returned success=false';
-    await db.emailLog.update({ where: { id: log.id }, data: { status: 'failed', error } });
-    return { logId: log.id, status: 'failed', error };
+    const error =
+      result.reason === 'not_configured'
+        ? 'provider not configured (RESEND_API_KEY missing)'
+        : (result.error ?? 'provider returned ok=false');
+    await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } });
+    return { logId, status: 'failed', error };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    await db.emailLog.update({ where: { id: log.id }, data: { status: 'failed', error } });
-    return { logId: log.id, status: 'failed', error };
+    await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } }).catch(() => {});
+    return { logId, status: 'failed', error };
   }
 }
 

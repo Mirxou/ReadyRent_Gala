@@ -205,7 +205,7 @@ export async function POST(req: NextRequest) {
       const near = exact
         ? undefined
         : others.find(
-            (o) => hammingDistanceHex(o.phash as string, guard.phash as string) <= PHASH_NEAR_THRESHOLD
+            (o) => hammingDistanceHex(o.phash ?? "", guard.phash) <= PHASH_NEAR_THRESHOLD
           );
       if (exact || near) {
         duplicateSignal = {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
 
 /**
  * GET /api/analytics/products/top-products?metric=revenue — أفضل عشرة
@@ -13,12 +14,22 @@ import { getSessionUser } from "@/lib/session";
  *     rating، ثم الاقتصار على أول 10
  * الشكل: [{ id, nameAr, bookings, revenue, rating }] — المبالغ بالدينار
  * الجزائري الكامل.
+ *
+ * العتبة موحّدة مع أشقائها في analytics/admin (لوحة نبض النظام هي
+ * مستدعيها الوحيد): isStaff حصراً — الإيرادات لكل منتج بيانات إدارة
+ * لا تُعرض لأي مستخدم مصادق.
  */
 export async function GET(req: NextRequest) {
   try {
     const user = await getSessionUser(req);
     if (!user) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    }
+    if (!isStaff(user.role)) {
+      return NextResponse.json(
+        { error: "تحليلات المنصة للطاقم والإدارة فقط" },
+        { status: 403 }
+      );
     }
 
     const { searchParams } = new URL(req.url);

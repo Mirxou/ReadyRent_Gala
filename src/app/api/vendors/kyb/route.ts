@@ -350,7 +350,7 @@ export async function POST(req: NextRequest) {
         );
       }
       if (!docs.some((x) => x.kind === kind)) {
-        docs.push({ kind, dataUrl, phash: guard.phash as string });
+        docs.push({ kind, dataUrl, phash: guard.phash });
       }
     }
     // مستخرج السجل إلزامي (الوثيقة الجوهرية للكيان)

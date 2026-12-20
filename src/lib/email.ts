@@ -25,7 +25,7 @@ export async function sendEmail({
   subject: string;
   html: string;
   from?: string;
-}): Promise<{ success: boolean; messageId: string | null }> {
+}): Promise<EmailSendResult> {
   if (!resend) {
     console.warn(
       '[EMAIL] RESEND_API_KEY not set — email not sent:',
@@ -33,7 +33,7 @@ export async function sendEmail({
       '→',
       to
     );
-    return { success: false, messageId: null };
+    return { ok: false, reason: 'not_configured' };
   }
 
   try {
@@ -47,9 +47,22 @@ export async function sendEmail({
     if (error) throw error;
 
     console.warn('[EMAIL] Sent:', subject, '→', to, '| ID:', data?.id);
-    return { success: true, messageId: data?.id ?? null };
+    return { ok: true, messageId: data?.id ?? '' };
   } catch (err) {
     console.error('[EMAIL] Failed:', err);
-    return { success: false, messageId: null };
+    return {
+      ok: false,
+      reason: 'send_failed',
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 }
+
+/**
+ * نتيجة الإرسال — اتحاد مميز حسب公约 AGENTS.md (القابل للتضييق بلا
+ * إكراه): not_configured (بيئة بلا مفتاح — متوقع في التطوير) منفصل
+ * عن send_failed (فشل فعلي من المزود مع رسالته).
+ */
+export type EmailSendResult =
+  | { ok: true; messageId: string }
+  | { ok: false; reason: 'not_configured' | 'send_failed'; error?: string };
