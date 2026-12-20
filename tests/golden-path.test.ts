@@ -114,7 +114,7 @@ describe("المسار الذهبي: دخول → حجز → محفظة → ضم
       "/api/wallet/topup",
       { cookie, body: { amount } }
     );
-    expect(init.status).toBe(200);
+    expect(init.status).toBe(201);
     expect(init.data.mode).toBe("sandbox_card"); // dev بلا مفتاح Chargily — مسار التسوية نفسه
     expect(init.data.amount).toBe(amount);
 
@@ -134,7 +134,7 @@ describe("المسار الذهبي: دخول → حجز → محفظة → ضم
       cookie,
       body: { amount: 500 },
     });
-    expect(init.status).toBe(200);
+    expect(init.status).toBe(201);
     const first = await api("POST", "/api/wallet/topup/confirm", {
       cookie,
       body: { paymentId: init.data.paymentId },
@@ -154,7 +154,7 @@ describe("المسار الذهبي: دخول → حجز → محفظة → ضم
       charge: number;
       contractId: string | null;
     }>("POST", `/api/bookings/${bookingId}/pay`, { cookie });
-    expect(pay.status).toBe(200);
+    expect(pay.status).toBe(201);
     expect(pay.data.booking.status).toBe("confirmed");
     expect(pay.data.booking.escrowStatus).toBe("held");
     expect(pay.data.charge).toBe(quote.charge);

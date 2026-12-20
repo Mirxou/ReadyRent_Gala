@@ -72,7 +72,7 @@ export async function POST(req: NextRequest) {
       return { walletBalance: updated.walletBalance, withdrawalId: record.id };
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, { status: 201 });
   } catch (e) {
     if (e instanceof Error && e.message === "INSUFFICIENT") {
       return NextResponse.json({ error: "الرصيد غير كافٍ للسحب" }, { status: 402 });

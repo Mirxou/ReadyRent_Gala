@@ -179,7 +179,7 @@ export async function POST(
     return NextResponse.json({
       ok: true,
       vouchCount: existingVouchCount + 1,
-    });
+    }, { status: 201 });
   } catch (e) {
     // سباق التكرار: القيد الفريد يرمي P2002 — نعيد رسالة القديم
     if ((e as { code?: string })?.code === "P2002") {

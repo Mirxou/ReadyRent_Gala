@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
       // إنشاء الإشعار أفضل جهد — لا يعرقل الرد الناجح
     }
 
-    return NextResponse.json({ message: "تم إرسال رسالتك بنجاح" });
+    return NextResponse.json({ message: "تم إرسال رسالتك بنجاح" }, { status: 201 });
   } catch (e) {
     console.error("contact POST error:", e);
     return NextResponse.json(

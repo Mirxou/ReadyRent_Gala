@@ -131,7 +131,8 @@ export async function POST(req: NextRequest) {
       })
       .catch(() => null);
 
-    return NextResponse.json({
+    return NextResponse.json(
+      {
       booking: {
         id: booking.id,
         status: booking.status,
@@ -142,7 +143,9 @@ export async function POST(req: NextRequest) {
         serviceId: service.id,
         message: `تم تأكيد طلب حجز "${service.nameAr}" بنجاح — سنتواصل معك قريباً`,
       },
-    });
+      },
+      { status: 201 }
+    );
   } catch (e) {
     console.error("service booking POST error:", e);
     return NextResponse.json(

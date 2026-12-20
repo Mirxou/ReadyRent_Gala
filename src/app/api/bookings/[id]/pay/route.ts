@@ -25,7 +25,9 @@ export async function POST(
         { status: outcome.status }
       );
     }
-    return Response.json({
+    // 201 — عملية السداد تُنشئ سجلاً مالياً (Payment + مسودة عقد)
+    return Response.json(
+      {
       booking: outcome.booking,
       charge: outcome.charge,
       rent: outcome.rent,
@@ -35,7 +37,9 @@ export async function POST(
       feePayer: outcome.feePayer,
       walletBalance: outcome.walletBalance,
       contractId: outcome.contractId,
-    });
+      },
+      { status: 201 }
+    );
   } catch (err) {
     console.error("pay route error:", err);
     return Response.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });

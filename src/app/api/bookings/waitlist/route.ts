@@ -83,9 +83,10 @@ export async function POST(req: NextRequest) {
       })
       .catch(() => {});
 
-    return NextResponse.json({
-      item: { id: item.id, productId: item.productId, status: item.status },
-    });
+    return NextResponse.json(
+      { item: { id: item.id, productId: item.productId, status: item.status } },
+      { status: 201 }
+    );
   } catch (e) {
     console.error("waitlist POST error:", e);
     return NextResponse.json({ error: "تعذّر الانضمام لقائمة الانتظار" }, { status: 500 });

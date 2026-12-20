@@ -95,7 +95,7 @@ async function createPaidBooking(): Promise<{
     cookie: token,
     body: { amount: topupAmount, method: "chargily" },
   });
-  expect(init.status).toBe(200);
+  expect(init.status).toBe(201);
   const confirm = await api("POST", "/api/wallet/topup/confirm", {
     cookie: token,
     body: { paymentId: init.data.paymentId },
@@ -105,7 +105,7 @@ async function createPaidBooking(): Promise<{
   const pay = await api<{
     booking: { status: string; escrowStatus: string };
   }>("POST", `/api/bookings/${bookingId}/pay`, { cookie: token });
-  expect(pay.status).toBe(200);
+  expect(pay.status).toBe(201);
   expect(pay.data.booking.status).toBe("confirmed");
   expect(pay.data.booking.escrowStatus).toBe("held");
 
@@ -186,7 +186,7 @@ describe("SEC-RACE P0-2: سباق التزامن على مسارات الضما�
       cookie: token,
       body: { amount: topupAmount, method: "chargily" },
     });
-    expect(init.status).toBe(200);
+    expect(init.status).toBe(201);
     const confirm = await api("POST", "/api/wallet/topup/confirm", {
       cookie: token,
       body: { paymentId: init.data.paymentId },
@@ -204,7 +204,7 @@ describe("SEC-RACE P0-2: سباق التزامن على مسارات الضما�
         api("POST", `/api/bookings/${bookingId}/pay`, { cookie: token })
       )
     );
-    const wins = results.filter((r) => r.status === 200);
+    const wins = results.filter((r) => r.status === 201);
     expect(wins.length).toBe(1);
 
     // خصم واحد بالضبط من المحفظة

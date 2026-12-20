@@ -78,7 +78,7 @@ describe("حارس CSRF المركزي (SEC-AUDIT-V1)", () => {
       headers: { origin: TRUSTED_ORIGIN },
       body: { amount: 500 },
     });
-    expect(r.status).toBe(200);
+    expect(r.status).toBe(201);
     expect(r.data.mode).toBe("sandbox_card");
   });
 
@@ -87,7 +87,7 @@ describe("حارس CSRF المركزي (SEC-AUDIT-V1)", () => {
       cookie,
       body: { amount: 500 },
     });
-    expect(r.status).toBe(200);
+    expect(r.status).toBe(201);
     expect(r.data.mode).toBe("sandbox_card");
   });
 

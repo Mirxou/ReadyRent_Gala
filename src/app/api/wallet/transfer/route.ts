@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       return { walletBalance: sender.walletBalance, recipientBalance: receiver.walletBalance };
     });
 
-    return NextResponse.json(result);
+    return NextResponse.json(result, { status: 201 });
   } catch (e) {
     if (e instanceof Error && e.message === "INSUFFICIENT") {
       return NextResponse.json({ error: "الرصيد غير كافٍ للتحويل" }, { status: 402 });

@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
         where: { id: verificationId },
         data: { approvalCount, rejectionCount, status },
       });
-      return NextResponse.json({ ok: true, status });
+      return NextResponse.json({ ok: true, status }, { status: 201 });
     }
 
     return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 });

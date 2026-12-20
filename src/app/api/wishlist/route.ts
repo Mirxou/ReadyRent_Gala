@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     }
 
     await db.wishlist.create({ data: { userId: user.id, productId } });
-    return NextResponse.json({ inWishlist: true });
+    return NextResponse.json({ inWishlist: true }, { status: 201 });
   } catch (e) {
     console.error("wishlist POST error:", e);
     return NextResponse.json({ error: "تعذّر تحديث المفضلة" }, { status: 500 });

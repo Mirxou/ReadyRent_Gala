@@ -126,9 +126,10 @@ export async function POST(req: NextRequest) {
     }
     await db.notification.createMany({ data: notifies }).catch(() => {});
 
-    return NextResponse.json({
-      returnRequest: { id: record.id, status: record.status },
-    });
+    return NextResponse.json(
+      { returnRequest: { id: record.id, status: record.status } },
+      { status: 201 }
+    );
   } catch (e) {
     console.error("returns POST error:", e);
     return NextResponse.json({ error: "تعذّر إنشاء طلب الإرجاع" }, { status: 500 });

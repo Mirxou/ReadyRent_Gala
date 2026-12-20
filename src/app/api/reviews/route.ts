@@ -186,8 +186,7 @@ export async function POST(req: NextRequest) {
 
 /**
  * PATCH /api/reviews — اعتماد/رفض تقييم (admin أو بائع المنتج) + إعادة
- * حساب تقييم المنتج (سدّ فجوة القديم حيث لم يُعد الحساب أبداً).
- * الجسم: { reviewId, action: "approve" | "reject" }
+ * حساب تقييم المنتج (سدّ فجوة الreturn NextResponse.json({ ok: true, status, productRating: ratingInfo }, { status: 201 });"reject" }
  */
 export async function PATCH(req: NextRequest) {
   try {

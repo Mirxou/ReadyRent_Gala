@@ -55,7 +55,7 @@ async function topupWallet(cookie: string, amount: number): Promise<number> {
     cookie,
     body: { amount },
   });
-  expect(init.status).toBe(200);
+  expect(init.status).toBe(201);
   const confirm = await api<{ walletBalance: number }>(
     "POST",
     "/api/wallet/topup/confirm",
@@ -195,7 +195,7 @@ describe("الكراء المتكرر (درس PayRent): حجز → سداد → 
       `/api/bookings/${firstBookingId}/pay`,
       { cookie: cookieRenter }
     );
-    expect(r.status).toBe(200);
+    expect(r.status).toBe(201);
     expect(r.data.booking.status).toBe("confirmed");
     expect(r.data.booking.escrowStatus).toBe("held");
     walletAfterPay = r.data.walletBalance;

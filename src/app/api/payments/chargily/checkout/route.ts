@@ -151,7 +151,7 @@ export async function POST(req: NextRequest) {
       amount: safeAmount,
       rentAmount: booking.totalPrice,
       depositAmount: depositHeld,
-    });
+    }, { status: 201 });
   } catch (e) {
     console.error("chargily checkout error:", e);
     return NextResponse.json(

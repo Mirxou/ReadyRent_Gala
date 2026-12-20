@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
       mode: "sandbox_card",
       paymentId: payment.id,
       amount,
-    });
+    }, { status: 201 });
   } catch (e) {
     console.error("wallet topup init error:", e);
     return NextResponse.json({ error: "تعذّر بدء عملية التعبئة" }, { status: 500 });

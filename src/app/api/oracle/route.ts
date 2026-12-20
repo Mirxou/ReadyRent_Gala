@@ -79,7 +79,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ answer });
+    return NextResponse.json({ answer }, { status: 201 });
   } catch (e) {
     console.error("oracle error:", e);
     return NextResponse.json(
