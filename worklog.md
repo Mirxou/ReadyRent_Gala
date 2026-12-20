@@ -5330,3 +5330,16 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - الحل: إعادة توليد run-dir 20261220_164633 (20 prompt) + إطلاق 20 مراجعاً فرعياً على موجتين (RVW4-b1..b20) → import-run --scan-after-import → ثم استنزاف الطابور
 - الدرجة المتوقعة بعد الاستيراد: ~84.2 (مطابقة آخر جلسة)، ثم استنزاف بنود الطابور بنداً بنداً → scan نهائي لفك التجميد
 - لغة المخرجات: كل المخرجات الآن بالعربية حصراً (تعليمات المستخدم بعد شكوى المخرجات بالصينية)
+
+## Session 6 — 2026-12-20 18:10 (استنزاف الطابور — موجة U)
+- استعادة ثالثة بعد إعادة تهيئة الصندوق: pip install → scan أساس (565، strict 19.6) → استيراد نسخة احتياطية أعطى بنود عمل فقط → إعادة توليد run-dir + 20 مراجعاً فرعياً (موجتان + إعادة b9) → import-run: strict 83.1 (+63.5 من 19.6)، 121 عيب موثق
+- تخطي workflow::import-scores اليتيم (مربوط بpacket قديم بشهادة مصدقة)
+- الأداة تكشف حقيقة: **tsc كان مكسوراً فعلاً بـ16 خطأ TS2307** (مكوّنات shadcn يتيمة تستورد radix محذوفاً) — موجة R: حذف 37 يتيمة + 15 اعتماداً ميتاً + قفل متزامن → tsc 0
+- درس العرض الخامس تكرر: زناد CI يظهر "ain]" في كل أدوات العرض لكن charcode يثبت [main] — إنذار كاذب من طبقة العرض نفسها (المراجع أُخدع بها)
+- 46 بنداً محلولة عبر next→fix→resolve بالترتيب الصارم (reorder عند الحاجة): parseJsonArray→utils، قشرتا re-export، top_products→top-products، chargily guard، session cluster (issueSession/sessionUserPayload/session dual-path/SESSION_DAYS/google cookies)، comments residue ×3، ownership 403/404، POST bookings 201، PUT→PATCH ×2، snake_case ×3، vouch core موحد (lib/vouch.ts — إعادة اشتقاق حتمية بدل +3 منحرف)، audit gap (payout+KYB)→ActivityLog، isAdmin()×6، email unions (sendEmail/queueEmail/ImageGuardResult)، quote island ×8، booking-access extraction، auth-email-dialog extraction (1352→745 سطراً + تحقق حي بالمتصفح)، KYB pipeline split، mid-file imports ×5، RTL logical sweep (53 موقعاً + تحقق حي)
+- حادثتان أُصلحت حياً: تضاعف bookings/[id] بريغكس (استرجاع من git) وlucide wipe (استرجاع دقيق سطري)
+- flaky الاختبارات شُفي جذرياً: futureDatePair نافذة 5.5 سنوات (بقايا الجولات لم تعد تُشبع النافذة)
+- الانحدار بعد كل موجة: tsc 0 · lint 0 أخطاء (18 تحذيراً أساسياً) · 39/39 اختباراً · تحقق حي مرتين (دخول + RTL)
+- Commits: 0138b40 cc3b294 2d26642 0154ad1 145fc57 a57994c 28d3dad a9fb24c c616ae4 bd87bbc 90ab116 d67f836 f662866 54174d7
+- الطابور الحي: 67 بنداً (status-color-map-drift التالي، ثم system-view split، view-monolith trio، fee-math bypass، label maps، deposit invariant، late-check CAS، renewal race...)
+- الدرجة مجمدة على 83.1 عمداً حتى استنزاف الطابور كاملاً ثم scan نهائي — نفس المدة المعلقة
