@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { createHash } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { db } from "@/lib/db";
 
 /**
@@ -18,6 +18,25 @@ export const SESSION_COOKIE_NAME = "sr_session";
  */
 export function hashSessionToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+/** عمر الجلسة بالأيام — المصدر الوحيد (كان مكرراً ×4 في المسارات). */
+export const SESSION_DAYS = 7;
+
+/**
+ * إصدار جلسة لمستخدم: يولّد رمزاً خاماً ويخزّن بصمة SHA-256 فقط
+ * (SEC-DB-LEAK P0-1) ويعيد الخام لضبط الكوكي. طقس واحد بدل تكرار
+ * randomBytes→hash→create في كل مسار مصادقة.
+ */
+export async function issueSession(userId: string): Promise<string> {
+  const token = randomBytes(32).toString("hex");
+  const expiresAt = new Date(
+    Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
+  );
+  await db.session.create({
+    data: { userId, token: hashSessionToken(token), expiresAt },
+  });
+  return token;
 }
 
 export async function getSessionUser(req: NextRequest) {
@@ -56,16 +75,27 @@ export function sessionCookieOptions(maxAgeSeconds: number) {
   };
 }
 
-/** Safely parses a JSON array column stored as a JSON string. */
-/** SLPF-2: عام — <T> يلغي إكراه `as` في كل موضع استدعاء (~16). */
-export function parseJsonArray<T = unknown>(
-  raw: string | null | undefined
-): T[] {
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as T[]) : [];
-  } catch {
-    return [];
-  }
+/** حقول الاستجابة العامة للمستخدم بعد المصادقة — كتلة واحدة بدل تكرار 9 حقول ×3 مسارات. */
+export function sessionUserPayload(user: {
+  id: string;
+  email: string;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  role: string;
+  trustScore: number;
+  walletBalance: number;
+  isVerified: boolean;
+}) {
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    role: user.role,
+    trustScore: user.trustScore,
+    walletBalance: user.walletBalance,
+    isVerified: user.isVerified,
+  };
 }

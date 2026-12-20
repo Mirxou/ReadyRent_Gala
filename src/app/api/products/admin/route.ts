@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canManageCatalog } from "@/lib/roles";
 import { db } from "@/lib/db";
-import { getSessionUser, parseJsonArray } from "@/lib/session";
+import { getSessionUser } from "@/lib/session";
+import { parseJsonArray } from "@/lib/utils";
 import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 /**

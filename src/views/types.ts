@@ -1,6 +1,5 @@
 /** Shared types for the STANDARD SPA views. */
 
-import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 export interface SessionUser {
   id: string;
@@ -313,7 +312,6 @@ export interface BlogPostItem {
   createdAt: string;
 }
 
-export const STATUS_LABELS: Record<string, string> = BOOKING_STATUS_LABELS_AR;
 
 /* ── العقود ── */
 export interface ContractListItem {
@@ -388,9 +386,3 @@ export interface ReviewItem {
   isVerified: boolean;
   createdAt: string;
 }
-
-
-
-/** VICTORY-V2: دفاع حقيقي ضد القيم الغائبة (undefined/null → 0).
- *  الآن إعادة تصدير من المصدر الوحيد lib/dzd.ts — كانت هنا نسخة
- *  ar-DZ بينما الخادم fr-DZ → نفس المبلغ يُعرض بفاصلين مختلفين. */

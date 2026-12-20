@@ -3,9 +3,9 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
 /**
- * GET /api/analytics/products/top_products?metric=revenue — أفضل عشرة
+ * GET /api/analytics/products/top-products?metric=revenue — أفضل عشرة
  * منتجات (منقول حرفياً من
- * _legacy_app/api/analytics/products/top_products). جمهور المانح كل مستخدم
+ * _legacy_app/api/analytics/products/top-products (سابقاً top_products)). جمهور المانح كل مستخدم
  * موثّق بجلسة (بلا قيد دور)، فأبقينا بوابة الجلسة كما هي. الحساب (كما في
  * المانح):
  *   - لكل منتج: عدد الحجوزات المكتملة (_count) + مجموع أسعارها (totalPrice)
@@ -53,7 +53,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(sorted.slice(0, 10));
   } catch (e) {
-    console.error("analytics top_products GET error:", e);
+    console.error("analytics top-products GET error:", e);
     return NextResponse.json(
       { error: "خطأ في جلب المنتجات الأكثر مبيعاً" },
       { status: 500 }

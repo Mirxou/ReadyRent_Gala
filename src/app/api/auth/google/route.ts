@@ -19,6 +19,14 @@ import { randomBytes } from "crypto";
  * الآن: state عشوائي يُخزَّن بكوكي httpOnly (google_oauth_state) ويُدسَ
  * في رابط الموافقة؛ callback يتحقق منه ضد CSRF قبل تبديل الرمز.
  */
+const stateCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: 600, // 10 دقائق — عمر دورة الموافقة
+  secure: process.env.NODE_ENV === "production",
+};
+
 export async function GET(req: NextRequest) {
   try {
     const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -48,25 +56,13 @@ export async function GET(req: NextRequest) {
 
     if ((req.headers.get("accept") ?? "").includes("application/json")) {
       const res = NextResponse.json({ authUrl: consentUrl });
-      res.cookies.set("google_oauth_state", state, {
-        httpOnly: true,
-        sameSite: "lax",
-        path: "/",
-        maxAge: 600, // 10 دقائق — عمر دورة الموافقة
-        secure: process.env.NODE_ENV === "production",
-      });
+      res.cookies.set("google_oauth_state", state, stateCookieOptions);
       return res;
     }
 
     // التنقل المباشر من المتصفح → تحويل إلى Google (مع state)
     const res = NextResponse.redirect(consentUrl, 302);
-    res.cookies.set("google_oauth_state", state, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 600,
-      secure: process.env.NODE_ENV === "production",
-    });
+    res.cookies.set("google_oauth_state", state, stateCookieOptions);
     return res;
   } catch (e) {
     console.error("auth/google GET error:", e);

@@ -32,9 +32,11 @@ function getChargilyClient(): ChargilyClient {
     if (!apiKey) {
       throw new Error("CHARGILY_API_KEY is not set");
     }
+    const rawMode = process.env.CHARGILY_MODE;
+    const mode: "test" | "live" = rawMode === "live" ? "live" : "test";
     _client = new ChargilyClient({
       api_key: apiKey,
-      mode: (process.env.CHARGILY_MODE as "test" | "live") || "test",
+      mode,
     });
   }
   return _client;

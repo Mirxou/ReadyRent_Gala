@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { parseJsonArray } from "@/lib/session";
+import { parseJsonArray } from "@/lib/utils";
 
 /** منقول من القديم: 20 افتراضياً و50 كحدّ أقصى (إصلاح P1 لسقف الصفحة). */
 const DEFAULT_LIMIT = 20;

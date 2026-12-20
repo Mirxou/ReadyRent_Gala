@@ -4,11 +4,14 @@ import crypto from "crypto";
 import { db } from "@/lib/db";
 import {
   SESSION_COOKIE_NAME,
+  SESSION_DAYS,
   sessionCookieOptions,
-  hashSessionToken,
+  issueSession,
+  sessionUserPayload,
 } from "@/lib/session";
 import { checkLoginRateLimit, getClientIp } from "@/lib/rate-limiter";
-import { normalizeDzPhone, verifyOtp } from "../_otp-store";
+import { normalizeDzPhone } from "@/lib/phone";
+import { verifyOtp } from "../_otp-store";
 
 /**
  * POST /api/auth/phone/verify — تحقق رمز OTP ثم فتح جلسة.
@@ -25,7 +28,6 @@ import { normalizeDzPhone, verifyOtp } from "../_otp-store";
  *   - الاستجابة { user } بنفس حقول الدخول حرفياً لتطابق SessionUser.
  */
 
-const SESSION_DAYS = 7;
 
 export async function POST(req: NextRequest) {
   try {
@@ -135,31 +137,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // ── فتح الجلسة وضبط الكوكي — نفس آلية مسار الدخول حرفياً ──
-    const token = crypto.randomBytes(32).toString("hex");
-    const expiresAt = new Date(
-      Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
-    );
-    await db.session.create({
-      data: { userId: user.id, token: hashSessionToken(token), expiresAt },
-    });
+    // ── فتح الجلسة — طقس واحد مشترك من lib/session ──
+    const token = await issueSession(user.id);
     await db.user.update({
       where: { id: user.id },
       data: { failedLoginAttempts: 0, lockedUntil: null },
     });
 
     const res = NextResponse.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        trustScore: user.trustScore,
-        walletBalance: user.walletBalance,
-        isVerified: user.isVerified,
-      },
+      user: sessionUserPayload(user),
     });
     res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60));
     return res;

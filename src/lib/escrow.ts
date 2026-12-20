@@ -88,12 +88,6 @@ export function computeRefundPolicy(
   return { refundPercent: 0, refundAmount: 0, canCancel: true };
 }
 
-/**
- * تنسيق مبلغ بالدينار الجزائري — إعادة تصدير من المصدر الوحيد
- * lib/dzd.ts (كانت هنا نسخة fr-DZ بينما واجهة UI نسخة ar-DZ → سلوك منحرف).
- */
-export { formatDZD } from './dzd';
-
 // ── رياضيات عمولة الخدمة («من يدفع الرسوم» — درس RentSpree) ──
 // كانت موزّعة على 3 نسخ (booking-core ×2 + booking-create) بصيَغ متطابقة؛
 // الآن المصدر الوحيد هنا (دوال خالصة).

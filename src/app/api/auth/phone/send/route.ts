@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { rateLimit, getClientIp } from "@/lib/rate-limiter";
-import { normalizeDzPhone, issueOtp, OTP_TTL_MS } from "../_otp-store";
+import { normalizeDzPhone } from "@/lib/phone";
+import { issueOtp, OTP_TTL_MS } from "../_otp-store";
 
 /**
  * POST /api/auth/phone/send — إرسال رمز تحقق إلى هاتف جزائري.

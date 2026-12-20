@@ -1156,7 +1156,7 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
     Promise.all([
       fetch("/api/analytics/admin/dashboard"),
       fetch("/api/analytics/admin/revenue?days=30"),
-      fetch("/api/analytics/products/top_products"),
+      fetch("/api/analytics/products/top-products"),
       fetch("/api/analytics/admin/sales-report?days=30"),
     ])
       .then(async ([d, r, p, s]) => {

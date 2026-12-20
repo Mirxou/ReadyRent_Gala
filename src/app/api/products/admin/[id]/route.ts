@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isStaff, canManageCatalog } from "@/lib/roles";
 import { db } from "@/lib/db";
-import { getSessionUser, parseJsonArray } from "@/lib/session";
+import { getSessionUser } from "@/lib/session";
+import { parseJsonArray } from "@/lib/utils";
 
 /**
  * منتج واحد — GET: عرض المنتج كاملاً (المالك البائع أو الإدارة).

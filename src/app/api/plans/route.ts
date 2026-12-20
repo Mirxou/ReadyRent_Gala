@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSessionUser, parseJsonArray } from "@/lib/session";
+import { getSessionUser } from "@/lib/session";
+import { parseJsonArray } from "@/lib/utils";
 
 /** GET /api/plans — خطط الاشتراك + التأمين السيادي */
 export async function GET(req: NextRequest) {

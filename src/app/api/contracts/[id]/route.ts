@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { parseJsonArray } from "@/lib/session";
+import { parseJsonArray } from "@/lib/utils";
 import { computeContractHash } from "@/lib/contract-terms";
 import { canManageBooking } from "@/lib/booking-core";
 

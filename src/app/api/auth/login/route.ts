@@ -4,8 +4,10 @@ import crypto from "crypto";
 import { db } from "@/lib/db";
 import {
   SESSION_COOKIE_NAME,
+  SESSION_DAYS,
   sessionCookieOptions,
-  hashSessionToken,
+  issueSession,
+  sessionUserPayload,
 } from "@/lib/session";
 import {
   isRateLimited,
@@ -18,7 +20,6 @@ import {
 
 const MAX_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
-const SESSION_DAYS = 7;
 
 export async function POST(req: NextRequest) {
   try {
@@ -94,27 +95,15 @@ export async function POST(req: NextRequest) {
     }
 
     // Success — create session
-    const token = crypto.randomBytes(32).toString("hex");
-    const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
     // SEC-DB-LEAK (P0-1): يُخزَّن SHA-256 للرمز — الكوكي يحمل الخام فقط
-    await db.session.create({ data: { userId: user.id, token: hashSessionToken(token), expiresAt } });
+    const token = await issueSession(user.id);
     await db.user.update({
       where: { id: user.id },
       data: { failedLoginAttempts: 0, lockedUntil: null },
     });
 
     const res = NextResponse.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        username: user.username,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        trustScore: user.trustScore,
-        walletBalance: user.walletBalance,
-        isVerified: user.isVerified,
-      },
+      user: sessionUserPayload(user),
     });
     res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60));
     return res;

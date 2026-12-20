@@ -16,3 +16,17 @@ export function formatNumber(num: number | string): string {
   const parts = Math.abs(n).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   return n < 0 ? `-${parts}` : parts;
 }
+
+/** Safely parses a JSON array column stored as a JSON string. */
+/** SLPF-2: عام — <T> يلغي إكراه `as` في كل موضع استدعاء. */
+export function parseJsonArray<T = unknown>(
+  raw: string | null | undefined
+): T[] {
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : [];
+  } catch {
+    return [];
+  }
+}

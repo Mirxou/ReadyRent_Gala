@@ -5,8 +5,10 @@ import crypto from "crypto";
 import { db } from "@/lib/db";
 import {
   SESSION_COOKIE_NAME,
+  SESSION_DAYS,
   sessionCookieOptions,
-  hashSessionToken,
+  issueSession,
+  sessionUserPayload,
 } from "@/lib/session";
 import { checkRegisterRateLimit, getClientIp } from "@/lib/rate-limiter";
 
@@ -21,7 +23,6 @@ import { checkRegisterRateLimit, getClientIp } from "@/lib/rate-limiter";
  *   - الهاتف اختياري (≤ 20) — المانح لا يتحقق صيغة جزائرية هنا
  */
 
-const SESSION_DAYS = 7;
 
 export async function POST(req: NextRequest) {
   try {
@@ -174,28 +175,12 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // ── فتح الجلسة وضبط الكوكي — نفس آلية مسار الدخول حرفياً ──
-    const token = crypto.randomBytes(32).toString("hex");
-    const expiresAt = new Date(
-      Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000
-    );
-    await db.session.create({
-      data: { userId: user.id, token: hashSessionToken(token), expiresAt },
-    });
+    // ── فتح الجلسة — طقس واحد مشترك من lib/session ──
+    const token = await issueSession(user.id);
 
     const res = NextResponse.json(
       {
-        user: {
-          id: user.id,
-          email: user.email,
-          username: user.username,
-          firstName: user.firstName,
-          lastName: user.lastName,
-          role: user.role,
-          trustScore: user.trustScore,
-          walletBalance: user.walletBalance,
-          isVerified: user.isVerified,
-        },
+        user: sessionUserPayload(user),
       },
       { status: 201 }
     );

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { parseJsonArray } from "@/lib/session";
+import { parseJsonArray } from "@/lib/utils";
 import ZAI from "z-ai-web-dev-sdk";
 
 /**

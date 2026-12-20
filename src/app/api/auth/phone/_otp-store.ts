@@ -6,12 +6,9 @@
 // (كافية لنسخة تطوير أحادية النسخة — نفس فلسفة lib/rate-limiter).
 // الملف داخل مجلد المسار لكنه ليس route.ts فلا يُسجَّل كمسار HTTP،
 // ويُستورد من مساري send و verify لمشاركة الحالة.
-// PHONE-UNIQUE (v): المطبّع normalizeDzPhone نُقل إلى lib/phone.ts
-// ليشاركه register/profile/resolve-recipient — يبقى إعادة تصدير من
-// هنا حفاظاً على مساحة الاستيراد القديمة دون تغيير أي مستدعٍ.
+// PHONE-UNIQUE (v): المطبّع normalizeDzPhone يعيش في lib/phone.ts
+// ويستورده كل مستدٍع مباشرة من المصدر (لا قشور إعادة تصدير هنا).
 // ═══════════════════════════════════════════════════════════════
-
-export { normalizeDzPhone } from "@/lib/phone";
 
 export interface OtpEntry {
   code: string;

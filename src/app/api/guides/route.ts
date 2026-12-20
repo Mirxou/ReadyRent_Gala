@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { parseJsonArray } from "@/lib/session";
+import { parseJsonArray } from "@/lib/utils";
 
 /** GET /api/guides — الدليل المحلي: الفئات + الخدمات + الحرفيون */
 export async function GET(req: NextRequest) {

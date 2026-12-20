@@ -9,10 +9,8 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { db } from '@/lib/db';
-import {
-  computeLateFeePerDay,
-  formatDZD,
-} from '@/lib/escrow';
+import { computeLateFeePerDay } from '@/lib/escrow';
+import { formatDZD } from '@/lib/dzd';
 import { queueEmail, renderEmailHtml } from './email-outbox';
 
 export interface LateCheckSummary {
