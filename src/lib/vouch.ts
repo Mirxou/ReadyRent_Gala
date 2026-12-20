@@ -14,7 +14,7 @@ import { rateLimit } from "@/lib/rate-limiter";
 export const VOUCH_MAX_RECEIVED = 20;
 
 export type VouchOutcome =
-  | { ok: true; trustScore: number; vouchCount: number }
+  | { ok: true; trustScore?: number; vouchCount: number }
   | { ok: false; status: 400 | 403 | 404 | 409 | 429; error: string };
 
 /**
@@ -83,5 +83,9 @@ export async function createVouch(
   // أثر الثقة: إعادة اشتقاق حتمية (تستبدل الزيادة اليدوية +3 —
   // نفس النتيجة للحالة العادية وتصحح الانحراف التاريخي).
   const trustScore = await recomputeTrustScore(receiverId);
+  if (trustScore === null) {
+    // اشتقاق فاشل — لا نسرب قيمة زائفة؛ التزكية نفسها نجحت
+    return { ok: true, vouchCount: vouchCount + 1 };
+  }
   return { ok: true, trustScore, vouchCount: vouchCount + 1 };
 }

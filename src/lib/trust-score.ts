@@ -127,9 +127,12 @@ export async function computeTrustBreakdown(
 /**
  * إعادة اشتقاق درجة الثقة المخزّنة بعد حدث كارما — الكتابة الوحيدة
  * المسموح بها لـ User.trustScore من الآن فصاعدًا. آمنة الفشل: خطأ
- * يُسجَّل ولا يكسر مسار العملية الأصلية.
+ * يُسجَّل ولا يكسر مسار العملية الأصلية — ويعيد null (لا 0: الصفر
+ * درجة حقيقية مشروعة لعضو جديد، وتسريبه كنتیجة نجاح يضلّل العميل).
  */
-export async function recomputeTrustScore(userId: string): Promise<number> {
+export async function recomputeTrustScore(
+  userId: string
+): Promise<number | null> {
   try {
     const breakdown = await computeTrustBreakdown(userId);
     await db.user.update({
@@ -142,6 +145,6 @@ export async function recomputeTrustScore(userId: string): Promise<number> {
       userId,
       error: e instanceof Error ? e.message : String(e),
     });
-    return 0;
+    return null;
   }
 }

@@ -5,7 +5,7 @@
 // instead of silently running in a degraded/forgeable state.
 // ═══════════════════════════════════════════════════════════════
 
-import { logger } from './logger';
+import { logger } from "./logger";
 
 type Severity = 'fatal' | 'warn';
 

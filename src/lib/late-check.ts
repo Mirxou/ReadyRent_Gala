@@ -8,10 +8,10 @@
 // The customer is never silently charged — the warning comes first.
 // ═══════════════════════════════════════════════════════════════
 
-import { db } from '@/lib/db';
-import { computeLateFeePerDay } from '@/lib/escrow';
-import { formatDZD } from '@/lib/dzd';
-import { queueEmail, renderEmailHtml } from './email-outbox';
+import { db } from "@/lib/db";
+import { computeLateFeePerDay } from "@/lib/escrow";
+import { formatDZD } from "@/lib/dzd";
+import { queueEmail, renderEmailHtml } from "./email-outbox";
 
 export interface LateCheckSummary {
   newlyOverdue: number;

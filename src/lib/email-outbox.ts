@@ -8,8 +8,8 @@
 // replay or inspect any message later.
 // ═══════════════════════════════════════════════════════════════
 
-import { db } from '@/lib/db';
-import { sendEmail } from './email';
+import { db } from "@/lib/db";
+import { sendEmail } from "./email";
 
 export type EmailKind =
   | 'PAYMENT_RECEIPT'
@@ -32,11 +32,14 @@ export interface QueueEmailInput {
   userId?: string | null;
 }
 
-export interface QueueEmailResult {
-  logId: string | null; // null عند فشل الكتابة نفسها (لا صف دفتر)
-  status: 'sent' | 'failed';
-  error?: string;
-}
+/**
+ * نتيجة الصرّف — اتحاد ok حسب公约 AGENTS.md (نفس القلبية مع
+ * EmailSendResult في lib/email): الفرع الناجح يحمل رقم الصف،
+ * والفاشل يحمل الخطأ و logId فارغاً إن فشلت الكتابة نفسها.
+ */
+export type QueueEmailResult =
+  | { ok: true; logId: string }
+  | { ok: false; logId: string | null; error: string };
 
 /**
  * Persist an email to the outbox, then attempt delivery via Resend.
@@ -62,7 +65,7 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
     // المتصل (مسار مالي/مسح خلفي) لا يجب أن يُفشل بسبب البريد.
     const error = err instanceof Error ? err.message : String(err);
     console.error('[OUTBOX] emailLog.create failed:', error);
-    return { logId: null, status: 'failed', error };
+    return { ok: false, logId: null, error };
   }
 
   try {
@@ -74,7 +77,7 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
 
     if (result.ok) {
       await db.emailLog.update({ where: { id: logId }, data: { status: 'sent' } });
-      return { logId, status: 'sent' };
+      return { ok: true, logId };
     }
 
     const error =
@@ -82,11 +85,11 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
         ? 'provider not configured (RESEND_API_KEY missing)'
         : (result.error ?? 'provider returned ok=false');
     await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } });
-    return { logId, status: 'failed', error };
+    return { ok: false, logId, error };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } }).catch(() => {});
-    return { logId, status: 'failed', error };
+    return { ok: false, logId, error };
   }
 }
 
