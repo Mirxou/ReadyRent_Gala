@@ -40,14 +40,22 @@ const VLM_TIMEOUT_MS = 45_000;
  * تحليل صورة هوية (data URL base64) عبر نموذج الرؤية.
  * آمنة الفشل: أي خطأ → verdict "review" (لا يحجب المستخدم).
  */
-export async function analyzeIdPhoto(
-  photoDataUrl: string
+/**
+ * نواة الفحص البصري المشتركة — الأختان (هوية/وثيقة أعمال) تفرقان فقط
+ * في: المطالبة، نص الفشل الآمن، وسياق السجل (درس kyc_vlm_twin_functions:
+ * جسمانا متطابقان ~55 سطراً يتشعّبان في ثلاثة رموز فقط). خطأ/مهلة
+ * واحدة → verdict "review" آمن الفشل (لا يحجب المستخدم).
+ */
+async function runVlmDocAnalysis(
+  prompt: string,
+  photoDataUrl: string,
+  fallbackFindings: string,
+  logContext: string
 ): Promise<KycAnalysis> {
-  // بديل الفشل الآمن — يُستعمل عند أي استثناء
   const fallback: KycAnalysis = {
     score: 0,
     verdict: "review",
-    findings: ["تعذّر إجراء الفحص الذكي — الطلب ينتقل المراجعة اليدوية/المجتمعية"],
+    findings: [fallbackFindings],
   };
 
   try {
@@ -61,7 +69,7 @@ export async function analyzeIdPhoto(
           {
             role: "user",
             content: [
-              { type: "text", text: SYSTEM_PROMPT },
+              { type: "text", text: prompt },
               { type: "image_url", image_url: { url: photoDataUrl } },
             ],
           },
@@ -69,10 +77,7 @@ export async function analyzeIdPhoto(
         thinking: { type: "disabled" },
       }),
       new Promise<never>((_, reject) =>
-        setTimeout(
-          () => reject(new Error("VLM timeout")),
-          VLM_TIMEOUT_MS
-        )
+        setTimeout(() => reject(new Error("VLM timeout")), VLM_TIMEOUT_MS)
       ),
     ]);
 
@@ -87,11 +92,31 @@ export async function analyzeIdPhoto(
     const findings = sanitizeFindings(parsed.findings);
     return { score, verdict, findings };
   } catch (e) {
-    logger.warn("kyc-vlm", "analysis failed → manual review fallback", {
+    logger.warn("kyc-vlm", logContext, {
       error: e instanceof Error ? e.message : String(e),
     });
     return fallback;
   }
+}
+
+/** تحليل صورة هوية (data URL base64) عبر نموذج الرؤية — آمنة الفشل. */
+export function analyzeIdPhoto(photoDataUrl: string): Promise<KycAnalysis> {
+  return runVlmDocAnalysis(
+    SYSTEM_PROMPT,
+    photoDataUrl,
+    "تعذّر إجراء الفحص الذكي — الطلب ينتقل المراجعة اليدوية/المجتمعية",
+    "analysis failed → manual review fallback"
+  );
+}
+
+/** تحليل وثيقة أعمال (data URL base64) — نفس النواة، سياق مختلف. */
+export function analyzeBusinessDoc(photoDataUrl: string): Promise<KycAnalysis> {
+  return runVlmDocAnalysis(
+    KYB_DOC_PROMPT,
+    photoDataUrl,
+    "تعذّر إجراء الفحص الذكي للوثيقة — تنتقل المراجعة اليدوية",
+    "kyb doc analysis failed → manual review fallback"
+  );
 }
 
 /** استخراج أول كائن JSON صالح من ردّ النموذج (يتحمّل أسوار النص). */
@@ -172,52 +197,3 @@ const KYB_DOC_PROMPT =
   "Findings must be short and in Arabic.";
 
 /** تحليل وثيقة أعمال (data URL base64) — آمن الفشل كالأخت. */
-export async function analyzeBusinessDoc(
-  photoDataUrl: string
-): Promise<KycAnalysis> {
-  const fallback: KycAnalysis = {
-    score: 0,
-    verdict: "review",
-    findings: ["تعذّر إجراء الفحص الذكي للوثيقة — تنتقل المراجعة اليدوية"],
-  };
-
-  try {
-    const ZAI = (await import("z-ai-web-dev-sdk")).default;
-    const zai = await ZAI.create();
-
-    const response = await Promise.race([
-      zai.chat.completions.createVision({
-        model: "glm-4.6v",
-        messages: [
-          {
-            role: "user",
-            content: [
-              { type: "text", text: KYB_DOC_PROMPT },
-              { type: "image_url", image_url: { url: photoDataUrl } },
-            ],
-          },
-        ],
-        thinking: { type: "disabled" },
-      }),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("VLM timeout")), VLM_TIMEOUT_MS)
-      ),
-    ]);
-
-    const raw =
-      (response as { choices?: { message?: { content?: string } }[] })
-        ?.choices?.[0]?.message?.content ?? "";
-    const parsed = parseVlmJson(raw);
-    if (!parsed) return fallback;
-
-    const score = clampScore(parsed.score);
-    const verdict = verdictFromScore(score);
-    const findings = sanitizeFindings(parsed.findings);
-    return { score, verdict, findings };
-  } catch (e) {
-    logger.warn("kyc-vlm", "kyb doc analysis failed → manual review fallback", {
-      error: e instanceof Error ? e.message : String(e),
-    });
-    return fallback;
-  }
-}
