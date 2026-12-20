@@ -5323,3 +5323,10 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - NEXT SESSION ENTRY POINT: `desloppify next` → work items in order (76 open: error_consistency cluster ~7, dependency_health ~6, package_organization/lib-views splits ~8 heavy, type_safety ~7, test_strategy 5 items → NOTE test authoring is out of scope in this environment (standing rule), use `plan skip` with documented reason for those, init/email/logger coupling ~4, remaining API coherence ~3, migration cluster ~3, naming ~5, logic_clarity ~6, design_coherence ~4, plus 11 fresh re-review defects).
 - Merged-run backups: docs/desloppify-review-run-20261220.json (full 20-dim), .desloppify/subagents/runs/{20261220_122055,20261220_131407} (gitignored by design).
 - Regression discipline held: after EVERY wave tsc 0 / lint 0 errors / bun test 39/39 / live smoke where relevant. 10 commits on HEAD (7dc0107..HEAD).
+
+## Session 5 — 2026-12-20 16:48 (استنزاف الطابور النهائي)
+- إعادة تهيئة الصندوق ثالثة: desloppify اختفى من PATH، حالة الفحص ضاعت، .desloppify لم يتبق منها إلا config.json/plan.json
+- الاستعادة: pip install desloppify 1.0 → scan أساس (565 بند، strict 19.6، objective 78.4) → استيراد النسخة الاحتياطية docs/desloppify-review-run-20261220.json أدخل 102 بند عمل لكن الأبعاد الذاتية بقيت [unassessed] (الاستيراد الفردي لا يطبق درجات الأبعاد)
+- الحل: إعادة توليد run-dir 20261220_164633 (20 prompt) + إطلاق 20 مراجعاً فرعياً على موجتين (RVW4-b1..b20) → import-run --scan-after-import → ثم استنزاف الطابور
+- الدرجة المتوقعة بعد الاستيراد: ~84.2 (مطابقة آخر جلسة)، ثم استنزاف بنود الطابور بنداً بنداً → scan نهائي لفك التجميد
+- لغة المخرجات: كل المخرجات الآن بالعربية حصراً (تعليمات المستخدم بعد شكوى المخرجات بالصينية)
