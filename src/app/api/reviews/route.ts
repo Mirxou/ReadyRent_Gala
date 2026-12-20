@@ -3,21 +3,9 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
 import { recomputeTrustScore } from "@/lib/trust-score";
+import { recalcProductRating } from "@/lib/reviews";
 
 /** إعادة حساب تقييم المنتج من التقييمات المعتمدة (إصلاح فجوة القديم). */
-async function recalcProductRating(productId: string) {
-  const agg = await db.review.aggregate({
-    where: { productId, status: "approved" },
-    _avg: { rating: true },
-    _count: true,
-  });
-  const rating = agg._avg.rating ? Math.round(agg._avg.rating * 10) / 10 : 0;
-  await db.product
-    .update({ where: { id: productId }, data: { rating } })
-    .catch(() => {});
-  return { rating, count: agg._count };
-}
-
 /**
  * GET /api/reviews?productId= — التقييمات المعتمدة لمنتج (عام).
  * GET /api/reviews?status=pending — طابور إشراف التقييمات:
@@ -175,90 +163,14 @@ export async function POST(req: NextRequest) {
       })
       .catch(() => {});
 
-    return NextResponse.json({
-      review: { id: review.id, status: review.status, rating: review.rating },
-    });
+    // 201 — التقييم سجلٌّ جديد قيد المراجعة
+    return NextResponse.json(
+      { review: { id: review.id, status: review.status, rating: review.rating } },
+      { status: 201 }
+    );
   } catch (e) {
     console.error("reviews POST error:", e);
     return NextResponse.json({ error: "تعذّر تسجيل التقييم" }, { status: 500 });
   }
 }
 
-/**
- * PATCH /api/reviews — اعتماد/رفض تقييم (admin أو بائع المنتج) + إعادة
- * حساب تقييم المنتج (سدّ فجوة الreturn NextResponse.json({ ok: true, status, productRating: ratingInfo }, { status: 201 });"reject" }
- */
-export async function PATCH(req: NextRequest) {
-  try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-
-    const body = await req.json().catch(() => null);
-    const reviewId = typeof body?.reviewId === "string" ? body.reviewId : "";
-    const action = body?.action === "approve" ? "approve" : body?.action === "reject" ? "reject" : "";
-
-    if (!reviewId || !action) {
-      return NextResponse.json(
-        { error: "reviewId و action (approve/reject) مطلوبان" },
-        { status: 400 }
-      );
-    }
-
-    const review = await db.review.findUnique({
-      where: { id: reviewId },
-      include: { product: { select: { id: true, vendorId: true } } },
-    });
-    if (!review) {
-      return NextResponse.json({ error: "التقييم غير موجود" }, { status: 404 });
-    }
-
-    // admin/staff أو بائع المنتج
-    let allowed = isStaff(user.role);
-    if (!allowed && review.product?.vendorId) {
-      const vendor = await db.vendor.findUnique({
-        where: { id: review.product.vendorId },
-        select: { userId: true },
-      });
-      allowed = vendor?.userId === user.id;
-    }
-    if (!allowed) {
-      return NextResponse.json({ error: "غير مصرّح بمراجعة التقييم" }, { status: 403 });
-    }
-
-    const status = action === "approve" ? "approved" : "rejected";
-    await db.review.update({ where: { id: review.id }, data: { status } });
-    const ratingInfo = await recalcProductRating(review.productId);
-
-    // اعتماد/رفض تقييم يغيّر متوسط المنتج — إعادة اشتقاق درجة مالك المتجر (S7)
-    if (review.product?.vendorId) {
-      const vendorOwner = await db.vendor.findUnique({
-        where: { id: review.product.vendorId },
-        select: { userId: true },
-      });
-      if (vendorOwner?.userId) {
-        await recomputeTrustScore(vendorOwner.userId);
-      }
-    }
-
-    await db.notification
-      .create({
-        data: {
-          userId: review.userId,
-          type: "system",
-          title: status === "approved" ? "تم اعتماد تقييمك" : "تم رفض تقييمك",
-          message:
-            status === "approved"
-              ? "ظهر تقييمك على صفحة المنتج — شكراً لمساهمتك في الثقة السيادية."
-              : "لم يُعتمد تقييمك هذه المرة لعدم مطابقته معايير المجتمع.",
-        },
-      })
-      .catch(() => {});
-
-    return NextResponse.json({ ok: true, status, productRating: ratingInfo });
-  } catch (e) {
-    console.error("reviews PATCH error:", e);
-    return NextResponse.json({ error: "تعذّر تحديث التقييم" }, { status: 500 });
-  }
-}

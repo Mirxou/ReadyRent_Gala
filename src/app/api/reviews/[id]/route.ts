@@ -1,0 +1,92 @@
+import { NextRequest, NextResponse } from "next/server";
+import { db } from "@/lib/db";
+import { getSessionUser } from "@/lib/session";
+import { isStaff } from "@/lib/roles";
+import { recalcProductRating } from "@/lib/reviews";
+import { recomputeTrustScore } from "@/lib/trust-score";
+
+/**
+ * PATCH /api/reviews/[id] — اعتماد/رفض تقييم واحد (admin أو بائع المنتج)
+ * + إعادة حساب تقييم المنتج (سدّ فجوة القديم حيث لم يُعد الحساب أبداً).
+ * القاعدة السكانية للعنونة (mixed_resource_addressing_styles): الطفرات
+ * الموجَّهة لمورد واحد تضع المعرّف في المسار، وaction يبقى في الجسم.
+ * الجسم: { action: "approve" | "reject" }
+ */
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const user = await getSessionUser(req);
+    if (!user) {
+      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    }
+
+    const { id: reviewId } = await params;
+    const body = await req.json().catch(() => null);
+    const action =
+      body?.action === "approve" ? "approve" : body?.action === "reject" ? "reject" : "";
+
+    if (!reviewId || !action) {
+      return NextResponse.json(
+        { error: "action (approve/reject) مطلوب" },
+        { status: 400 }
+      );
+    }
+
+    const review = await db.review.findUnique({
+      where: { id: reviewId },
+      include: { product: { select: { id: true, vendorId: true } } },
+    });
+    if (!review) {
+      return NextResponse.json({ error: "التقييم غير موجود" }, { status: 404 });
+    }
+
+    // admin/staff أو بائع المنتج
+    let allowed = isStaff(user.role);
+    if (!allowed && review.product?.vendorId) {
+      const vendor = await db.vendor.findUnique({
+        where: { id: review.product.vendorId },
+        select: { userId: true },
+      });
+      allowed = vendor?.userId === user.id;
+    }
+    if (!allowed) {
+      return NextResponse.json({ error: "غير مصرّح بمراجعة التقييم" }, { status: 403 });
+    }
+
+    const status = action === "approve" ? "approved" : "rejected";
+    await db.review.update({ where: { id: review.id }, data: { status } });
+    const ratingInfo = await recalcProductRating(review.productId);
+
+    // اعتماد/رفض تقييم يغيّر متوسط المنتج — إعادة اشتقاق درجة مالك المتجر (S7)
+    if (review.product?.vendorId) {
+      const vendorOwner = await db.vendor.findUnique({
+        where: { id: review.product.vendorId },
+        select: { userId: true },
+      });
+      if (vendorOwner?.userId) {
+        await recomputeTrustScore(vendorOwner.userId);
+      }
+    }
+
+    await db.notification
+      .create({
+        data: {
+          userId: review.userId,
+          type: "system",
+          title: status === "approved" ? "تم اعتماد تقييمك" : "تم رفض تقييمك",
+          message:
+            status === "approved"
+              ? "ظهر تقييمك على صفحة المنتج — شكراً لمساهمتك في الثقة السيادية."
+              : "لم يُعتمد تقييمك هذه المرة لعدم مطابقته معايير المجتمع.",
+        },
+      })
+      .catch(() => {});
+
+    return NextResponse.json({ ok: true, status, productRating: ratingInfo });
+  } catch (e) {
+    console.error("reviews PATCH [id] route error:", e);
+    return NextResponse.json({ error: "تعذّر تحديث التقييم" }, { status: 500 });
+  }
+}

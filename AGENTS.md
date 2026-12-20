@@ -22,3 +22,10 @@ Fallible lib operations return the house outcome union — `{ ok: true, ...paylo
 - Discriminate on `ok` so callers get type narrowing; never ship all-optional fields.
 - HTTP status lives in route layers, not in domain cores (cores may carry `status` only when the union doubles as an HTTP-shaped outcome, as in booking-core).
 - When touching a module that still uses `success/error` flat shapes, migrate it to the house union in the same diff.
+
+## API resource addressing rule
+
+Two allowed mutation styles — anything else needs a documented reason:
+1. Resource-targeted single mutations: `[id]` path segment carries the identifier (e.g. `PATCH /api/reviews/[id]`), action/intent stays in the body.
+2. Action-dispatch POSTs: reserved for genuine multi-action dashboards only (`/api/vendors/dashboard`, `/api/identity`) where one endpoint fronts many state machines.
+Never put the resource id in the body when a path segment could carry it.

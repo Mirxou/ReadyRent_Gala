@@ -380,10 +380,10 @@ export function VendorView({
   const moderateReview = async (reviewId: string, action: "approve" | "reject") => {
     setReviewBusyId(reviewId);
     try {
-      const res = await fetch("/api/reviews", {
+      const res = await fetch(`/api/reviews/${reviewId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reviewId, action }),
+        body: JSON.stringify({ action }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? "تعذّر تنفيذ الإجراء");
