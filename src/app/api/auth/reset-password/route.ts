@@ -55,19 +55,13 @@ export async function POST(req: NextRequest) {
       ? JSON.parse(raw) as Record<string, unknown>
       : {};
 
-    // ── استخراج الحقول (camelCase للمهمة + snake_case للمانح) ──
+        // ── استخراج الحقول (camelCase فقط — الأسماء المسننة بلا مستدعٍ حي) ──
     const token =
       typeof body.token === "string" && body.token ? body.token : "";
     const password =
-      (typeof body.newPassword === "string" ? body.newPassword : undefined) ??
-      (typeof body.password === "string" ? body.password : "");
+      typeof body.newPassword === "string" ? body.newPassword : "";
     const confirmPassword =
-      (typeof body.confirmPassword === "string"
-        ? body.confirmPassword
-        : undefined) ??
-      (typeof body.confirm_password === "string"
-        ? body.confirm_password
-        : undefined);
+      typeof body.confirmPassword === "string" ? body.confirmPassword : "";
 
     if (!token || !password) {
       return NextResponse.json(

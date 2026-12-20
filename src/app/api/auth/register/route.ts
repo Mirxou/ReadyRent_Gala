@@ -44,22 +44,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "بيانات كبيرة جداً" }, { status: 413 });
     }
 
-    // ── استخراج الحقول (يقبل camelCase و snake_case كما في المانح) ──
+    // ── استخراج الحقول (camelCase فقط — الأسماء المسننة بلا مستدعٍ حي) ──
     const emailRaw =
       typeof b.email === "string" ? b.email.trim().toLowerCase() : "";
     const password = typeof b.password === "string" ? b.password : "";
     const confirmPasswordRaw =
-      typeof b.confirmPassword === "string"
-        ? b.confirmPassword
-        : typeof b.password_confirm === "string"
-          ? b.password_confirm
-          : undefined;
+      typeof b.confirmPassword === "string" ? b.confirmPassword : undefined;
     const firstName =
-      (typeof b.firstName === "string" ? b.firstName.trim() : undefined) ??
-      (typeof b.first_name === "string" ? b.first_name.trim() : undefined);
+      typeof b.firstName === "string" ? b.firstName.trim() : undefined;
     const lastName =
-      (typeof b.lastName === "string" ? b.lastName.trim() : undefined) ??
-      (typeof b.last_name === "string" ? b.last_name.trim() : undefined);
+      typeof b.lastName === "string" ? b.lastName.trim() : undefined;
     const username =
       typeof b.username === "string" && b.username.trim()
         ? b.username.trim()

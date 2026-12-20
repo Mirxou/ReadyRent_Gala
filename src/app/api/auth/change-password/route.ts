@@ -49,13 +49,11 @@ export async function POST(req: NextRequest) {
     }
     const b = body as Record<string, unknown>;
 
-    // ── استخراج الحقول (camelCase كما في المهمة + snake_case كما في المانح) ──
+    // ── استخراج الحقول (camelCase فقط — الأسماء المسننة بلا مستدعٍ حي) ──
     const currentPassword =
-      (typeof b.currentPassword === "string" ? b.currentPassword : undefined) ??
-      (typeof b.current_password === "string" ? b.current_password : "");
+      typeof b.currentPassword === "string" ? b.currentPassword : "";
     const newPassword =
-      (typeof b.newPassword === "string" ? b.newPassword : undefined) ??
-      (typeof b.new_password === "string" ? b.new_password : "");
+      typeof b.newPassword === "string" ? b.newPassword : "";
 
     // ── قواعد المانح (changePasswordSchema) ──
     if (!currentPassword) {

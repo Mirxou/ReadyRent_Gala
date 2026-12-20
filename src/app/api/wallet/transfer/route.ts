@@ -20,7 +20,6 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => null);
     const recipientIdRaw =
       (body?.recipientId as string | undefined) ??
-      (body?.recipient_id as string | undefined) ??
       "";
     const recipientEmail =
       typeof body?.recipientEmail === "string"
