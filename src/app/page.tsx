@@ -150,14 +150,6 @@ const ContactForm = dynamic(
   () => import("@/views/contact-view").then((m) => m.ContactForm),
   { ssr: false }
 );
-const PhoneAuthForm = dynamic(
-  () => import("@/views/auth-phone-form").then((m) => m.PhoneAuthForm),
-  { ssr: false }
-);
-const GoogleAuthButton = dynamic(
-  () => import("@/views/auth-phone-form").then((m) => m.GoogleAuthButton),
-  { ssr: false }
-);
 const CatalogHero = dynamic(
   () => import("@/views/catalog-hero").then((m) => m.CatalogHero),
   { ssr: false }
