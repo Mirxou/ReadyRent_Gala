@@ -9,6 +9,7 @@ import {
   kycRequiredResponse,
   kybRequiredResponse,
 } from "@/lib/kyc-gate";
+import { PAYOUT_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 // ═══════════════════════════════════════════════════════════════
 // محرّك طلبات السحب (منقول من القديم + lib/payouts.ts):
@@ -30,7 +31,6 @@ const PAYOUT_METHOD_LABELS: Record<string, string> = {
   rib: "حساب بنكي (RIB)",
 };
 
-import { PAYOUT_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 function isPayoutMethod(value: unknown): value is PayoutMethod {
   return typeof value === "string" && (PAYOUT_METHODS as readonly string[]).includes(value);

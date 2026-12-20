@@ -51,6 +51,7 @@ import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
 import { ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 import { formatDZD } from "@/lib/dzd";
 import { KybAdminQueue } from "./kyb-admin-queue";
+import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS, ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
 
 interface SystemData {
   stats: SystemStats;
@@ -403,7 +404,6 @@ interface AnalyticsSalesReport {
   categories: AnalyticsSalesCategory[];
 }
 
-import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS, ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
 
 const STATUS_CHIPS: Record<string, string> = {
   pending: "border-yellow-500/20 bg-yellow-500/10 text-yellow-400",

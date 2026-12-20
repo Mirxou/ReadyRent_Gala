@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { resolveDisputeViewerRole } from "@/lib/booking-access";
+import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
+import { findVendorForDispute } from "@/lib/disputes";
 // ═══════════════════════════════════════════════════════════════
 // GET /api/disputes/[id] — تفاصيل ملف النزاع الكامل
 // منقول من التطبيق القديم (donor) مع:
@@ -22,8 +24,6 @@ const CLAIM_LABELS: Record<string, string> = {
   general: "نزاع عام",
 };
 
-import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
-import { findVendorForDispute } from "@/lib/disputes";
 
 /** استخراج البائع المالك لمنتج الحجز (سلسلة product → vendor). */
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 const CLAIM_LABELS: Record<string, string> = {
   damage: "تلف في المنتج",
@@ -9,7 +10,6 @@ const CLAIM_LABELS: Record<string, string> = {
   general: "نزاع عام",
 };
 
-import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 /** GET /api/disputes — نزاعاتي (إن سُجّلت) + سجل العدالة العام (المحسومة) */
 export async function GET(req: NextRequest) {
