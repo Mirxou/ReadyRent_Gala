@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
-import { recomputeTrustScore } from "@/lib/trust-score";
-import { recalcProductRating } from "@/lib/reviews";
 
-/** إعادة حساب تقييم المنتج من التقييمات المعتمدة (إصلاح فجوة القديم). */
 /**
  * GET /api/reviews?productId= — التقييمات المعتمدة لمنتج (عام).
  * GET /api/reviews?status=pending — طابور إشراف التقييمات:
