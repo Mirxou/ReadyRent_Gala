@@ -8,7 +8,6 @@
 // ═══════════════════════════════════════════════════════════════
 import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
-import { isStaff } from "@/lib/roles";
 import { canManageBooking } from "@/lib/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";

@@ -9,8 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { AuthEmailDialog } from "@/views/auth-email-dialog";
 import {
@@ -19,9 +17,6 @@ import {
   LogOut,
   Wallet,
   ShieldCheck,
-  Eye,
-  EyeOff,
-  AlertCircle,
   LayoutDashboard,
   ShoppingBag,
   ShoppingCart,
@@ -197,12 +192,6 @@ type Tab =
   | "services"
   | "social"
   | "cms";
-
-const DEMO_ACCOUNTS = [
-  { email: "user@standard.dz", password: "password123", label: "زبون — حساب تجريبي" },
-  { email: "vendor@standard.dz", password: "vendor123", label: "بائع/كاشير — متجر دار القصر" },
-  { email: "admin@standard.dz", password: "admin123", label: "مدير النظام" },
-];
 
 const TABS: {
   id: Tab;
