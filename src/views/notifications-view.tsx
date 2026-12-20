@@ -135,7 +135,7 @@ export function NotificationsView({ refreshKey, onUnreadChange }: NotificationsV
       )}
 
       {items.length > 0 && (
-        <ul className="max-h-[560px] space-y-2.5 overflow-y-auto pl-1">
+        <ul className="max-h-[560px] space-y-2.5 overflow-y-auto ps-1">
           {items.map((n) => {
             const Icon = TYPE_ICONS[n.type] ?? Megaphone;
             return (
@@ -162,7 +162,7 @@ export function NotificationsView({ refreshKey, onUnreadChange }: NotificationsV
                   <p className="text-xs font-black text-white/90">
                     {n.title}
                     {!n.isRead && (
-                      <span className="mr-2 inline-block h-2 w-2 rounded-full bg-sovereign-gold align-middle" />
+                      <span className="me-2 inline-block h-2 w-2 rounded-full bg-sovereign-gold align-middle" />
                     )}
                   </p>
                   <p className="mt-1 text-[11px] leading-relaxed text-white/50">

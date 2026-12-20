@@ -594,7 +594,7 @@ function DisputeDetailDialog({
                   accept="image/*,video/mp4"
                   aria-label="اختيار ملف الدليل"
                   onChange={(e) => setEvFile(e.target.files?.[0] ?? null)}
-                  className="h-11 rounded-2xl border-white/10 bg-white/5 text-xs text-white/70 file:ml-3 file:rounded-full file:border-0 file:bg-sovereign-gold/15 file:px-3 file:py-1 file:text-[10px] file:font-bold file:text-sovereign-gold"
+                  className="h-11 rounded-2xl border-white/10 bg-white/5 text-xs text-white/70 file:ms-3 file:rounded-full file:border-0 file:bg-sovereign-gold/15 file:px-3 file:py-1 file:text-[10px] file:font-bold file:text-sovereign-gold"
                 />
                 <Input
                   value={evNote}

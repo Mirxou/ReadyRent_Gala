@@ -478,7 +478,7 @@ export function PlansView({
               <li key={row.t} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5">
                 <p className="text-[11.5px] font-black text-white/85">
                   {row.t}
-                  <span className="mr-2 text-[10px] font-bold text-sovereign-gold">{row.v}</span>
+                  <span className="me-2 text-[10px] font-bold text-sovereign-gold">{row.v}</span>
                 </p>
                 <p className="w-full text-[9.5px] leading-relaxed text-white/40">{row.d}</p>
               </li>

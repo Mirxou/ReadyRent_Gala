@@ -119,15 +119,15 @@ export function OracleChat({ hint }: { hint?: string }) {
                 className={cn(
                   "max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed",
                   m.role === "user"
-                    ? "mr-auto border border-sovereign-gold/30 bg-sovereign-gold/10 text-white"
-                    : "ml-auto border border-white/10 bg-white/[0.04] text-white/80"
+                    ? "me-auto border border-sovereign-gold/30 bg-sovereign-gold/10 text-white"
+                    : "ms-auto border border-white/10 bg-white/[0.04] text-white/80"
                 )}
               >
                 {m.content}
               </div>
             ))}
             {sending && (
-              <div className="ml-auto flex w-fit items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5">
+              <div className="ms-auto flex w-fit items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-2.5">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-sovereign-gold" />
                 <span className="text-[10px] font-bold text-white/50">
                   يتأمل العرّاف سؤالك...

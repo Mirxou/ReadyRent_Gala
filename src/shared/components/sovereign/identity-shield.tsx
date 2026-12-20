@@ -95,7 +95,7 @@ export function IdentityShield({
 
             {/* Trust Score Mini-Badge (Only if verified) */}
             {status === 'verified' && trustScore > 0 && (
-                <div className="ml-3 pl-3 border-l border-sovereign-gold/30 text-xs font-black text-sovereign-gold font-mono tracking-tighter">
+                <div className="ms-3 ps-3 border-l border-sovereign-gold/30 text-xs font-black text-sovereign-gold font-mono tracking-tighter">
                     {trustScore}
                 </div>
             )}

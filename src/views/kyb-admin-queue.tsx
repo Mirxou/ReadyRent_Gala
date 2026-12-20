@@ -203,7 +203,7 @@ export function KybAdminQueue({ refreshKey }: { refreshKey: number }) {
               <div className="space-y-1">
                 <p className="text-sm font-black text-white">
                   {item.vendor.nameAr}
-                  <span className="mr-2 text-[11px] font-bold text-white/40">
+                  <span className="me-2 text-[11px] font-bold text-white/40">
                     {item.organizationType === "organization" ? "· منظمة" : "· فرد"}
                   </span>
                 </p>

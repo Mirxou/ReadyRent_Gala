@@ -284,7 +284,7 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 pr-12 focus-visible:ring-sovereign-gold"
+                  className="h-12 rounded-2xl border-white/10 bg-white/5 text-left text-sm text-white placeholder:text-white/25 pe-12 focus-visible:ring-sovereign-gold"
                 />
                 <button
                   type="button"

@@ -416,7 +416,7 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
                 لا توجد معاملات بعد — أنشئ حجزاً لترى الضمان هنا
               </p>
             ) : (
-              <ul className="max-h-96 space-y-2 overflow-y-auto pl-1">
+              <ul className="max-h-96 space-y-2 overflow-y-auto ps-1">
                 {data.transactions.map((t) => {
                   const isEscrow = t.type.startsWith("ESCROW_");
                   const isIn =

@@ -105,7 +105,7 @@ export function CatalogView({
             onChange={(e) => setQ(e.target.value)}
             placeholder="ابحث في الكتالوج… (قفطان، بدلة، فستان)"
             aria-label="البحث في الكتالوج"
-            className="h-12 rounded-2xl border-white/10 bg-white/5 pr-11 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+            className="h-12 rounded-2xl border-white/10 bg-white/5 pe-11 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
           />
         </div>
         <div className="flex gap-2" role="tablist" aria-label="نوع الإدراج">

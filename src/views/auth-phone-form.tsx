@@ -141,7 +141,7 @@ export function PhoneAuthForm({ onAuthed }: { onAuthed: (user: SessionUser) => v
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 disabled={sending}
-                className={cn(inputBase, "pr-10 text-left")}
+                className={cn(inputBase, "pe-10 text-left")}
               />
             </div>
             <p className="text-[10px] font-bold text-white/30">

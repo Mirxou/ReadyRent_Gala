@@ -92,7 +92,7 @@ export function GuidesView() {
               )}
             >
               {c.nameAr}
-              <span className="mr-1 text-white/30">({c.serviceCount})</span>
+              <span className="me-1 text-white/30">({c.serviceCount})</span>
             </button>
           ))}
         </div>

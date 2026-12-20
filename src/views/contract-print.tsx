@@ -85,7 +85,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
               onClick={() => setMode("contract")}
               className={"h-10 px-4 text-[10px] font-black transition " + (mode === "contract" ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80")}
             >
-              <FileText className="ml-1 inline h-3.5 w-3.5" />
+              <FileText className="ms-1 inline h-3.5 w-3.5" />
               العقد
             </button>
             <button
@@ -94,7 +94,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
               onClick={() => setMode("certificate")}
               className={"h-10 px-4 text-[10px] font-black transition " + (mode === "certificate" ? "bg-white/15 text-white" : "text-white/50 hover:text-white/80")}
             >
-              <Award className="ml-1 inline h-3.5 w-3.5" />
+              <Award className="ms-1 inline h-3.5 w-3.5" />
               شهادة الإتمام
             </button>
           </div>
@@ -168,7 +168,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
 
         {/* الأطراف والتوقيع الحقيقي */}
         <section className="px-10 py-8">
-          <h2 className="mb-4 border-r-4 border-amber-600 pr-3 text-base font-black text-slate-900">
+          <h2 className="mb-4 border-r-4 border-amber-600 pe-3 text-base font-black text-slate-900">
             أطراف العقد والتوقيع الإلكتروني
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -241,7 +241,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
 
         {/* البنود */}
         <section className="border-t border-slate-200 px-10 py-8">
-          <h2 className="mb-5 border-r-4 border-amber-600 pr-3 text-base font-black text-slate-900">
+          <h2 className="mb-5 border-r-4 border-amber-600 pe-3 text-base font-black text-slate-900">
             بنود العقد
           </h2>
           <div className="space-y-5">
@@ -404,7 +404,7 @@ function CompletionCertificate({
 
       {/* جدول التدقيق */}
       <section className="px-10 py-8">
-        <h2 className="mb-4 border-r-4 border-amber-600 pr-3 text-base font-black text-slate-900">
+        <h2 className="mb-4 border-r-4 border-amber-600 pe-3 text-base font-black text-slate-900">
           سجل التدقيق
         </h2>
         <div className="overflow-hidden rounded-lg border-2 border-slate-300">

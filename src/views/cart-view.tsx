@@ -298,7 +298,7 @@ export function CartView({
                     <h3 className="text-sm font-black leading-snug text-white">
                       {item.productName ?? "منتج"}
                       {!item.isProductAvailable && (
-                        <span className="mr-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[9px] font-black text-amber-300">
+                        <span className="me-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[9px] font-black text-amber-300">
                           غير متاح — سيُرفض عند الإخراج
                         </span>
                       )}
@@ -370,7 +370,7 @@ export function CartView({
                         className="h-10 w-36 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
                       />
                     </div>
-                    <div className="mr-auto rounded-2xl border border-sovereign-gold/15 bg-sovereign-gold/[0.04] px-4 py-2 text-left">
+                    <div className="me-auto rounded-2xl border border-sovereign-gold/15 bg-sovereign-gold/[0.04] px-4 py-2 text-left">
                       {item.quote.days > 0 ? (
                         <>
                           <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/35">

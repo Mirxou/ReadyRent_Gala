@@ -441,7 +441,7 @@ export function ArtisansView() {
           onChange={(e) => setQInput(e.target.value)}
           placeholder="ابحث باسم الحرفي أو صنعته..."
           aria-label="البحث في دليل الحرفيين"
-          className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.03] pr-12 pl-4 text-xs font-bold text-white transition placeholder:text-white/30 focus:border-sovereign-gold/40 focus:outline-none"
+          className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.03] pe-12 ps-4 text-xs font-bold text-white transition placeholder:text-white/30 focus:border-sovereign-gold/40 focus:outline-none"
         />
       </form>
 

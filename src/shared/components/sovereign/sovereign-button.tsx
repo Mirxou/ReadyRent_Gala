@@ -71,7 +71,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
                 )}
 
                 {isLoading ? (
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    <Loader2 className="me-2 h-5 w-5 animate-spin" />
                 ) : null}
 
                 <span className="relative z-20 flex items-center gap-3">

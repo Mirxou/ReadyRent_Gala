@@ -163,7 +163,7 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
             >
               <SovereignRadar className="w-full max-w-[240px]" />
               <p className="text-center text-[10px] font-black uppercase tracking-[0.25em] text-white/35">
-                <Database className="ml-1 inline h-3 w-3" />
+                <Database className="ms-1 inline h-3 w-3" />
                 عقد النزاهة الموزعة
               </p>
             </GlassPanel>
@@ -208,7 +208,7 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
                     ))}
                   </div>
 
-                  <ol className="max-h-56 space-y-2 overflow-y-auto pr-1">
+                  <ol className="max-h-56 space-y-2 overflow-y-auto pe-1">
                     {data?.revenue.map((r) => (
                       <li
                         key={r.id}
@@ -256,7 +256,7 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
               سجل التدقيق السيادي
             </h3>
             {data && data.audit.length > 0 ? (
-              <ol className="max-h-64 space-y-2 overflow-y-auto pr-1">
+              <ol className="max-h-64 space-y-2 overflow-y-auto pe-1">
                 {data.audit.map((a) => (
                   <li
                     key={a.id}
@@ -744,7 +744,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
                   onChange={(e) => setQueryInput(e.target.value)}
                   placeholder="بحث بالبريد أو الاسم…"
                   aria-label="بحث في المستخدمين"
-                  className="h-10 w-56 rounded-2xl border-white/10 bg-white/5 pr-9 text-xs text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                  className="h-10 w-56 rounded-2xl border-white/10 bg-white/5 pe-9 text-xs text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
                 />
               </div>
               <Select value={roleFilter} onValueChange={setRoleFilter}>
@@ -797,7 +797,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
                         <p className="text-[11px] font-black text-white/85">
                           {userDisplayName(u)}
                           {u.isVerified && (
-                            <ShieldCheck className="ml-1 inline h-3 w-3 text-sovereign-gold/80" />
+                            <ShieldCheck className="ms-1 inline h-3 w-3 text-sovereign-gold/80" />
                           )}
                         </p>
                         <p dir="ltr" className="text-[9px] font-mono text-white/30">
@@ -905,7 +905,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
             </span>
           </div>
           {payouts.length > 0 ? (
-            <ol className="max-h-80 space-y-2 overflow-y-auto pr-1">
+            <ol className="max-h-80 space-y-2 overflow-y-auto pe-1">
               {payouts.map((r) => (
                 <li
                   key={r.id}
@@ -1003,7 +1003,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
             سجل النشاط
           </h3>
           {logs.length > 0 ? (
-            <ol className="max-h-64 space-y-2 overflow-y-auto pr-1">
+            <ol className="max-h-64 space-y-2 overflow-y-auto pe-1">
               {logs.map((l) => (
                 <li
                   key={l.id}
@@ -1321,7 +1321,7 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
             إيراد آخر عشرة أيام
           </h4>
           {last10.length > 0 ? (
-            <ol className="max-h-96 space-y-2 overflow-y-auto pr-1">
+            <ol className="max-h-96 space-y-2 overflow-y-auto pe-1">
               {last10.map((r) => (
                 <li
                   key={r.date}
@@ -1355,7 +1355,7 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
             المنتجات الأكثر طلباً
           </h4>
           {topProducts.length > 0 ? (
-            <ol className="max-h-96 space-y-2 overflow-y-auto pr-1">
+            <ol className="max-h-96 space-y-2 overflow-y-auto pe-1">
               {topProducts.map((p, i) => (
                 <li
                   key={p.id}
@@ -1420,7 +1420,7 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
                 <Star className="h-3 w-3 text-sovereign-gold" /> أقوى الفئات عرضاً
               </h5>
               {intel.categories.length > 0 ? (
-                <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                <ol className="max-h-48 space-y-1.5 overflow-y-auto pe-1">
                   {intel.categories.slice(0, 6).map((c) => (
                     <li
                       key={c.slug}
@@ -1448,7 +1448,7 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
                 <MapPin className="h-3 w-3 text-sovereign-gold" /> المدن الأعلى عرضاً
               </h5>
               {intel.topCities.length > 0 ? (
-                <ol className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                <ol className="max-h-48 space-y-1.5 overflow-y-auto pe-1">
                   {intel.topCities.slice(0, 6).map((c) => (
                     <li
                       key={c.city}

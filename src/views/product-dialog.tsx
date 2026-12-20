@@ -778,8 +778,8 @@ function ProductDialogBody({
                       className={cn(
                         "h-4 w-4 rounded-full transition-all",
                         autoRenew
-                          ? "ml-auto bg-sovereign-gold"
-                          : "mr-auto bg-white/40"
+                          ? "ms-auto bg-sovereign-gold"
+                          : "me-auto bg-white/40"
                       )}
                     />
                   </span>
@@ -1126,7 +1126,7 @@ function ProductDialogBody({
             <Star className="h-3.5 w-3.5 fill-sovereign-gold text-sovereign-gold" />
             تقييمات المستأجرين ({product.rating.toFixed(1)})
           </h3>
-          <ul className="max-h-72 space-y-2 overflow-y-auto pl-1">
+          <ul className="max-h-72 space-y-2 overflow-y-auto ps-1">
             {productReviews.map((rv) => (
               <li
                 key={rv.id}
@@ -1136,7 +1136,7 @@ function ProductDialogBody({
                   <p className="truncate text-[11px] font-black text-white/85">
                     {rv.reviewerName ?? "مستأجر"}
                     {rv.isVerified && (
-                      <BadgeCheck className="mr-1 inline h-3.5 w-3.5 text-sovereign-gold/70" />
+                      <BadgeCheck className="me-1 inline h-3.5 w-3.5 text-sovereign-gold/70" />
                     )}
                   </p>
                   <div className="flex shrink-0 items-center gap-0.5" aria-label={`تقييم ${rv.rating} من 5`}>

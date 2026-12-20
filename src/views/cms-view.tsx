@@ -195,8 +195,8 @@ export function CmsPageView({ slug }: { slug: string }) {
             "[&_h3]:mb-2 [&_h3]:text-lg [&_h3]:font-black [&_h3]:text-white",
             "[&_p]:text-sm [&_p]:leading-loose [&_p]:text-white/60",
             "[&_a]:font-bold [&_a]:text-sovereign-gold [&_a]:underline",
-            "[&_ul]:list-disc [&_ul]:pr-6",
-            "[&_ol]:list-decimal [&_ol]:pr-6",
+            "[&_ul]:list-disc [&_ul]:pe-6",
+            "[&_ol]:list-decimal [&_ol]:pe-6",
             "[&_li]:text-sm [&_li]:text-white/60",
             "[&_img]:mx-auto [&_img]:rounded-2xl"
           )}

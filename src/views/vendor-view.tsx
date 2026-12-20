@@ -762,7 +762,7 @@ export function VendorView({
                     <p className="text-sm font-black text-white">
                       {o.productName ?? "منتج"}
                       {o.quantity > 1 && (
-                        <span className="mr-2 text-[11px] font-bold text-white/40">
+                        <span className="me-2 text-[11px] font-bold text-white/40">
                           ×{o.quantity}
                         </span>
                       )}
@@ -913,7 +913,7 @@ export function VendorView({
             <div className="space-y-3 rounded-[24px] border border-white/10 bg-white/[0.03] p-4">
               <p className="text-[11px] font-black text-white/70">
                 طلب سحب جديد
-                <span className="mr-2 font-bold text-white/35">
+                <span className="me-2 font-bold text-white/35">
                   (الحد الأدنى {formatDZD(payouts.minPayout)})
                 </span>
               </p>
@@ -1068,7 +1068,7 @@ export function VendorView({
             <p className="text-sm font-bold text-white/60">لا توجد تقييمات بانتظار الاعتماد</p>
           </div>
         ) : (
-          <ul className="max-h-96 space-y-3 overflow-y-auto pl-1">
+          <ul className="max-h-96 space-y-3 overflow-y-auto ps-1">
             {pendingReviews.map((r) => (
               <li
                 key={r.id}
@@ -1185,7 +1185,7 @@ export function VendorView({
                 <p className="text-sm font-bold text-white">
                   {p.nameAr ?? "منتج"}
                   {p.categoryName && (
-                    <span className="mr-2 text-[11px] font-bold text-white/35">
+                    <span className="me-2 text-[11px] font-bold text-white/35">
                       {p.categoryName}
                     </span>
                   )}
