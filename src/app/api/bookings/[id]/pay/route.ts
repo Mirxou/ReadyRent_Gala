@@ -1,14 +1,43 @@
 import { NextRequest } from "next/server";
-import { payBookingFromWallet } from "@/lib/booking-core";
+import { getSessionUser } from "@/lib/session";
+import { chargeBookingFromWallet } from "@/lib/booking-core";
 
 /**
  * POST /api/bookings/[id]/pay — السداد من المحفظة (بديل جلسة Chargily
  * في بيئة الاختبار): pending/none → confirmed/held + دفعة + عقد مسودة.
+ * الطبقة HTTP هنا: استخراج الجلسة (401) وتغليف ناتج النواة الموحّد.
  */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  return payBookingFromWallet(req, id);
+  const user = await getSessionUser(req);
+  if (!user) {
+    return Response.json({ error: "سجّل الدخول لإتمام السداد" }, { status: 401 });
+  }
+
+  try {
+    const outcome = await chargeBookingFromWallet(user.id, id);
+    if (!outcome.ok) {
+      return Response.json(
+        { error: outcome.error, code: outcome.code ?? undefined, charge: outcome.charge },
+        { status: outcome.status }
+      );
+    }
+    return Response.json({
+      booking: outcome.booking,
+      charge: outcome.charge,
+      rent: outcome.rent,
+      deposit: outcome.deposit,
+      renterFeeShare: outcome.renterFeeShare,
+      serviceFee: outcome.serviceFee,
+      feePayer: outcome.feePayer,
+      walletBalance: outcome.walletBalance,
+      contractId: outcome.contractId,
+    });
+  } catch (err) {
+    console.error("pay route error:", err);
+    return Response.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
+  }
 }

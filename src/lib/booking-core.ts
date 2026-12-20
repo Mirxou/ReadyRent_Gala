@@ -6,10 +6,8 @@
 //   • سلسلة الانتقال صالحـة للبائع صاحب المنتج أيضاً (إصلاح قديم)
 // كل مسارات API ومسار لوحة البائع تستدعي هذه الدوال — لا ازدواجية.
 // ═══════════════════════════════════════════════════════════════
-import { NextRequest } from "next/server";
 import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
@@ -30,9 +28,6 @@ import {
   generateContractTerms,
   computeContractHash,
 } from "@/lib/contract-terms";
-
-const json = (data: unknown, status = 200) =>
-  Response.json(data as object, { status });
 
 // ═══ CI-SLOW-IO (CI-FIX) — ميزانية المعاملات المالية ═══
 // الافتراضي في Prisma للمعاملات التفاعلية: maxWait=2000 وtimeout=5000.
@@ -442,31 +437,6 @@ async function chargeBookingFromWalletInner(
   }
 }
 
-/** غلاف HTTP للسداد من المحفظة (مسار /api/bookings/[id]/pay). */
-export async function payBookingFromWallet(req: NextRequest, bookingId: string) {
-  const user = await getSessionUser(req);
-  if (!user) return json({ error: "سجّل الدخول لإتمام السداد" }, 401);
-
-  const outcome = await chargeBookingFromWallet(user.id, bookingId);
-  if (!outcome.ok) {
-    return json(
-      { error: outcome.error, code: outcome.code ?? undefined, charge: outcome.charge },
-      outcome.status
-    );
-  }
-  return json({
-    booking: outcome.booking,
-    charge: outcome.charge,
-    rent: outcome.rent,
-    deposit: outcome.deposit,
-    renterFeeShare: outcome.renterFeeShare,
-    serviceFee: outcome.serviceFee,
-    feePayer: outcome.feePayer,
-    walletBalance: outcome.walletBalance,
-    contractId: outcome.contractId,
-  });
-}
-
 // ── 2ب) تجديد دورة الكراء المتكرر (درس PayRent) ──
 
 /** ناتج عملية التجديد الموحّدة (تُستدعى من المسار + كنسة التجديد التلقائي). */
@@ -664,35 +634,38 @@ export async function renewBookingCycle(
 }
 
 // ── 2) انتقال الحالة (آلة الحالات الحرفية من القديم) ──
-export async function transitionBookingStatus(
-  req: NextRequest,
+/** ناتج انتقال الحالة — الطبقة HTTP (المسار) هي من يغلّفه. */
+export type TransitionOutcome =
+  | {
+      ok: true;
+      booking: { id: string; status: string; escrowStatus: string };
+      previousStatus: string;
+      newStatus: string;
+    }
+  | { ok: false; status: number; error: string };
+
+export async function transitionBookingStatusCore(
+  userId: string,
   bookingId: string,
   newStatus: string
-) {
-  const user = await getSessionUser(req);
-  if (!user) return json({ error: "غير مصرّح" }, 401);
-
+): Promise<TransitionOutcome> {
   const booking = await db.booking.findUnique({ where: { id: bookingId } });
-  if (!booking) return json({ error: "الحجز غير موجود" }, 404);
+  if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
-  const authz = await canManageBooking(user.id, booking);
-  if (!authz.allowed) return json({ error: "غير مصرّح بتعديل حالة هذا الحجز" }, 403);
+  const authz = await canManageBooking(userId, booking);
+  if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بتعديل حالة هذا الحجز" };
 
   if (newStatus === "cancelled") {
-    return json(
-      { error: "لإلغاء الحجز، استخدم مسار الإلغاء المخصّص (مع سياسة الاسترداد)" },
-      400
-    );
+    return { ok: false, status: 400, error: "لإلغاء الحجز، استخدم مسار الإلغاء المخصّص (مع سياسة الاسترداد)" };
   }
 
   const allowedTargets = VALID_TRANSITIONS[booking.status];
   if (!allowedTargets || !allowedTargets.includes(newStatus)) {
-    return json(
-      {
-        error: `لا يمكن الانتقال من "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" إلى "${BOOKING_STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
-      },
-      400
-    );
+    return {
+      ok: false,
+      status: 400,
+      error: `لا يمكن الانتقال من "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" إلى "${BOOKING_STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
+    };
   }
 
   // SEC-FLOW (P0-5): لا انتقال للحالة «الأمامية» دون أموال محتجزة فعلًا.
@@ -705,20 +678,18 @@ export async function transitionBookingStatus(
     (newStatus === "confirmed" || newStatus === "active") &&
     booking.escrowStatus !== "held"
   ) {
-    return json(
-      {
-        error: "لا يمكن تأكيد الحجز أو تفعيله قبل السداد والاحتجاز في الضمان — استخدم مسار السداد",
-      },
-      402
-    );
+    return {
+      ok: false,
+      status: 402,
+      error: "لا يمكن تأكيد الحجز أو تفعيله قبل السداد والاحتجاز في الضمان — استخدم مسار السداد",
+    };
   }
   if (newStatus === "completed" && booking.escrowStatus !== "released") {
-    return json(
-      {
-        error: "إتمام الحجز يتم عبر تحرير الضمان (مسار وصل الاستلام) — لا يمكن إتمامه يدويًا",
-      },
-      400
-    );
+    return {
+      ok: false,
+      status: 400,
+      error: "إتمام الحجز يتم عبر تحرير الضمان (مسار وصل الاستلام) — لا يمكن إتمامه يدويًا",
+    };
   }
 
   // SEC-RACE (P0-2): CAS ذرّي — الشرط يعيد التحقق من (الحالة + الضمان)
@@ -732,10 +703,7 @@ export async function transitionBookingStatus(
     data: { status: newStatus },
   });
   if (claimed.count === 0) {
-    return json(
-      { error: "حالة الحجز تغيّرت للتو — أعد المحاولة" },
-      409
-    );
+    return { ok: false, status: 409, error: "حالة الحجز تغيّرت للتو — أعد المحاولة" };
   }
 
   if (booking.userId) {
@@ -751,7 +719,8 @@ export async function transitionBookingStatus(
       .catch(() => {});
   }
 
-  return json({
+  return {
+    ok: true,
     booking: {
       id: booking.id,
       status: newStatus,
@@ -759,34 +728,42 @@ export async function transitionBookingStatus(
     },
     previousStatus: booking.status,
     newStatus,
-  });
+  };
 }
 
 // ── 3) الإلغاء + سياسة الاسترداد (حرفي + إصلاح محسّن) ──
-export async function cancelBooking(req: NextRequest, bookingId: string) {
-  const user = await getSessionUser(req);
-  if (!user) return json({ error: "غير مصرّح" }, 401);
+/** ناتج الإلغاء — سبب الإلغاء (cancelReason) تستخرجه طبقة HTTP من الجسم. */
+export type CancelOutcome =
+  | {
+      ok: true;
+      booking: { id: string; status: string; escrowStatus: string };
+      refundAmount: number;
+      refundPercent: number;
+      depositReturned: number;
+      escrowWasHeld: boolean;
+    }
+  | { ok: false; status: number; error: string };
 
+export async function cancelBookingCore(
+  userId: string,
+  bookingId: string,
+  cancelReason: string
+): Promise<CancelOutcome> {
   const booking = await db.booking
     .findUnique({ where: { id: bookingId } })
     .catch(() => null);
-  if (!booking) return json({ error: "الحجز غير موجود" }, 404);
+  if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
-  const authz = await canManageBooking(user.id, booking);
-  if (!authz.allowed) return json({ error: "غير مصرّح بإلغاء هذا الحجز" }, 403);
+  const authz = await canManageBooking(userId, booking);
+  if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بإلغاء هذا الحجز" };
 
   if (!["pending", "confirmed", "active"].includes(booking.status)) {
-    return json(
-      { error: `لا يمكن إلغاء حجز بحالة "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}"` },
-      400
-    );
+    return {
+      ok: false,
+      status: 400,
+      error: `لا يمكن إلغاء حجز بحالة "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}"`,
+    };
   }
-
-  const body = await req.json().catch(() => ({}));
-  const cancelReason =
-    typeof (body as Record<string, unknown>)?.reason === "string"
-      ? ((body as Record<string, string>).reason ?? "").slice(0, 300)
-      : "";
 
   const payment = booking.userId
     ? await db.payment.findFirst({
@@ -860,7 +837,7 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
           transferMethod: "wallet_credit",
           completedAt: new Date(),
           refundDeadline: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
-          processedBy: user.id,
+          processedBy: userId,
           notes: `إلغاء — سياسة ${policy.refundPercent}% على الكراء + وديعة كاملة${cancelReason ? ` | السبب: ${cancelReason}` : ""}`,
         },
       });
@@ -899,50 +876,64 @@ export async function cancelBooking(req: NextRequest, bookingId: string) {
     }, TX_BUDGET);
   } catch (e) {
     if (e instanceof Error && e.message === "BOOKING_ALREADY_SETTLED") {
-      return json(
-        { error: "الحجز سُوِّيَ للتو (إلغاء/تحرير) — لا إلغاء مزدوج" },
-        409
-      );
+      return { ok: false, status: 409, error: "الحجز سُوِّيَ للتو (إلغاء/تحرير) — لا إلغاء مزدوج" };
     }
     throw e;
   }
 
-  return json({
+  return {
+    ok: true,
     booking: { id: booking.id, status: "cancelled", escrowStatus: escrowWasHeld ? "refunded" : booking.escrowStatus },
     refundAmount: result.refundAmount,
     refundPercent: policy.refundPercent,
     depositReturned: result.depositHeld,
     escrowWasHeld,
-  });
+  };
 }
 
 // ── 4) تحرير الضمان (مادة 17) + العمولة + دفعة البائع + إتمام العقد ──
-export async function releaseEscrow(req: NextRequest, bookingId: string) {
-  const user = await getSessionUser(req);
-  if (!user) return json({ error: "غير مصرّح" }, 401);
+/** ناتج تحرير الضمان — الطبقة HTTP (المسار) هي من يغلّفه. */
+export type ReleaseOutcome =
+  | {
+      ok: true;
+      booking: { id: string; status: string; escrowStatus: string };
+      platformFee: number;
+      vendorNetAmount: number;
+      commissionRate: number;
+      depositReturned: number;
+      payoutRecordId: string | null;
+      contractFinalized: boolean;
+    }
+  | { ok: false; status: number; error: string };
 
+export async function releaseEscrowCore(
+  userId: string,
+  bookingId: string
+): Promise<ReleaseOutcome> {
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
     include: { product: { select: { vendorId: true, nameAr: true } } },
   });
-  if (!booking) return json({ error: "الحجز غير موجود" }, 404);
+  if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
-  const authz = await canManageBooking(user.id, booking);
-  if (!authz.allowed) return json({ error: "غير مصرّح بتحرير الضمان لهذا الحجز" }, 403);
+  const authz = await canManageBooking(userId, booking);
+  if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بتحرير الضمان لهذا الحجز" };
 
   if (booking.escrowStatus !== "held") {
-    return json(
-      { error: `حالة الضمان "${booking.escrowStatus}" غير صالحة — يجب أن تكون محتجزة` },
-      400
-    );
+    return {
+      ok: false,
+      status: 400,
+      error: `حالة الضمان "${booking.escrowStatus}" غير صالحة — يجب أن تكون محتجزة`,
+    };
   }
   if (booking.status !== "confirmed" && booking.status !== "active") {
-    return json(
-      { error: `حالة الحجز "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" غير صالحة — يجب أن تكون مؤكدة أو نشطة` },
-      400
-    );
+    return {
+      ok: false,
+      status: 400,
+      error: `حالة الحجز "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" غير صالحة — يجب أن تكون مؤكدة أو نشطة`,
+    };
   }
-  if (!booking.userId) return json({ error: "الحجز لا يملك مستخدماً" }, 400);
+  if (!booking.userId) return { ok: false, status: 400, error: "الحجز لا يملك مستخدماً" };
 
   const payment = await db.payment.findFirst({
     // SEC-RACE: الدفعة المحتجزة تحديداً — حساب الوديعة (المُدفَع − الكراء)
@@ -950,7 +941,7 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
     where: { bookingId, escrowStatus: "held" },
     orderBy: { createdAt: "desc" },
   });
-  if (!payment) return json({ error: "لم يتم العثور على دفعة لهذا الحجز" }, 404);
+  if (!payment) return { ok: false, status: 404, error: "لم يتم العثور على دفعة لهذا الحجز" };
 
   const contract = await db.contract.findFirst({ where: { bookingId } });
 
@@ -1094,10 +1085,7 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
     }, TX_BUDGET);
   } catch (e) {
     if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
-      return json(
-        { error: "الضمان سُوِّيَ للتو (تحرير/إلغاء/استرداد) — لا تحرير مزدوج" },
-        409
-      );
+      return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء/استرداد) — لا تحرير مزدوج" };
     }
     throw e;
   }
@@ -1109,7 +1097,8 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
     await recomputeTrustScore(renterId);
   }
 
-  return json({
+  return {
+    ok: true,
     booking: {
       id: result.updatedBooking.id,
       status: result.updatedBooking.status,
@@ -1121,32 +1110,35 @@ export async function releaseEscrow(req: NextRequest, bookingId: string) {
     depositReturned: depositHeld,
     payoutRecordId: result.payoutRecord?.id ?? null,
     contractFinalized: !!contract,
-  });
+  };
 }
 
 // ── 5) استرداد إداري كامل (admin/staff — حرفي من القديم) ──
-export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
-  // VICTORY-V2: فصل دلالي — لا جلسة = 401 (ككل مسارات المصفوفة
-  // الحيّة)، وإن سُجّل الدخول بلا صلاحية إشراف = 403.
-  const user = await getSessionUser(req);
-  if (!user) {
-    return json({ error: "سجّل الدخول أولاً" }, 401);
-  }
-  if (!isStaff(user.role)) {
-    return json({ error: "هذا الإجراء للمشرفين فقط" }, 403);
-  }
+/**
+ * ناتج الاسترداد الإداري — بوابة الجلسة (401) وبوابة الدور (403)
+ * تستخرجهما طبقة HTTP (VICTORY-V2: فصل دلالي بين لا-جلسة ولا-صلاحية).
+ */
+export type RefundOutcome =
+  | {
+      ok: true;
+      booking: { id: string; status: string; escrowStatus: string };
+      refundAmount: number;
+    }
+  | { ok: false; status: number; error: string };
 
+export async function refundEscrowAdminCore(
+  staffId: string,
+  bookingId: string,
+  reason: string
+): Promise<RefundOutcome> {
   const booking = await db.booking.findUnique({ where: { id: bookingId } });
-  if (!booking) return json({ error: "الحجز غير موجود" }, 404);
+  if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
   if (booking.status === "completed") {
-    return json({ error: "لا يمكن استرداد ضمان حجز مكتمل" }, 400);
+    return { ok: false, status: 400, error: "لا يمكن استرداد ضمان حجز مكتمل" };
   }
   if (booking.escrowStatus !== "held") {
-    return json({ error: "لا يوجد ضمان محتجز لهذا الحجز" }, 400);
+    return { ok: false, status: 400, error: "لا يوجد ضمان محتجز لهذا الحجز" };
   }
-
-  const body = await req.json().catch(() => ({}));
-  const reason = String((body as Record<string, unknown>)?.reason ?? "customer_request").slice(0, 40);
 
   const payment = await db.payment.findFirst({
     // SEC-RACE: الدفعة المحتجزة تحديداً — الاسترداد يطابق ما هو محتجز فعلًا
@@ -1154,7 +1146,7 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
     orderBy: { createdAt: "desc" },
   });
   if (!payment || !booking.userId) {
-    return json({ error: "لا توجد دفعة مرتبطة بهذا الحجز" }, 404);
+    return { ok: false, status: 404, error: "لا توجد دفعة مرتبطة بهذا الحجز" };
   }
 
   const refundAmount = payment.amount; // الكراء + الوديعة كما دُفع فعلاً
@@ -1203,7 +1195,7 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
         transferMethod: "wallet_credit",
         completedAt: new Date(),
         refundDeadline: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
-        processedBy: user.id,
+        processedBy: staffId,
         notes: "استرداد إداري — ائتمان محفظة فوري",
       },
     });
@@ -1218,16 +1210,14 @@ export async function refundEscrowAdmin(req: NextRequest, bookingId: string) {
     }, TX_BUDGET);
   } catch (e) {
     if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
-      return json(
-        { error: "الضمان سُوِّيَ للتو (تحرير/إلغاء) — لا استرداد مزدوج" },
-        409
-      );
+      return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء) — لا استرداد مزدوج" };
     }
     throw e;
   }
 
-  return json({
+  return {
+    ok: true,
     booking: { id: booking.id, status: "cancelled", escrowStatus: "refunded" },
     refundAmount,
-  });
+  };
 }

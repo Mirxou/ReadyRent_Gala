@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { transitionBookingStatus } from "@/lib/booking-core";
+import { NextRequest } from "next/server";
+import { getSessionUser } from "@/lib/session";
+import { transitionBookingStatusCore } from "@/lib/booking-core";
 
 /**
  * PATCH /api/bookings/[id]/status — آلة حالات الحجز (حرفي من القديم):
  * pending→confirmed، confirmed→active، active→completed.
  * الإلغاء له مسار مخصّص (سياسة الاسترداد).
+ * الطبقة HTTP هنا: الجلسة (401) + تغليف الناتج الموحّد.
  */
 export async function PATCH(
   req: NextRequest,
@@ -14,19 +16,26 @@ export async function PATCH(
   const body = await req.json().catch(() => null);
   const newStatus = typeof body?.status === "string" ? body.status : "";
   if (!newStatus) {
-    return NextResponse.json({ error: "حقل status مطلوب" }, { status: 400 });
+    return Response.json({ error: "حقل status مطلوب" }, { status: 400 });
   }
 
-// SLPF-2: حماية عقد الأخطاء الموحّد — الرفع الخام من الدالة الأساسية
-// (SQLite busy/timeout مثلاً) كان يهرب من مغلف {error} JSON الذي
-// يلتزم به باقي الـ~94 مساراً. الآن أي استثناء غير مرسل يعود 500 JSON.
+  const user = await getSessionUser(req);
+  if (!user) {
+    return Response.json({ error: "غير مصرّح" }, { status: 401 });
+  }
+
   try {
-    return await transitionBookingStatus(req, id, newStatus);
+    const outcome = await transitionBookingStatusCore(user.id, id, newStatus);
+    if (!outcome.ok) {
+      return Response.json({ error: outcome.error }, { status: outcome.status });
+    }
+    return Response.json({
+      booking: outcome.booking,
+      previousStatus: outcome.previousStatus,
+      newStatus: outcome.newStatus,
+    });
   } catch (err) {
     console.error("transitionBookingStatus route error:", err);
-    return NextResponse.json(
-      { error: "تعذّر إتمام العملية — حاول لاحقاً" },
-      { status: 500 }
-    );
+    return Response.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

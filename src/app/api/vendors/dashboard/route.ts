@@ -3,9 +3,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import {
-  cancelBooking,
-  releaseEscrow,
-  transitionBookingStatus,
+  cancelBookingCore,
+  releaseEscrowCore,
+  transitionBookingStatusCore,
 } from "@/lib/booking-core";
 
 /**
@@ -168,16 +168,24 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // ناتج النواة الموحّد → استجابة HTTP (واجهة اللوحة نفسها).
+      const respondOutcome = (
+        o: { ok: false; status: number; error: string } | ({ ok: true } & Record<string, unknown>)
+      ) =>
+        o.ok
+          ? NextResponse.json(o)
+          : NextResponse.json({ error: o.error }, { status: o.status });
+
       // الإتمام = تحرير الضمان الكامل (عمولة + دفعة بائع + إبرام عقد)
       if (status === "completed") {
-        return releaseEscrow(req, String(bookingId));
+        return respondOutcome(await releaseEscrowCore(user.id, String(bookingId)));
       }
       // الإلغاء = سياسة الاسترداد الحرفية + إعادة الوديعة
       if (status === "cancelled") {
-        return cancelBooking(req, String(bookingId));
+        return respondOutcome(await cancelBookingCore(user.id, String(bookingId), ""));
       }
       // ما عداها = آلة الحالات (pending→confirmed→active)
-      return transitionBookingStatus(req, String(bookingId), status);
+      return respondOutcome(await transitionBookingStatusCore(user.id, String(bookingId), status));
     }
 
     // ── إجراء: إتاحة/تعطيل منتج ──
