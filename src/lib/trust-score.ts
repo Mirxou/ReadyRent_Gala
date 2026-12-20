@@ -52,46 +52,58 @@ export function trustTier(score: number): { tier: string; label: string } {
  * التقييمات تُجمع عبر سلسلة user → vendors → products → reviews
  * (نفس سلسلة score/[userId] التاريخية).
  */
+/**
+ * إحصاءات تقييمات متاجر المستخدم (سلسلة user→vendors→products→
+ * reviews المُعتمَدة) — المصدر الوحيد للسلسلة؛ كانت منسوخة سابقاً
+ * في مساري social/score (درس rating_aggregation_*: ثلاث نسخ من
+ * مشوّاة واحدة — المحرك والمساران) فانفصلت الأرقام المعروضة عن
+ * المُصنَّفة. المسارات تقرأ من هنا فلا انفصال.
+ */
+export async function getVendorRatingStats(
+  userId: string
+): Promise<{ avgRating: number; reviewCount: number }> {
+  const vendorRows = await db.vendor.findMany({
+    where: { userId },
+    select: { id: true },
+  });
+  const vendorIds = vendorRows.map((v) => v.id);
+  if (vendorIds.length === 0) return { avgRating: 0, reviewCount: 0 };
+
+  const productRows = await db.product.findMany({
+    where: { vendorId: { in: vendorIds } },
+    select: { id: true },
+  });
+  const productIds = productRows.map((p) => p.id);
+  if (productIds.length === 0) return { avgRating: 0, reviewCount: 0 };
+
+  const stats = await db.review.aggregate({
+    where: { productId: { in: productIds }, status: "approved" },
+    _avg: { rating: true },
+    _count: true,
+  });
+  return {
+    avgRating: stats._avg.rating ?? 0,
+    reviewCount: stats._count,
+  };
+}
+
 export async function computeTrustBreakdown(
   userId: string
 ): Promise<TrustBreakdown> {
-  const [user, vouchCount, vendorRows, completedCount] = await Promise.all([
+  const [user, vouchCount, completedCount, ratingStats] = await Promise.all([
     db.user.findUnique({
       where: { id: userId },
       select: { isVerified: true },
     }),
     db.socialVouch.count({ where: { receiverId: userId } }),
-    db.vendor.findMany({
-      where: { userId },
-      select: { id: true },
-    }),
     db.booking.count({
       where: { userId, status: "completed" },
     }),
+    getVendorRatingStats(userId),
   ]);
 
-  const vendorIds = vendorRows.map((v) => v.id);
-  let avgRating = 0;
-  let hasReviews = false;
-
-  if (vendorIds.length > 0) {
-    const productRows = await db.product.findMany({
-      where: { vendorId: { in: vendorIds } },
-      select: { id: true },
-    });
-    const productIds = productRows.map((p) => p.id);
-    if (productIds.length > 0) {
-      const stats = await db.review.aggregate({
-        where: { productId: { in: productIds }, status: "approved" },
-        _avg: { rating: true },
-        _count: true,
-      });
-      if (stats._count > 0) {
-        avgRating = stats._avg.rating ?? 0;
-        hasReviews = true;
-      }
-    }
-  }
+  const { avgRating, reviewCount } = ratingStats;
+  const hasReviews = reviewCount > 0;
 
   const verification = user?.isVerified ? TRUST_WEIGHTS.verification : 0;
   const vouches = Math.min(

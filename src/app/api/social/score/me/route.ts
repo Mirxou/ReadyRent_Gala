@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { computeTrustBreakdown, trustTier } from "@/lib/trust-score";
+import { computeTrustBreakdown, getVendorRatingStats, trustTier, TRUST_WEIGHTS } from "@/lib/trust-score";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/social/score/me — تفصيل نقاط ثقتي (توجب الجلسة)
@@ -27,31 +27,8 @@ export async function GET(req: NextRequest) {
       where: { receiverId: user.id },
     });
 
-    // تقييمات منتجات بائعيّ (سلسلة user → vendors → products → reviews)
-    const vendorRows = await db.vendor.findMany({
-      where: { userId: user.id },
-      select: { id: true },
-    });
-    const vendorIds = vendorRows.map((v) => v.id);
-
-    let avgRating = 0;
-    let reviewCount = 0;
-    if (vendorIds.length > 0) {
-      const productRows = await db.product.findMany({
-        where: { vendorId: { in: vendorIds } },
-        select: { id: true },
-      });
-      const productIds = productRows.map((p) => p.id);
-      if (productIds.length > 0) {
-        const reviewStats = await db.review.aggregate({
-          where: { productId: { in: productIds }, status: "approved" },
-          _avg: { rating: true },
-          _count: true,
-        });
-        avgRating = reviewStats._avg.rating ?? 0;
-        reviewCount = reviewStats._count;
-      }
-    }
+    // تقييمات منتجات بائعيّ — من محرك الثقة نفسه (المصدر الوحيد للسلسلة)
+    const { avgRating, reviewCount } = await getVendorRatingStats(user.id);
 
     // المكوّنات الحتمية من المحرك الموحّد (S7)
     const breakdown = await computeTrustBreakdown(user.id);
@@ -70,14 +47,7 @@ export async function GET(req: NextRequest) {
         rating: breakdown.rating,
         completedBookings: breakdown.completedBookings,
       },
-      weights: {
-        verification: 15,
-        perVouch: 3,
-        maxVouches: 45,
-        maxRating: 40,
-        perCompletedBooking: 2,
-        maxCompleted: 10,
-      },
+      weights: { ...TRUST_WEIGHTS },
       tier,
       tierLabel: label,
       maxTrust: 100,

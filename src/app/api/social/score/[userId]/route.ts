@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { computeTrustBreakdown, trustTier } from "@/lib/trust-score";
+import { computeTrustBreakdown, getVendorRatingStats, trustTier } from "@/lib/trust-score";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/social/score/[userId] — نقاط ثقة عضو آخر (عام للمسجّلين)
@@ -49,35 +49,13 @@ export async function GET(
     }
 
     // المكوّنات الحتمية من المحرك الموحّد (S7) + تزكياته/تقييماته للعرض
-    const [breakdown, vouchCount, vendorRows] = await Promise.all([
+    const [breakdown, vouchCount, ratingStats] = await Promise.all([
       computeTrustBreakdown(userId),
       db.socialVouch.count({ where: { receiverId: member.id } }),
-      db.vendor.findMany({
-        where: { userId: member.id },
-        select: { id: true },
-      }),
+      getVendorRatingStats(member.id),
     ]);
+    const { avgRating, reviewCount } = ratingStats;
 
-    const vendorIds = vendorRows.map((v) => v.id);
-    let avgRating = 0;
-    let reviewCount = 0;
-
-    if (vendorIds.length > 0) {
-      const productRows = await db.product.findMany({
-        where: { vendorId: { in: vendorIds } },
-        select: { id: true },
-      });
-      const productIds = productRows.map((p) => p.id);
-      if (productIds.length > 0) {
-        const reviewStats = await db.review.aggregate({
-          where: { productId: { in: productIds }, status: "approved" },
-          _avg: { rating: true },
-          _count: true,
-        });
-        avgRating = reviewStats._avg.rating ?? 0;
-        reviewCount = reviewStats._count;
-      }
-    }
 
     const { tier, label } = trustTier(member.trustScore);
 
