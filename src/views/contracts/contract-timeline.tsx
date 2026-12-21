@@ -13,7 +13,6 @@ import {
   Clock,
   Link2,
 } from "lucide-react";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import type { ContractDetail } from "../types";
 
@@ -127,16 +126,13 @@ function TimelineNode({
   return (
     <div className="flex gap-4 group" role="listitem" aria-label={`${phase.label} — ${statusLabel}`}>
       <div className="flex flex-col items-center flex-shrink-0">
-        <motion.div
-          initial={false}
-          animate={{ scale: isActive ? [1, 1.12, 1] : 1 }}
-          transition={{ duration: 1.8, repeat: isActive ? Infinity : 0, ease: "easeInOut" }}
+        <div
           className={cn(
             "relative flex h-9 w-9 items-center justify-center rounded-full border-2 transition-all duration-500",
             isDone
               ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300"
               : isActive
-                ? cn(phase.dotColor, "border-sovereign-gold/50 text-white shadow-lg")
+                ? cn(phase.dotColor, "animate-phase-pulse border-sovereign-gold/50 text-white shadow-lg")
                 : "border-white/10 bg-white/[0.03] text-white/30"
           )}
         >
@@ -145,7 +141,7 @@ function TimelineNode({
           ) : (
             <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />
           )}
-        </motion.div>
+        </div>
         {index < CONTRACT_PHASES.length - 1 && (
           <div
             className={cn(
@@ -196,14 +192,10 @@ function TimelineNode({
         )}
 
         {isActive && (
-          <motion.div
-            initial={{ opacity: 0, x: -4 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-sovereign-gold/30 bg-sovereign-gold/10 px-2.5 py-1"
-          >
+          <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-sovereign-gold/30 bg-sovereign-gold/10 px-2.5 py-1">
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sovereign-gold" />
             <span className="text-[10px] font-black text-sovereign-gold">المرحلة الحالية</span>
-          </motion.div>
+          </div>
         )}
       </div>
     </div>

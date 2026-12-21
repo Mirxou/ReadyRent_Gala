@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { motion, HTMLMotionProps } from "framer-motion";
 
 /**
  * GlassPanel - The Container of Clarity.
@@ -13,7 +12,7 @@ import { motion, HTMLMotionProps } from "framer-motion";
  * - Glassmorphism: High blur, ultra-low opacity.
  */
 
-interface GlassPanelProps extends Omit<HTMLMotionProps<"div">, "children"> {
+interface GlassPanelProps extends React.ComponentProps<"div"> {
     gradientBorder?: boolean;
     children?: React.ReactNode;
     variant?: "default" | "obsidian" | "gold";
@@ -29,14 +28,10 @@ const GlassPanel = React.forwardRef<HTMLDivElement, GlassPanelProps>(
         };
 
         return (
-            <motion.div
+            <div
                 ref={ref}
-                initial={{ opacity: 0, scale: 0.98, y: 20 }}
-                whileInView={{ opacity: 1, scale: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] }}
                 className={cn(
-                    "relative overflow-hidden rounded-[40px] backdrop-blur-2xl border p-8",
+                    "animate-panel-in relative overflow-hidden rounded-[40px] backdrop-blur-2xl border p-8",
                     variants[variant],
                     className
                 )}
@@ -56,7 +51,7 @@ const GlassPanel = React.forwardRef<HTMLDivElement, GlassPanelProps>(
                 <div className="relative z-10 w-full h-full">
                     {children}
                 </div>
-            </motion.div>
+            </div>
         );
     }
 );

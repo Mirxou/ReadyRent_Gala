@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { Activity, Users } from "lucide-react";
 import { cn, formatNumber } from "@/lib/utils";
 
@@ -66,15 +65,10 @@ export function ProductHeartbeat({ productId, className }: ProductHeartbeatProps
 
         {/* 1. The Pulse Orb */}
         <div className="relative flex items-center justify-center w-10 h-10">
-            <motion.div
-                animate={{
-                    scale: isHot ? [1, 1.4, 1] : [1, 1.2, 1],
-                    opacity: isHot ? [0.2, 0.5, 0.2] : [0.1, 0.3, 0.1]
-                }}
-                transition={{ repeat: Infinity, duration: isHot ? 1 : 2 }}
+            <div
                 className={cn(
                     "absolute inset-0 rounded-full blur-md",
-                    isHot ? "bg-red-500" : "bg-sovereign-gold"
+                    isHot ? "bg-red-500 animate-heartbeat-hot" : "bg-sovereign-gold animate-heartbeat-calm"
                 )}
             />
             <Activity className={cn(
@@ -86,16 +80,12 @@ export function ProductHeartbeat({ productId, className }: ProductHeartbeatProps
         {/* 2. Numeric Intel */}
         <div className="flex flex-col">
             <div className="flex items-center gap-3">
-                <AnimatePresence mode="wait">
-                    <motion.span
-                        key={activeViewers}
-                        initial={{ y: 5, opacity: 0 }}
-                        animate={{ y: 0, opacity: 1 }}
-                        className="text-lg font-black italic text-white/90 leading-none font-mono"
-                    >
-                        {activeViewers}
-                    </motion.span>
-                </AnimatePresence>
+                <span
+                    key={activeViewers}
+                    className="text-lg font-black italic text-white/90 leading-none font-mono"
+                >
+                    {activeViewers}
+                </span>
                 <span className="text-[9px] font-black uppercase tracking-widest text-white/40">يشاهدون الآن</span>
             </div>
             <div className="flex items-center gap-2 mt-1">

@@ -5378,3 +5378,20 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
   * V24 stale_websocket_example: حذف examples/websocket (socket.io-client غير معلن + مكونات مفقودة؛ المرجع الحي mini-services/).
   * V25 kyb_vendor_gate_x3: requireVendor<T extends Prisma.VendorSelect> — انهيار البوابة الثلاثية المكررة؛ تطبيع ترتيب أخطاء POST (404 مبكر)؛ حي بأربعة سيناريوهات.
 - الطابور بعد V25: 48 بنداً. الدرجة مجمدة 83.7.
+
+## Session 8 — 2026-12-21 (سد فجوة السجل + استعادة خامسة)
+### تسجيل الموجات V26–V34 المنجزة والمُلزَمة سابقاً (كانت في git بلا تسجيل worklog):
+- V26: توحيد تبديل التبويبات في page.tsx — 12 حالة مكررة صُيّرت مرة واحدة (توحيد session-prop للعدالة/الهوية/الخطط، حواجز session&& للمصادَق فقط، غلاف شرطي للكتالوج)؛ تحقق حي ضيف+مصادَق؛ tsc 0/lint 0/39-39.
+- V27: cancelBookingCore لا يخفي فشل DB كـ404 (يمرر 500 كأخوته)؛ تحقق حي لترتيب البوابات.
+- V28: فشل ensureContract الصامت يُسجَّل بـlogger.error في مواقع الاستدعاء الستة كلها.
+- V29: فشل العناصر في late-sweep وrenewal-sweep يُسجَّل بمعرف الحجز/المرشح.
+- V30+V30b: سياسة إشعارات مسار المال الموحدة (best-effort) — 3 إشعارات in-tx رُفعت post-commit مع catch مسجل؛ عيب settle مكتشف: كتلة الإشعار كانت غير قابلة للوصول بعد return؛ سياسة موثقة في AGENTS.md؛ grep tx.notification في lib = 0.
+- V31: فشل استمرارية recalcProductRating يُسجل + يظهر (persisted flag)؛ PATCH /api/reviews/[id] يعيد 500 بدل نجاح زائف.
+- V32: 3 رميات placeholder عارية الآن تحلل JSON الخطأ من السيرفر (استخراج أسوأ استجابة في multi-fetch بsystem-view؛ json?.error بservices-view).
+- V33: createMany دفتر webhook لم يعد يُبتلع — فشله يرجّع tx كلياً وفق M-7 (الدفتر مال، الإشعار best-effort).
+- V34: product-heartbeat أعيد توطينه بجوار مستورده الوحيد (views/)؛ tsc 0/lint 0.
+### استعادة خامسة بعد إعادة تهيئة الصندوق:
+- pip install desloppify → scan أساس (493 بنداً ميكانيكياً) → review --import للنسخة الاحتياطية docs/desloppify-review-run-20261220.json (102 بند عمل) → إعادة توليد run-dir 20261221_132705 (20 حزمة) → 20 مراجعاً فرعياً على موجتين (RVW6-b1..b20) → تحقق 20/20 JSON صالح → import-run
+- عقبة بند اليتيم workflow::import-scores ردضت الاستيراد الدائم (مربوط بحزمة sha 09f8ab قديمة) → تخطي موثق → إعادة import-run: **الدرجات الدائمة طُبقت، strict 82.7** (+63.3 من 19.4)، الطابور **72 بنداً**
+- درجات الأبعاد المطبقة: convention 95، auth 91، stale-migration 91.5، ai-debt 90.5، abstraction 90.5، init-coupling 90.5، naming 91، cross-arch 88.5، type-safety 88، api 86، error 84، contracts 84، dep-health 83، logic 83، design 82، structure-nav 82، elegance 82.3، test-strategy 64 (الأدنى)
+- عيوب جديدة من المراجعين تعكس بقايا ما بعد إعادة التنظيم (مسارات AGENTS.md القديمة ×2، دفتر أسماء do*، JusticeData residual، حارس أسماء grep kebab الزائف أحالوه للأرشيف)

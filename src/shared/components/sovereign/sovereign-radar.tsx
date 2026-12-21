@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,33 +47,20 @@ export function SovereignRadar({
       </div>
 
       {/* 2. Radar Scan (The Moving Intelligence Beam) */}
-      <motion.div 
-        animate={{ rotate: 360 }}
-        transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
+      <div
         style={{ 
           background: `conic-gradient(from 0deg, ${scanColor}, transparent 60deg)`,
           transformOrigin: '50% 50%'
         }}
-        className="absolute inset-0"
+        className="absolute inset-0 animate-radar-sweep"
       />
 
       {/* 3. Detected Entities (The Assets) */}
       {points.map((point, i) => (
-        <motion.div
+        <div
            key={i}
-           initial={{ opacity: 0, scale: 0 }}
-           animate={{ 
-             opacity: [0, 1, 0.4, 1], 
-             scale: [0.8, 1.4, 1] 
-           }}
-           transition={{ 
-             duration: 3, 
-             repeat: Infinity, 
-             delay: i * 0.8,
-             ease: "easeInOut"
-           }}
-           style={{ left: `${point.x}%`, top: `${point.y}%` }}
-           className="absolute w-4 h-4 -ml-2 -mt-2 group/point"
+           style={{ left: `${point.x}%`, top: `${point.y}%`, animationDelay: `${i * 0.8}s` }}
+           className="absolute w-4 h-4 -ml-2 -mt-2 group/point animate-radar-point"
         >
            {/* The Core Orb */}
            <div className="w-full h-full rounded-full bg-sovereign-gold shadow-[0_0_25px_rgba(197,160,89,0.9)] border-2 border-white/20" />
@@ -86,7 +72,7 @@ export function SovereignRadar({
                     <span className="text-[7px] font-black uppercase tracking-[0.3em] text-white/20">{point.label}</span>
                 </div>
            </div>
-        </motion.div>
+        </div>
       ))}
 
       {/* 4. Infrastructure Feedback Footer */}

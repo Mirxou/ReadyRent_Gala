@@ -384,6 +384,77 @@ html.js-stalled [style*="opacity: 0"] {
 }
 
 /* ══════════════════════════════════════════════════════════════
+   تحويل framer-motion إلى CSS خالص — أنماط المراجعة الوحيدة المعتمدة
+   (نفس نمط sovereign-seal وstatistics-bar: @utility + @keyframes)
+   ══════════════════════════════════════════════════════════════ */
+
+/* مسح الرادار السيادي — دوران شعاع مخروطي 6 ثوانٍ بلا توقف */
+@utility animate-radar-sweep {
+  animation: radar-sweep 6s linear infinite;
+}
+@keyframes radar-sweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* نبض نقاط الرادار المكتشفة — تأخير كل نقطة عبر style مباشر */
+@utility animate-radar-point {
+  animation: radar-point 3s ease-in-out infinite;
+}
+@keyframes radar-point {
+  0% { opacity: 0; transform: scale(0.8); }
+  33% { opacity: 1; transform: scale(1.4); }
+  66% { opacity: 0.4; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* دخول درع الهوية — تلاشٍ وتكبير مرة واحدة */
+@utility animate-seal-in {
+  animation: seal-in 0.6s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes seal-in {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* دخول اللوحة الزجاجية — ارتقاء وتكبير مرة واحدة */
+@utility animate-panel-in {
+  animation: panel-in 0.8s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(20px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* نبض كرة النشاط الحي — سريع (ساخن) وبطيء (عادي) */
+@utility animate-heartbeat-hot {
+  animation: heartbeat-orb 1s ease-in-out infinite;
+}
+@utility animate-heartbeat-calm {
+  animation: heartbeat-orb 2s ease-in-out infinite;
+}
+@keyframes heartbeat-orb {
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.4); }
+}
+@keyframes heartbeat-orb-calm {
+  0%, 100% { opacity: 0.1; transform: scale(1); }
+  50% { opacity: 0.3; transform: scale(1.2); }
+}
+@utility animate-heartbeat-calm-orb {
+  animation: heartbeat-orb-calm 2s ease-in-out infinite;
+}
+
+/* نبض المرحلة الحالية في الجدول الزمني للعقد */
+@utility animate-phase-pulse {
+  animation: phase-pulse 1.8s ease-in-out infinite;
+}
+@keyframes phase-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+/* ══════════════════════════════════════════════════════════════
    وثيقة إبرام العقد — قواعد الطباعة (window.print)
    تطبع .print-root وحدها كوثيقة A4 بيضاء، وتخفي كل ما عداها
    ══════════════════════════════════════════════════════════════ */
