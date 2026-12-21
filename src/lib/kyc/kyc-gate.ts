@@ -27,14 +27,6 @@ export async function isKycVerified(userId: string): Promise<boolean> {
   return user?.isVerified === true;
 }
 
-/** متجر البائع الموثّق للسحب: يملكه المستخدم وkybStatus=verified */
-export async function getKybVerifiedVendor(userId: string) {
-  const vendor = await db.vendor.findFirst({
-    where: { userId, kybStatus: "verified" },
-    select: { id: true, nameAr: true, name: true, kybStatus: true },
-  });
-  return vendor;
-}
 
 /** الإجابة الموحّدة لبوابة KYC — 403 + كود + رسالة توجيهية */
 export function kycRequiredResponse() {
