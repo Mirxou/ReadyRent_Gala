@@ -29,12 +29,17 @@ const GoogleAuthButton = dynamic(
 );
 
 
-/** حسابات العرض التجريبي — تعبئة سريعة بضغطة (نفس بيانات التغذية). */
-const DEMO_ACCOUNTS = [
-  { email: "user@standard.dz", password: "password123", label: "زبون — حساب تجريبي" },
-  { email: "vendor@standard.dz", password: "vendor123", label: "بائع/كاشير — متجر دار القصر" },
-  { email: "admin@standard.dz", password: "admin123", label: "مدير النظام" },
-];
+/** حسابات العرض التجريبي — تعبئة سريعة بضغطة (نفس بيانات التغذية).
+ *  الإنتاج: الفرع يُقصّ ساكناً من حزمة العميل (NODE_ENV ثابت وقت البناء) —
+ *  سطح الدخول لا يعرض أي اعتماد مهما كانت تغذية القاعدة. */
+const DEMO_ACCOUNTS =
+  process.env.NODE_ENV !== "production"
+    ? [
+        { email: "user@standard.dz", password: "password123", label: "زبون — حساب تجريبي" },
+        { email: "vendor@standard.dz", password: "vendor123", label: "بائع/كاشير — متجر دار القصر" },
+        { email: "admin@standard.dz", password: "admin123", label: "مدير النظام" },
+      ]
+    : [];
 
 interface AuthEmailDialogProps {
   open: boolean;
