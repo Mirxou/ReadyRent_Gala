@@ -160,8 +160,9 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
             note: `احتجاز ${formatDZD(payment.amount)} في الضمان لحجز #${bookingId}`,
           },
         ],
-      })
-      .catch(() => {});
+      });
+      // بلا catch: فشل قيد الدفتر يتراجع به المعاملة كاملة (ادعاء M-7) —
+      // قيد الدفتر مال وليس إشعاراً (سياسة AGENTS.md).
 
     await tx.notification
       .create({
