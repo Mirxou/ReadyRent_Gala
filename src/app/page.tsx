@@ -92,8 +92,8 @@ const GuidesView = dynamic(
   () => import("@/views/guides-view").then((m) => m.GuidesView),
   { ssr: false, loading: ViewLoading }
 );
-const JusticeView = dynamic(
-  () => import("@/views/justice-view").then((m) => m.JusticeView),
+const DisputesView = dynamic(
+  () => import("@/views/disputes-view").then((m) => m.DisputesView),
   { ssr: false, loading: ViewLoading }
 );
 const IdentityView = dynamic(
@@ -555,7 +555,7 @@ export default function Page() {
             {tab === "social" && <SocialView />}
             {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
             {tab === "justice" && (
-              <JusticeView
+              <DisputesView
                 session={session}
                 refreshKey={dataRefreshKey}
                 onRequireLogin={openLogin}
@@ -624,7 +624,7 @@ export default function Page() {
             {tab === "social" && <SocialView />}
             {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
             {tab === "justice" && (
-              <JusticeView
+              <DisputesView
                 session={null}
                 refreshKey={dataRefreshKey}
                 onRequireLogin={openLogin}

@@ -719,7 +719,7 @@ interface JusticeData {
 }
 
 /** قسم العدالة: نزاعاتي + فتح نزاع + ملف النزاع الكامل + السجل العام. */
-export function JusticeView({
+export function DisputesView({
   session,
   refreshKey,
   onRequireLogin,

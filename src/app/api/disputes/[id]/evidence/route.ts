@@ -16,7 +16,7 @@ import { verifyImageDocument } from "@/lib/kyc-upload-guard";
 //   • آلية التخزين (المخطط مصدر الحقيقة — لا حقل ملفات في Dispute):
 //     يُخزّن الدليل كرسالة DisputeMessage من طرف المستخدم محتواها سلسلة
 //     JSON: { kind:"evidence", fileName, dataUrl, note } — والواجهة
-//     تفكّها وتعرض الدليل كبطاقة مرفق (parseEvidence في justice-view).
+//     تفكّها وتعرض الدليل كبطاقة مرفق (parseEvidence في disputes-view).
 //   • الصيغ المقبولة: JPG/PNG/WebP/GIF أو MP4 (روح القائمة القديمة؛
 //     SVG محجوب صراحةً لخطر السكربتات المخزّنة).
 // ═══════════════════════════════════════════════════════════════
