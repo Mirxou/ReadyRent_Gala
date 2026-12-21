@@ -104,7 +104,8 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
         });
         summary.warningsSent += 1;
       }
-    } catch {
+    } catch (e) {
+      console.error('[late-sweep] booking', booking.id, e);
       summary.errors += 1;
     }
   }

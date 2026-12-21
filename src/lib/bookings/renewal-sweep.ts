@@ -63,7 +63,8 @@ export async function runRenewalSweep(): Promise<RenewalSweepSummary> {
           if (outcome.payment?.ok) summary.charged++;
           else summary.insufficient++;
         }
-      } catch {
+      } catch (e) {
+        console.error('[renewal-sweep] candidate', c.id, e);
         summary.errors++;
       }
     }
