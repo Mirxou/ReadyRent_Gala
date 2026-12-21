@@ -61,6 +61,20 @@ export function runStartupChecks(): { fatal: CheckResult[]; warnings: CheckResul
   checkEnv('NEXT_PUBLIC_APP_URL', 'warn', 'Public app URL — password reset email links will be relative');
   checkEnv('NEXT_PUBLIC_BASE_URL', 'warn', 'Public base URL — sitemap/OG metadata will use fallback');
 
+  // A-STATE (وثائق قيد معماري صريحة): حالة الدفاع ضد القوة الغاشمة
+  // (قفل الدخول، تحقق OTP، تقييد الطفرات الإدارية) تعيش في خرائط
+  // الذاكرة (rate-limiter/_otp-store) — تتصفر عند إعادة التشغيل ولا
+  // تتشارك بين النسخ. النشر المعتمد حاوية مفردة (docker-compose.prod
+  // بلا replicas) — أي توسّع أفقي مستقبلي يوجب ترحيل الحالة إلى
+  // Prisma/Redis قبل إضافة نسخة ثانية، وإلا تُعطَّل الدفاعات صامتاً.
+  checks.push({
+    name: 'auth-state-single-instance',
+    severity: 'warn',
+    message: isProduction
+      ? 'حالة المصادقة (قفل الدخول/OTP/تقييد الطفرات) في الذاكرة — النشر أحادي النسخة إلزامياً؛ التوسع الأفقي يتطلب ترحيلها إلى مخزن مشترك أولاً'
+      : 'auth state is in-memory (dev) — documented single-instance constraint',
+  });
+
   const fatal = checks.filter(c => c.severity === 'fatal');
   const warnings = checks.filter(c => c.severity === 'warn');
 
