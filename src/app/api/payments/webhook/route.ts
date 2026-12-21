@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     ) {
       await db.payment
         .update({ where: { id: payment.id }, data: { status: "failed" } })
-        .catch(() => {});
+        .catch((e) => logger.error("payments", "payment failed-marker update failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     return NextResponse.json({ received: true });

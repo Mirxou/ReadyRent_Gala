@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
           message: `سنُعلمك فور توفر «${product.nameAr ?? "المنتج"}» للتأجير.`,
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json(
       { item: { id: item.id, productId: item.productId, status: item.status } },

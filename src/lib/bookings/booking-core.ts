@@ -706,7 +706,7 @@ export async function transitionBookingStatusCore(
           message: `تم تحديث حالة حجز "${booking.productName ?? "منتج"}" إلى "${BOOKING_STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
   }
 
   return {

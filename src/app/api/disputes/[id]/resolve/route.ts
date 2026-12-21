@@ -122,7 +122,7 @@ export async function POST(
             message: `تم الفصل في النزاع${dispute.title ? ` «${dispute.title}»` : ""} — ${resolution === "approved" ? "مقبول" : "مرفوض"}.${note ? ` السبب: ${note}` : ""}`,
           },
         })
-        .catch(() => {});
+        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     return NextResponse.json({

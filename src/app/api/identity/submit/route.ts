@@ -60,10 +60,10 @@ export async function DELETE(req: NextRequest) {
     // حذف الأصوات أولًا ثم الطلب — منع أيتام صوتية (votes بلا verification)
     await db.verificationVote
       .deleteMany({ where: { verificationId: existing.id } })
-      .catch(() => {});
+      .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
     await db.identityVerification
       .delete({ where: { id: existing.id } })
-      .catch(() => {});
+      .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
 
     await db.notification
       .create({
@@ -75,7 +75,7 @@ export async function DELETE(req: NextRequest) {
             "سحبت طلب التوثيق السابق بناءً على طلبك — يمكنك تقديم طلب جديد بوثائق محسّنة في أي وقت.",
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json({ ok: true, withdrawn: true });
   } catch (e) {
@@ -169,10 +169,10 @@ export async function POST(req: NextRequest) {
       // طلب سابق مرفوض — يُحذف مع أصواته للسماح بإعادة التقديم (حرفي القديم)
       await db.verificationVote
         .deleteMany({ where: { verificationId: existing.id } })
-        .catch(() => {});
+        .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
       await db.identityVerification
         .delete({ where: { id: existing.id } })
-        .catch(() => {});
+        .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     // الفحص الذكي بالرؤية (glm-4.6v) — آمن الفشل: أي خطأ يعيد "review"
@@ -258,7 +258,7 @@ export async function POST(req: NextRequest) {
             : verdictMsg,
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json(
       {

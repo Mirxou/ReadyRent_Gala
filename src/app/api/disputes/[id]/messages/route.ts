@@ -107,7 +107,7 @@ export async function POST(
             message: `تم إضافة رسالة جديدة في نزاع${dispute.title ? ` «${dispute.title}»` : ""}`,
           },
         })
-        .catch(() => {});
+        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     return NextResponse.json(

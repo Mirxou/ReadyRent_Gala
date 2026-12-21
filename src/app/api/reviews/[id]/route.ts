@@ -88,7 +88,7 @@ export async function PATCH(
               : "لم يُعتمد تقييمك هذه المرة لعدم مطابقته معايير المجتمع.",
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json({ ok: true, status, productRating: ratingInfo });
   } catch (e) {

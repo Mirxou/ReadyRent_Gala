@@ -130,7 +130,7 @@ export async function PATCH(
           ip: getClientIp(req),
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     // ── إشعار المستخدم المتأثر عند تغيير الدور ──
     if (role !== undefined && role !== target.role) {
@@ -143,7 +143,7 @@ export async function PATCH(
             message: `تم تحديث دورك من «${target.role}» إلى «${role}» بواسطة إدارة المنصة.`,
           },
         })
-        .catch(() => {});
+        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     return NextResponse.json({

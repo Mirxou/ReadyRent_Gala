@@ -137,7 +137,7 @@ export async function POST(
           message: "تم تسجيل توقيعك الإلكتروني بنجاح — العقد نافذ وفق القانون 18-05.",
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json({
       contract: {

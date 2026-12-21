@@ -124,7 +124,7 @@ export async function POST(req: NextRequest) {
         }
       }
     }
-    await db.notification.createMany({ data: notifies }).catch(() => {});
+    await db.notification.createMany({ data: notifies }).catch((e) => logger.error("notification", "best-effort notification failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json(
       { returnRequest: { id: record.id, status: record.status } },

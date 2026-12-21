@@ -131,7 +131,7 @@ export async function PATCH(
           ip: getClientIp(req),
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("audit", "best-effort audit-log write failed", { error: e instanceof Error ? e.message : String(e) }));
 
     // ── إشعار صاحب الطلب (بدل بريد المانح — انحراف موثّق أعلاه) ──
     const amountLabel = formatDZD(payoutRequest.amount);
@@ -156,7 +156,7 @@ export async function PATCH(
           message,
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json({
       payoutRequest: {

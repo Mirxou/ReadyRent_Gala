@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
           days: result.quote.days,
         });
         // نجح الإخراج → احذف العنصر من السلة
-        await db.cartItem.delete({ where: { id: item.id } }).catch(() => {});
+        await db.cartItem.delete({ where: { id: item.id } }).catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
       } else {
         failures.push({
           productName: item.productName,

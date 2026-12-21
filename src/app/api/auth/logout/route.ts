@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
         .findUnique({ where: { token: hashSessionToken(token) } })
         .catch(() => null);
       if (session) {
-        await db.session.delete({ where: { id: session.id } }).catch(() => {});
+        await db.session.delete({ where: { id: session.id } }).catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
       }
     }
     const res = NextResponse.json({ ok: true });

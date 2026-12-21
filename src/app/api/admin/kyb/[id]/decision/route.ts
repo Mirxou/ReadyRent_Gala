@@ -102,7 +102,7 @@ export async function POST(
           ip: getClientIp(req),
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("audit", "best-effort audit-log write failed", { error: e instanceof Error ? e.message : String(e) }));
 
     // ── الأثر الجانبي على المتجر (قبول فقط) ──
     if (action === "approve") {
@@ -111,14 +111,14 @@ export async function POST(
           where: { id: submission.vendorId },
           data: { isVerified: true, kybStatus: "verified" },
         })
-        .catch(() => {});
+        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
     } else {
       await db.vendor
         .update({
           where: { id: submission.vendorId },
           data: { kybStatus: "rejected" },
         })
-        .catch(() => {});
+        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     await db.notification
@@ -136,7 +136,7 @@ export async function POST(
               : `سبب الرفض: ${note} — يمكنك معالجة الملاحظة وإعادة التقديم من لوحة البائع.`,
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json({
       submission: { id, status: nextStatus },

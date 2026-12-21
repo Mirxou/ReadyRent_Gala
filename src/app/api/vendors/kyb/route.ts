@@ -197,7 +197,7 @@ export async function DELETE(req: NextRequest) {
     if (vendor.kybStatus === "pending") {
       await db.vendor
         .update({ where: { id: vendor.id }, data: { kybStatus: "none" } })
-        .catch(() => {});
+        .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     await db.notification
@@ -210,7 +210,7 @@ export async function DELETE(req: NextRequest) {
             "سحبت طلب توثيق المتجر السابق بناءً على طلبك — يمكنك إعادة التقديم بوثائق محسّنة في أي وقت.",
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json({ ok: true, withdrawn: true });
   } catch (e) {
@@ -485,7 +485,7 @@ export async function POST(req: NextRequest) {
       // تحديث حالة المتجر إلى pending (طلب جارٍ)
       await db.vendor
         .update({ where: { id: vendor.id }, data: { kybStatus: "pending" } })
-        .catch(() => {});
+        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
     }
 
     const findingsFlat = analyzed
@@ -505,7 +505,7 @@ export async function POST(req: NextRequest) {
               : "طلب توثيق متجرك (RC/NIF) قيد المراجعة — سنبلغك بقرار المراجعة.",
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     return NextResponse.json(
       {

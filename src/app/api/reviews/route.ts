@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
           message: "شكراً لك — تقييمك قيد المراجعة وسيظهر على صفحة المنتج بعد الاعتماد.",
         },
       })
-      .catch(() => {});
+      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
 
     // 201 — التقييم سجلٌّ جديد قيد المراجعة
     return NextResponse.json(

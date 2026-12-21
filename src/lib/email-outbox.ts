@@ -89,7 +89,7 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
     return { ok: false, logId, error };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } }).catch(() => {});
+    await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } }).catch((e) => logger.error("email-outbox", "emailLog failed-status update failed", { error: e instanceof Error ? e.message : String(e) }));
     return { ok: false, logId, error };
   }
 }
