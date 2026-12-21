@@ -5343,3 +5343,26 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - Commits: 0138b40 cc3b294 2d26642 0154ad1 145fc57 a57994c 28d3dad a9fb24c c616ae4 bd87bbc 90ab116 d67f836 f662866 54174d7
 - الطابور الحي: 67 بنداً (status-color-map-drift التالي، ثم system-view split، view-monolith trio، fee-math bypass، label maps، deposit invariant، late-check CAS، renewal race...)
 - الدرجة مجمدة على 83.1 عمداً حتى استنزاف الطابور كاملاً ثم scan نهائي — نفس المدة المعلقة
+
+## Session 7 — 2026-12-21 (استنزاف الطابور المتبقي — موجة V)
+- استعادة رابعة بعد إعادة تهيئة الصندوق: pip install desloppify 1.0 → scan أساس (499 ميكانيكياً) → استيراد docs/desloppify-review-run-20261220.json (102 بند عمل) → review --run-batches --dry-run (run 20261221_095839، 20 حزمة) → 20 مراجعاً فرعياً على موجتين (RVW5-b1..b20، تحقق 20/20 تطابق الأبعاد عبر سكربت) → تخطي workflow::import-scores اليتيم (ربطه بحزمة sha القديمة 09f8ab) → import-run: **strict 83.7** (+64.3 من 19.4)، 69 عيباً جديداً، 113 محلولة بمطابقة تلقائية، الطابور 78.
+- البنود المحسومة (16) بنداً بنداً عبر next→fix→resolve — كل واحدة tsc 0 + lint 0 أخطاء + 39/39 + تحقق حي:
+  * V1 vendor_view_domain_mixin: تجزئة VendorView (1650→1721 لكن بنية نطاقات): PayoutsPanel + ReviewsModeration + ProductFormDialog (كائن productForm وحيد بدل 9 pf*) بنمط VendorAccounting؛ تركيب شرطي للحوار بلا set-state-in-effect؛ حي: PATCH 200 + رسالة + إعادة تحميل.
+  * V2 dual_schema_transition_paths: حسم db push كالآلية الرسمية؛ أرشفة 0_init إلى docs/archive مع README القرار (يشرح فقد users.phone الفريد ومسار PostgreSQL)؛ تصحيح 3 مواضع وثائقية (02-INFRA :169/:445 + 06-CHECKLIST 2.2).
+  * V3 migration_missing_phone_unique_index: منهك بالأرشفة (README يوثق صراحة).
+  * V4 canManageBooking→resolveBookingAccess (+as→role): 9 ملفات؛ دخان حي bookings/policy 200.
+  * V5 justice-view→disputes-view (+JusticeView→DisputesView): git mv، التبويب المرئي «العدالة» كما هو؛ حي: ميثاق العدالة + /api/disputes 200.
+  * V6 pf_cryptic_state_prefix: منهك جذرياً بـV1 (grep pf[A-Z] صفر).
+  * V7 runAction→postVendorDashboardAction: 3 مواضع.
+  * V8 lib-flat-partial-domain-grouping: **إعادة تنظيم كاملة** — payments/(chargily,dzd,escrow,settle) + kyc/(gate,upload-guard,vlm) + bookings/(core,create,access,late-check,renewal-sweep,contract-terms)؛ 52 مستورداً؛ kernel بالجذر. **خلل أدوات موثق**: desloppify move 1.0 أفشل 10/12 نقل صامتاً (أبلغ Move مع عدم التنفيذ) — عولج يدوياً بـgit mv + sed شامل + استيرادات نسبية (scheduler ديناميكي، contract-*/types). دخان حي عبر العناقيد: bookings/policy/payouts/system كلها 200.
+  * V9 views-flat-mixed-concerns: contracts/(print,timeline,signature-pad) + vendor/kyb-panel + sections/(catalog-hero,cta,customer-reviews)؛ ./types→../types في ملفين؛ حي: لوحة البائع + الصفحة الرئيسية كزائر تصيّر 4 أقسام.
+  * V10 exported_single_caller_generic: unexport withBookingLock (مستدعى داخلي وحيد).
+  * V11 response_constructor_drift: 49 Response.json عارية → NextResponse.json عبر 8 مسارات دورة حياة + استيرادات ناقصة في 5 ملفات (فشل اختباري عابر أثناء التعديل المتوسط — النهائي 163 تأكيداً).
+  * V12 orphan_sovereign_sparkle_ceremony: حذف يتيم 126 سطراً (grep صفر مستوردين).
+  * V13 phase_narration_docstrings: قص سرد المراحل من 6 ترويسات (البقاء للسلوك + P0 rationale)؛ contract-timeline لم يُلمس (Phase مفهوم نطاقي).
+  * V14 response_json_helper_split + V15 snake_case_alias_vestige (PATCH حي 200 + كتابة DB فعلاً ثم إرجاع القيمة) + V16 stale_put_doc_comment (PUT→PATCH تعليقي): منهكة بإصلاحات سابقة أو تعليقية.
+- ملاحظة استرداد مهمة: kyc_gate_skipped_by_wallet_spenders — **إلزام** وليس تضييق توثيق: بوابة KYC أُدخلت في bundles/[id]/book + insurance/purchase + bookings/cart (نمط topup)؛ إثبات حي بالاتجاهين بمستخدم مؤقت غير موثق (403 KYC_REQUIRED ×3 ثم حذفه) والموثق يمر (cart→«السلة فارغة»، insurance→فحص ملكية).
+- ملاحظة أدوات ثانية: system_route_isadmin وvendor_ownership_scoping — isAdmin()/isVendor() جديد في roles.ts؛ 3 أدوار حية (admin يرى الإيراد، عميل صفرية بالتصميم).
+- Commits: 369d029 5d9f6fc(المسار) 9d725c6 d340dae 7c7d192 ... (كل موجة commit مستقل قبل worklog — قاعدة تأمين الكود أولاً).
+- الطابور المتبقي بعد الموجة: **59 بنداً** — الدرجة ما تزال مجمدة 83.7 حتى الاستنزاف الكامل ثم desloppify scan النهائي.
+- لغة المخرجات: العربية حصراً (تعليم المستخدم الدائمة).
