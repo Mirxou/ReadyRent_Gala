@@ -75,8 +75,8 @@ export function sessionCookieOptions(maxAgeSeconds: number) {
   };
 }
 
-/** حقول الاستجابة العامة للمستخدم بعد المصادقة — كتلة واحدة بدل تكرار 9 حقول ×3 مسارات. */
-export function sessionUserPayload(user: {
+/** شكل المستخدم في الجلسة — المصدر الوحيد (views/types.ts يعيد تصديره نوعياً فقط). */
+export interface SessionUser {
   id: string;
   email: string;
   username: string | null;
@@ -86,7 +86,10 @@ export function sessionUserPayload(user: {
   trustScore: number;
   walletBalance: number;
   isVerified: boolean;
-}) {
+}
+
+/** حقول الاستجابة العامة للمستخدم بعد المصادقة — كتلة واحدة بدل تكرار 9 حقول ×3 مسارات. */
+export function sessionUserPayload(user: SessionUser) {
   return {
     id: user.id,
     email: user.email,

@@ -1,17 +1,8 @@
 /** Shared types for the STANDARD SPA views. */
 
 
-export interface SessionUser {
-  id: string;
-  email: string;
-  username: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  role: string;
-  trustScore: number;
-  walletBalance: number;
-  isVerified: boolean;
-}
+/** إعادة تصدير نوعي فقط (يُمحى عند الترجمة — لا كود خادم في حزم العميل). */
+export type { SessionUser } from "@/lib/session";
 
 export interface Category {
   id: string;
