@@ -2,9 +2,16 @@
 // STANDARD — مساعدو التاريخ المشتركة (المصدر الوحيد)
 // كانت اليوم موجودة بأربع صيغ متضاربة (todayISO ×2 بدلالات UTC،
 // dayKey ×2 منسوخة حرفياً بتقويم الجزائر) — توحيد هنا.
+// shiftDate أصله هنا (الأصل التقويمي في وحدة التاريخ — لا حافة
+// lib-جذر→نطاق مدفوعات بعد الآن) ومستوردوه من مواقعهم البيتية.
 // ═══════════════════════════════════════════════════════════════
 
-import { shiftDate } from "@/lib/payments/escrow";
+/** إزاحة تاريخ YYYY-MM-DD بعدد أيام (حساب تقويمي UTC آمن). */
+export function shiftDate(dateStr: string, days: number): string {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
 
 /** تاريخ اليوم (أو المُزاح بعدد أيام) بصيغة YYYY-MM-DD — UTC آمن.
  *  نفس دلالات shiftDate التقويمية: الخانات الحوارية والتقارير

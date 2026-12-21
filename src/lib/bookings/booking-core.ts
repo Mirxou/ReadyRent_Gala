@@ -30,8 +30,8 @@ import {
 } from "@/lib/payments/escrow";
 import {
   RECURRENCE_CYCLE_DAYS,
-  shiftDate,
 } from "@/lib/payments/escrow";
+import { shiftDate } from "@/lib/date";
 import {
   generateContractTerms,
   computeContractHash,

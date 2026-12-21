@@ -18,13 +18,6 @@ export const RECURRENCE_CYCLE_DAYS: Record<"weekly" | "monthly", number> = {
 };
 export const MAX_CYCLES = 12;
 
-/** إزاحة تاريخ YYYY-MM-DD بعدد أيام (حساب تقويمي UTC آمن). */
-export function shiftDate(dateStr: string, days: number): string {
-  const d = new Date(`${dateStr}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
-}
-
 /**
  * قاعدة الوديعة السيادية: وديعة صريحة للمنتج تَغلب؛ وإلا 30% من
  * أساس الكراء — نفس الـ 30% الذي يسميه النظام القديم «نظام الثقة السيادي».

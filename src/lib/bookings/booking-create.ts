@@ -10,7 +10,8 @@ import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { canManageVendorArea } from "@/lib/roles";
-import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf, shiftDate } from "@/lib/payments/escrow";
+import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf } from "@/lib/payments/escrow";
+import { shiftDate } from "@/lib/date";
 import { ensureContract } from "@/lib/bookings/booking-core";
 import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc/kyc-gate";
 
