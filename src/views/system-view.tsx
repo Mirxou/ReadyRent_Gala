@@ -13,45 +13,35 @@ import {
   ShieldCheck,
   Building2,
   AlertCircle,
-  History,
   Banknote,
   CheckCircle2,
   ClipboardList,
-  Search,
-  UserCog,
+  History,
   BrainCircuit,
   MapPin,
   Star,
   Lock,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
 } from "@/components/ui/table";
-import { cn } from "@/lib/utils";
 import { isStaff } from "@/lib/roles";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
-import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
 import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
-import { ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
+import { BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 import { formatDZD } from "@/lib/payments/dzd";
 import { KybAdminQueue } from "./kyb-admin-queue";
-import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS, ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
+import type { AdminUserRow } from "./admin/users-panel";
+import { UsersPanel } from "./admin/users-panel";
+import type { AdminPayoutRow } from "./admin/payouts-panel";
+import { PayoutsPanel } from "./admin/payouts-panel";
+import type { AdminLogRow } from "./admin/logs-panel";
+import { LogsPanel } from "./admin/logs-panel";
+import type { AdminBookingRow } from "./admin/bookings-panel";
+import { BookingsPanel } from "./admin/bookings-panel";
 
 interface SystemData {
   stats: SystemStats;
@@ -305,54 +295,9 @@ interface AdminBookingStats {
   growthPercent: number;
 }
 
-interface AdminUserRow {
-  id: string;
-  email: string;
-  username: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  role: string;
-  trustScore: number;
-  walletBalance: number;
-  isActive: boolean;
-  isVerified: boolean;
-  createdAt: string;
-}
 
-interface AdminPayoutRow {
-  id: string;
-  amount: number;
-  method: string | null;
-  methodLabel: string;
-  accountName: string | null;
-  accountNumber: string | null;
-  status: string;
-  createdAt: string;
-  vendor: { id: string; name: string; nameAr: string | null } | null;
-  requester: string;
-}
 
-interface AdminLogRow {
-  id: string;
-  userEmail: string;
-  userName: string | null;
-  action: string;
-  target: string | null;
-  description: string;
-  ip: string;
-  createdAt: string;
-}
 
-interface AdminBookingRow {
-  id: string;
-  renter: string;
-  productName: string;
-  totalPrice: number;
-  status: string;
-  statusAr: string;
-  escrowStatus: string;
-  createdAt: string;
-}
 
 /* ═══ واجهات التحليلات (جسر 7-c) — مطابقة لأشكال مسارات
  * /api/analytics/* بنسختها camelCase الخالية من المغلف ═══ */
@@ -407,16 +352,7 @@ interface AnalyticsSalesReport {
 }
 
 
-const STATUS_CHIPS: Record<string, string> = {
-  pending: "border-yellow-500/20 bg-yellow-500/10 text-yellow-400",
-  confirmed: "border-blue-500/20 bg-blue-500/10 text-blue-400",
-  active: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
-  completed: "border-green-500/20 bg-green-500/10 text-green-400",
-  cancelled: "border-red-500/20 bg-red-500/10 text-red-400",
-};
 
-const userDisplayName = (u: AdminUserRow) =>
-  u.username || [u.firstName, u.lastName].filter(Boolean).join(" ") || u.email;
 
 function AdminSections({ refreshKey }: { refreshKey: number }) {
   const [me, setMe] = useState<{ id: string; role: string } | null | undefined>(
@@ -732,389 +668,42 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
         </>
       )}
 
-      {/* جدول المستخدمين */}
+      {/* لوحات الإدارة — العرض في views/admin/، التنسيق هنا */}
       {!adminLoading && (
-        <GlassPanel variant="obsidian" gradientBorder className="rounded-[32px] p-6">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <h3 className="flex items-center gap-2 text-sm font-black text-white">
-              <UserCog className="h-4 w-4 text-sovereign-gold" />
-              سجل المستخدمين
-              <span className="text-[10px] font-bold text-white/35">
-                ({usersTotal} حساباً)
-              </span>
-            </h3>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Search className="absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/30" />
-                <Input
-                  value={queryInput}
-                  onChange={(e) => setQueryInput(e.target.value)}
-                  placeholder="بحث بالبريد أو الاسم…"
-                  aria-label="بحث في المستخدمين"
-                  className="h-10 w-56 rounded-2xl border-white/10 bg-white/5 pe-9 text-xs text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                />
-              </div>
-              <Select value={roleFilter} onValueChange={setRoleFilter}>
-                <SelectTrigger
-                  aria-label="مرشّح الدور"
-                  className="h-10 w-32 rounded-2xl border-white/10 bg-white/5 text-right text-xs text-white"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent dir="rtl">
-                  <SelectItem value="all">كل الأدوار</SelectItem>
-                  <SelectItem value="customer">زبون</SelectItem>
-                  <SelectItem value="vendor">بائع</SelectItem>
-                  <SelectItem value="admin">مدير</SelectItem>
-                  <SelectItem value="staff">طاقم</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
-
-          {users.length > 0 ? (
-            <div className="max-h-96 overflow-y-auto rounded-2xl border border-white/10">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      المستخدم
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      الدور
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      الثقة
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      المحفظة
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      نشط
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      الانضمام
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {users.map((u) => (
-                    <TableRow key={u.id} className="border-white/5 hover:bg-white/[0.02]">
-                      <TableCell className="text-right">
-                        <p className="text-[11px] font-black text-white/85">
-                          {userDisplayName(u)}
-                          {u.isVerified && (
-                            <ShieldCheck className="ms-1 inline h-3 w-3 text-sovereign-gold/80" />
-                          )}
-                        </p>
-                        <p dir="ltr" className="text-[9px] font-mono text-white/30">
-                          {u.email}
-                        </p>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {isAdmin ? (
-                          <Select
-                            value={u.role}
-                            onValueChange={(v) =>
-                              patchUser(
-                                u,
-                                { role: v },
-                                `تم تحديث دور ${userDisplayName(u)} إلى «${
-                                  ROLE_LABELS[v] ?? v
-                                }»`
-                              )
-                            }
-                            disabled={busyUserId !== null || u.id === me?.id}
-                          >
-                            <SelectTrigger
-                              aria-label={`دور ${userDisplayName(u)}`}
-                              className="h-8 w-24 rounded-xl border-white/10 bg-white/5 text-right text-[10px] font-bold text-white"
-                            >
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent dir="rtl">
-                              <SelectItem value="customer">زبون</SelectItem>
-                              <SelectItem value="vendor">بائع</SelectItem>
-                              <SelectItem value="admin">مدير</SelectItem>
-                              <SelectItem value="staff">طاقم</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[10px] font-black text-white/70">
-                            {ROLE_LABELS[u.role] ?? u.role}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right text-[11px] font-black text-sovereign-gold">
-                        {u.trustScore}
-                      </TableCell>
-                      <TableCell className="text-right text-[11px] font-bold text-white/75">
-                        {formatDZD(u.walletBalance)}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {isAdmin ? (
-                          <Switch
-                            checked={u.isActive}
-                            onCheckedChange={(v) =>
-                              patchUser(
-                                u,
-                                { isActive: v },
-                                v
-                                  ? `تم تنشيط حساب ${userDisplayName(u)}`
-                                  : `تم تعطيل حساب ${userDisplayName(u)}`
-                              )
-                            }
-                            disabled={busyUserId !== null || u.id === me?.id}
-                            aria-label={`حالة نشاط ${userDisplayName(u)}`}
-                          />
-                        ) : (
-                          <span
-                            className={cn(
-                              "rounded-full px-2.5 py-1 text-[10px] font-black",
-                              u.isActive
-                                ? "border border-green-500/20 bg-green-500/10 text-green-400"
-                                : "border border-red-500/20 bg-red-500/10 text-red-400"
-                            )}
-                          >
-                            {u.isActive ? "نشط" : "معطّل"}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell
-                        dir="ltr"
-                        className="text-right text-[9px] font-mono text-white/30"
-                      >
-                        {new Date(u.createdAt).toLocaleDateString("ar-DZ")}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          ) : (
-            <p className="text-center text-[11px] font-bold text-white/35">
-              لا نتائج مطابقة للبحث الحالي
-            </p>
-          )}
-        </GlassPanel>
+        <UsersPanel
+          users={users}
+          usersTotal={usersTotal}
+          queryInput={queryInput}
+          onQueryChange={setQueryInput}
+          roleFilter={roleFilter}
+          onRoleFilterChange={setRoleFilter}
+          isAdmin={isAdmin}
+          busyUserId={busyUserId}
+          currentUserId={me?.id ?? null}
+          onPatchUser={patchUser}
+        />
       )}
 
-      {/* طابور طلبات السحب */}
       {!adminLoading && (
-        <GlassPanel variant="obsidian" gradientBorder className="rounded-[32px] p-6">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h3 className="flex items-center gap-2 text-sm font-black text-white">
-              <Banknote className="h-4 w-4 text-sovereign-gold" />
-              طابور طلبات السحب
-            </h3>
-            <span className="text-[10px] font-black text-white/40">
-              {payoutsPending.count} معلّقاً · {formatDZD(payoutsPending.amount)}
-            </span>
-          </div>
-          {payouts.length > 0 ? (
-            <ol className="max-h-80 space-y-2 overflow-y-auto pe-1">
-              {payouts.map((r) => (
-                <li
-                  key={r.id}
-                  className="rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="space-y-0.5 text-right">
-                      <p className="text-[11px] font-black text-white/85">
-                        {r.vendor?.nameAr ?? r.vendor?.name ?? r.requester}
-                      </p>
-                      <p className="text-[9px] font-bold text-white/35">
-                        {r.methodLabel}
-                        {r.accountNumber ? ` · ${r.accountNumber}` : ""}
-                        {r.accountName ? ` · ${r.accountName}` : ""}
-                      </p>
-                      <p dir="ltr" className="text-[9px] font-mono text-white/25">
-                        {new Date(r.createdAt).toLocaleString("ar-DZ")}
-                      </p>
-                    </div>
-                    <div className="flex flex-col items-end gap-1.5">
-                      <span className="text-xs font-black text-sovereign-gold">
-                        {formatDZD(r.amount)}
-                      </span>
-                      <span
-                        className={cn(
-                          "rounded-full border px-2.5 py-1 text-[10px] font-black",
-                          r.status === "pending"
-                            ? "border-yellow-500/20 bg-yellow-500/10 text-yellow-400"
-                            : r.status === "approved"
-                              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                              : r.status === "paid"
-                                ? "border-green-500/20 bg-green-500/10 text-green-400"
-                                : "border-red-500/20 bg-red-500/10 text-red-400"
-                        )}
-                      >
-                        {PAYOUT_STATUS_LABELS[r.status] ?? r.status}
-                      </span>
-                    </div>
-                  </div>
-                  {isAdmin && (r.status === "pending" || r.status === "approved") && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-white/5 pt-2.5">
-                      <Input
-                        value={payoutNotes[r.id] ?? ""}
-                        onChange={(e) =>
-                          setPayoutNotes((prev) => ({
-                            ...prev,
-                            [r.id]: e.target.value,
-                          }))
-                        }
-                        placeholder="ملاحظة الإدارة — إلزامية عند الرفض"
-                        aria-label="ملاحظة على طلب السحب"
-                        className="h-9 min-w-40 flex-1 rounded-xl border-white/10 bg-white/5 text-[10px] text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                      />
-                      {r.status === "pending" && (
-                        <SovereignButton
-                          variant="secondary"
-                          size="sm"
-                          disabled={busyPayoutId !== null}
-                          isLoading={busyPayoutId === r.id}
-                          onClick={() => payoutAction(r.id, "approve")}
-                        >
-                          موافقة
-                        </SovereignButton>
-                      )}
-                      <SovereignButton
-                        variant="danger"
-                        size="sm"
-                        disabled={busyPayoutId !== null}
-                        isLoading={busyPayoutId === r.id}
-                        onClick={() => payoutAction(r.id, "reject")}
-                      >
-                        رفض
-                      </SovereignButton>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-center text-[11px] font-bold text-white/35">
-              لا طلبات سحب في الطابور حالياً
-            </p>
-          )}
-        </GlassPanel>
+        <PayoutsPanel
+          payouts={payouts}
+          payoutsPending={payoutsPending}
+          payoutNotes={payoutNotes}
+          onNoteChange={(id, value) =>
+            setPayoutNotes((prev) => ({ ...prev, [id]: value }))
+          }
+          isAdmin={isAdmin}
+          busyPayoutId={busyPayoutId}
+          onAction={payoutAction}
+        />
       )}
 
       {/* طابور توثيق الكيانات التجارية (KYB) — المراجعة البشرية هي القرار النهائي */}
       {!adminLoading && <KybAdminQueue refreshKey={refreshKey} />}
 
-      {/* سجل النشاط */}
-      {!adminLoading && (
-        <GlassPanel variant="obsidian" gradientBorder className="rounded-[32px] p-6">
-          <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-white">
-            <History className="h-4 w-4 text-sovereign-gold" />
-            سجل النشاط
-          </h3>
-          {logs.length > 0 ? (
-            <ol className="max-h-64 space-y-2 overflow-y-auto pe-1">
-              {logs.map((l) => (
-                <li
-                  key={l.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/5 bg-white/[0.02] px-4 py-2.5"
-                >
-                  <div className="space-y-0.5 text-right">
-                    <p className="text-[11px] font-bold text-white/70">{l.description}</p>
-                    <p dir="ltr" className="text-[9px] font-mono text-white/25">
-                      {l.userEmail}
-                      {l.ip ? ` · ${l.ip}` : ""}
-                    </p>
-                  </div>
-                  <p dir="ltr" className="shrink-0 text-[9px] font-mono text-white/25">
-                    {new Date(l.createdAt).toLocaleString("ar-DZ")}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="text-center text-[11px] font-bold text-white/35">
-              لا نشاط مُسجّل بعد في سجل النشاط
-            </p>
-          )}
-        </GlassPanel>
-      )}
+      {!adminLoading && <LogsPanel logs={logs} />}
 
-      {/* طلبات الحجز — جدول مقتضب */}
-      {!adminLoading && (
-        <GlassPanel variant="obsidian" gradientBorder className="rounded-[32px] p-6">
-          <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-white">
-            <ClipboardList className="h-4 w-4 text-sovereign-gold" />
-            طلبات الحجز
-            <span className="text-[10px] font-bold text-white/35">
-              ({bookings.length})
-            </span>
-          </h3>
-          {bookings.length > 0 ? (
-            <div className="max-h-72 overflow-y-auto rounded-2xl border border-white/10">
-              <Table>
-                <TableHeader>
-                  <TableRow className="border-white/10 hover:bg-transparent">
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      المستأجر
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      المنتج
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      الحالة
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      الضمان
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      المبلغ
-                    </TableHead>
-                    <TableHead className="h-9 text-right text-[10px] font-black text-white/40">
-                      التاريخ
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {bookings.map((b) => (
-                    <TableRow key={b.id} className="border-white/5 hover:bg-white/[0.02]">
-                      <TableCell className="text-right text-[11px] font-bold text-white/80">
-                        {b.renter}
-                      </TableCell>
-                      <TableCell className="text-right text-[11px] font-bold text-white/70">
-                        {b.productName}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <span
-                          className={cn(
-                            "rounded-full border px-2.5 py-1 text-[10px] font-black",
-                            STATUS_CHIPS[b.status] ?? "border-white/10 bg-white/[0.03] text-white/70"
-                          )}
-                        >
-                          {STATUS_LABELS[b.status] ?? b.statusAr}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right text-[10px] font-bold text-white/60">
-                        {ESCROW_LABELS[b.escrowStatus] ?? b.escrowStatus}
-                      </TableCell>
-                      <TableCell className="text-right text-[11px] font-black text-sovereign-gold">
-                        {formatDZD(b.totalPrice)}
-                      </TableCell>
-                      <TableCell
-                        dir="ltr"
-                        className="text-right text-[9px] font-mono text-white/30"
-                      >
-                        {new Date(b.createdAt).toLocaleDateString("ar-DZ")}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          ) : (
-            <p className="text-center text-[11px] font-bold text-white/35">
-              لا حجوزات بعد
-            </p>
-          )}
-        </GlassPanel>
-      )}
+      {!adminLoading && <BookingsPanel bookings={bookings} />}
 
       {/* التحليلات والإيرادات — جسر 7-c (مدير/طاقم فقط) */}
       <AnalyticsPanel refreshKey={refreshKey} />
