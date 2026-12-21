@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { isStaff } from "@/lib/roles";
+import { isStaff, isAdmin } from "@/lib/roles";
 import { maskAuditAction } from "@/lib/audit-masking";
 
 /**
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
     const withAudit = searchParams.get("audit") === "1";
 
     const user = await getSessionUser(req);
-    const isAdmin = user?.role === "admin";
+    const isAdminViewer = isAdmin(user?.role);
 
     // مصفوفة الإيرادات الفارغة لغير الإدارة — بنوع صفوف Prisma الدقيق
     const emptyRevenue: Awaited<ReturnType<typeof db.platformRevenue.findMany>> = [];
@@ -38,10 +38,10 @@ export async function GET(req: NextRequest) {
         db.booking.count(),
         db.dispute.count(),
         db.socialVouch.count(),
-        isAdmin
+        isAdminViewer
           ? db.platformRevenue.findMany({ orderBy: { createdAt: "desc" }, take: 12 })
           : Promise.resolve(emptyRevenue),
-        isAdmin
+        isAdminViewer
           ? db.platformRevenue.groupBy({ by: ["source"], _sum: { amount: true } })
           : Promise.resolve([] as { source: string; _sum: { amount: number | null } }[]),
         db.branch.count(),
@@ -84,10 +84,10 @@ export async function GET(req: NextRequest) {
         vouches,
         branches,
         // الإيرادات للإدارة فقط — غير المكوَّن يراها صفرية
-        ...(isAdmin ? { totalRevenue, revenueBySource } : {}),
+        ...(isAdminViewer ? { totalRevenue, revenueBySource } : {}),
         uptimeLabel: "نشط — الجزائر (UTC+1)",
       },
-      revenue: isAdmin
+      revenue: isAdminViewer
         ? revenueRows.map((r) => ({
             id: r.id,
             source: r.source,
