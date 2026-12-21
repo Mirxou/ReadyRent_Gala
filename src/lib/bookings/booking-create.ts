@@ -120,8 +120,28 @@ async function checkSubscriptionLimit(
   }
 }
 
+
+// قفل المنتج — سباق إنشاء الحجز: فحص التعارض (count) والإنشاء (create)
+// تسلسلان لكل منتج داخل النسخة الواحدة (نفس مبدأ withBookingLock في
+// booking-core؛ الاستحواذ الذرّي عبر SQLite كاتب وحيد يحكم عبر النسخ).
+const productLocks = new Map<string, Promise<void>>();
+
+function withProductLock<T>(productId: string, fn: () => Promise<T>): Promise<T> {
+  const prev = productLocks.get(productId) ?? Promise.resolve();
+  const task = prev.catch(() => undefined).then(fn);
+  const chained = task.then(
+    () => undefined,
+    () => undefined
+  );
+  productLocks.set(productId, chained);
+  void chained.then(() => {
+    if (productLocks.get(productId) === chained) productLocks.delete(productId);
+  });
+  return task;
+}
+
 /** إنشاء حجز pending/none بلا أي حركة مالية — السداد خطوة منفصلة. */
-export async function createBookingCore(
+async function createBookingCoreInner(
   input: CreateBookingInput
 ): Promise<CreateBookingResult> {
   const quantity =
@@ -387,4 +407,24 @@ export async function createBookingCore(
       projectedRental: recurrence === "none" ? rentPortion : cyclePrice * cycles,
     },
   };
+}
+
+/**
+ * الغلاف المُصدَّر — يقتنص قفل المنتج حول فحص التعارض والإنشاء معاً:
+ * طلبان متزامنان لنفس النافذة يقرآن count=0 كليهما بدون القفل فينشأ
+ * حجزان pending مزدوجان (TOCTOU). بالقفل: الفائز ينشئ، والخاسر يقرأ
+ * التعارض الجديد فيصل إلى 409 DATE_CONFLICT نظيفاً.
+ */
+export async function createBookingCore(
+  input: CreateBookingInput
+): Promise<CreateBookingResult> {
+  const owned = await db.product.findUnique({
+    where: { id: input.productId },
+    select: { id: true },
+  });
+  if (!owned) {
+    // المنتج مفقود — دع المسار الداخلي يعيد 404 المنتظمة (رسالة موحدة)
+    return createBookingCoreInner(input);
+  }
+  return withProductLock(input.productId, () => createBookingCoreInner(input));
 }
