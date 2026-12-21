@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isStaff, canManageCatalog } from "@/lib/roles";
+import { isStaff, canManageCatalog, isVendor } from "@/lib/roles";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
@@ -50,7 +50,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
       return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
     }
 
-    if (user.role === "vendor" && !(await vendorOwnsProduct(product.vendorId, user.id))) {
+    if (isVendor(user.role) && !(await vendorOwnsProduct(product.vendorId, user.id))) {
       return NextResponse.json(
         { error: "هذا المنتج لا ينتمي لمتجرك" },
         { status: 403 }
@@ -110,7 +110,7 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
       return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
     }
 
-    if (user.role === "vendor" && !(await vendorOwnsProduct(existing.vendorId, user.id))) {
+    if (isVendor(user.role) && !(await vendorOwnsProduct(existing.vendorId, user.id))) {
       return NextResponse.json(
         { error: "هذا المنتج لا ينتمي لمتجرك" },
         { status: 403 }
@@ -321,7 +321,7 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx) {
     }
 
     // البائع يحذف منتجاته فقط
-    if (user.role === "vendor" && !(await vendorOwnsProduct(existing.vendorId, user.id))) {
+    if (isVendor(user.role) && !(await vendorOwnsProduct(existing.vendorId, user.id))) {
       return NextResponse.json(
         { error: "هذا المنتج لا ينتمي لمتجرك" },
         { status: 403 }

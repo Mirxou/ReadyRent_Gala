@@ -28,6 +28,11 @@ export function isRole(value: string): value is Role {
   return (ROLES as readonly string[]).includes(value);
 }
 
+/** حارس البائع الصريح — يستبدل المكرر role === "vendor" في منتجات admin وغيرها. */
+export function isVendor(role: string | null | undefined): boolean {
+  return role === "vendor";
+}
+
 export function canManageCatalog(role: string | null | undefined): boolean {
   return (CATALOG_MANAGER_ROLES as readonly string[]).includes(role ?? "");
 }

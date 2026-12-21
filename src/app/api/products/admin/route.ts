@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { canManageCatalog } from "@/lib/roles";
+import { canManageCatalog, isVendor } from "@/lib/roles";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
 
     // البائع الحقيقي يُربط عبر userId → منتجات متجره فقط
     const where: Record<string, unknown> = {};
-    if (user.role === "vendor") {
+    if (isVendor(user.role)) {
       const vendorRow = await db.vendor.findFirst({
         where: { userId: user.id },
         select: { id: true },
@@ -231,7 +231,7 @@ export async function POST(req: NextRequest) {
     // ── حلّ المتجر: البائع يُربط بصفّ Vendor عبر userId ──
     // (منطق النسخة القديمة: حساب بائع بلا ملف متجر → يُنشأ الملف الآن)
     let vendorId: string | null = null;
-    if (user.role === "vendor") {
+    if (isVendor(user.role)) {
       const linked = await db.vendor.findFirst({
         where: { userId: user.id },
         select: { id: true },
