@@ -7,6 +7,7 @@
 // كل مسارات API ومسار لوحة البائع تستدعي هذه الدوال — لا ازدواجية.
 // ═══════════════════════════════════════════════════════════════
 import { formatDZD } from "@/lib/payments/dzd";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
@@ -343,7 +344,7 @@ async function chargeBookingFromWalletInner(
     }, TX_BUDGET);
 
     // توليد العقد خارج المعاملة (عملية قراءة صافية — آمنة)
-    const contract = await ensureContract(booking.id).catch(() => null);
+    const contract = await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, e));
 
     return {
       ok: true,
@@ -539,7 +540,7 @@ export async function renewBookingCycle(
   });
 
   // مسودة عقد للدورة الجديدة (نفس مولّد الشروط)
-  await ensureContract(renewal.id).catch(() => null);
+  await ensureContract(renewal.id).catch((e) => logger.error("ensureContract failed for " + renewal.id, e));
 
   await db.notification
     .create({

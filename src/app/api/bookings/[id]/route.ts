@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -278,7 +279,7 @@ export async function PATCH(
     if (draftContracts.length > 0) {
       await db.contract.deleteMany({ where: { id: { in: draftContracts.map((c) => c.id) } } });
     }
-    await ensureContract(booking.id).catch(() => null);
+    await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, e));
 
     await db.notification.create({
       data: {

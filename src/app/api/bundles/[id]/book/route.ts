@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
@@ -186,7 +187,7 @@ export async function POST(
     });
 
     // مسودة العقد خارج المعاملة (قراءة صافية — آمنة، نمط booking-core)
-    const contract = await ensureContract(result.booking.id).catch(() => null);
+    const contract = await ensureContract(result.booking.id).catch((e) => logger.error("ensureContract failed for " + result.booking.id, e));
 
     return NextResponse.json(
       {
