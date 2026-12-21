@@ -14,7 +14,7 @@
 |---|---|---|---|---|
 | C1 | **PCI-DSS violation**: bank-card-form.tsx يُرسل PAN/CVV للخادم | `components/payment/bank-card-form.tsx` | مستخدم ضار يمكن سرقة بيانات البطاقة | استخدم SATIM hosted checkout فقط |
 | C2 | **Webhook بدون HMAC**: أي شخص يمكنه إرسال webhook مزوّر | `app/api/payments/webhook/route.ts` | تحرير Escrow بدون دفع حقيقي | تنفيذ HMAC-SHA256 verification |
-| C3 | **WebSocket يثق بالـ userId من العميل** | `mini-services/notifications-service/index.ts` | مستخدم يمكنه قراءة إشعارات غيره | التحقق من session token على الـ socket |
+| C3 | ~~WebSocket يثق بالـ userId من العميل~~ | ~~`mini-services/notifications-service/index.ts`~~ | — | **حُلّ بالحذف (W24)**: الخدمة الخاملة حُذفت — كانت مكسورة في التطوير (DB_PATH غير موجود → لا تصادق أحداً) وبلا مستهلك، وكانت تعيد بناء عقد الجلسة يدوياً؛ أي إحياء مستقبلي يبدأ من عقد `src/lib/session.ts` المشترك |
 
 ### 9.1.2 عالية (High)
 

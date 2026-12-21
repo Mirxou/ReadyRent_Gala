@@ -354,7 +354,7 @@
 ### الخطوة 2.1: أمان حرج (يوم واحد) 🔒
 
 ```
-[ ] إصلاح WebSocket authentication (C3 — notifications-service)
+[x] إصلاح WebSocket authentication (C3) — حُلّ بالحذف (W24)
 [ ] HMAC verification في webhook (C2)
 [ ] IDOR prevention في API routes (H1)
 [ ] Rate limiting شامل (H2)

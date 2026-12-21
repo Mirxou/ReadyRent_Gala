@@ -398,7 +398,7 @@
 1. إصلاح مسارات API المزدوجة (6 مسارات — MASTERPLAN 1.1-1.6)
 2. إنشاء API routes مفقودة (disputes/[id], disputes/[id]/messages, contracts/[id])
 3. تكامل دفع حقيقي واحد على الأقل (CIB أو Edahabia)
-4. إصلاح notifications-service (authentication)
+4. ~~إصلاح notifications-service (authentication)~~ — حُلّ بالحذف (W24)
 
 ### 🟡 مهم (خلال أول شهر)
 5. تنفيذ trust score algorithm

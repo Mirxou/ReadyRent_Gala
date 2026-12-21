@@ -12,7 +12,6 @@
 
 # ──── المنافذ المسموحة ────
 # 3000 = Next.js (التطبيق الرئيسي)
-# 3004 = خدمة الإشعارات WebSocket (notifications-service)
 # لإضافة منفذ جديد: أضف matcher + handle مع reverse_proxy
 
 :81 {
