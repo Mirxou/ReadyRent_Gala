@@ -7,7 +7,6 @@ import { ShieldAlert, BadgeCheck, Loader2 } from "lucide-react";
 
 /**
  * IdentityShield - The Badge of Honor.
- * Refined for Phase 11: Sovereign Mastery (Pill & Airy Standard).
  * 
  * Principles:
  * - Rite of Passage: Visual hierarchy between Verified and Unverified.

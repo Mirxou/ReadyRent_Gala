@@ -6,7 +6,6 @@ import { cn } from "@/lib/utils";
 
 /**
  * SovereignRadar - The Localized Geofence.
- * Moved to src/shared/components/sovereign/sovereign-radar.tsx (Phase 11).
  * 
  * Principles:
  * - Real-time Scanning: 360-degree conic gradient beam.

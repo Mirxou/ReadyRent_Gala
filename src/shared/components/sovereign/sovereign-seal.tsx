@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 
 /**
  * SovereignSeal - The Digital Signet.
- * Moved to src/shared/components/sovereign/sovereign-seal.tsx (Phase 11).
  *
  * Principles:
  * - Immutable Authority: Rotating border implies constant verification.

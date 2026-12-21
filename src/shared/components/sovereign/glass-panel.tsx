@@ -6,7 +6,6 @@ import { motion, HTMLMotionProps } from "framer-motion";
 
 /**
  * GlassPanel - The Container of Clarity.
- * Refined for Phase 11: Sovereign Mastery (Pill & Airy Standard).
  * 
  * Principles:
  * - Airy Spacing: 32px (p-8) padding as default.

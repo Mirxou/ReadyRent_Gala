@@ -7,7 +7,6 @@ import { cn, formatNumber } from "@/lib/utils";
 
 /**
  * ProductHeartbeat - Live Asset Activity Monitor.
- * Phase 13: Mastery Finalization.
  *
  * Features:
  * - Real-time active viewer count (polling كل 10 ثوانٍ).

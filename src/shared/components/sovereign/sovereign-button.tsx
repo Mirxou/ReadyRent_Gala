@@ -7,7 +7,6 @@ import { Loader2 } from "lucide-react";
 
 /**
  * SovereignButton - The Button of Authority.
- * Refined for Phase 11: Sovereign Mastery (Pill & Airy Standard).
  *
  * Principles:
  * - Pill Shape: Absolute authority (999px radius).
