@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
@@ -101,7 +102,7 @@ export async function GET(req: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (e) {
-    console.error("intelligence report error:", e);
+    logger.error("api/api/analytics/intelligence/report", "intelligence report error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب تقرير الذكاء السوقي" },
       { status: 500 }

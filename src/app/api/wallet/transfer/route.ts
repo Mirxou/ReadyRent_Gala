@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json({ error: "الرصيد غير كافٍ للتحويل" }, { status: 402 });
     }
-    console.error("wallet transfer error:", e);
+    logger.error("api/api/wallet/transfer", "wallet transfer error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تنفيذ التحويل" }, { status: 500 });
   }
 }

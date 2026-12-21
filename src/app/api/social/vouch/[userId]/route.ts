@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { createVouch } from "@/lib/vouch";
@@ -51,7 +52,7 @@ export async function GET(
 
     return NextResponse.json({ vouched: !!existing });
   } catch (e) {
-    console.error("social vouch status error:", e);
+    logger.error("api/api/social/vouch/[userId]", "social vouch status error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء جلب حالة التزكية — حاول لاحقاً" },
       { status: 500 }
@@ -85,7 +86,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (e) {
-    console.error("social vouch error:", e);
+    logger.error("api/api/social/vouch/[userId]", "social vouch error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء التصويت، يرجى المحاولة مرة أخرى" },
       { status: 500 }

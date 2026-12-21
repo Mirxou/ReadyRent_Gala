@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -28,7 +29,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    console.error("waitlist GET error:", e);
+    logger.error("api/api/bookings/waitlist", "waitlist GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل قائمة الانتظار" }, { status: 500 });
   }
 }
@@ -88,7 +89,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    console.error("waitlist POST error:", e);
+    logger.error("api/api/bookings/waitlist", "waitlist POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر الانضمام لقائمة الانتظار" }, { status: 500 });
   }
 }

@@ -184,7 +184,7 @@ export async function POST(req: NextRequest) {
         { status: 402 }
       );
     }
-    console.error("insurance purchase error:", e);
+    logger.error("api/api/insurance/purchase", "insurance purchase error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء شراء خطة التأمين — حاول مرة أخرى" },
       { status: 500 }

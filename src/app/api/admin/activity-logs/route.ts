@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
@@ -64,7 +65,7 @@ export async function GET(req: NextRequest) {
       total,
     });
   } catch (e) {
-    console.error("admin activity-logs GET error:", e);
+    logger.error("api/api/admin/activity-logs", "admin activity-logs GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب سجل النشاط" },
       { status: 500 }

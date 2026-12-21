@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isChargilyConfigured } from "@/lib/payments/chargily";
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
       walletBalance: result.walletBalance,
     });
   } catch (e) {
-    console.error("wallet topup confirm error:", e);
+    logger.error("api/api/wallet/topup/confirm", "wallet topup confirm error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تأكيد التعبئة" }, { status: 500 });
   }
 }

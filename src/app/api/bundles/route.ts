@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { parseJsonArray } from "@/lib/utils";
 
@@ -45,7 +46,7 @@ export async function GET(_req: NextRequest) {
       }),
     });
   } catch (e) {
-    console.error("bundles error:", e);
+    logger.error("api/api/bundles", "bundles error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل الباقات — حاول لاحقاً" },
       { status: 500 }

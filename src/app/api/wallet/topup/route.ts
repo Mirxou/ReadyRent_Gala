@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -125,7 +126,7 @@ export async function POST(req: NextRequest) {
       amount,
     }, { status: 201 });
   } catch (e) {
-    console.error("wallet topup init error:", e);
+    logger.error("api/api/wallet/topup", "wallet topup init error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر بدء عملية التعبئة" }, { status: 500 });
   }
 }

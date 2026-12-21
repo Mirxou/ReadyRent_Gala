@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { db } from "@/lib/db";
@@ -150,7 +151,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60));
     return res;
   } catch (e) {
-    console.error("auth/phone/verify error:", e);
+    logger.error("api/api/auth/phone/verify", "auth/phone/verify error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ داخلي في الخادم" },
       { status: 500 }

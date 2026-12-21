@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -48,7 +49,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ ids: wl.map((w) => w.productId), products });
   } catch (e) {
-    console.error("wishlist GET error:", e);
+    logger.error("api/api/wishlist", "wishlist GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ ids: [], products: [] });
   }
 }
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
     await db.wishlist.create({ data: { userId: user.id, productId } });
     return NextResponse.json({ inWishlist: true }, { status: 201 });
   } catch (e) {
-    console.error("wishlist POST error:", e);
+    logger.error("api/api/wishlist", "wishlist POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحديث المفضلة" }, { status: 500 });
   }
 }

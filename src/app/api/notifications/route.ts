@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    console.error("notifications GET error:", e);
+    logger.error("api/api/notifications", "notifications GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل الإشعارات" },
       { status: 500 }
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (e) {
-    console.error("notifications POST error:", e);
+    logger.error("api/api/notifications", "notifications POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحديث الإشعارات" }, { status: 500 });
   }
 }

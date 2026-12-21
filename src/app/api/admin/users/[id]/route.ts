@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -168,7 +169,7 @@ export async function PATCH(
       },
     });
   } catch (e) {
-    console.error("admin user PATCH error:", e);
+    logger.error("api/api/admin/users/[id]", "admin user PATCH error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحديث المستخدم" },
       { status: 500 }

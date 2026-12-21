@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import ZAI from "z-ai-web-dev-sdk";
 import { getSessionUser } from "@/lib/session";
 import { checkGeneralRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -81,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ answer }, { status: 201 });
   } catch (e) {
-    console.error("oracle error:", e);
+    logger.error("api/api/oracle", "oracle error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر استحضار العرّاف — حاول لاحقاً" },
       { status: 500 }

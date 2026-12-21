@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    console.error("reviews GET error:", e);
+    logger.error("api/api/reviews", "reviews GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل التقييمات" }, { status: 500 });
   }
 }
@@ -166,7 +167,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    console.error("reviews POST error:", e);
+    logger.error("api/api/reviews", "reviews POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تسجيل التقييم" }, { status: 500 });
   }
 }

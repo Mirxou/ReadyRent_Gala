@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
@@ -142,7 +143,7 @@ export async function POST(
       },
     });
   } catch (e) {
-    console.error("dispute resolve error:", e);
+    logger.error("api/api/disputes/[id]/resolve", "dispute resolve error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر الفصل في النزاع — حاول لاحقاً" },
       { status: 500 }

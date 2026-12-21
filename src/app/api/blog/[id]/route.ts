@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 
 /**
@@ -37,7 +38,7 @@ export async function GET(
       },
     });
   } catch (e) {
-    console.error("blog detail error:", e);
+    logger.error("api/api/blog/[id]", "blog detail error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل المقال — حاول لاحقاً" },
       { status: 500 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -150,7 +151,7 @@ export async function POST(
       vendor: { id: submission.vendorId, kybStatus: action === "approve" ? "verified" : "rejected" },
     });
   } catch (e) {
-    console.error("admin/kyb decision error:", e);
+    logger.error("api/api/admin/kyb/[id]/decision", "admin/kyb decision error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تسجيل قرار التوثيق — حاول لاحقاً" },
       { status: 500 }

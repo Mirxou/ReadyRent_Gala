@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff, isAdmin } from "@/lib/roles";
@@ -100,7 +101,7 @@ export async function GET(req: NextRequest) {
       audit,
     });
   } catch (e) {
-    console.error("system error:", e);
+    logger.error("api/api/system", "system error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جسّ نبض النظام — حاول لاحقاً" },
       { status: 500 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -59,7 +60,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    console.error("wallet error:", e);
+    logger.error("api/api/wallet", "wallet error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل المحفظة" },
       { status: 500 }

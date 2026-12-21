@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -109,7 +110,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    console.error("cart items POST error:", e);
+    logger.error("api/api/bookings/cart/items", "cart items POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر إضافة العنصر للسلة — حاول لاحقاً" },
       { status: 500 }

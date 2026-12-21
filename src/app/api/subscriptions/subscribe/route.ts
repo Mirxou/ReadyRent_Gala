@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
@@ -144,7 +145,7 @@ export async function POST(req: NextRequest) {
         { status: 402 }
       );
     }
-    console.error("subscription subscribe error:", e);
+    logger.error("api/api/subscriptions/subscribe", "subscription subscribe error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء الاشتراك في الخطة — حاول لاحقاً" },
       { status: 500 }

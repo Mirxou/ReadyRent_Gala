@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -58,7 +59,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (e) {
-    console.error("subscription cancel error:", e);
+    logger.error("api/api/subscriptions/cancel", "subscription cancel error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء إلغاء الاشتراك — حاول لاحقاً" },
       { status: 500 }

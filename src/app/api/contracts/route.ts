@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
@@ -79,7 +80,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    console.error("contracts GET error:", e);
+    logger.error("api/api/contracts", "contracts GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل العقود" }, { status: 500 });
   }
 }

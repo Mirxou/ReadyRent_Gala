@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { getSessionUser, sessionUserPayload } from "@/lib/session";
 
 /**
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
     const user = await getSessionUser(req);
     return NextResponse.json({ user: user ? sessionUserPayload(user) : null });
   } catch (e) {
-    console.error("session error:", e);
+    logger.error("api/api/auth/session", "session error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ user: null });
   }
 }

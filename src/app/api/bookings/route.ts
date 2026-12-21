@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { computeDepositHeld, computeRefundPolicy } from "@/lib/payments/escrow";
@@ -90,7 +91,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    console.error("bookings GET error:", e);
+    logger.error("api/api/bookings", "bookings GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل الحجوزات" }, { status: 500 });
   }
 }
@@ -179,7 +180,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    console.error("booking POST error:", e);
+    logger.error("api/api/bookings", "booking POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر إنشاء الحجز — حاول لاحقاً" },
       { status: 500 }

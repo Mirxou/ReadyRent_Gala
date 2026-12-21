@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import {
   SESSION_COOKIE_NAME,
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set(SESSION_COOKIE_NAME, "", sessionCookieOptions(0));
     return res;
   } catch (e) {
-    console.error("logout error:", e);
+    logger.error("api/api/auth/logout", "logout error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ ok: true });
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
@@ -54,7 +55,7 @@ export async function GET(
         ["pending", "confirmed", "active"].includes(booking.status) && policy.canCancel,
     });
   } catch (e) {
-    console.error("cancellation-policy GET error:", e);
+    logger.error("api/api/bookings/[id]/cancellation-policy", "cancellation-policy GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر حساب سياسة الإلغاء" }, { status: 500 });
   }
 }

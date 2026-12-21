@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { resolveDisputeViewerRole } from "@/lib/bookings/booking-access";
@@ -125,7 +126,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (e) {
-    console.error("dispute message error:", e);
+    logger.error("api/api/disputes/[id]/messages", "dispute message error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر إرسال الرسالة — حاول لاحقاً" },
       { status: 500 }

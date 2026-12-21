@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import {
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set(SESSION_COOKIE_NAME, token, sessionCookieOptions(SESSION_DAYS * 24 * 60 * 60));
     return res;
   } catch (e) {
-    console.error("login error:", e);
+    logger.error("api/api/auth/login", "login error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في الخادم — حاول لاحقاً" },
       { status: 500 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
@@ -115,7 +116,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json(payload);
   } catch (e) {
-    console.error("auth/forgot-password error:", e);
+    logger.error("api/api/auth/forgot-password", "auth/forgot-password error:", { error: e instanceof Error ? e.message : String(e) });
     // نُبقي النجاح العام لمنع تسريب أي معلومات (كما في المانح)
     return NextResponse.json({ message: GENERIC_SUCCESS_AR });
   }

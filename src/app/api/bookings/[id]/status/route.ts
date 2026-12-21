@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/lib/session";
 import { transitionBookingStatusCore } from "@/lib/bookings/booking-core";
 
@@ -35,7 +36,7 @@ export async function PATCH(
       newStatus: outcome.newStatus,
     });
   } catch (err) {
-    console.error("transitionBookingStatus route error:", err);
+    logger.error("api/api/bookings/[id]/status", "transitionBookingStatus route error:", { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { isChargilyConfigured } from "@/lib/payments/chargily";
 
 /**
@@ -32,7 +33,7 @@ export async function GET(_req: NextRequest) {
       methods,
     });
   } catch (e) {
-    console.error("payment methods error:", e);
+    logger.error("api/api/payments/methods", "payment methods error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب طرق الدفع — حاول لاحقاً" },
       { status: 500 }

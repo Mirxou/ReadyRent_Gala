@@ -225,7 +225,7 @@ export async function POST(
         { status: 402 }
       );
     }
-    console.error("bundle book error:", e);
+    logger.error("api/api/bundles/[id]/book", "bundle book error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر حجز الباقة — حاول لاحقاً" },
       { status: 500 }

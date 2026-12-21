@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
@@ -83,7 +84,7 @@ export async function GET(req: NextRequest) {
       pendingAmount: pendingAgg._sum.amount ?? 0,
     });
   } catch (e) {
-    console.error("admin payout-requests GET error:", e);
+    logger.error("api/api/admin/payout-requests", "admin payout-requests GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب طلبات السحب" },
       { status: 500 }

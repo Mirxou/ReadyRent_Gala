@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/lib/session";
 import { cancelBookingCore } from "@/lib/bookings/booking-core";
 
@@ -36,7 +37,7 @@ export async function POST(
       escrowWasHeld: outcome.escrowWasHeld,
     });
   } catch (err) {
-    console.error("cancelBooking route error:", err);
+    logger.error("api/api/bookings/[id]/cancel", "cancelBooking route error:", { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

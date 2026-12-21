@@ -1,13 +1,10 @@
 // ═══════════════════════════════════════════════════════════════
 // STANDARD — Minimal Logger
-// Opt-in structured logger. Current consumers (grep-verified):
-// vendors/kyb route, kyc-vlm, trust-score, money-path notification
-// + ensureContract catches (settle/booking-core/booking-create/
-// bundles/webhook/bookings). Most other route
-// handlers keep direct console.error on purpose — one line per
-// failure, uniform shape, no import ceremony. Do NOT migrate
-// routes here unless you also plan to sweep all ~92 catch blocks
-// in the same commit.
+// Structured logger — the API-wide standard since W29 (grep-verified:
+// src/app/api/** has ZERO console.error; ~120 catch blocks migrated in
+// one sweep, one line per failure via logger.error("<route>", msg, meta).
+// kyc-vlm, trust-score, money-path notification + ensureContract catches
+// were already on it. Do NOT reintroduce raw console.error in routes.
 // ═══════════════════════════════════════════════════════════════
 
 const isDev = process.env.NODE_ENV !== 'production';

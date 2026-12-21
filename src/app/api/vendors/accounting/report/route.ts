@@ -1,5 +1,6 @@
 import { canManageVendorArea, isAdmin } from "@/lib/roles";
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -195,7 +196,7 @@ export async function GET(req: NextRequest) {
       recentOrders,
     });
   } catch (e) {
-    console.error("vendor accounting report error:", e);
+    logger.error("api/api/vendors/accounting/report", "vendor accounting report error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر توليد تقرير المحاسبة" },
       { status: 500 }

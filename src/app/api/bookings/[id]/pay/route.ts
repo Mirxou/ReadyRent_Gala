@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/lib/session";
 import { chargeBookingFromWallet } from "@/lib/bookings/booking-core";
 
@@ -41,7 +42,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (err) {
-    console.error("pay route error:", err);
+    logger.error("api/api/bookings/[id]/pay", "pay route error:", { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 
 // ═══════════════════════════════════════════════════════════════
@@ -41,7 +42,7 @@ export async function GET(
       isLive: activeBookings > 0,
     });
   } catch (e) {
-    console.error("live activity error:", e);
+    logger.error("api/api/analytics/live/activity/[productId]", "live activity error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب بيانات النشاط" },
       { status: 500 }

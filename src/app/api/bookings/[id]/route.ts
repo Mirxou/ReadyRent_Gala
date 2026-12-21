@@ -125,7 +125,7 @@ export async function GET(
       viewerRole: authz.role,
     });
   } catch (e) {
-    console.error("booking detail GET error:", e);
+    logger.error("api/api/bookings/[id]", "booking detail GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل تفاصيل الحجز" }, { status: 500 });
   }
 }
@@ -302,7 +302,7 @@ export async function PATCH(
       message: "تم تعديل الحجز بنجاح",
     });
   } catch (e) {
-    console.error("booking PATCH error:", e);
+    logger.error("api/api/bookings/[id]", "booking PATCH error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تعديل الحجز" }, { status: 500 });
   }
 }

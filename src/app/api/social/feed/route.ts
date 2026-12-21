@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    console.error("social feed error:", e);
+    logger.error("api/api/social/feed", "social feed error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل نبض المجتمع — حاول لاحقاً" },
       { status: 500 }

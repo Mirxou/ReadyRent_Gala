@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json({ error: "الرصيد غير كافٍ للسحب" }, { status: 402 });
     }
-    console.error("wallet withdraw error:", e);
+    logger.error("api/api/wallet/withdraw", "wallet withdraw error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تنفيذ السحب" }, { status: 500 });
   }
 }

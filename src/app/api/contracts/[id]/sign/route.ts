@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
@@ -147,7 +148,7 @@ export async function POST(
       },
     });
   } catch (e) {
-    console.error("contract sign error:", e);
+    logger.error("api/api/contracts/[id]/sign", "contract sign error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر توقيع العقد" }, { status: 500 });
   }
 }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
@@ -88,7 +89,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ ok: true, withdrawn: true });
   } catch (e) {
-    console.error("identity withdraw error:", e);
+    logger.error("api/api/identity/submit", "identity withdraw error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر سحب طلب التوثيق — حاول لاحقاً" },
       { status: 500 }
@@ -288,7 +289,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    console.error("identity submit error:", e);
+    logger.error("api/api/identity/submit", "identity submit error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر معالجة طلب التوثيق — حاول لاحقاً" },
       { status: 500 }

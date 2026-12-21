@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { randomBytes } from "crypto";
 
 /**
@@ -65,7 +66,7 @@ export async function GET(req: NextRequest) {
     res.cookies.set("google_oauth_state", state, stateCookieOptions);
     return res;
   } catch (e) {
-    console.error("auth/google GET error:", e);
+    logger.error("api/api/auth/google", "auth/google GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ داخلي في الخادم" },
       { status: 500 }

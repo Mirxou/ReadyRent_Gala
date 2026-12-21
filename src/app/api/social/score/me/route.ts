@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { computeTrustBreakdown, getVendorRatingStats, trustTier, TRUST_WEIGHTS } from "@/lib/trust-score";
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
       maxTrust: 100,
     });
   } catch (e) {
-    console.error("social score me error:", e);
+    logger.error("api/api/social/score/me", "social score me error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل نقاط الثقة — حاول لاحقاً" },
       { status: 500 }

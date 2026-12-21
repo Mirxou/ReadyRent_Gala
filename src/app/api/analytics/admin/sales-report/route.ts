@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { requireRole } from "@/lib/auth-gate";
 import { STAFF_ROLES } from "@/lib/roles";
 import { db } from "@/lib/db";
@@ -111,7 +112,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    console.error("analytics sales-report GET error:", e);
+    logger.error("api/api/analytics/admin/sales-report", "analytics sales-report GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب تقرير المبيعات" },
       { status: 500 }

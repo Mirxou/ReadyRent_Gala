@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import {
@@ -57,7 +58,10 @@ export async function GET(req: NextRequest) {
     });
     if (!tokenRes.ok) {
       // لا نسجّل متن الاستجابة — قد يتضمن access_token في بعض أنماط الفشل.
-      console.error("google token exchange failed with status:", tokenRes.status);
+      logger.error(
+        "api/auth/google/callback",
+        "google token exchange failed with status: " + tokenRes.status
+      );
       return fail("google_token_failed");
     }
     const tokenJson = (await tokenRes.json()) as { access_token?: string };
@@ -107,7 +111,7 @@ export async function GET(req: NextRequest) {
     res.cookies.set("google_oauth_state", "", { path: "/", maxAge: 0 });
     return res;
   } catch (e) {
-    console.error("auth/google/callback error:", e);
+    logger.error("api/api/auth/google/callback", "auth/google/callback error:", { error: e instanceof Error ? e.message : String(e) });
     return fail("google_unexpected");
   }
 }

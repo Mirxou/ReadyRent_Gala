@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
@@ -66,7 +67,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    console.error("disputes error:", e);
+    logger.error("api/api/disputes", "disputes error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل ملفات العدالة — حاول لاحقاً" },
       { status: 500 }
@@ -152,7 +153,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    console.error("dispute create error:", e);
+    logger.error("api/api/disputes", "dispute create error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر فتح ملف النزاع — حاول لاحقاً" },
       { status: 500 }

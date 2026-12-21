@@ -74,7 +74,8 @@ export async function POST(request: Request) {
       const eventAmount =
         (eventData?.amount as number | undefined) ?? undefined;
       if (eventAmount !== undefined && eventAmount !== payment.amount) {
-        console.error(
+        logger.error(
+          "api/payments/webhook",
           `webhook amount mismatch: event=${eventAmount} payment=${payment.amount} id=${payment.id}`
         );
         return NextResponse.json({ error: "AMOUNT_MISMATCH" }, { status: 400 });
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ received: true });
   } catch (error) {
-    console.error("webhook error:", error);
+    logger.error("api/api/payments/webhook", "webhook error:", { error: error instanceof Error ? error.message : String(error) });
     return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
   }
 }

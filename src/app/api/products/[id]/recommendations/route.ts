@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { parseJsonArray } from "@/lib/utils";
 import ZAI from "z-ai-web-dev-sdk";
@@ -185,7 +186,7 @@ export async function GET(
       })),
     });
   } catch (e) {
-    console.error("recommendations error:", e);
+    logger.error("api/api/products/[id]/recommendations", "recommendations error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء جلب التوصيات" },
       { status: 500 }

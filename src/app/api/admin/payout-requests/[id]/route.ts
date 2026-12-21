@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -174,7 +175,7 @@ export async function PATCH(
       },
     });
   } catch (e) {
-    console.error("admin payout-request PATCH error:", e);
+    logger.error("api/api/admin/payout-requests/[id]", "admin payout-request PATCH error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء معالجة طلب السحب" },
       { status: 500 }

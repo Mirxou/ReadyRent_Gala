@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 
@@ -114,7 +115,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (e) {
-    console.error("dispute appeal error:", e);
+    logger.error("api/api/disputes/[id]/appeal", "dispute appeal error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تقديم الطعن — حاول لاحقاً" },
       { status: 500 }
