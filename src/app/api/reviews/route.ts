@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { isStaff } from "@/lib/roles";
 
+// جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية؛ بوابة الجلسة الإلزامية داخل فرع الإشراف فقط
 /**
  * GET /api/reviews?productId= — التقييمات المعتمدة لمنتج (عام).
  * GET /api/reviews?status=pending — طابور إشراف التقييمات:
@@ -17,10 +18,9 @@ export async function GET(req: NextRequest) {
 
     // ── طابور الإشراف (بائع/إدارة) ──
     if (moderation) {
-      const user = await getSessionUser(req);
-      if (!user) {
-        return NextResponse.json({ error: "سجّل الدخول لعرض طابور الإشراف" }, { status: 401 });
-      }
+      const gate = await requireSession(req);
+      if (!gate.ok) return gate.response;
+      const user = gate.user;
       const staffViewer = isStaff(user.role);
       if (staffViewer) {
         const pending = await db.review.findMany({
@@ -94,10 +94,9 @@ function shapePending(
  */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول لتقييم المنتج" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const bookingId = typeof body?.bookingId === "string" ? body.bookingId : "";

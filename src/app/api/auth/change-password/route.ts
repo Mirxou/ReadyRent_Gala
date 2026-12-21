@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-import { getSessionUser, hashSessionToken } from "@/lib/session";
+import { hashSessionToken } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { checkGeneralRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 /**
@@ -12,7 +13,7 @@ import { checkGeneralRateLimit, getClientIp } from "@/lib/rate-limiter";
  * ═══════════════════════════════════════════════════════════════
  * منقول من _legacy_app/api/auth/change-password/route.ts مع التكييف:
  * - المغلف {success, data} ← JSON مجرّد وأخطاء عربية
- * - getSessionFromRequest ← getSessionUser / logger ← console.error
+ * - getSessionFromRequest ← بوابة الجلسة الموحدة (@/lib/auth-gate) / logger ← console.error
  * - zod ← تحقق يدوي بنفس القواعد العربية (المسارات النشطة لا تستخدم zod)
  * - المانح يقيّد بـ checkWalletRateLimit(userId) — في التطبيق النشط نستخدم
  *   checkGeneralRateLimit(IP) لأن 60/دقيقة كافية لتغيير كلمة المرور
@@ -26,13 +27,9 @@ const BCRYPT_ROUNDS = 10;
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json(
-        { error: "يجب تسجيل الدخول لتغيير كلمة المرور" },
-        { status: 401 }
-      );
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // ── تحديد المعدل: عام 60/دقيقة/IP (المانح استعمل checkWalletRateLimit) ──
     const ip = getClientIp(req);

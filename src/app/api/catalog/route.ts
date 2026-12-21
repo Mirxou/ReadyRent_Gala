@@ -10,6 +10,8 @@ export async function GET(req: NextRequest) {
     const categorySlug = searchParams.get("category") ?? "";
     const listingType = searchParams.get("type") ?? ""; // rental | sale
     const q = (searchParams.get("q") ?? "").trim();
+    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
+    // الجلسة تُستخدم فقط لتخصيص قائمة المفضلة، والزائر مجهول يرى الكتالوج كاملاً
     const user = await getSessionUser(req);
 
     const where: Record<string, unknown> = {};

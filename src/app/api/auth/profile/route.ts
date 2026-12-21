@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { normalizeDzPhone } from "@/lib/phone";
 
 /**
@@ -13,7 +13,7 @@ import { normalizeDzPhone } from "@/lib/phone";
  * ═══════════════════════════════════════════════════════════════
  * منقول من _legacy_app/api/auth/profile/route.ts مع التكييف:
  * - المغلف {success, data} ← JSON مجرّد (بلا مغلف) وأخطاء عربية
- * - getSessionFromRequest ← getSessionUser
+ * - getSessionFromRequest ← بوابة الجلسة الموحدة (@/lib/auth-gate)
  * - logger ← console.error
  * - حقول المخطط الجديد (SQLite): لا مدينة/تفضيلات/سمة — الحقول القابلة
  *   للتحديث فقط: firstName/lastName/phone/username (وقواعد التحقق من
@@ -55,13 +55,9 @@ function profilePayload(user: {
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user || !user.isActive) {
-      return NextResponse.json(
-        { error: "لم يتم العثور على جلسة صالحة" },
-        { status: 401 }
-      );
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
     return NextResponse.json(profilePayload(user));
   } catch (e) {
     logger.error("api/auth/profile", "auth/profile GET error:", { error: e instanceof Error ? e.message : String(e) });
@@ -74,13 +70,9 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json(
-        { error: "يجب تسجيل الدخول لتحديث الملف الشخصي" },
-        { status: 401 }
-      );
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {

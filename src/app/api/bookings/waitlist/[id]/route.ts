@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 
 /** DELETE /api/bookings/waitlist/[id] — مغادرة قائمة الانتظار. */
 export async function DELETE(
@@ -9,10 +9,9 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
     const { id } = await params;
     const item = await db.waitlistItem.findFirst({
       where: { id, userId: user.id },

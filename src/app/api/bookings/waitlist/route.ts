@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 
 /**
  * قائمة الانتظار (حرفي من القديم): انضم عند عدم توفر المنتج/تعارض التواريخ.
  */
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
     const items = await db.waitlistItem.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -36,10 +35,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول للانضمام لقائمة الانتظار" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const productId = typeof body?.productId === "string" ? body.productId : "";

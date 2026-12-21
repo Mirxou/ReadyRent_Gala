@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { normalizeDzPhone } from "@/lib/phone";
 
 /**
@@ -20,13 +20,9 @@ import { normalizeDzPhone } from "@/lib/phone";
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json(
-        { error: "يجب تسجيل الدخول للاستعلام عن مستلم" },
-        { status: 401 }
-      );
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    void gate.user; // البوابة وحدها كافية — لا استخدام للدور هنا
 
     const identifier = req.nextUrl.searchParams.get("identifier")?.trim();
     if (!identifier || identifier.length < 3) {

@@ -9,6 +9,7 @@ import { getSessionUser, sessionUserPayload } from "@/lib/session";
  */
 export async function GET(req: NextRequest) {
   try {
+    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
     const user = await getSessionUser(req);
     return NextResponse.json({ user: user ? sessionUserPayload(user) : null });
   } catch (e) {

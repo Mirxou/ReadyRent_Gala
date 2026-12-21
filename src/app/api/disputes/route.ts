@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 const CLAIM_LABELS: Record<string, string> = {
@@ -12,6 +13,7 @@ const CLAIM_LABELS: Record<string, string> = {
 };
 
 
+// جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
 /** GET /api/disputes — نزاعاتي (إن سُجّلت) + سجل العدالة العام (المحسومة) */
 export async function GET(req: NextRequest) {
   try {
@@ -78,10 +80,9 @@ export async function GET(req: NextRequest) {
 /** POST /api/disputes — فتح نزاع جديد ضد حجز معيّن */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const bookingId = typeof body?.bookingId === "string" ? body.bookingId : "";

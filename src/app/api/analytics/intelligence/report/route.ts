@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
-import { isStaff } from "@/lib/roles";
+import { requireRole } from "@/lib/auth-gate";
+import { STAFF_ROLES } from "@/lib/roles";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/analytics/intelligence/report — تقرير الذكاء السوقي
 // منقول من المانح (api/analytics/intelligence/report) بتكييف واحد
-// موثّق: القفل على admin/staff يمرّ عبر getSessionUser مباشرة
+// موثّق: القفل على admin/staff عبر بوابة requireRole الموحدة
 // (الجلسة هنا تُعيد كائن المستخدم كاملاً بالدور، لا Session
 // منفصلة كما في المانح). الرد بصيغة camelCase مباشرة بلا مغلف
 // (نفس عرف مسارات analytics المجاورة في هذا التطبيق):
@@ -17,15 +17,10 @@ import { isStaff } from "@/lib/roles";
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-
-    // تقرير الذكاء السوقي: حكر إداري (admin/staff) كما في المانح
-    if (!isStaff(user.role)) {
-      return NextResponse.json({ error: "ممنوع" }, { status: 403 });
-    }
+    // تقرير الذكاء السوقي: حكر إداري (admin/staff) كما في المانح — بوابة requireRole الموحدة
+    const gate = await requireRole(req, ...STAFF_ROLES);
+    if (!gate.ok) return gate.response;
+    void gate.user; // البوابة وحدها كافية — لا استخدام للدور هنا
 
     const [
       totalProducts,

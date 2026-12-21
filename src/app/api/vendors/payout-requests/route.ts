@@ -1,9 +1,9 @@
-import { canManageVendorArea, isAdmin } from "@/lib/roles";
+import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
+import { requireRole } from "@/lib/auth-gate";
 import { formatDZD } from "@/lib/payments/dzd";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { checkPaymentRateLimit } from "@/lib/rate-limiter";
 import {
@@ -64,16 +64,9 @@ function validateAccountNumber(method: PayoutMethod, raw: string): string | null
 /** GET /api/vendors/payout-requests — رصيد السحب + طلباتي. */
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "طلبات السحب مخصّصة للبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // البائع الحقيقي يُربط عبر userId؛ المدير يرى أول متجر (وضع إشراف)
     let vendor = await db.vendor.findFirst({
@@ -168,16 +161,9 @@ export async function GET(req: NextRequest) {
 /** POST /api/vendors/payout-requests — إنشاء طلب سحب جديد. */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "طلبات السحب مخصّصة للبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // 10 طلبات/دقيقة — بديل طبقة الختم الثنائي (idempotency) الغائبة هنا
     const rateCheck = await checkPaymentRateLimit(user.id);

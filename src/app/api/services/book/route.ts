@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 // ═══════════════════════════════════════════════════════════════════
@@ -16,11 +16,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export async function POST(req: NextRequest) {
   try {
-    // المصادة (عقد ثابت: 401 برسالة عربية محددة)
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول أولاً" }, { status: 401 });
-    }
+    // المصادة (بوابة الجلسة الموحدة: 401 بلا جلسة)
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // درع المعدّل (نفس معرف القديم: 20 عملية إنشاء/دقيقة لكل IP)
     const rl = await checkCreateRateLimit(getClientIp(req));

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireRole } from "@/lib/auth-gate";
 import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 /**
@@ -14,23 +14,16 @@ import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
  * ويُخطَر المستخدم المتأثر عند تغيير الدور.
  */
 
-import { isRole, isAdmin } from "@/lib/roles";
+import { isRole } from "@/lib/roles";
 
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!isAdmin(user.role)) {
-      return NextResponse.json(
-        { error: "هذا الإجراء مخصّص للمدير فقط" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, "admin");
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const rateCheck = await checkAdminMutationRateLimit(user.id);
     if (!rateCheck.allowed) {

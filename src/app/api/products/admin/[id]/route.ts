@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
-import { isStaff, canManageCatalog, isVendor } from "@/lib/roles";
+import { isStaff, isVendor, CATALOG_MANAGER_ROLES } from "@/lib/roles";
+import { requireRole } from "@/lib/auth-gate";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
 
 /**
@@ -31,16 +31,9 @@ async function vendorOwnsProduct(productVendorId: string | null, userId: string)
 
 export async function GET(req: NextRequest, ctx: RouteCtx) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageCatalog(user.role)) {
-      return NextResponse.json(
-        { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...CATALOG_MANAGER_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const { id } = await ctx.params;
     const product = await db.product.findUnique({
@@ -94,16 +87,9 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
 
 export async function PATCH(req: NextRequest, ctx: RouteCtx) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageCatalog(user.role)) {
-      return NextResponse.json(
-        { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...CATALOG_MANAGER_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const { id } = await ctx.params;
     const existing = await db.product.findUnique({ where: { id } });
@@ -304,16 +290,9 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
 
 export async function DELETE(req: NextRequest, ctx: RouteCtx) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageCatalog(user.role)) {
-      return NextResponse.json(
-        { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...CATALOG_MANAGER_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const { id } = await ctx.params;
     const existing = await db.product.findUnique({ where: { id } });

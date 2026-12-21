@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { renewBookingCycle } from "@/lib/bookings/booking-core";
 
 /**
@@ -18,13 +18,9 @@ export async function POST(
 ) {
   try {
     const { id } = await params;
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json(
-        { error: "سجّل الدخول لتجديد الكراء المتكرر" },
-        { status: 401 }
-      );
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const chargeNow = body?.chargeNow === true;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { computeTrustBreakdown, getVendorRatingStats, trustTier, TRUST_WEIGHTS } from "@/lib/trust-score";
 
 // ═══════════════════════════════════════════════════════════════
@@ -16,10 +16,9 @@ import { computeTrustBreakdown, getVendorRatingStats, trustTier, TRUST_WEIGHTS }
 /** GET — نقاطي الكلية + الإحصاءات + مكونات التقسيم + الطبقة. */
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const sentVouchCount = await db.socialVouch.count({
       where: { senderId: user.id },

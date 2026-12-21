@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { computeTrustBreakdown, getVendorRatingStats, trustTier } from "@/lib/trust-score";
 
 // ═══════════════════════════════════════════════════════════════
@@ -17,10 +17,8 @@ export async function GET(
   { params }: { params: Promise<{ userId: string }> }
 ) {
   try {
-    const requester = await getSessionUser(req);
-    if (!requester) {
-      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
 
     const { userId } = await params;
     if (!userId) {

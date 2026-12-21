@@ -1,8 +1,8 @@
-import { canManageVendorArea, isAdmin } from "@/lib/roles";
+import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
+import { requireRole } from "@/lib/auth-gate";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
 import {
   cancelBookingCore,
   releaseEscrowCore,
@@ -20,16 +20,9 @@ import { BOOKING_STATUS_LABELS_AR as BOOKING_STATUS_LABELS } from "@/lib/status-
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "هذه اللوحة مخصّصة للبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // البائع الحقيقي يُربط عبر userId؛ المدير يرى أول متجر (وضع إشراف).
     let vendor = await db.vendor.findFirst({ where: { userId: user.id } });
@@ -132,16 +125,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "هذه الإجراءات مخصّصة للبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const action = body?.action as string | undefined;

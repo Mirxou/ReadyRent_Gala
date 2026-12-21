@@ -41,3 +41,6 @@ export function canManageCatalog(role: string | null | undefined): boolean {
 export function canManageVendorArea(role: string | null | undefined): boolean {
   return role === "vendor" || role === "admin";
 }
+
+/** منطقة البائع كمصفوفة قابلة للنشر في requireRole (بوابة admin/البائع). */
+export const VENDOR_AREA_ROLES = ["vendor", "admin"] as const;

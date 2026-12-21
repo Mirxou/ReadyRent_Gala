@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
@@ -16,10 +16,9 @@ import { checkWalletRateLimit } from "@/lib/rate-limiter";
  */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول لشراء التأمين" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // ── بوابة KYC (15-KYC-KYB): صرف المحفظة مسار مالي/تعاقدي —
     // لا حركة مال بلا هوية موثّقة (روح 18-05 + 05-01، مواءمة topup/booking-create).

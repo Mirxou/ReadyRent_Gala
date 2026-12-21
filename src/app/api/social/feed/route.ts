@@ -38,6 +38,7 @@ const PARTY_SELECT = {
 /** GET — آخر 20 تزكية مع سياق الثقة للأطراف (+ سياق جلستي اختياري). */
 export async function GET(req: NextRequest) {
   try {
+    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
     // الجلسة اختيارية: الخلاصة عامة، والسياق يحسّن أزرار التزكية فقط
     const user = await getSessionUser(req);
 

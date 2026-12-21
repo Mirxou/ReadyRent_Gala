@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 
 export async function GET(req: NextRequest) {
   try {
+    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
     const user = await getSessionUser(req);
     if (!user) {
       return NextResponse.json({ ids: [], products: [] });
@@ -57,10 +59,9 @@ export async function GET(req: NextRequest) {
 /** Toggle a product in the user's wishlist. */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول أولاً" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const productId = typeof body?.productId === "string" ? body.productId : "";

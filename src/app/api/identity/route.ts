@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { createVouch } from "@/lib/vouch";
 import { recomputeTrustScore } from "@/lib/trust-score";
 import { checkVerificationVoteRateLimit } from "@/lib/rate-limiter";
@@ -22,6 +23,7 @@ function parseAiFindings(aiAnalysis: string | null): string[] {
   }
 }
 
+// جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
 /** GET /api/identity — حالة التوثيق + مجتمع التزكية */
 export async function GET(req: NextRequest) {
   try {
@@ -125,10 +127,9 @@ export async function GET(req: NextRequest) {
 /** POST /api/identity — actions: vouch | vote */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const action = body?.action;

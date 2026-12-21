@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
 import {
   analyzeIdPhoto,
@@ -45,10 +45,9 @@ const ALLOWED_MIME_PREFIXES = [
 // ═══════════════════════════════════════════════════════════════
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const existing = await db.identityVerification.findUnique({
       where: { userId: user.id },
@@ -100,10 +99,9 @@ export async function DELETE(req: NextRequest) {
 /** POST — مستخدم مسجّل + حد 3 طلبات/ساعة (حماية نمو قاعدة البيانات). */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "يلزم تسجيل الدخول" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const rateCheck = await checkVerificationSubmitRateLimit(user.id);
     if (!rateCheck.allowed) {

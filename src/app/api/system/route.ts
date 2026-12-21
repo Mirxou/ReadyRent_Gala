@@ -23,6 +23,8 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const withAudit = searchParams.get("audit") === "1";
 
+    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
+    // المربعات العامة للجميع؛ الإيرادات/سجل التدقيق تُضيَّق لاحقاً بدور admin/staff
     const user = await getSessionUser(req);
     const isAdminViewer = isAdmin(user?.role);
 

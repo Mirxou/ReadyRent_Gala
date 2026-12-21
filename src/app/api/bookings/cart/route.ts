@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 import { computeDepositHeld, countDays } from "@/lib/payments/escrow";
 import { createBookingCore } from "@/lib/bookings/booking-create";
@@ -14,10 +14,9 @@ import { createBookingCore } from "@/lib/bookings/booking-create";
  */
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const items = await db.cartItem.findMany({
       where: { userId: user.id },
@@ -91,10 +90,9 @@ export async function GET(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
     await db.cartItem.deleteMany({ where: { userId: user.id } });
     return NextResponse.json({ cleared: true });
   } catch (e) {
@@ -105,13 +103,9 @@ export async function DELETE(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json(
-        { error: "سجّل الدخول أولاً لإتمام الإخراج" },
-        { status: 401 }
-      );
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // ── بوابة KYC (15-KYC-KYB): صرف المحفظة مسار مالي/تعاقدي —
     // لا حركة مال بلا هوية موثّقة (روح 18-05 + 05-01، مواءمة topup/booking-create).

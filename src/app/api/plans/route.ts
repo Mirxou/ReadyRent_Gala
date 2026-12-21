@@ -7,6 +7,7 @@ import { parseJsonArray } from "@/lib/utils";
 /** GET /api/plans — خطط الاشتراك + التأمين السيادي */
 export async function GET(req: NextRequest) {
   try {
+    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
     const user = await getSessionUser(req);
 
     const [subscriptionPlans, insurancePlans, mySubscriptions] = await Promise.all([

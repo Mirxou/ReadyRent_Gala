@@ -32,3 +32,14 @@ export async function requireRole(
   }
   return { ok: true, user };
 }
+
+/** جلسة فقط (بلا تحقق دور) — لمسارات «بيانات المُصادَق نفسه» وبوابات
+ *  المورد لكل-سجل (resolveBookingAccess وما شابه) حيث يضيّق المنطق
+ *  اللاحق الوصول فعلياً. 401 بلا جلسة وحده الرفض هنا. */
+export async function requireSession(req: NextRequest): Promise<GateResult> {
+  const user = await getSessionUser(req);
+  if (!user) {
+    return { ok: false, response: NextResponse.json({ error: "غير مصرّح" }, { status: 401 }) };
+  }
+  return { ok: true, user };
+}

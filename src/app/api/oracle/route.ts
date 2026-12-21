@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import ZAI from "z-ai-web-dev-sdk";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { checkGeneralRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 const SYSTEM_PROMPT = `أنت "العرّاف" — المستشار الرقمي السيادي لمنصة STANDARD الجزائرية لكراء وبيع كل الأصول بضمان رقمي.
@@ -26,13 +26,8 @@ export async function POST(req: NextRequest) {
     // SEC-VICTORY (M-2): كان المسار عاماً بلا مصادقة ولا حد معدل — أي زائر
     // مجهول يستطيع استنزاف تكلفة LLM على حساب المنصة. الآن: جلسة إلزامية
     // + حد عام + سقف طول رسالة.
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json(
-        { error: "سجّل الدخول لاستدعاء العرّاف" },
-        { status: 401 }
-      );
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
 
     const rl = await checkGeneralRateLimit(getClientIp(req));
     if (!rl.allowed) {

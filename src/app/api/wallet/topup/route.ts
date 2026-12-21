@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { isChargilyConfigured, createChargilyCheckout } from "@/lib/payments/chargily";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 
@@ -19,10 +19,9 @@ const MAX_TOPUP = 100_000; // سقف الدفعة الواحدة
  */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول لتعبئة المحفظة" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const body = await req.json().catch(() => null);
     const amount = Number(body?.amount ?? 0);

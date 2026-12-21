@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { transitionBookingStatusCore } from "@/lib/bookings/booking-core";
 
 /**
@@ -20,10 +20,9 @@ export async function PATCH(
     return NextResponse.json({ error: "حقل status مطلوب" }, { status: 400 });
   }
 
-  const user = await getSessionUser(req);
-  if (!user) {
-    return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-  }
+  const gate = await requireSession(req);
+  if (!gate.ok) return gate.response;
+  const user = gate.user;
 
   try {
     const outcome = await transitionBookingStatusCore(user.id, id, newStatus);

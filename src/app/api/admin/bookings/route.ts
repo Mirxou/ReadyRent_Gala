@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
-import { isStaff } from "@/lib/roles";
+import { requireRole } from "@/lib/auth-gate";
+import { STAFF_ROLES } from "@/lib/roles";
 
 /**
  * GET /api/admin/bookings — كل الحجوزات (منقول من النسخة القديمة).
@@ -14,16 +14,9 @@ import { BOOKING_STATUS_LABELS_AR as BOOKING_STATUS_LABELS } from "@/lib/status-
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!isStaff(user.role)) {
-      return NextResponse.json(
-        { error: "هذه الواجهة مخصّصة للإدارة" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...STAFF_ROLES);
+    if (!gate.ok) return gate.response;
+    void gate.user; // البوابة وحدها كافية — لا استخدام للدور هنا
 
     const { searchParams } = new URL(req.url);
     const status = (searchParams.get("status") ?? "").trim();

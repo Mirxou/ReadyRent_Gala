@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
-import { canManageCatalog, isVendor } from "@/lib/roles";
+import { requireRole } from "@/lib/auth-gate";
+import { isVendor, CATALOG_MANAGER_ROLES } from "@/lib/roles";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
 import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
 
@@ -27,16 +27,9 @@ function resolveMainImage(primaryImage: string | null, imagesRaw: string): strin
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageCatalog(user.role)) {
-      return NextResponse.json(
-        { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...CATALOG_MANAGER_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // البائع الحقيقي يُربط عبر userId → منتجات متجره فقط
     const where: Record<string, unknown> = {};
@@ -92,16 +85,9 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageCatalog(user.role)) {
-      return NextResponse.json(
-        { error: "هذه الصفحة مخصّصة للإدارة والبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...CATALOG_MANAGER_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // حد الإنشاء (20 / دقيقة / IP) — مثل حجوزات/نزاعات/مراجعات
     const ip = getClientIp(req);

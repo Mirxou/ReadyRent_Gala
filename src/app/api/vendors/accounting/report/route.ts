@@ -1,8 +1,8 @@
-import { canManageVendorArea, isAdmin } from "@/lib/roles";
+import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
+import { requireRole } from "@/lib/auth-gate";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
 
 /**
  * GET /api/vendors/accounting/report — وحدة «محاسبة مورّد» (درس DoorLoop:
@@ -23,16 +23,9 @@ import { getSessionUser } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "وحدة المحاسبة مخصّصة للبائعين المحترفين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     let vendor = await db.vendor.findFirst({ where: { userId: user.id } });
     if (!vendor && isAdmin(user.role)) {

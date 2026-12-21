@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
@@ -13,10 +13,9 @@ import { checkWalletRateLimit } from "@/lib/rate-limiter";
  */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "سجّل الدخول للاشتراك في الخطة" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // حماية من استنزاف المحفظة — 20 عملية/دقيقة (حرفي من القديم)
     const rateCheck = await checkWalletRateLimit(user.id);

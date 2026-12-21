@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { requireSession } from "@/lib/auth-gate";
 import { parseJsonArray } from "@/lib/utils";
 import { CONTRACT_STATUS_LABELS_AR } from "@/lib/status-labels";
 
@@ -11,10 +11,9 @@ import { CONTRACT_STATUS_LABELS_AR } from "@/lib/status-labels";
  */
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
+    const gate = await requireSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     // منتجات البائع المرتبطة بحساب المستخدم (إن وجدت)
     const myVendor = await db.vendor.findFirst({
