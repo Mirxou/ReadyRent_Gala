@@ -12,6 +12,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import type { BlogPostItem } from "./types";
+import { apiGet } from "@/lib/api-client";
 
 /** مجلة المنصة — المدونة السيادية. */
 export function BlogView() {
@@ -20,25 +21,26 @@ export function BlogView() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/blog")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setPosts(json.posts ?? []);
-        setError(null);
+    apiGet<{ posts?: BlogPostItem[] }>("/api/blog")
+      .then((r) => {
+        if (r.ok) {
+          setPosts(r.data?.posts ?? []);
+          setError(null);
+        } else {
+          setError("تعذّر تحميل المجلة — حاول مجدداً");
+        }
       })
-      .catch(() => setError("تعذّر تحميل المجلة — حاول مجدداً"))
       .finally(() => setLoading(false));
   }, []);
 
   const load = () => {
-    fetch("/api/blog")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setPosts(json.posts ?? []);
-      })
-      .catch(() => setError("تعذّر تحميل المجلة — حاول مجدداً"));
+    apiGet<{ posts?: BlogPostItem[] }>("/api/blog").then((r) => {
+      if (r.ok) {
+        setPosts(r.data?.posts ?? []);
+      } else {
+        setError("تعذّر تحميل المجلة — حاول مجدداً");
+      }
+    });
   };
 
   return (

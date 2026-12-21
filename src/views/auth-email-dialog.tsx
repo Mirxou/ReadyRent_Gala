@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { apiSend } from "@/lib/api-client";
 import type { SessionUser } from "./types";
 
 const PhoneAuthForm = dynamic(
@@ -46,6 +47,21 @@ interface AuthEmailDialogProps {
   onOpenChange: (open: boolean) => void;
   /** نجاح أي مسار مصادقة: الجلسة + التبويب الافتتاحي + تحديث البيانات — قرار الوالد الواحد */
   onAuthenticated: (user: SessionUser) => void;
+}
+
+/* ── أشكال استجابات مسارات المصادقة (رسالة الخطأ تصل عبر r.error) ── */
+interface AuthUserResponse {
+  user: SessionUser;
+}
+
+interface ForgotResponse {
+  message?: string;
+  dev_token?: string;
+  dev_note_ar?: string;
+}
+
+interface ResetResponse {
+  message?: string;
 }
 
 export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEmailDialogProps) {
@@ -78,20 +94,16 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
     setError(null);
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      const r = await apiSend<AuthUserResponse>("/api/auth/login", "POST", {
+        email,
+        password,
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? "تعذّر تسجيل الدخول — حاول مجدداً");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       setPassword("");
-      onAuthenticated(data?.user ?? null);
-    } catch {
-      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+      onAuthenticated(r.data.user);
     } finally {
       setSubmitting(false);
     }
@@ -107,28 +119,21 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
     }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          firstName: regFirstName,
-          lastName: regLastName,
-          email: regEmail,
-          username: regUsername || undefined,
-          password: regPassword,
-          confirmPassword: regConfirmPassword,
-        }),
+      const r = await apiSend<AuthUserResponse>("/api/auth/register", "POST", {
+        firstName: regFirstName,
+        lastName: regLastName,
+        email: regEmail,
+        username: regUsername || undefined,
+        password: regPassword,
+        confirmPassword: regConfirmPassword,
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? "تعذّر إنشاء الحساب — حاول مجدداً");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       setRegPassword("");
       setRegConfirmPassword("");
-      onAuthenticated(data?.user ?? null);
-    } catch {
-      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+      onAuthenticated(r.data.user);
     } finally {
       setSubmitting(false);
     }
@@ -141,25 +146,20 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
     setNotice(null);
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/forgot-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: forgotEmail }),
+      const r = await apiSend<ForgotResponse>("/api/auth/forgot-password", "POST", {
+        email: forgotEmail,
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? "تعذّر طلب رمز الاستعادة — حاول مجدداً");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
-      if (typeof data?.dev_token === "string" && data.dev_token) {
-        setForgotToken(data.dev_token);
+      if (typeof r.data.dev_token === "string" && r.data.dev_token) {
+        setForgotToken(r.data.dev_token);
         setForgotStep(2);
-        setNotice(data?.dev_note_ar ?? "تم توليد رمز الاستعادة");
+        setNotice(r.data.dev_note_ar ?? "تم توليد رمز الاستعادة");
       } else {
-        setNotice(data?.message ?? "إذا كان البريد مسجلاً سيصلك رمز إعادة التعيين");
+        setNotice(r.data.message ?? "إذا كان البريد مسجلاً سيصلك رمز إعادة التعيين");
       }
-    } catch {
-      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
     } finally {
       setSubmitting(false);
     }
@@ -176,17 +176,12 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
     }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/auth/reset-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          token: forgotToken,
-          newPassword: forgotNewPassword,
-        }),
+      const r = await apiSend<ResetResponse>("/api/auth/reset-password", "POST", {
+        token: forgotToken,
+        newPassword: forgotNewPassword,
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? "رمز غير صالح أو منتهي — اطلب رمزاً جديداً");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       setAuthMode("login");
@@ -197,9 +192,7 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
       setForgotNewPassword("");
       setForgotConfirmPassword("");
       setError(null);
-      setNotice(data?.message ?? "تم إعادة تعيين كلمة المرور بنجاح");
-    } catch {
-      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+      setNotice(r.data.message ?? "تم إعادة تعيين كلمة المرور بنجاح");
     } finally {
       setSubmitting(false);
     }

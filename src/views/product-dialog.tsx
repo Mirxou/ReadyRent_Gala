@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { todayISO } from "@/lib/date";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
 import { ProductHeartbeat } from "./product-heartbeat";
@@ -152,15 +153,13 @@ function ProductDialogBody({
     const pid = product.id;
     if (reviewsFetchedRef.current.has(pid)) return;
     reviewsFetchedRef.current.add(pid);
-    fetch(`/api/reviews?productId=${encodeURIComponent(pid)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { reviews?: ReviewItem[] } | null) => {
+    apiGet<{ reviews?: ReviewItem[] }>(`/api/reviews?productId=${encodeURIComponent(pid)}`).then(
+      (r) => {
+        const data = r.ok ? r.data : null;
         const list = Array.isArray(data?.reviews) ? data.reviews : [];
         setReviewsByProduct((prev) => ({ ...prev, [pid]: list.slice(0, 6) }));
-      })
-      .catch(() => {
-        setReviewsByProduct((prev) => ({ ...prev, [pid]: [] }));
-      });
+      }
+    );
   }, [product.id]);
 
   // فشل صامت: لا شيء أثناء التحميل/الخطأ/قائمة فارغة (سلوك الوصيّة)
@@ -174,15 +173,13 @@ function ProductDialogBody({
     // ملاحظة: لا استخدام لعلَم cancelled — في وضع React StrictMode يُركَّب
     // التأثير مرتين على نفس النسخة: الجلب الأول يُلغى بالتنظيف والثاني يمنعه
     // حارس المرجع، فتبقى التوصيات فارغة للأبد. تحديث حالة مُرَكَّبة آمن في React 18+.
-    fetch(`/api/products/${pid}/recommendations`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { recommendations?: RecommendationItem[] } | null) => {
-        const list = Array.isArray(data?.recommendations) ? data.recommendations : [];
-        setRecsByProduct((prev) => ({ ...prev, [pid]: list.slice(0, 4) }));
-      })
-      .catch(() => {
-        setRecsByProduct((prev) => ({ ...prev, [pid]: [] }));
-      });
+    apiGet<{ recommendations?: RecommendationItem[] }>(
+      `/api/products/${pid}/recommendations`
+    ).then((r) => {
+      const data = r.ok ? r.data : null;
+      const list = Array.isArray(data?.recommendations) ? data.recommendations : [];
+      setRecsByProduct((prev) => ({ ...prev, [pid]: list.slice(0, 4) }));
+    });
   }, [product.id]);
 
   // فشل صامت: لا شيء أثناء التحميل/الخطأ/قائمة فارغة (سلوك الوصيّة)
@@ -256,10 +253,10 @@ function ProductDialogBody({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/bookings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await apiSend<{ booking: { id: string }; quote: CreatedBooking["quote"] }>(
+        "/api/bookings",
+        "POST",
+        {
           productId: product.id,
           startDate,
           endDate: recurring ? derivedEnd : endDate,
@@ -271,16 +268,16 @@ function ProductDialogBody({
           recurrence,
           cycles: recurring ? cycles : 1,
           autoRenew: recurring ? autoRenew : false,
-        }),
-      });
-      const data = await res.json().catch(() => null);
+        }
+      );
       if (!res.ok) {
-        setError(data?.error ?? "تعذّر إنشاء الحجز — حاول مجدداً");
-        setErrorCode(data?.code ?? null);
+        setError(res.error || "تعذّر إنشاء الحجز — حاول مجدداً");
+        // رمز الخادم محمول الآن في العميل الموحد (code) — دلالة KYC/انتظار أصيلة
+        setErrorCode(res.code ?? null);
         return;
       }
       // الخطوة ① تمت — pending/none بلا خصم. ننتقل لعرض السداد.
-      setCreated({ id: data.booking.id, quote: data.quote });
+      setCreated({ id: res.data.booking.id, quote: res.data.quote });
       setSuccess(null);
     } catch {
       setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
@@ -294,16 +291,18 @@ function ProductDialogBody({
     setPaying(true);
     setError(null);
     try {
-      const res = await fetch(`/api/bookings/${created.id}/pay`, { method: "POST" });
-      const data = await res.json().catch(() => null);
+      const res = await apiSend<{ charge: number; walletBalance: number }>(
+        `/api/bookings/${created.id}/pay`,
+        "POST"
+      );
       if (!res.ok) {
-        setError(data?.error ?? "تعذّر إتمام السداد — حاول مجدداً");
-        setErrorCode(data?.code ?? null);
+        setError(res.error || "تعذّر إتمام السداد — حاول مجدداً");
+        setErrorCode(res.code ?? null);
         return;
       }
       // الخطوة ② تمت — confirmed/held + عقد مسودة
-      setPaid({ charge: data.charge, walletBalance: data.walletBalance });
-      onBookingCreated(data.walletBalance);
+      setPaid({ charge: res.data.charge, walletBalance: res.data.walletBalance });
+      onBookingCreated(res.data.walletBalance);
     } catch {
       setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
     } finally {
@@ -328,21 +327,16 @@ function ProductDialogBody({
     setAddingToCart(true);
     setError(null);
     try {
-      const res = await fetch("/api/bookings/cart/items", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          productId: product.id,
-          startDate,
-          endDate,
-          size: size || null,
-          color: color || null,
-        }),
+      const res = await apiSend<unknown>("/api/bookings/cart/items", "POST", {
+        productId: product.id,
+        startDate,
+        endDate,
+        size: size || null,
+        color: color || null,
       });
-      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data?.error ?? "تعذّر إضافة العنصر للسلة — حاول مجدداً");
-        setErrorCode(data?.code ?? null);
+        setError(res.error || "تعذّر إضافة العنصر للسلة — حاول مجدداً");
+        setErrorCode(res.code ?? null);
         return;
       }
       setSuccess(
@@ -360,14 +354,12 @@ function ProductDialogBody({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/bookings/waitlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: product.id, preferredStart: startDate }),
+      const res = await apiSend<unknown>("/api/bookings/waitlist", "POST", {
+        productId: product.id,
+        preferredStart: startDate,
       });
-      const data = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(data?.error ?? "تعذّر الانضمام لقائمة الانتظار");
+        setError(res.error || "تعذّر الانضمام لقائمة الانتظار");
         return;
       }
       setWaitlisted(true);

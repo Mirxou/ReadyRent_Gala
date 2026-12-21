@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
+import { apiSend } from "@/lib/api-client";
 
 /**
  * نموذج التواصل (منقول من _legacy_app/contact/page.tsx).
@@ -55,35 +56,24 @@ export function ContactForm({ onDone }: { onDone?: () => void }) {
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          email: form.email.trim(),
-          subject: form.subject.trim(),
-          message: form.message.trim(),
-        }),
+      const r = await apiSend<{ message?: string }>("/api/contact", "POST", {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        subject: form.subject.trim(),
+        message: form.message.trim(),
       });
-      const json = (await res.json().catch(() => null)) as {
-        message?: string;
-        error?: string;
-      } | null;
-
-      if (!res.ok) {
-        throw new Error(json?.error ?? "حدث خطأ أثناء الإرسال — حاول مجدداً");
+      if (!r.ok) {
+        setSuccess(false);
+        setError(
+          r.error === "تعذّر الاتصال بالخادم"
+            ? "خطأ في الاتصال — تحقق من الإنترنت وحاول مجدداً"
+            : r.error || "حدث خطأ أثناء الإرسال — حاول مجدداً"
+        );
+        return;
       }
-
       setSuccess(true);
       setForm({ name: "", email: "", subject: "", message: "" });
       onDone?.();
-    } catch (err) {
-      setSuccess(false);
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "خطأ في الاتصال — تحقق من الإنترنت وحاول مجدداً"
-      );
     } finally {
       setSubmitting(false);
     }

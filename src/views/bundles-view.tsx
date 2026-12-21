@@ -17,6 +17,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import type { Bundle } from "./types";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { formatDZD } from "@/lib/payments/dzd";
 
 /** نموذج حجز الباقة لكل بطاقة: الأيام + تاريخ البداية + السعر المحسوب. */
@@ -46,14 +47,15 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
   const [forms, setForms] = useState<Record<string, BundleFormState>>({});
 
   const load = () => {
-    fetch("/api/bundles")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setBundles(json.bundles ?? []);
-        setError(null);
+    apiGet<{ bundles?: Bundle[] }>("/api/bundles")
+      .then((r) => {
+        if (r.ok) {
+          setBundles(r.data?.bundles ?? []);
+          setError(null);
+        } else {
+          setError("تعذّر تحميل الباقات — حاول مجدداً");
+        }
       })
-      .catch(() => setError("تعذّر تحميل الباقات — حاول مجدداً"))
       .finally(() => setLoading(false));
   };
 
@@ -93,22 +95,26 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
     }
     patchForm(b, { mode: "calc", error: null, flash: null });
     try {
-      const res = await fetch(`/api/bundles/${b.id}/calculate-price`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ days }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        patchForm(b, { error: json?.error ?? "تعذّر حساب السعر — حاول مجدداً" });
+      const r = await apiSend<{ days: number; subtotal: number; discount: number; total: number }>(
+        `/api/bundles/${b.id}/calculate-price`,
+        "POST",
+        { days }
+      );
+      if (!r.ok) {
+        patchForm(b, {
+          error:
+            r.error === "تعذّر الاتصال بالخادم"
+              ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة"
+              : r.error || "تعذّر حساب السعر — حاول مجدداً",
+        });
         return;
       }
       patchForm(b, {
         price: {
-          days: json.days,
-          subtotal: json.subtotal,
-          discount: json.discount,
-          total: json.total,
+          days: r.data.days,
+          subtotal: r.data.subtotal,
+          discount: r.data.discount,
+          total: r.data.total,
         },
         flash: null,
         error: null,
@@ -134,37 +140,41 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
     }
     patchForm(b, { mode: "book", error: null, flash: null });
     try {
-      const res = await fetch(`/api/bundles/${b.id}/book`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ startDate: form.startDate, days }),
-      });
-      const json = await res.json().catch(() => null);
-      if (res.status === 401) {
+      const r = await apiSend<{ days: number; subtotal: number; discount: number; total: number }>(
+        `/api/bundles/${b.id}/book`,
+        "POST",
+        { startDate: form.startDate, days }
+      );
+      if (!r.ok && r.status === 401) {
         onRequireLogin();
         patchForm(b, { error: "سجّل الدخول لحجز الباقة من المحفظة" });
         return;
       }
-      if (res.status === 402) {
+      if (!r.ok && r.status === 402) {
         patchForm(b, {
-          error: json?.error ?? "رصيد غير كافٍ — عبّئ المحفظة ثم أعد المحاولة",
+          error: r.error || "رصيد غير كافٍ — عبّئ المحفظة ثم أعد المحاولة",
         });
         return;
       }
-      if (!res.ok) {
-        patchForm(b, { error: json?.error ?? "تعذّر حجز الباقة — حاول مجدداً" });
+      if (!r.ok) {
+        patchForm(b, {
+          error:
+            r.error === "تعذّر الاتصال بالخادم"
+              ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة"
+              : r.error || "تعذّر حجز الباقة — حاول مجدداً",
+        });
         return;
       }
       patchForm(b, {
-        price: json.total
+        price: r.data.total
           ? {
-              days: json.days,
-              subtotal: json.subtotal,
-              discount: json.discount,
-              total: json.total,
+              days: r.data.days,
+              subtotal: r.data.subtotal,
+              discount: r.data.discount,
+              total: r.data.total,
             }
           : formOf(b).price,
-        flash: `تم حجز باقة "${b.nameAr}" بنجاح — ${formatDZD(json.total ?? 0)} محتجزة في الضمان لمدة ${json.days} ${json.days === 1 ? "يوم" : "أيام"}. الحجز مرئي في تبويب حجوزاتي.`,
+        flash: `تم حجز باقة "${b.nameAr}" بنجاح — ${formatDZD(r.data.total ?? 0)} محتجزة في الضمان لمدة ${r.data.days} ${r.data.days === 1 ? "يوم" : "أيام"}. الحجز مرئي في تبويب حجوزاتي.`,
         error: null,
       });
     } catch {

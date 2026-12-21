@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { CatalogData, CatalogProduct } from "./types";
+import { apiGet } from "@/lib/api-client";
 import { formatDZD } from "@/lib/payments/dzd";
 
 interface CatalogViewProps {
@@ -59,19 +60,16 @@ export function CatalogView({
     if (activeCat) params.set("category", activeCat);
     if (typeFilter) params.set("type", typeFilter);
     if (debouncedQ) params.set("q", debouncedQ);
-    fetch(`/api/catalog?${params.toString()}`, { signal: ac.signal })
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        return json as CatalogData;
-      })
-      .then((json) => {
-        setData(json);
+    apiGet<CatalogData>(`/api/catalog?${params.toString()}`, { signal: ac.signal })
+      .then((r) => {
+        // إلغاء الطلب (AbortController) يُبتلع داخل apiGet — نتجاهله صامتاً كما كان AbortError
+        if (ac.signal.aborted) return;
+        if (!r.ok) {
+          setError("تعذّر تحميل الكتالوج — تحقّق من الاتصال");
+          return;
+        }
+        setData(r.data);
         setError(null);
-      })
-      .catch((e) => {
-        if ((e as Error)?.name === "AbortError") return;
-        setError("تعذّر تحميل الكتالوج — تحقّق من الاتصال");
       })
       .finally(() => {
         if (!ac.signal.aborted) setLoading(false);

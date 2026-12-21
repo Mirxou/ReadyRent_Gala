@@ -31,6 +31,7 @@ import {
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 
 // ═══════════════════════════════════════════════════════════════
 // KybPanel — توثيق الكيان التجاري (KYB) لواجهة البائع.
@@ -202,19 +203,19 @@ export function KybPanel({ refreshKey }: { refreshKey: number }) {
   const [pendingKind, setPendingKind] = useState<DocKind>("rc_doc");
 
   const load = useCallback(() => {
-    fetch("/api/vendors/kyb")
-      .then(async (res) => {
-        if (res.status === 401 || res.status === 403 || res.status === 404) {
+    apiGet<KybState>("/api/vendors/kyb").then((r) => {
+      if (!r.ok) {
+        // 401/403/404 — ليس بائعاً (أو لا متجر مرتبط): تخطٍّ صامت
+        if (r.status === 401 || r.status === 403 || r.status === 404) {
           setState(null);
           return;
         }
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setState(json as KybState);
-        setError(null);
-      })
-      .catch(() => setError("تعذّر تحميل حالة توثيق الكيان — حاول مجدداً"))
-      .finally(() => setLoading(false));
+        setError(r.error || "تعذّر تحميل حالة توثيق الكيان — حاول مجدداً");
+        return;
+      }
+      setState(r.data);
+      setError(null);
+    }).finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -283,24 +284,19 @@ export function KybPanel({ refreshKey }: { refreshKey: number }) {
     }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/vendors/kyb", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          organizationType: orgType,
-          legalName: legalName.trim(),
-          rcNumber: rcClean,
-          nifNumber: nifClean,
-          city: city.trim() || undefined,
-          documents: picked.map((d) => ({ kind: d.kind, dataUrl: d.dataUrl })),
-        }),
+      const res = await apiSend<{ submission?: { status: string } }>("/api/vendors/kyb", "POST", {
+        organizationType: orgType,
+        legalName: legalName.trim(),
+        rcNumber: rcClean,
+        nifNumber: nifClean,
+        city: city.trim() || undefined,
+        documents: picked.map((d) => ({ kind: d.kind, dataUrl: d.dataUrl })),
       });
-      const json = await res.json().catch(() => null);
       if (!res.ok) {
-        setSubmitError(json?.error ?? "تعذّر تقديم الطلب — حاول مجدداً");
+        setSubmitError(res.error || "تعذّر تقديم الطلب — حاول مجدداً");
         return;
       }
-      if (json?.submission?.status === "ai_rejected") {
+      if (res.data?.submission?.status === "ai_rejected") {
         setSubmitError(
           "لم تجتز الوثائق الفحص الذكي — حسّن جودة الصور واسحب الطلب ثم أعد التقديم"
         );
@@ -321,10 +317,9 @@ export function KybPanel({ refreshKey }: { refreshKey: number }) {
   const withdraw = async () => {
     setWithdrawing(true);
     try {
-      const res = await fetch("/api/vendors/kyb", { method: "DELETE" });
-      const json = await res.json().catch(() => null);
+      const res = await apiSend<unknown>("/api/vendors/kyb", "DELETE");
       if (!res.ok) {
-        setError(json?.error ?? "تعذّر سحب الطلب");
+        setError(res.error || "تعذّر سحب الطلب");
         return;
       }
       setFlash("سُحب الطلب — يمكنك إعادة التقديم بوثائق محسّنة الآن");

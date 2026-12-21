@@ -6,6 +6,7 @@ import { AlertCircle, FileText, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
+import { apiGet } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -112,17 +113,13 @@ export function CmsPageView({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
 
   const fetchPage = useCallback(() => {
-    fetch(`/api/cms/pages/${encodeURIComponent(slug)}`)
-      .then(async (res) => {
-        const json = (await res.json().catch(() => null)) as {
-          page?: CmsPageData;
-          error?: string;
-        } | null;
-        if (!res.ok || !json?.page) {
-          throw new Error(json?.error ?? "الصفحة غير موجودة");
+    apiGet<{ page?: CmsPageData }>(`/api/cms/pages/${encodeURIComponent(slug)}`)
+      .then((r) => {
+        if (!r.ok || !r.data?.page) {
+          throw new Error(r.ok ? "الصفحة غير موجودة" : r.error);
         }
         setError(null);
-        setPage(json.page);
+        setPage(r.data.page);
       })
       .catch((e: unknown) =>
         setError(

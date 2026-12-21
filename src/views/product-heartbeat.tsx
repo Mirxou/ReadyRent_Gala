@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Activity, Users } from "lucide-react";
+import { apiGet } from "@/lib/api-client";
 import { cn, formatNumber } from "@/lib/utils";
 
 /**
@@ -36,9 +37,11 @@ export function ProductHeartbeat({ productId, className }: ProductHeartbeatProps
     let alive = true;
 
     const load = () => {
-      fetch(`/api/analytics/live/activity/${encodeURIComponent(String(productId))}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((j) => {
+      apiGet<{ activeUsers?: number; totalViews?: number }>(
+        `/api/analytics/live/activity/${encodeURIComponent(String(productId))}`
+      )
+        .then((r) => {
+          const j = r.ok ? r.data : null;
           if (alive && j && typeof j.activeUsers === "number") {
             setActivity({ activeUsers: j.activeUsers, totalViews: j.totalViews ?? 0 });
           }

@@ -28,6 +28,7 @@ import {
 import {
 } from "@/components/ui/table";
 import { isStaff } from "@/lib/roles";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
 import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
@@ -62,11 +63,10 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/system?audit=1")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData(json);
+    apiGet<SystemData>("/api/system?audit=1")
+      .then((r) => {
+        if (!r.ok) throw new Error(r.error);
+        setData(r.data);
         setError(null);
       })
       .catch((e) =>
@@ -384,11 +384,11 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
   // ── قراءة دور الجلسة (البوابة) ──
   useEffect(() => {
     let alive = true;
-    fetch("/api/auth/session")
-      .then((r) => r.json())
-      .then((json) => {
+    apiGet<{ user?: { id: string; role: string } | null }>("/api/auth/session")
+      .then((r) => {
         if (!alive) return;
-        setMe(json?.user ? { id: json.user.id, role: json.user.role } : null);
+        const u = r.ok ? r.data?.user : null;
+        setMe(u ? { id: u.id, role: u.role } : null);
       })
       .catch(() => {
         if (alive) setMe(null);
@@ -422,36 +422,33 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
       }`;
 
       Promise.all([
-        fetch("/api/admin/bookings/stats"),
-        fetch(usersUrl),
-        fetch("/api/admin/payout-requests"),
-        fetch("/api/admin/activity-logs"),
-        fetch("/api/admin/bookings"),
+        apiGet<{ stats?: AdminBookingStats }>("/api/admin/bookings/stats"),
+        apiGet<{ users?: AdminUserRow[]; total?: number }>(usersUrl),
+        apiGet<{
+          requests?: AdminPayoutRow[];
+          pendingCount?: number;
+          pendingAmount?: number;
+        }>("/api/admin/payout-requests"),
+        apiGet<{ logs?: AdminLogRow[] }>("/api/admin/activity-logs"),
+        apiGet<{ bookings?: AdminBookingRow[] }>("/api/admin/bookings"),
       ])
-        .then(async ([s, u, p, l, b]) => {
+        .then(([s, u, p, l, b]) => {
           if (!alive) return;
           if (!s.ok || !u.ok || !p.ok || !l.ok || !b.ok) {
+            // أقسى استجابة فاشلة تحمل رسالة الخادم — كما في النمط القديم
             const worst = [s, u, p, l, b].find((r) => !r.ok)!;
-            const j = await worst.json().catch(() => null);
-            throw new Error(j?.error ?? "تعذّر تحميل نبض النظام");
+            throw new Error(worst.ok ? "تعذّر تحميل نبض النظام" : worst.error);
           }
-          const [sj, uj, pj, lj, bj] = await Promise.all([
-            s.json(),
-            u.json(),
-            p.json(),
-            l.json(),
-            b.json(),
-          ]);
-          setStats(sj.stats ?? null);
-          setUsers(uj.users ?? []);
-          setUsersTotal(uj.total ?? 0);
-          setPayouts(pj.requests ?? []);
+          setStats(s.data.stats ?? null);
+          setUsers(u.data.users ?? []);
+          setUsersTotal(u.data.total ?? 0);
+          setPayouts(p.data.requests ?? []);
           setPayoutsPending({
-            count: pj.pendingCount ?? 0,
-            amount: pj.pendingAmount ?? 0,
+            count: p.data.pendingCount ?? 0,
+            amount: p.data.pendingAmount ?? 0,
           });
-          setLogs(lj.logs ?? []);
-          setBookings(bj.bookings ?? []);
+          setLogs(l.data.logs ?? []);
+          setBookings(b.data.bookings ?? []);
           setAdminError(null);
         })
         .catch((e) => {
@@ -486,20 +483,13 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
     setBusyUserId(u.id);
     setAdminError(null);
     try {
-      const res = await fetch(`/api/admin/users/${u.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setAdminError(data?.error ?? "تعذّر تحديث المستخدم");
+      const r = await apiSend<unknown>(`/api/admin/users/${u.id}`, "PATCH", payload);
+      if (!r.ok) {
+        setAdminError(r.error);
         return;
       }
       setNotice(describe);
       setUsersVersion((v) => v + 1);
-    } catch {
-      setAdminError("تعذّر الاتصال بالخادم");
     } finally {
       setBusyUserId(null);
     }
@@ -515,14 +505,12 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
     setBusyPayoutId(id);
     setAdminError(null);
     try {
-      const res = await fetch(`/api/admin/payout-requests/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, note }),
+      const r = await apiSend<unknown>(`/api/admin/payout-requests/${id}`, "PATCH", {
+        action,
+        note,
       });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setAdminError(data?.error ?? "تعذّر تنفيذ الإجراء");
+      if (!r.ok) {
+        setAdminError(r.error);
         return;
       }
       setNotice(
@@ -531,8 +519,6 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
           : "تم رفض طلب السحب — أُخطر صاحبه بالسبب"
       );
       setPayoutsVersion((v) => v + 1);
-    } catch {
-      setAdminError("تعذّر الاتصال بالخادم");
     } finally {
       setBusyPayoutId(null);
     }
@@ -750,28 +736,22 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
   useEffect(() => {
     let alive = true;
     Promise.all([
-      fetch("/api/analytics/admin/dashboard"),
-      fetch("/api/analytics/admin/revenue?days=30"),
-      fetch("/api/analytics/products/top-products"),
-      fetch("/api/analytics/admin/sales-report?days=30"),
+      apiGet<AnalyticsDashboard>("/api/analytics/admin/dashboard"),
+      apiGet<AnalyticsRevenuePoint[]>("/api/analytics/admin/revenue?days=30"),
+      apiGet<AnalyticsTopProduct[]>("/api/analytics/products/top-products"),
+      apiGet<AnalyticsSalesReport>("/api/analytics/admin/sales-report?days=30"),
     ])
-      .then(async ([d, r, p, s]) => {
+      .then(([d, r, p, s]) => {
         if (!alive) return;
         if (!d.ok || !r.ok || !p.ok || !s.ok) {
+          // أقسى استجابة فاشلة تحمل رسالة الخادم — تبتلعها رسالة اللوحة الموحدة كما كان
           const worst = [d, r, p, s].find((r2) => !r2.ok)!;
-          const j = await worst.json().catch(() => null);
-          throw new Error(j?.error ?? "تعذّر تحميل تقارير النظام");
+          throw new Error(worst.ok ? "تعذّر تحميل تقارير النظام" : worst.error);
         }
-        const [dj, rj, pj, sj] = await Promise.all([
-          d.json(),
-          r.json(),
-          p.json(),
-          s.json(),
-        ]);
-        setDash(dj);
-        setRevenue(Array.isArray(rj) ? rj : []);
-        setTopProducts(Array.isArray(pj) ? pj : []);
-        setSales(sj);
+        setDash(d.data);
+        setRevenue(Array.isArray(r.data) ? r.data : []);
+        setTopProducts(Array.isArray(p.data) ? p.data : []);
+        setSales(s.data);
         setError(null);
       })
       .catch(() => {
@@ -788,8 +768,8 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
   // ── تقرير الذكاء السوقي — جلب مستقل لا يُسقط بقية اللوحة ──
   useEffect(() => {
     let alive = true;
-    fetch("/api/analytics/intelligence/report")
-      .then((r) => (r.ok ? r.json() : null))
+    apiGet<IntelligenceReport>("/api/analytics/intelligence/report")
+      .then((r) => (r.ok ? r.data : null))
       .then((j: IntelligenceReport | null) => {
         if (alive && j && j.overview) setIntel(j);
       })

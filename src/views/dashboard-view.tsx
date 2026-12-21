@@ -19,6 +19,7 @@ import { SovereignSeal } from "@/shared/components/sovereign/sovereign-seal";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { apiGet, apiSend } from "@/lib/api-client";
 import type { SessionUser } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
 import { ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
@@ -151,15 +152,14 @@ function WishlistSection({ onGoCatalog }: { onGoCatalog: () => void }) {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/wishlist")
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? "خطأ");
-        setItems(Array.isArray(data?.products) ? data.products : []);
+    apiGet<{ products?: WishProduct[] }>("/api/wishlist").then((r) => {
+      if (r.ok) {
+        setItems(Array.isArray(r.data?.products) ? r.data.products : []);
         setError(null);
-      })
-      .catch(() => setError("تعذّر تحميل قائمة الأماني — حاول مجدداً"))
-      .finally(() => setLoading(false));
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -168,20 +168,12 @@ function WishlistSection({ onGoCatalog }: { onGoCatalog: () => void }) {
 
   const remove = async (p: WishProduct) => {
     setRemovingId(p.id);
-    try {
-      const res = await fetch("/api/wishlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ productId: p.id }),
-      });
-      if (res.ok) {
-        setItems((list) => list.filter((x) => x.id !== p.id));
-      }
-    } catch {
-      /* صامت — القائمة تُعاد تحميلها عند التحديث */
-    } finally {
-      setRemovingId(null);
+    const r = await apiSend("/api/wishlist", "POST", { productId: p.id });
+    if (r.ok) {
+      setItems((list) => list.filter((x) => x.id !== p.id));
     }
+    /* صامت عند الفشل — القائمة تُعاد تحميلها عند التحديث */
+    setRemovingId(null);
   };
 
   return (
@@ -317,12 +309,9 @@ function AccountSection({ user }: { user: SessionUser }) {
 
   // تعبئة الهاتف من الملف الشخصي الكامل (غير موجود في خاصية الجلسة)
   useEffect(() => {
-    fetch("/api/auth/profile")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((p) => {
-        if (p?.phone) setPhone(p.phone);
-      })
-      .catch(() => {});
+    apiGet<{ phone?: string }>("/api/auth/profile").then((r) => {
+      if (r.ok && r.data?.phone) setPhone(r.data.phone);
+    });
   }, []);
 
   const saveProfile = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -330,28 +319,23 @@ function AccountSection({ user }: { user: SessionUser }) {
     setProfileBusy(true);
     setProfileError(null);
     setProfileFlash(null);
-    try {
-      const res = await fetch("/api/auth/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firstName, lastName, phone, username }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setProfileError(data?.error ?? "تعذّر حفظ البيانات — حاول مجدداً");
-        return;
-      }
+    const r = await apiSend<{
+      firstName?: string | null;
+      lastName?: string | null;
+      phone?: string | null;
+      username?: string | null;
+    }>("/api/auth/profile", "PATCH", { firstName, lastName, phone, username });
+    if (!r.ok) {
+      setProfileError(r.error);
+    } else {
       // تحديث الحقول من استجابة الخادم (تحديث محلي بعد الحفظ)
-      setFirstName(data?.firstName ?? "");
-      setLastName(data?.lastName ?? "");
-      setPhone(data?.phone ?? "");
-      setUsername(data?.username ?? "");
+      setFirstName(r.data?.firstName ?? "");
+      setLastName(r.data?.lastName ?? "");
+      setPhone(r.data?.phone ?? "");
+      setUsername(r.data?.username ?? "");
       setProfileFlash("تم حفظ البيانات بنجاح");
-    } catch {
-      setProfileError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setProfileBusy(false);
     }
+    setProfileBusy(false);
   };
 
   const changePassword = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -363,26 +347,19 @@ function AccountSection({ user }: { user: SessionUser }) {
       return;
     }
     setPwBusy(true);
-    try {
-      const res = await fetch("/api/auth/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setPwError(data?.error ?? "تعذّر تغيير كلمة المرور — حاول مجدداً");
-        return;
-      }
-      setPwFlash(data?.message ?? "تم تغيير كلمة المرور بنجاح");
+    const r = await apiSend<{ message?: string }>("/api/auth/change-password", "POST", {
+      currentPassword,
+      newPassword,
+    });
+    if (!r.ok) {
+      setPwError(r.error);
+    } else {
+      setPwFlash(r.data?.message ?? "تم تغيير كلمة المرور بنجاح");
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-    } catch {
-      setPwError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setPwBusy(false);
     }
+    setPwBusy(false);
   };
 
   const fieldLabel =

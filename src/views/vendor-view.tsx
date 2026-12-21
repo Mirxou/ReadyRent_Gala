@@ -23,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { formatDZD } from "@/lib/payments/dzd";
 import { KybPanel } from "./vendor/kyb-panel";
 import { VendorAccounting, type AccountingReport } from "./vendor/accounting-panel";
@@ -153,19 +154,16 @@ export function VendorView({
   const [productError, setProductError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/vendors/dashboard")
-      .then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setData(payload);
+    apiGet<DashboardPayload>("/api/vendors/dashboard").then((r) => {
+      if (r.ok) {
+        setData(r.data);
         setError(null);
-      })
-      .catch((e: Error) => {
-        setError(e.message || "تعذّر تحميل لوحة البائع — حاول مجدداً");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+      } else {
+        setError(r.error || "تعذّر تحميل لوحة البائع — حاول مجدداً");
+      }
+    }).finally(() => {
+      setLoading(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -174,22 +172,16 @@ export function VendorView({
 
   // ── تحميل تقرير المحاسبة — 403 لغير البائع/المدير ⇒ تخطٍّ صامت ──
   const loadAccounting = useCallback(() => {
-    fetch("/api/vendors/accounting/report")
-      .then(async (res) => {
-        if (res.status === 401 || res.status === 403) {
-          setAccounting(null);
-          return;
-        }
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setAccounting(payload as AccountingReport);
-      })
-      .catch(() => {
+    apiGet<AccountingReport>("/api/vendors/accounting/report").then((r) => {
+      if (!r.ok) {
+        // 401/403 لغير البائع/المدير ⇒ تخطٍّ صامت — وأي فشل آخر يُسقط التقرير كذلك
         setAccounting(null);
-      })
-      .finally(() => {
-        setAccountingLoading(false);
-      });
+        return;
+      }
+      setAccounting(r.data);
+    }).finally(() => {
+      setAccountingLoading(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -199,14 +191,9 @@ export function VendorView({
   const postVendorDashboardAction = useCallback(
     async (body: Record<string, unknown>, busy: (id: string | null) => void) => {
       try {
-        const res = await fetch("/api/vendors/dashboard", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        const payload = await res.json().catch(() => null);
+        const res = await apiSend<unknown>("/api/vendors/dashboard", "POST", body);
         if (!res.ok) {
-          setError(payload?.error ?? "تعذّر تنفيذ الإجراء");
+          setError(res.error || "تعذّر تنفيذ الإجراء");
           return;
         }
         setError(null);
@@ -242,10 +229,9 @@ export function VendorView({
     setProductError(null);
     setProductFlash(null);
     try {
-      const res = await fetch(`/api/products/admin/${id}`, { method: "DELETE" });
-      const payload = await res.json().catch(() => null);
+      const res = await apiSend<unknown>(`/api/products/admin/${id}`, "DELETE");
       if (!res.ok) {
-        setProductError(payload?.error ?? "تعذّر حذف المنتج");
+        setProductError(res.error || "تعذّر حذف المنتج");
         return;
       }
       setProductFlash("تم حذف المنتج من المتجر");

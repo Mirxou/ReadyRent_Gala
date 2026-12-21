@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { NotificationItem } from "./types";
+import { apiGet, apiSend } from "@/lib/api-client";
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   booking: CalendarDays,
@@ -37,16 +38,15 @@ export function NotificationsView({ refreshKey, onUnreadChange }: NotificationsV
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/notifications")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setItems(json.notifications ?? []);
-        setError(null);
-        onUnreadChange?.(json.unread ?? 0);
-      })
-      .catch(() => {
-        setError("تعذّر تحميل الإشعارات — حاول مجدداً");
+    apiGet<{ notifications?: NotificationItem[]; unread?: number }>("/api/notifications")
+      .then((r) => {
+        if (r.ok) {
+          setItems(r.data?.notifications ?? []);
+          setError(null);
+          onUnreadChange?.(r.data?.unread ?? 0);
+        } else {
+          setError("تعذّر تحميل الإشعارات — حاول مجدداً");
+        }
       })
       .finally(() => {
         setLoading(false);
@@ -60,7 +60,7 @@ export function NotificationsView({ refreshKey, onUnreadChange }: NotificationsV
   const markAllRead = async () => {
     setMarking(true);
     try {
-      await fetch("/api/notifications", { method: "POST" });
+      await apiSend("/api/notifications", "POST");
       setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
       onUnreadChange?.(0);
     } catch {

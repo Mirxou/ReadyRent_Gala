@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import type { SessionUser } from "./types";
 
@@ -59,24 +60,17 @@ export function PhoneAuthForm({ onAuthed }: { onAuthed: (user: SessionUser) => v
     }
     setSending(true);
     try {
-      const res = await fetch("/api/auth/phone/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone }),
-      });
-      const data = (await res.json().catch(() => null)) as SendResponse | null;
-      if (!res.ok) {
-        setError(data?.error ?? "تعذّر إرسال الرمز — حاول مجدداً");
+      const r = await apiSend<SendResponse>("/api/auth/phone/send", "POST", { phone });
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       setDevCode(
-        typeof data?.dev_code === "string" && data.dev_code ? data.dev_code : null
+        typeof r.data.dev_code === "string" && r.data.dev_code ? r.data.dev_code : null
       );
       setSentPhone(phone.trim());
       setCode("");
       setStep(2);
-    } catch {
-      setError("خطأ في الاتصال بالخادم");
     } finally {
       setSending(false);
     }
@@ -90,19 +84,19 @@ export function PhoneAuthForm({ onAuthed }: { onAuthed: (user: SessionUser) => v
     }
     setVerifying(true);
     try {
-      const res = await fetch("/api/auth/phone/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone: sentPhone || phone, code: code.trim() }),
+      const r = await apiSend<VerifyResponse>("/api/auth/phone/verify", "POST", {
+        phone: sentPhone || phone,
+        code: code.trim(),
       });
-      const data = (await res.json().catch(() => null)) as VerifyResponse | null;
-      if (!res.ok || !data?.user) {
-        setError(data?.error ?? "رمز التحقق غير صحيح أو منتهي الصلاحية");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
-      onAuthed(data.user);
-    } catch {
-      setError("خطأ في الاتصال بالخادم");
+      if (!r.data?.user) {
+        setError("رمز التحقق غير صحيح أو منتهي الصلاحية");
+        return;
+      }
+      onAuthed(r.data.user);
     } finally {
       setVerifying(false);
     }
@@ -261,28 +255,22 @@ export function GoogleAuthButton({ onError }: { onError: (message: string) => vo
   const start = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/auth/google", {
+      // المسار يعيد JSON دائماً عند Accept: application/json (لا 302 يتبعه
+      // fetch) — لذا تلاشى فرع res.redirected/res.url القديم
+      const r = await apiGet<GoogleResponse>("/api/auth/google", {
         headers: { Accept: "application/json" },
       });
-      if (!res.ok) {
-        const data = (await res.json().catch(() => null)) as GoogleResponse | null;
-        onError(data?.error ?? "تعذّر بدء الدخول عبر Google — حاول مجدداً");
+      if (!r.ok) {
+        onError(r.error);
         return;
       }
-      const data = (await res.json().catch(() => null)) as GoogleResponse | null;
       const target =
-        typeof data?.authUrl === "string" && data.authUrl
-          ? data.authUrl
-          : res.redirected
-            ? res.url
-            : null;
+        typeof r.data?.authUrl === "string" && r.data.authUrl ? r.data.authUrl : null;
       if (target) {
         window.location.href = target;
         return;
       }
       onError("تعذّر بدء الدخول عبر Google — حاول مجدداً");
-    } catch {
-      onError("خطأ في الاتصال بالخادم");
     } finally {
       setLoading(false);
     }

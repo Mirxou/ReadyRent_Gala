@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import type { BookingItem, SessionUser } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
@@ -33,6 +34,15 @@ interface BookingsViewProps {
   onGoContracts: () => void;
   onBalanceChange: (balance: number) => void;
   onRequireRefresh: () => void;
+}
+
+/** حمولة إجراءات الحجز (pay/cancel/release/renew) — الحقول المستهلكة في الرسائل فقط */
+interface BookingActionPayload {
+  charge: number;
+  refundAmount: number;
+  refundPercent: number;
+  depositReturned: number;
+  payment?: { ok?: boolean; walletBalance?: number } | null;
 }
 
 const statusStyle: Record<string, string> = {
@@ -93,19 +103,16 @@ export function BookingsView({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/bookings")
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? "خطأ");
-        setItems(data.bookings ?? []);
+    apiGet<{ bookings?: BookingItem[] }>("/api/bookings").then((r) => {
+      if (r.ok) {
+        setItems(r.data?.bookings ?? []);
         setError(null);
-      })
-      .catch(() => {
-        setError("تعذّر تحميل الحجوزات — حاول مجدداً");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => {
+      setLoading(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -114,14 +121,9 @@ export function BookingsView({
 
   /** مزامنة رصيد المحفظة في الترويسة بعد أي إجراء مالي. */
   const syncBalance = useCallback(async () => {
-    try {
-      const res = await fetch("/api/wallet");
-      if (res.ok) {
-        const d = await res.json();
-        if (typeof d?.walletBalance === "number") onBalanceChange(d.walletBalance);
-      }
-    } catch {
-      /* صامت */
+    const r = await apiGet<{ walletBalance?: number }>("/api/wallet");
+    if (r.ok && typeof r.data?.walletBalance === "number") {
+      onBalanceChange(r.data.walletBalance);
     }
   }, [onBalanceChange]);
 
@@ -132,19 +134,18 @@ export function BookingsView({
   }, [load, syncBalance, onRequireRefresh]);
 
   const call = useCallback(
-    async (url: string, method: string, body?: unknown) => {
+    async (
+      url: string,
+      method: "POST" | "PATCH" | "PUT" | "DELETE",
+      body?: unknown
+    ): Promise<BookingActionPayload | null> => {
       setActionError(null);
-      const res = await fetch(url, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: body ? JSON.stringify(body) : undefined,
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setActionError(data?.error ?? "تعذّر تنفيذ الإجراء");
+      const r = await apiSend<BookingActionPayload>(url, method, body);
+      if (!r.ok) {
+        setActionError(r.error);
         return null;
       }
-      return data;
+      return r.data;
     },
     []
   );
@@ -802,15 +803,14 @@ function ReturnsSection({
   const [formError, setFormError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/returns")
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? "خطأ");
-        setReturns(Array.isArray(data?.returns) ? data.returns : []);
+    apiGet<{ returns?: ReturnRow[] }>("/api/returns").then((r) => {
+      if (r.ok) {
+        setReturns(Array.isArray(r.data?.returns) ? r.data.returns : []);
         setError(null);
-      })
-      .catch(() => setError("تعذّر تحميل المرتجعات — حاول مجدداً"))
-      .finally(() => setLoading(false));
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -830,31 +830,21 @@ function ReturnsSection({
       return;
     }
     setSubmitting(true);
-    try {
-      const res = await fetch("/api/returns", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bookingId,
-          reason,
-          description: description.trim() || null,
-        }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setFormError(data?.error ?? "تعذّر إرسال طلب الإرجاع — حاول مجدداً");
-        return;
-      }
+    const r = await apiSend("/api/returns", "POST", {
+      bookingId,
+      reason,
+      description: description.trim() || null,
+    });
+    if (!r.ok) {
+      setFormError(r.error);
+    } else {
       setShowForm(false);
       setBookingId("");
       setDescription("");
       onFlash("تم استلام طلب الإرجاع — سيتواصل معك فريق المنصة مع البائع.");
       load();
-    } catch {
-      setFormError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   const fieldLabel =

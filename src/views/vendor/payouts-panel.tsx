@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { formatDZD } from "@/lib/payments/dzd";
 
 interface PayoutsPayload {
@@ -80,19 +81,16 @@ export function PayoutsPanel({ refreshKey }: { refreshKey: number }) {
   const loadPayouts = useCallback(() => {
     // ملاحظة: لا setState متزامن هنا — المؤشر يبدأ true من useState
     // (قاعدة set-state-in-effect) وينتهي في finally
-    fetch("/api/vendors/payout-requests")
-      .then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setPayouts(payload);
+    apiGet<PayoutsPayload>("/api/vendors/payout-requests").then((r) => {
+      if (r.ok) {
+        setPayouts(r.data);
         setPayoutError(null);
-      })
-      .catch((e: Error) => {
-        setPayoutError(e.message || "تعذّر تحميل طلبات السحب — حاول مجدداً");
-      })
-      .finally(() => {
-        setPayoutsLoading(false);
-      });
+      } else {
+        setPayoutError(r.error || "تعذّر تحميل طلبات السحب — حاول مجدداً");
+      }
+    }).finally(() => {
+      setPayoutsLoading(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -113,22 +111,21 @@ export function PayoutsPanel({ refreshKey }: { refreshKey: number }) {
     }
     setPayoutSubmitting(true);
     try {
-      const res = await fetch("/api/vendors/payout-requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await apiSend<{ request?: { amount: number } }>(
+        "/api/vendors/payout-requests",
+        "POST",
+        {
           amount,
           method: payoutMethod,
           destination: payoutDestination,
-        }),
-      });
-      const payload = await res.json().catch(() => null);
+        }
+      );
       if (!res.ok) {
-        setPayoutError(payload?.error ?? "تعذّر إنشاء طلب السحب");
+        setPayoutError(res.error || "تعذّر إنشاء طلب السحب");
         return;
       }
       setPayoutFlash(
-        `تم استلام طلب السحب بقيمة ${formatDZD(payload?.request?.amount ?? amount)} — سيتمّت مراجعته وتحويله من قبل الإدارة.`
+        `تم استلام طلب السحب بقيمة ${formatDZD(res.data?.request?.amount ?? amount)} — سيتمّت مراجعته وتحويله من قبل الإدارة.`
       );
       setPayoutAmount("");
       setPayoutDestination("");

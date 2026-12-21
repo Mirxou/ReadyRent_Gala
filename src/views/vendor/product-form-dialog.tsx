@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 
 interface ProductFormValues {
@@ -97,15 +98,10 @@ export function ProductFormDialog({
     setForm((f) => ({ ...f, ...patch }));
 
   const loadCategories = useCallback(() => {
-    fetch("/api/catalog")
-      .then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setCategories(payload?.categories ?? []);
-      })
-      .catch(() => {
-        // فشل صامت — تُعاد المحاولة عند فتح الحوار مجدداً
-      });
+    apiGet<{ categories?: CatalogCategoryOption[] }>("/api/catalog").then((r) => {
+      // فشل صامت — تُعاد المحاولة عند فتح الحوار مجدداً
+      if (r.ok) setCategories(r.data?.categories ?? []);
+    });
   }, []);
 
   // تهيئة عند التركيب: إضافة → فارغ (التركيب الشرطي يضمن بداية نظيفة)؛
@@ -119,18 +115,22 @@ export function ProductFormDialog({
     }
     if (!editingProductId) return;
     let cancelled = false;
-    fetch(`/api/products/admin/${editingProductId}`)
-      .then(async (res) => {
-        const payload = (await res.json().catch(() => null)) as
-          | (AdminProductDetail & { error?: string })
-          | null;
-        if (!res.ok || !payload) {
-          throw new Error(payload?.error ?? "تعذّر تحميل بيانات المنتج");
+    apiGet<AdminProductDetail>(`/api/products/admin/${editingProductId}`)
+      .then((r) => {
+        if (!r.ok) {
+          // رسالة الخادم مفضّلة عند الفشل — r.error يحملها جاهزة
+          if (!cancelled) {
+            setFormError(r.error || "تعذّر تحميل بيانات المنتج — تحقّق من الشبكة");
+          }
+          return;
         }
-        return payload;
-      })
-      .then((p) => {
+        if (!r.data) {
+          // 200 بلا جسم — نفس معاملة الفشل (كان يُرفض تحليله سابقاً)
+          if (!cancelled) setFormError("تعذّر تحميل بيانات المنتج — تحقّق من الشبكة");
+          return;
+        }
         if (cancelled) return;
+        const p = r.data;
         setForm({
           nameAr: p.nameAr ?? "",
           name: p.name ?? "",
@@ -193,22 +193,17 @@ export function ProductFormDialog({
         primaryImage: form.image.trim() || null,
       };
       const res = editingProductId
-        ? await fetch(`/api/products/admin/${editingProductId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          })
-        : await fetch("/api/products/admin", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          });
-      const payload = await res.json().catch(() => null);
+        ? await apiSend<{ nameAr?: string }>(
+            `/api/products/admin/${editingProductId}`,
+            "PATCH",
+            body
+          )
+        : await apiSend<{ nameAr?: string }>("/api/products/admin", "POST", body);
       if (!res.ok) {
-        setFormError(payload?.error ?? "تعذّر حفظ المنتج");
+        setFormError(res.error || "تعذّر حفظ المنتج");
         return;
       }
-      const savedName = payload?.nameAr ?? form.nameAr.trim();
+      const savedName = res.data?.nameAr ?? form.nameAr.trim();
       setForm(EMPTY_PRODUCT_FORM);
       onSaved(savedName, Boolean(editingProductId));
     } catch {

@@ -28,6 +28,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
 import { cn } from "@/lib/utils";
 import type { Artisan } from "./types";
+import { apiGet, apiSend } from "@/lib/api-client";
 
 /** خدمة دليل محلي مرتبطة بالحرفي وقابلة للحجز من حوار التفاصيل. */
 interface ArtisanService {
@@ -94,33 +95,28 @@ function ServiceBookingRow({ service }: { service: ArtisanService }) {
     setError(null);
     setSuccess(null);
     try {
-      const res = await fetch("/api/services/book", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const r = await apiSend<{ message_ar?: unknown; message?: unknown }>(
+        "/api/services/book",
+        "POST",
+        {
           serviceId: service.id,
           preferredDate: date,
           notes: notes.trim() || undefined,
-        }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        const msg = json?.error ?? json?.message_ar ?? json?.message;
-        throw new Error(
-          typeof msg === "string" && msg ? msg : "تعذّر إرسال طلب الحجز — حاول لاحقاً"
+        }
+      );
+      if (!r.ok) {
+        setError(
+          r.error === "تعذّر الاتصال بالخادم"
+            ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة"
+            : r.error || "تعذّر إرسال طلب الحجز — حاول لاحقاً"
         );
+        return;
       }
-      const ok = json?.message_ar ?? json?.message;
+      const ok = r.data?.message_ar ?? r.data?.message;
       setSuccess(
         typeof ok === "string" && ok
           ? ok
           : "تم إرسال طلب الحجز بنجاح — سنتواصل معك قريباً"
-      );
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "تعذّر إرسال طلب الحجز — حاول لاحقاً"
       );
     } finally {
       setBusy(false);
@@ -354,36 +350,30 @@ export function ArtisansView() {
     if (q) params.set("q", q);
     if (activeCat) params.set("category", activeCat);
     const qs = params.toString();
-    fetch(`/api/artisans${qs ? `?${qs}` : ""}`)
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData({
-          artisans: Array.isArray(json?.artisans)
-            ? (json.artisans as ArtisanEntry[])
-            : [],
-        });
-        setError(null);
+    apiGet<{ artisans?: ArtisanEntry[] }>(`/api/artisans${qs ? `?${qs}` : ""}`)
+      .then((r) => {
+        if (r.ok) {
+          const arts = r.data?.artisans;
+          setData({ artisans: Array.isArray(arts) ? arts : [] });
+          setError(null);
+        } else {
+          setError("تعذّر تحميل دليل الحرفيين — حاول مجدداً");
+        }
       })
-      .catch(() => setError("تعذّر تحميل دليل الحرفيين — حاول مجدداً"))
       .finally(() => setLoading(false));
   };
 
   // رقائق الصناعات تُجلب مرة واحدة بلا مرشّحات كي تبقى ثابتة أثناء التصفية
   const loadCrafts = () => {
-    fetch("/api/artisans?limit=50")
-      .then(async (res) => {
-        if (!res.ok) return;
-        const json = await res.json();
-        const list: ArtisanEntry[] = Array.isArray(json?.artisans)
-          ? json.artisans
-          : [];
-        const names = list
-          .map((a) => a.specialtyAr)
-          .filter((s): s is string => typeof s === "string" && s.length > 0);
-        setCrafts(Array.from(new Set(names)));
-      })
-      .catch(() => {});
+    apiGet<{ artisans?: ArtisanEntry[] }>("/api/artisans?limit=50").then((r) => {
+      if (!r.ok) return;
+      const arts = r.data?.artisans;
+      const list: ArtisanEntry[] = Array.isArray(arts) ? arts : [];
+      const names = list
+        .map((a) => a.specialtyAr)
+        .filter((s): s is string => typeof s === "string" && s.length > 0);
+      setCrafts(Array.from(new Set(names)));
+    });
   };
 
   useEffect(load, [q, activeCat]);

@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
+import { apiGet } from "@/lib/api-client";
 import type { VendorItem } from "./types";
 
 /** البائعون السياديون — سوق موثّق بدرجات ثقة. */
@@ -22,25 +23,24 @@ export function VendorsView() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/vendors")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setVendors(json.vendors ?? []);
+    apiGet<{ vendors?: VendorItem[] }>("/api/vendors").then((r) => {
+      if (r.ok) {
+        setVendors(r.data?.vendors ?? []);
         setError(null);
-      })
-      .catch(() => setError("تعذّر تحميل البائعين — حاول مجدداً"))
-      .finally(() => setLoading(false));
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => setLoading(false));
   }, []);
 
   const load = () => {
-    fetch("/api/vendors")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setVendors(json.vendors ?? []);
-      })
-      .catch(() => setError("تعذّر تحميل البائعين — حاول مجدداً"));
+    apiGet<{ vendors?: VendorItem[] }>("/api/vendors").then((r) => {
+      if (r.ok) {
+        setVendors(r.data?.vendors ?? []);
+      } else {
+        setError(r.error);
+      }
+    });
   };
 
   return (

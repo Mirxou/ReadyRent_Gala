@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 
 // ═══════════════════════════════════════════════════════════════
 // KybAdminQueue — طابور مراجعة توثيق الكيانات التجارية (نمط
@@ -80,19 +81,19 @@ export function KybAdminQueue({ refreshKey }: { refreshKey: number }) {
   const [previewDoc, setPreviewDoc] = useState<QueueDoc | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/admin/kyb")
-      .then(async (res) => {
-        if (res.status === 401 || res.status === 403) {
+    apiGet<{ submissions?: QueueItem[] }>("/api/admin/kyb").then((r) => {
+      if (!r.ok) {
+        // 401/403 — ليس أدمن/طاقم: تخطٍّ صامت
+        if (r.status === 401 || r.status === 403) {
           setItems(null);
           return;
         }
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setItems(json.submissions ?? []);
-        setError(null);
-      })
-      .catch(() => setError("تعذّر تحميل طابور توثيق الكيانات — حاول مجدداً"))
-      .finally(() => setLoading(false));
+        setError(r.error || "تعذّر تحميل طابور توثيق الكيانات — حاول مجدداً");
+        return;
+      }
+      setItems(r.data?.submissions ?? []);
+      setError(null);
+    }).finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -117,14 +118,12 @@ export function KybAdminQueue({ refreshKey }: { refreshKey: number }) {
     setBusyId(item.id);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/kyb/${item.id}/decision`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, note }),
+      const res = await apiSend<unknown>(`/api/admin/kyb/${item.id}/decision`, "POST", {
+        action,
+        note,
       });
-      const json = await res.json().catch(() => null);
       if (!res.ok) {
-        setError(json?.error ?? "تعذّر تسجيل القرار");
+        setError(res.error || "تعذّر تسجيل القرار");
         return;
       }
       setNotice(

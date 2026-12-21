@@ -17,6 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 import type { ContractDetail, ContractListItem, ContractSignatureData } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
 import { ContractTimeline } from "./contracts/contract-timeline";
@@ -68,19 +69,16 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
   useBodyScrollLock(Boolean(detail) && !printing);
 
   const load = useCallback(() => {
-    fetch("/api/contracts")
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error ?? "خطأ");
-        setItems(data.contracts ?? []);
+    apiGet<{ contracts?: ContractListItem[] }>("/api/contracts").then((r) => {
+      if (r.ok) {
+        setItems(r.data?.contracts ?? []);
         setError(null);
-      })
-      .catch(() => {
-        setError("تعذّر تحميل العقود — حاول مجدداً");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => {
+      setLoading(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -89,17 +87,12 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
 
   const openDetail = useCallback(async (id: string) => {
     setActionError(null);
-    try {
-      const res = await fetch(`/api/contracts/${id}`);
-      const data = await res.json();
-      if (!res.ok) {
-        setActionError(data?.error ?? "تعذّر فتح العقد");
-        return;
-      }
-      setDetail(data.contract);
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم");
+    const r = await apiGet<{ contract?: ContractDetail | null }>(`/api/contracts/${id}`);
+    if (!r.ok) {
+      setActionError(r.error);
+      return;
     }
+    setDetail(r.data?.contract ?? null);
   }, []);
 
   const sign = useCallback(
@@ -109,34 +102,26 @@ export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) 
     ): Promise<boolean> => {
       setBusy(true);
       setActionError(null);
-      try {
-        const res = await fetch(`/api/contracts/${id}/sign`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            result
+      const r = await apiSend(
+        `/api/contracts/${id}/sign`,
+        "POST",
+        result
           ? {
               signatureImage: result.image,
               signatureType: result.type,
               typedName: result.typedName ?? null,
             }
           : {}
-          ),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setActionError(data?.error ?? "تعذّر التوقيع");
-          return false;
-        }
-        await openDetail(id);
-        load();
-        return true;
-      } catch {
-        setActionError("تعذّر الاتصال بالخادم");
-        return false;
-      } finally {
+      );
+      if (!r.ok) {
+        setActionError(r.error);
         setBusy(false);
+        return false;
       }
+      await openDetail(id);
+      load();
+      setBusy(false);
+      return true;
     },
     [load, openDetail]
   );

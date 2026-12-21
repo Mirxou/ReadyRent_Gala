@@ -17,6 +17,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
 import { cn } from "@/lib/utils";
 import type { Artisan, GuideCategory, GuideService } from "./types";
+import { apiGet } from "@/lib/api-client";
 
 interface GuidesData {
   categories: GuideCategory[];
@@ -33,14 +34,15 @@ export function GuidesView() {
 
   const load = () => {
     const qs = activeCat ? `?category=${activeCat}` : "";
-    fetch(`/api/guides${qs}`)
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData(json);
-        setError(null);
+    apiGet<GuidesData>(`/api/guides${qs}`)
+      .then((r) => {
+        if (r.ok) {
+          setData(r.data);
+          setError(null);
+        } else {
+          setError("تعذّر تحميل الدليل المحلي — حاول مجدداً");
+        }
       })
-      .catch(() => setError("تعذّر تحميل الدليل المحلي — حاول مجدداً"))
       .finally(() => setLoading(false));
   };
 

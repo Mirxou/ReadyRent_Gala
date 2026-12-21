@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { formatDZD } from "@/lib/payments/dzd";
 
 interface CartItemView {
@@ -68,13 +69,12 @@ export function CartView({
   const [result, setResult] = useState<CheckoutResult | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/bookings/cart")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setItems(json.cart ?? []);
-        setSummary(json.summary ?? null);
-        onCartCountChange(json.summary?.count ?? 0);
+    apiGet<{ cart?: CartItemView[]; summary?: CartSummary | null }>("/api/bookings/cart")
+      .then((r) => {
+        if (!r.ok) throw new Error(r.error);
+        setItems(r.data?.cart ?? []);
+        setSummary(r.data?.summary ?? null);
+        onCartCountChange(r.data?.summary?.count ?? 0);
         setError(null);
       })
       .catch(() => setError("تعذّر تحميل السلة — حاول مجدداً"))
@@ -89,17 +89,12 @@ export function CartView({
   const removeItem = async (id: string) => {
     setBusy(true);
     try {
-      const res = await fetch(`/api/bookings/cart/items/${id}`, {
-        method: "DELETE",
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        setError(data?.error ?? "تعذّر حذف العنصر");
+      const r = await apiSend<unknown>(`/api/bookings/cart/items/${id}`, "DELETE");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       load();
-    } catch {
-      setError("تعذّر الاتصال بالخادم");
     } finally {
       setBusy(false);
     }
@@ -108,16 +103,13 @@ export function CartView({
   const clearCart = async () => {
     setBusy(true);
     try {
-      const res = await fetch("/api/bookings/cart", { method: "DELETE" });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        setError(data?.error ?? "تعذّر تفريغ السلة");
+      const r = await apiSend<unknown>("/api/bookings/cart", "DELETE");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       setResult(null);
       load();
-    } catch {
-      setError("تعذّر الاتصال بالخادم");
     } finally {
       setBusy(false);
     }
@@ -131,19 +123,14 @@ export function CartView({
     if (!value) return;
     setBusy(true);
     try {
-      const res = await fetch(`/api/bookings/cart/items/${item.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [field]: value }),
+      const r = await apiSend<unknown>(`/api/bookings/cart/items/${item.id}`, "PATCH", {
+        [field]: value,
       });
-      if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        setError(data?.error ?? "تعذّر تحديث التواريخ");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       load();
-    } catch {
-      setError("تعذّر الاتصال بالخادم");
     } finally {
       setBusy(false);
     }
@@ -153,16 +140,13 @@ export function CartView({
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/bookings/cart", { method: "POST" });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(data?.error ?? "تعذّر إخراج السلة");
+      const r = await apiSend<CheckoutResult>("/api/bookings/cart", "POST");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
-      setResult(data as CheckoutResult);
+      setResult(r.data);
       load();
-    } catch {
-      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
     } finally {
       setBusy(false);
     }

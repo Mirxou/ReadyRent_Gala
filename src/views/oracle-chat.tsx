@@ -3,11 +3,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Sparkles, X, Send, Loader2, MessageSquare } from "lucide-react";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { apiSend } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 
 interface ChatMessage {
   role: "user" | "assistant";
   content: string;
+}
+
+/** استجابة العرّاف — الجواب أو خطأ الخادم (الخطأ يصل أيضاً عبر r.error) */
+interface OracleResponse {
+  answer?: string;
+  error?: string;
 }
 
 /** العرّاف — المستشار الذكي العائم (LLM عبر /api/oracle). */
@@ -36,33 +43,26 @@ export function OracleChat({ hint }: { hint?: string }) {
     setInput("");
     setSending(true);
     try {
-      const res = await fetch("/api/oracle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          messages: nextMessages.map((m) => ({
-            role: m.role,
-            content: m.content,
-          })),
-        }),
+      const r = await apiSend<OracleResponse>("/api/oracle", "POST", {
+        messages: nextMessages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
       });
-      const json = await res.json().catch(() => null);
+      // فرع status === 0 يحفظ رسالة انقطاع الشبكة الخاصة بالعرّاف
+      const shown = r.ok
+        ? (r.data?.answer ?? r.data?.error ?? "تعذّر استحضار الجواب — أعد المحاولة بعد لحظات.")
+        : r.status === 0
+          ? "انقطع الاتصال بالعرّاف — تحقق من الشبكة."
+          : r.error;
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
           // نظهر رسالة الخادم الفعلية (مثل: "سجّل الدخول لاستدعاء العرّاف" 401)
           // بدل إخفائها خلف رسالة "أعد المحاولة" المضلِّلة للزائر غير المسجل
-          content:
-            json?.answer ??
-            json?.error ??
-            "تعذّر استحضار الجواب — أعد المحاولة بعد لحظات.",
+          content: shown,
         },
-      ]);
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        { role: "assistant", content: "انقطع الاتصال بالعرّاف — تحقق من الشبكة." },
       ]);
     } finally {
       setSending(false);

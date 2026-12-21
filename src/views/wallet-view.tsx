@@ -18,6 +18,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 import type { WalletData } from "./types";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 
@@ -30,6 +31,11 @@ interface WalletViewProps {
 
 // ═══════ قضيب التعبئة الموحّد: بطاقة عبر Chargily Pay (البوابة الوحيدة) ═══════
 type TopupStage = "form" | "sandbox_card";
+
+/** استجابة بدء التعبئة من البوابة الوحيدة — الوضعان المعروفان فقط */
+type TopupInitResponse =
+  | { mode: "chargily_redirect"; checkoutUrl: string }
+  | { mode: "sandbox_card"; paymentId: string; amount: number };
 
 interface PendingTopup {
   paymentId: string;
@@ -69,20 +75,17 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
   const [resolving, setResolving] = useState(false);
 
   const load = useCallback(() => {
-    fetch("/api/wallet")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData(json);
+    apiGet<WalletData>("/api/wallet").then((r) => {
+      if (r.ok) {
+        setData(r.data);
         setError(null);
-        onLoaded?.(json.walletBalance);
-      })
-      .catch(() => {
-        setError("تعذّر تحميل المحفظة — حاول مجدداً");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+        onLoaded?.(r.data.walletBalance);
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => {
+      setLoading(false);
+    });
   }, [onLoaded]);
 
   useEffect(() => {
@@ -105,67 +108,44 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
     }
     setResolving(true);
     setActionError(null);
-    try {
-      const res = await fetch(
-        `/api/wallet/resolve-recipient?identifier=${encodeURIComponent(identifier)}`
-      );
-      const payload = await res.json().catch(() => null);
-      if (!res.ok) {
-        setResolvedRecipient(null);
-        setActionError(payload?.error ?? "تعذّر التحقق من المستقبِل");
-        return;
-      }
-      setResolvedRecipient(
-        payload?.recipient
-          ? {
-              id: payload.recipient.id as string,
-              name: payload.recipient.name as string,
-              isVerified: Boolean(payload.recipient.isVerified),
-            }
-          : null
-      );
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setResolving(false);
+    const r = await apiGet<{
+      recipient?: { id: string; name: string; isVerified: boolean } | null;
+    }>(
+      `/api/wallet/resolve-recipient?identifier=${encodeURIComponent(identifier)}`
+    );
+    if (!r.ok) {
+      setResolvedRecipient(null);
+      setActionError(r.error);
+    } else {
+      setResolvedRecipient(r.data?.recipient ?? null);
     }
+    setResolving(false);
   }, [recipient]);
 
   // ── بدء التعبئة لدى البوابة الوحيدة (لا قيد هنا — التسوية عند حدث البوابة) ──
   const initiateTopup = useCallback(async () => {
     setBusy(true);
     setActionError(null);
-    try {
-      const res = await fetch("/api/wallet/topup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ amount: Number(amount) }),
-      });
-      const payload = await res.json().catch(() => null);
-      if (!res.ok) {
-        if (payload?.code === "KYC_REQUIRED") {
-          setKycBlocked(true);
-          closeDialog();
-          return;
-        }
-        setActionError(payload?.error ?? "تعذّر بدء عملية التعبئة");
-        return;
+    const r = await apiSend<TopupInitResponse>("/api/wallet/topup", "POST", {
+      amount: Number(amount),
+    });
+    if (!r.ok) {
+      // بوابة KYC: الخادم يرد 403 + code KYC_REQUIRED — العميل الموحّد يحمل الحالة فقط
+      if (r.status === 403) {
+        setKycBlocked(true);
+        closeDialog();
+      } else {
+        setActionError(r.error);
       }
-      if (payload.mode === "chargily_redirect" && payload.checkoutUrl) {
-        window.location.href = payload.checkoutUrl as string;
-        return;
-      }
-      if (payload.mode === "sandbox_card") {
-        setPendingTopup({ paymentId: payload.paymentId, amount: payload.amount });
-        setTopupStage("sandbox_card");
-        return;
-      }
+    } else if (r.data?.mode === "chargily_redirect" && r.data.checkoutUrl) {
+      window.location.href = r.data.checkoutUrl;
+    } else if (r.data?.mode === "sandbox_card") {
+      setPendingTopup({ paymentId: r.data.paymentId, amount: r.data.amount });
+      setTopupStage("sandbox_card");
+    } else {
       setActionError("استجابة بوابة غير معروفة");
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }, [amount]);
 
   // ── تأكيد البوابة: محاكاة sandbox (بيئة الاختبار فقط) ──
@@ -173,56 +153,44 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
     if (!pendingTopup) return;
     setBusy(true);
     setActionError(null);
-    try {
-      const res = await fetch("/api/wallet/topup/confirm", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          paymentId: pendingTopup.paymentId,
-        }),
-      });
-      const payload = await res.json().catch(() => null);
-      if (!res.ok) {
-        setActionError(payload?.error ?? "تعذّر تأكيد التعبئة");
-        return;
+    const r = await apiSend<{ walletBalance: number }>(
+      "/api/wallet/topup/confirm",
+      "POST",
+      {
+        paymentId: pendingTopup.paymentId,
       }
+    );
+    if (!r.ok) {
+      setActionError(r.error);
+    } else {
       closeDialog();
-      setFlash(`تمت التعبئة — رصيدك الآن ${formatDZD(payload.walletBalance)}`);
+      setFlash(`تمت التعبئة — رصيدك الآن ${formatDZD(r.data.walletBalance)}`);
       load();
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }, [pendingTopup, closeDialog, load]);
 
   const runWalletAction = useCallback(
     async (kind: "withdraw" | "transfer") => {
       setBusy(true);
       setActionError(null);
-      try {
-        const body: Record<string, unknown> = { amount: Number(amount) };
-        if (kind === "withdraw") body.method = method;
-        if (kind === "transfer") {
-          if (resolvedRecipient?.id) body.recipientId = resolvedRecipient.id;
-          else body.recipientEmail = recipient.trim();
-          if (note.trim()) body.note = note.trim();
+      const body: Record<string, unknown> = { amount: Number(amount) };
+      if (kind === "withdraw") body.method = method;
+      if (kind === "transfer") {
+        if (resolvedRecipient?.id) body.recipientId = resolvedRecipient.id;
+        else body.recipientEmail = recipient.trim();
+        if (note.trim()) body.note = note.trim();
+      }
+      const r = await apiSend(`/api/wallet/${kind}`, "POST", body);
+      if (!r.ok) {
+        // بوابة KYC: الخادم يرد 403 + code KYC_REQUIRED — العميل الموحّد يحمل الحالة فقط
+        if (r.status === 403) {
+          setKycBlocked(true);
+          closeDialog();
+        } else {
+          setActionError(r.error);
         }
-        const res = await fetch(`/api/wallet/${kind}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
-        });
-        const payload = await res.json().catch(() => null);
-        if (!res.ok) {
-          if (payload?.code === "KYC_REQUIRED") {
-            setKycBlocked(true);
-            closeDialog();
-            return;
-          }
-          setActionError(payload?.error ?? "تعذّر تنفيذ العملية");
-          return;
-        }
+      } else {
         closeDialog();
         setFlash(
           kind === "withdraw"
@@ -233,11 +201,8 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
         setNote("");
         setResolvedRecipient(null);
         load();
-      } catch {
-        setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-      } finally {
-        setBusy(false);
       }
+      setBusy(false);
     },
     [amount, method, recipient, note, resolvedRecipient, load, closeDialog]
   );

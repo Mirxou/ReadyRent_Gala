@@ -21,6 +21,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { IdentityShield } from "@/shared/components/sovereign/identity-shield";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS_AR } from "@/lib/status-labels";
 import type {
@@ -55,6 +56,14 @@ const VERIF_STATUS: Record<string, { label: string; tone: string }> = {
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
+/** استجابة تقديم التوثيق — نتيجة الفحص الذكي (VLM) عند توفرها */
+interface SubmitResponse {
+  aiAnalysis?: {
+    verdict?: string;
+    findings?: string[];
+  };
+}
+
 /** قسم الهوية: التوثيق + التزكية المجتمعية + قائمة التصويت. */
 export function IdentityView({
   session,
@@ -80,11 +89,10 @@ export function IdentityView({
   const [withdrawing, setWithdrawing] = useState(false);
 
   const load = useCallback(() => {
-    fetch("/api/identity")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData(json);
+    apiGet<IdentityData>("/api/identity")
+      .then((r) => {
+        if (!r.ok) throw new Error(r.error);
+        setData(r.data);
         setError(null);
       })
       .catch(() => setError("تعذّر تحميل بيانات الهوية — حاول مجدداً"))
@@ -103,14 +111,12 @@ export function IdentityView({
     }
     setBusyId(memberId);
     try {
-      const res = await fetch("/api/identity", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "vouch", targetId: memberId }),
+      const r = await apiSend<unknown>("/api/identity", "POST", {
+        action: "vouch",
+        targetId: memberId,
       });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setFlash(json?.error ?? "تعذّرت التزكية");
+      if (!r.ok) {
+        setFlash(r.error);
         return;
       }
       setFlash("تمت التزكية بنجاح — ارتفعت درجة ثقة العضو");
@@ -125,8 +131,6 @@ export function IdentityView({
           : prev
       );
       onTrustChanged();
-    } catch {
-      setFlash("تعذّر الاتصال بالخادم");
     } finally {
       setBusyId(null);
       setTimeout(() => setFlash(null), 3000);
@@ -137,20 +141,17 @@ export function IdentityView({
   const vote = async (verificationId: string, decision: "approve" | "reject") => {
     setBusyVote(verificationId);
     try {
-      const res = await fetch("/api/identity", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "vote", verificationId, vote: decision }),
+      const r = await apiSend<unknown>("/api/identity", "POST", {
+        action: "vote",
+        verificationId,
+        vote: decision,
       });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setFlash(json?.error ?? "تعذّر التصويت");
+      if (!r.ok) {
+        setFlash(r.error);
         return;
       }
       setFlash("سُجّل صوتك السيادي");
       load();
-    } catch {
-      setFlash("تعذّر الاتصال بالخادم");
     } finally {
       setBusyVote(null);
       setTimeout(() => setFlash(null), 3000);
@@ -191,24 +192,18 @@ export function IdentityView({
     }
     setSubmitting(true);
     try {
-      const res = await fetch("/api/identity/submit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          photoDataUrl,
-          notes: notes.trim() || undefined,
-        }),
+      const r = await apiSend<SubmitResponse>("/api/identity/submit", "POST", {
+        photoDataUrl,
+        notes: notes.trim() || undefined,
       });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setSubmitError(json?.error ?? "تعذّر تقديم الطلب — حاول مجدداً");
+      if (!r.ok) {
+        setSubmitError(r.error);
         return;
       }
       // رسالة تتبع نتيجة الفحص الذكي (VLM) عند توفرها
-      const verdict = json?.aiAnalysis?.verdict;
-      const findings: string[] = Array.isArray(json?.aiAnalysis?.findings)
-        ? json.aiAnalysis.findings
-        : [];
+      const verdict = r.data?.aiAnalysis?.verdict;
+      const findingsRaw = r.data?.aiAnalysis?.findings;
+      const findings: string[] = Array.isArray(findingsRaw) ? findingsRaw : [];
       if (verdict === "pass") {
         setFlash(
           "اجتازت صورتك الفحص الذكي — دخلت قائمة التصويت المجتمعي مباشرة"
@@ -224,8 +219,6 @@ export function IdentityView({
       setNotes("");
       load();
       onTrustChanged();
-    } catch {
-      setSubmitError("تعذّر الاتصال بالخادم");
     } finally {
       setSubmitting(false);
       setTimeout(() => setFlash(null), 3000);
@@ -236,18 +229,15 @@ export function IdentityView({
   const withdrawVerification = async () => {
     setWithdrawing(true);
     try {
-      const res = await fetch("/api/identity/submit", { method: "DELETE" });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setError(json?.error ?? "تعذّر سحب الطلب");
+      const r = await apiSend<unknown>("/api/identity/submit", "DELETE");
+      if (!r.ok) {
+        setError(r.error);
         return;
       }
       setFlash("سُحب الطلب — يمكنك إعادة التقديم بصورة محسّنة الآن");
       setTimeout(() => setFlash(null), 4000);
       load();
       onTrustChanged();
-    } catch {
-      setError("تعذّر الاتصال بالخادم");
     } finally {
       setWithdrawing(false);
     }

@@ -4,28 +4,30 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, RefreshCw, Star, XCircle } from "lucide-react";
+import { apiGet, apiSend } from "@/lib/api-client";
+
+interface PendingReviewItem {
+  id: string;
+  reviewerName: string | null;
+  rating: number;
+  comment: string | null;
+  createdAt: string;
+  productName: string;
+}
 
 export function ReviewsModeration({ refreshKey }: { refreshKey: number }) {
-  const [pendingReviews, setPendingReviews] = useState<
-    { id: string; reviewerName: string | null; rating: number; comment: string | null; createdAt: string; productName: string }[]
-  >([]);
+  const [pendingReviews, setPendingReviews] = useState<PendingReviewItem[]>([]);
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviewBusyId, setReviewBusyId] = useState<string | null>(null);
   const [reviewsFlash, setReviewsFlash] = useState<string | null>(null);
 
   const loadPendingReviews = useCallback(() => {
-    fetch("/api/reviews?status=pending")
-      .then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setPendingReviews(payload.reviews ?? []);
-      })
-      .catch(() => {
-        setPendingReviews([]);
-      })
-      .finally(() => {
-        setReviewsLoading(false);
-      });
+    apiGet<{ reviews?: PendingReviewItem[] }>("/api/reviews?status=pending").then((r) => {
+      // فشل الجلب يُفرّغ الطابور كما كان — لا رسالة خطأ هنا
+      setPendingReviews(r.ok ? (r.data?.reviews ?? []) : []);
+    }).finally(() => {
+      setReviewsLoading(false);
+    });
   }, []);
 
   useEffect(() => {
@@ -35,21 +37,19 @@ export function ReviewsModeration({ refreshKey }: { refreshKey: number }) {
   const moderateReview = async (reviewId: string, action: "approve" | "reject") => {
     setReviewBusyId(reviewId);
     try {
-      const res = await fetch(`/api/reviews/${reviewId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "تعذّر تنفيذ الإجراء");
+      const res = await apiSend<unknown>(`/api/reviews/${reviewId}`, "PATCH", { action });
+      if (!res.ok) {
+        setReviewsFlash(res.error || "تعذّر تنفيذ الإجراء");
+        return;
+      }
       setPendingReviews((prev) => prev.filter((r) => r.id !== reviewId));
       setReviewsFlash(
         action === "approve"
           ? "اُعتمد التقييم — سيظهر على صفحة المنتج وأُعيد حساب المتوسط."
           : "رُفض التقييم — لن يظهر للعملاء."
       );
-    } catch (e) {
-      setReviewsFlash(e instanceof Error ? e.message : "تعذّر تنفيذ الإجراء");
+    } catch {
+      setReviewsFlash("تعذّر تنفيذ الإجراء");
     } finally {
       setReviewBusyId(null);
     }

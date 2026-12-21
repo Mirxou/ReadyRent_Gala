@@ -15,6 +15,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
+import { apiGet, apiSend } from "@/lib/api-client";
 
 // ═══════════════════════════════════════════════════════════════
 // الضمان الاجتماعي — منقول من donor (social/page.tsx) إلى نمط
@@ -98,34 +99,36 @@ export function SocialView() {
   const [flash, setFlash] = useState<string | null>(null);
 
   const loadFeed = useCallback(() => {
-    fetch("/api/social/feed")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setFeed(json);
-        setFeedError(null);
+    apiGet<FeedData>("/api/social/feed")
+      .then((r) => {
+        if (r.ok) {
+          setFeed(r.data);
+          setFeedError(null);
+        } else {
+          setFeedError("تعذّر تحميل نبض المجتمع — حاول مجدداً");
+        }
       })
-      .catch(() => setFeedError("تعذّر تحميل نبض المجتمع — حاول مجدداً"))
       .finally(() => setFeedLoading(false));
   }, []);
 
   const loadScore = useCallback(() => {
-    fetch("/api/social/score/me")
-      .then(async (res) => {
-        if (res.status === 401) {
+    apiGet<SocialScore>("/api/social/score/me")
+      .then((r) => {
+        if (!r.ok && r.status === 401) {
           // غير مسجّل — تلميح خافت بدل البطاقة
           setNeedsLogin(true);
           setScore(null);
           setScoreError(null);
           return;
         }
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setScore(json);
+        if (!r.ok) {
+          setScoreError("تعذّر تحميل نقاط الثقة — حاول مجدداً");
+          return;
+        }
+        setScore(r.data);
         setNeedsLogin(false);
         setScoreError(null);
       })
-      .catch(() => setScoreError("تعذّر تحميل نقاط الثقة — حاول مجدداً"))
       .finally(() => setScoreLoading(false));
   }, []);
 
@@ -142,25 +145,23 @@ export function SocialView() {
         setActionError("سجّل الدخول أولاً للمشاركة في الضمان الاجتماعي");
         return false;
       }
-      try {
-        const res = await fetch(
-          `/api/social/vouch/${encodeURIComponent(receiverId)}`,
-          { method: "POST" }
+      const r = await apiSend<unknown>(
+        `/api/social/vouch/${encodeURIComponent(receiverId)}`,
+        "POST"
+      );
+      if (!r.ok) {
+        setActionError(
+          r.error === "تعذّر الاتصال بالخادم"
+            ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة"
+            : r.error || "تعذّرت الشهادة — حاول مجدداً"
         );
-        const payload = await res.json().catch(() => null);
-        if (!res.ok) {
-          setActionError(payload?.error ?? "تعذّرت الشهادة — حاول مجدداً");
-          return false;
-        }
-        setFlash("تم التصويت لصالح المستخدم بنجاح");
-        setTargetId("");
-        loadFeed();
-        loadScore();
-        return true;
-      } catch {
-        setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
         return false;
       }
+      setFlash("تم التصويت لصالح المستخدم بنجاح");
+      setTargetId("");
+      loadFeed();
+      loadScore();
+      return true;
     },
     [feed, loadFeed, loadScore]
   );

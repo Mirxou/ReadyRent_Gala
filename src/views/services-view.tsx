@@ -36,6 +36,7 @@ import { Label } from "@/components/ui/label";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
 import type { GuideService } from "./types";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { formatDZD } from "@/lib/payments/dzd";
 import { todayISO } from "@/lib/date";
 
@@ -166,26 +167,28 @@ function ServiceBookingDialog({
     setSubmitting(true);
     setError(null);
     try {
-      const res = await fetch("/api/services/book", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const r = await apiSend<{ booking?: BookingReceipt; error?: string }>(
+        "/api/services/book",
+        "POST",
+        {
           serviceId: service.id,
           preferredDate,
           notes: notes.trim() || undefined,
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as {
-        booking?: BookingReceipt;
-        error?: string;
-      } | null;
-      if (!res.ok || !data?.booking) {
-        setError(data?.error ?? "تعذّر معالجة الحجز — حاول لاحقاً");
+        }
+      );
+      if (!r.ok) {
+        setError(
+          r.error === "تعذّر الاتصال بالخادم"
+            ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة"
+            : r.error || "تعذّر معالجة الحجز — حاول لاحقاً"
+        );
         return;
       }
-      setReceipt(data.booking);
-    } catch {
-      setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+      if (!r.data?.booking) {
+        setError(r.data?.error ?? "تعذّر معالجة الحجز — حاول لاحقاً");
+        return;
+      }
+      setReceipt(r.data.booking);
     } finally {
       setSubmitting(false);
     }
@@ -355,16 +358,24 @@ export function ServicesView() {
 
   const load = useCallback(() => {
     const qs = activeCat ? `?category=${encodeURIComponent(activeCat)}` : "";
-    fetch(`/api/services${qs}`)
-      .then(async (res) => {
-        const json = await res.json().catch(() => null);
-        if (!res.ok || !json) throw new Error(json?.error ?? "تعذّر تحميل الخدمات");
-        setData(json);
+    apiGet<ServicesData>(`/api/services${qs}`)
+      .then((r) => {
+        if (!r.ok) {
+          setError(
+            r.error === "تعذّر الاتصال بالخادم"
+              ? "تعذّر تحميل الخدمات — حاول مجدداً"
+              : r.error || "تعذّر تحميل الخدمات — حاول مجدداً"
+          );
+          return;
+        }
+        // استجابة 200 بلا جسم JSON — تعامَل كفشل تحميل كما في القديم
+        if (!r.data) {
+          setError("تعذّر تحميل الخدمات — حاول مجدداً");
+          return;
+        }
+        setData(r.data);
         setError(null);
       })
-      .catch((e) =>
-        setError(e instanceof Error && e.message ? e.message : "تعذّر تحميل الخدمات — حاول مجدداً")
-      )
       .finally(() => setLoading(false));
     // ملاحظة: لا setState متزامن (قاعدة set-state-in-effect) — الهيكل
     // يبقى معروضاً عند تغيير الفئة حتى تصل النتائج الجديدة

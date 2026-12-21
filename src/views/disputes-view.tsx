@@ -43,6 +43,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
 import { isStaff } from "@/lib/roles";
+import { apiGet, apiSend } from "@/lib/api-client";
 import type { DisputeItem, LedgerCase, BookingItem } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
 import { ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
@@ -216,17 +217,14 @@ function DisputeDetailDialog({
   const loadDetail = useCallback(() => {
     // ملاحظة: لا setState متزامن هنا (قاعدة set-state-in-effect) —
     // المؤشر يبدأ true من useState؛ الخطأ يُمسح عند النجاح في .then
-    fetch(`/api/disputes/${disputeId}`)
-      .then(async (res) => {
-        const json = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setDetail(json?.dispute ?? null);
+    apiGet<{ dispute?: DisputeDetail | null }>(`/api/disputes/${disputeId}`).then((r) => {
+      if (r.ok) {
+        setDetail(r.data?.dispute ?? null);
         setError(null);
-      })
-      .catch((e) =>
-        setError(e instanceof Error ? e.message : "تعذّر تحميل ملف النزاع")
-      )
-      .finally(() => setLoading(false));
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => setLoading(false));
   }, [disputeId]);
 
   useEffect(() => {
@@ -246,22 +244,13 @@ function DisputeDetailDialog({
   ) => {
     setActionError(null);
     setOkMsg(null);
-    try {
-      const res = await fetch(`/api/disputes/${disputeId}${path}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setActionError(json?.error ?? "تعذّر تنفيذ الإجراء — حاول مجدداً");
-        return;
-      }
-      onDone();
-      refreshAll();
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم");
+    const r = await apiSend(`/api/disputes/${disputeId}${path}`, "POST", payload);
+    if (!r.ok) {
+      setActionError(r.error);
+      return;
     }
+    onDone();
+    refreshAll();
   };
 
   const canResolve =
@@ -528,15 +517,14 @@ export function DisputesView({
   const [okMsg, setOkMsg] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/disputes")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData(json);
+    apiGet<JusticeData>("/api/disputes").then((r) => {
+      if (r.ok) {
+        setData(r.data);
         setError(null);
-      })
-      .catch(() => setError("تعذّر تحميل ملفات العدالة — حاول مجدداً"))
-      .finally(() => setLoading(false));
+      } else {
+        setError(r.error);
+      }
+    }).finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
@@ -546,12 +534,10 @@ export function DisputesView({
   // حجوزات المستخدم (لاختيار الحجز المتنازع عليه) — تُجلب فقط عند وجود جلسة
   useEffect(() => {
     if (!session) return;
-    fetch("/api/bookings")
-      .then(async (res) => {
-        const json = await res.json();
-        if (res.ok && Array.isArray(json.bookings)) setBookings(json.bookings);
-      })
-      .catch(() => {});
+    apiGet<{ bookings?: BookingItem[] }>("/api/bookings").then((r) => {
+      const list = r.ok ? r.data?.bookings : undefined;
+      if (Array.isArray(list)) setBookings(list);
+    });
   }, [session, refreshKey]);
 
   const eligibleBookings = (
@@ -567,33 +553,27 @@ export function DisputesView({
       return;
     }
     setSubmitting(true);
-    try {
-      const res = await fetch("/api/disputes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          bookingId: formBooking,
-          title: formTitle,
-          description: formDesc,
-          claimType: formType,
-        }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setFormError(json?.error ?? "تعذّر فتح النزاع — حاول مجدداً");
-        return;
+    const r = await apiSend<{ dispute?: { title?: string | null } | null }>(
+      "/api/disputes",
+      "POST",
+      {
+        bookingId: formBooking,
+        title: formTitle,
+        description: formDesc,
+        claimType: formType,
       }
-      setOkMsg(`تم فتح ملف النزاع «${json.dispute?.title ?? formTitle}» بنجاح`);
+    );
+    if (!r.ok) {
+      setFormError(r.error);
+    } else {
+      setOkMsg(`تم فتح ملف النزاع «${r.data?.dispute?.title ?? formTitle}» بنجاح`);
       setFormBooking("");
       setFormTitle("");
       setFormDesc("");
       load();
       onDisputeCreated();
-    } catch {
-      setFormError("تعذّر الاتصال بالخادم");
-    } finally {
-      setSubmitting(false);
     }
+    setSubmitting(false);
   };
 
   return (
