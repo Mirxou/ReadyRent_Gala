@@ -6,12 +6,23 @@
 import { Resend } from "resend";
 import { logger } from "@/lib/logger";
 
-const resend = process.env.RESEND_API_KEY
-  ? new Resend(process.env.RESEND_API_KEY)
-  : null;
+// العميل كسول (نمط chargily المرجعي): لا قراءة env ولا بناء عميل عند
+// الاستيراد — أول استدعاء إرسال هو من يبنيه مرة واحدة لكل عملية.
+let _resend: Resend | null = null;
+let warned = false;
 
-if (!resend) {
-  logger.warn('email', 'RESEND_API_KEY not set — emails will be logged but not sent.');
+function getResendClient(): Resend | null {
+  if (_resend) return _resend;
+  const key = process.env.RESEND_API_KEY;
+  if (!key) {
+    if (!warned) {
+      logger.warn('email', 'RESEND_API_KEY not set — emails will be logged but not sent.');
+      warned = true;
+    }
+    return null;
+  }
+  _resend = new Resend(key);
+  return _resend;
 }
 
 export async function sendEmail({
@@ -25,6 +36,7 @@ export async function sendEmail({
   html: string;
   from?: string;
 }): Promise<EmailSendResult> {
+  const resend = getResendClient();
   if (!resend) {
     logger.warn('email', `RESEND_API_KEY not set — email not sent: ${subject} → ${to}`);
     return { ok: false, reason: 'not_configured' };
