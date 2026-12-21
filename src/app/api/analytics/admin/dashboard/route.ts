@@ -19,7 +19,6 @@ export async function GET(req: NextRequest) {
     if (!gate.ok) {
       return gate.response;
     }
-    const user = gate.user;
 
     const now = new Date();
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);

@@ -25,7 +25,6 @@ export async function GET(req: NextRequest) {
     if (!gate.ok) {
       return gate.response;
     }
-    const user = gate.user;
 
     const { searchParams } = new URL(req.url);
     const metric = searchParams.get("metric") || "revenue";

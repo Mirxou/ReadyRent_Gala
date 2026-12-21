@@ -11,13 +11,16 @@ import {
   MessageSquare,
   History,
   Paperclip,
-  Send,
   User,
   Store,
   Flag,
   BadgeCheck,
   Download,
 } from "lucide-react";
+import { ReplyComposer } from "./disputes/reply-composer";
+import { EvidenceAttach } from "./disputes/evidence-attach";
+import { AdminResolution } from "./disputes/admin-resolution";
+import { AppealForm } from "./disputes/appeal-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -106,7 +109,6 @@ interface EvidencePayload {
   note: string | null;
 }
 
-const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
 const RESOLVABLE_STATUSES = ["filed", "under_review", "mediation", "appealed"];
 const APPEALABLE_STATUSES = ["resolved", "closed"];
 
@@ -210,24 +212,6 @@ function DisputeDetailDialog({
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  // الرد
-  const [reply, setReply] = useState("");
-  const [replying, setReplying] = useState(false);
-
-  // إرفاق دليل
-  const [evFile, setEvFile] = useState<File | null>(null);
-  const [evNote, setEvNote] = useState("");
-  const [uploading, setUploading] = useState(false);
-
-  // الفصل (إدارة)
-  const [resolution, setResolution] = useState("approved");
-  const [resolveNote, setResolveNote] = useState("");
-  const [resolving, setResolving] = useState(false);
-
-  // الطعن (صاحب النزاع)
-  const [appealReason, setAppealReason] = useState("");
-  const [appealDesc, setAppealDesc] = useState("");
-  const [appealing, setAppealing] = useState(false);
 
   const loadDetail = useCallback(() => {
     // ملاحظة: لا setState متزامن هنا (قاعدة set-state-in-effect) —
@@ -278,93 +262,6 @@ function DisputeDetailDialog({
     } catch {
       setActionError("تعذّر الاتصال بالخادم");
     }
-  };
-
-  const sendReply = async () => {
-    const content = reply.trim();
-    if (!content) {
-      setActionError("محتوى الرسالة مطلوب");
-      return;
-    }
-    setReplying(true);
-    await post("/messages", { content }, () => {
-      setReply("");
-      setOkMsg("أُرسلت رسالتك إلى ملف النزاع");
-    });
-    setReplying(false);
-  };
-
-  const uploadEvidence = async () => {
-    if (!evFile) {
-      setActionError("اختر ملف الدليل أولاً");
-      return;
-    }
-    if (evFile.size > MAX_EVIDENCE_BYTES) {
-      setActionError("حجم الدليل يتجاوز 5 ميجابايت");
-      return;
-    }
-    setUploading(true);
-    try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = () => reject(new Error("read"));
-        reader.readAsDataURL(evFile);
-      });
-      await post(
-        "/evidence",
-        {
-          fileName: evFile.name,
-          dataUrl,
-          note: evNote.trim() || undefined,
-        },
-        () => {
-          setEvFile(null);
-          setEvNote("");
-          setOkMsg("أُرفق الدليل بملف النزاع");
-        }
-      );
-    } catch {
-      setActionError("تعذّرت قراءة الملف — حاول مجدداً");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const doResolve = async () => {
-    setResolving(true);
-    await post(
-      "/resolve",
-      { resolution, note: resolveNote.trim() || undefined },
-      () => {
-        setResolveNote("");
-        setOkMsg(
-          resolution === "approved"
-            ? "تم الفصل في النزاع — ادعاء المستأجر مقبول"
-            : "تم الفصل في النزاع — الادعاء مرفوض"
-        );
-      }
-    );
-    setResolving(false);
-  };
-
-  const doAppeal = async () => {
-    const reason = appealReason.trim();
-    if (!reason) {
-      setActionError("سبب الطعن مطلوب");
-      return;
-    }
-    setAppealing(true);
-    await post(
-      "/appeal",
-      { reason, description: appealDesc.trim() || undefined },
-      () => {
-        setAppealReason("");
-        setAppealDesc("");
-        setOkMsg("قُدّم طعنك — عاد ملف النزاع للمراجعة بحالة «استئناف»");
-      }
-    );
-    setAppealing(false);
   };
 
   const canResolve =
@@ -555,135 +452,19 @@ function DisputeDetailDialog({
               </div>
 
               {/* ── الرد ── */}
-              <div className="space-y-2">
-                <Label
-                  htmlFor={`reply-${detail.id}`}
-                  className="text-[11px] font-black text-white/60"
-                >
-                  الرد على ملف النزاع
-                </Label>
-                <Textarea
-                  id={`reply-${detail.id}`}
-                  rows={2}
-                  value={reply}
-                  onChange={(e) => setReply(e.target.value)}
-                  maxLength={2000}
-                  placeholder="اكتب ردك أو توضيحك لوسيط العدالة..."
-                  className="rounded-2xl border-white/10 bg-white/5 text-right text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                />
-                <SovereignButton
-                  variant="primary"
-                  size="sm"
-                  onClick={sendReply}
-                  disabled={replying || !reply.trim()}
-                  isLoading={replying}
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  إرسال الرد
-                </SovereignButton>
-              </div>
+              <ReplyComposer post={post} detailId={detail.id} onOk={setOkMsg} onError={setActionError} />
 
               {/* ── إرفاق دليل ── */}
-              <div className="space-y-2 rounded-2xl border border-dashed border-white/15 p-4">
-                <Label className="flex items-center gap-1.5 text-[11px] font-black text-white/60">
-                  <Paperclip className="h-3 w-3 text-sovereign-gold" />
-                  إرفاق دليل (صورة أو فيديو MP4 — 5 ميجابايت كحد أقصى)
-                </Label>
-                <Input
-                  type="file"
-                  accept="image/*,video/mp4"
-                  aria-label="اختيار ملف الدليل"
-                  onChange={(e) => setEvFile(e.target.files?.[0] ?? null)}
-                  className="h-11 rounded-2xl border-white/10 bg-white/5 text-xs text-white/70 file:ms-3 file:rounded-full file:border-0 file:bg-sovereign-gold/15 file:px-3 file:py-1 file:text-[10px] file:font-bold file:text-sovereign-gold"
-                />
-                <Input
-                  value={evNote}
-                  onChange={(e) => setEvNote(e.target.value)}
-                  maxLength={500}
-                  placeholder="ملاحظة على الدليل (اختياري)"
-                  className="h-11 rounded-2xl border-white/10 bg-white/5 text-right text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                />
-                <SovereignButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={uploadEvidence}
-                  disabled={uploading || !evFile}
-                  isLoading={uploading}
-                >
-                  <Paperclip className="h-3.5 w-3.5" />
-                  إرفاق الدليل بالملف
-                </SovereignButton>
-              </div>
+              <EvidenceAttach post={post} onOk={setOkMsg} onError={setActionError} />
 
               {/* ── الفصل (إدارة العدالة) ── */}
               {canResolve && (
-                <div className="space-y-3 rounded-2xl border border-sovereign-gold/30 bg-sovereign-gold/5 p-4">
-                  <h4 className="flex items-center gap-2 text-xs font-black text-sovereign-gold">
-                    <Gavel className="h-4 w-4" />
-                    الفصل في النزاع — صلاحية الإدارة
-                  </h4>
-                  <Select value={resolution} onValueChange={setResolution} dir="rtl">
-                    <SelectTrigger className="h-11 w-full rounded-2xl border-white/10 bg-white/5 text-right text-xs text-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent dir="rtl">
-                      <SelectItem value="approved">قبول ادعاء المستأجر</SelectItem>
-                      <SelectItem value="rejected">رفض الادعاء</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <Input
-                    value={resolveNote}
-                    onChange={(e) => setResolveNote(e.target.value)}
-                    maxLength={500}
-                    placeholder="سبب الفصل (اختياري — يظهر للطرفين)"
-                    className="h-11 rounded-2xl border-white/10 bg-white/5 text-right text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                  />
-                  <SovereignButton
-                    variant="primary"
-                    size="sm"
-                    onClick={doResolve}
-                    disabled={resolving}
-                    isLoading={resolving}
-                  >
-                    <Gavel className="h-3.5 w-3.5" />
-                    إصدار الحكم
-                  </SovereignButton>
-                </div>
+                <AdminResolution post={post} onOk={setOkMsg} />
               )}
 
               {/* ── الطعن (صاحب النزاع على ملف محلول/مغلق) ── */}
               {canAppeal && (
-                <div className="space-y-3 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4">
-                  <h4 className="flex items-center gap-2 text-xs font-black text-amber-300">
-                    <Flag className="h-4 w-4" />
-                    تقديم طعن على الحكم — حق صاحب النزاع
-                  </h4>
-                  <Input
-                    value={appealReason}
-                    onChange={(e) => setAppealReason(e.target.value)}
-                    maxLength={500}
-                    placeholder="سبب الطعن (مطلوب)"
-                    className="h-11 rounded-2xl border-white/10 bg-white/5 text-right text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                  />
-                  <Textarea
-                    value={appealDesc}
-                    onChange={(e) => setAppealDesc(e.target.value)}
-                    rows={2}
-                    maxLength={2000}
-                    placeholder="تفاصيل إضافية داعمة للطعن (اختياري)"
-                    className="rounded-2xl border-white/10 bg-white/5 text-right text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
-                  />
-                  <SovereignButton
-                    variant="secondary"
-                    size="sm"
-                    onClick={doAppeal}
-                    disabled={appealing || !appealReason.trim()}
-                    isLoading={appealing}
-                  >
-                    <Flag className="h-3.5 w-3.5" />
-                    تقديم الطعن
-                  </SovereignButton>
-                </div>
+                <AppealForm post={post} onOk={setOkMsg} onError={setActionError} />
               )}
             </>
           ) : null}

@@ -22,7 +22,6 @@ export async function GET(req: NextRequest) {
     if (!gate.ok) {
       return gate.response;
     }
-    const user = gate.user;
 
     const { searchParams } = new URL(req.url);
     const days = Math.min(
