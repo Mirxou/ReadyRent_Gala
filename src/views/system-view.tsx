@@ -361,7 +361,9 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
   const [payoutsPending, setPayoutsPending] = useState({ count: 0, amount: 0 });
   const [logs, setLogs] = useState<AdminLogRow[]>([]);
   const [bookings, setBookings] = useState<AdminBookingRow[]>([]);
-  const [adminLoading, setAdminLoading] = useState(true);
+  const [pulseLoading, setPulseLoading] = useState(true);
+  const [usersLoading, setUsersLoading] = useState(true);
+  const [payoutsLoading, setPayoutsLoading] = useState(true);
   const [adminError, setAdminError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -376,6 +378,9 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
 
   const isAdmin = me?.role === "admin";
   const allowed = isStaff(me?.role);
+  // بوابة التحميل الأولى: الأقسام تظهر حين يكتمل الجلب الأول لكل نطاق؛
+  // إعادة الجلب اللاحقة لنطاق واحد تحدث البيانات في مكانها بلا وميض.
+  const allFirstLoadDone = !pulseLoading && !usersLoading && !payoutsLoading;
 
   // ── قراءة دور الجلسة (البوابة) ──
   useEffect(() => {
@@ -400,52 +405,36 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
     return () => clearTimeout(t);
   }, [queryInput]);
 
-  // ── جلب بيانات الإدارة — فقط حين يسمح الدور ──
-  useEffect(() => {
-    if (me === undefined || me === null) return;
-    if (!isStaff(me.role)) return;
+  // ── جلب بيانات الإدارة — آثار لكل نطاق بدل حزمة واحدة: تحديث مستخدم
+  // لا يعيد جلب المدفوعات/السجلات/الحجوزات العاطلة، والعكس. الحدود غير
+  // متزامنة أولاً (قاعدة set-state-in-effect) في كل أثر. ──
+  const pulseUrlDeps = [me, refreshKey] as const;
+  const usersUrlDeps = [me, refreshKey, usersVersion, debouncedQuery, roleFilter] as const;
+  const payoutsUrlDeps = [me, refreshKey, payoutsVersion] as const;
 
+  // (أ) نبض النظام المشترك: إحصائيات + سجلات + حجوزات (قراءة فقط)
+  useEffect(() => {
+    if (pulseUrlDeps[0] === undefined || pulseUrlDeps[0] === null) return;
+    if (!isStaff(pulseUrlDeps[0].role)) return;
     let alive = true;
-    // حدود غير متزامن أولاً (قاعدة set-state-in-effect): setState بعده
-    // يعمل في microtask لا في المسار المتزامن للأثر
     const run = async () => {
       await Promise.resolve();
       if (!alive) return;
-      setAdminLoading(true);
-      const q = debouncedQuery.trim();
-      const usersUrl = `/api/admin/users?q=${encodeURIComponent(q)}${
-        roleFilter !== "all" ? `&role=${roleFilter}` : ""
-      }`;
-
+      setPulseLoading(true);
       Promise.all([
         apiGet<{ stats?: AdminBookingStats }>("/api/admin/bookings/stats"),
-        apiGet<{ users?: AdminUserRow[]; total?: number }>(usersUrl),
-        apiGet<{
-          requests?: AdminPayoutRow[];
-          pendingCount?: number;
-          pendingAmount?: number;
-        }>("/api/admin/payout-requests"),
         apiGet<{ logs?: AdminLogRow[] }>("/api/admin/activity-logs"),
         apiGet<{ bookings?: AdminBookingRow[] }>("/api/admin/bookings"),
       ])
-        .then(([s, u, p, l, b]) => {
+        .then(([s, l, b]) => {
           if (!alive) return;
-          if (!s.ok || !u.ok || !p.ok || !l.ok || !b.ok) {
-            // أقسى استجابة فاشلة تحمل رسالة الخادم — كما في النمط القديم
-            const worst = [s, u, p, l, b].find((r) => !r.ok)!;
+          if (!s.ok || !l.ok || !b.ok) {
+            const worst = [s, l, b].find((r) => !r.ok)!;
             throw new Error(worst.ok ? "تعذّر تحميل نبض النظام" : worst.error);
           }
           setStats(s.data.stats ?? null);
-          setUsers(u.data.users ?? []);
-          setUsersTotal(u.data.total ?? 0);
-          setPayouts(p.data.requests ?? []);
-          setPayoutsPending({
-            count: p.data.pendingCount ?? 0,
-            amount: p.data.pendingAmount ?? 0,
-          });
           setLogs(l.data.logs ?? []);
           setBookings(b.data.bookings ?? []);
-          setAdminError(null);
         })
         .catch((e) => {
           if (alive)
@@ -454,14 +443,92 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
             );
         })
         .finally(() => {
-          if (alive) setAdminLoading(false);
+          if (alive) setPulseLoading(false);
         });
     };
     void run();
     return () => {
       alive = false;
     };
-  }, [me, refreshKey, usersVersion, payoutsVersion, debouncedQuery, roleFilter]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, pulseUrlDeps);
+
+  // (ب) المستخدمون — مفاتيحه: النسخة + البحث + المرشّح فقط
+  useEffect(() => {
+    if (usersUrlDeps[0] === undefined || usersUrlDeps[0] === null) return;
+    if (!isStaff(usersUrlDeps[0].role)) return;
+    let alive = true;
+    const run = async () => {
+      await Promise.resolve();
+      if (!alive) return;
+      setUsersLoading(true);
+      const q = debouncedQuery.trim();
+      const usersUrl = `/api/admin/users?q=${encodeURIComponent(q)}${
+        roleFilter !== "all" ? `&role=${roleFilter}` : ""
+      }`;
+      apiGet<{ users?: AdminUserRow[]; total?: number }>(usersUrl)
+        .then((u) => {
+          if (!alive) return;
+          if (!u.ok) throw new Error(u.error);
+          setUsers(u.data.users ?? []);
+          setUsersTotal(u.data.total ?? 0);
+        })
+        .catch((e) => {
+          if (alive)
+            setAdminError(
+              e instanceof Error && e.message ? e.message : "تعذّر تحميل المستخدمين — حاول مجدداً"
+            );
+        })
+        .finally(() => {
+          if (alive) setUsersLoading(false);
+        });
+    };
+    void run();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, usersUrlDeps);
+
+  // (ج) طلبات السحب — مفتاحها نسخة المدفوعات فقط
+  useEffect(() => {
+    if (payoutsUrlDeps[0] === undefined || payoutsUrlDeps[0] === null) return;
+    if (!isStaff(payoutsUrlDeps[0].role)) return;
+    let alive = true;
+    const run = async () => {
+      await Promise.resolve();
+      if (!alive) return;
+      setPayoutsLoading(true);
+      apiGet<{
+        requests?: AdminPayoutRow[];
+        pendingCount?: number;
+        pendingAmount?: number;
+      }>("/api/admin/payout-requests")
+        .then((p) => {
+          if (!alive) return;
+          if (!p.ok) throw new Error(p.error);
+          setPayouts(p.data.requests ?? []);
+          setPayoutsPending({
+            count: p.data.pendingCount ?? 0,
+            amount: p.data.pendingAmount ?? 0,
+          });
+        })
+        .catch((e) => {
+          if (alive)
+            setAdminError(
+              e instanceof Error && e.message ? e.message : "تعذّر تحميل طلبات السحب — حاول مجدداً"
+            );
+        })
+        .finally(() => {
+          if (alive) setPayoutsLoading(false);
+        });
+    };
+    void run();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, payoutsUrlDeps);
 
   // ── تأكيدات عابرة تختفي بعد 4 ثوانٍ ──
   useEffect(() => {
@@ -604,14 +671,14 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
         </div>
       )}
 
-      {adminLoading && (
+      {!allFirstLoadDone && (
         <div className="space-y-5">
           <Skeleton className="h-28 rounded-[28px] bg-white/5" />
           <Skeleton className="h-64 rounded-[32px] bg-white/5" />
         </div>
       )}
 
-      {!adminLoading && stats && (
+      {!allFirstLoadDone && stats && (
         <>
           {/* بطاقات إحصاء الحجوزات */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -651,7 +718,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
       )}
 
       {/* لوحات الإدارة — العرض في views/admin/، التنسيق هنا */}
-      {!adminLoading && (
+      {!allFirstLoadDone && (
         <UsersPanel
           users={users}
           usersTotal={usersTotal}
@@ -666,7 +733,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
         />
       )}
 
-      {!adminLoading && (
+      {!allFirstLoadDone && (
         <PayoutsPanel
           payouts={payouts}
           payoutsPending={payoutsPending}
@@ -681,11 +748,11 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
       )}
 
       {/* طابور توثيق الكيانات التجارية (KYB) — المراجعة البشرية هي القرار النهائي */}
-      {!adminLoading && <KybAdminQueue refreshKey={refreshKey} />}
+      {!allFirstLoadDone && <KybAdminQueue refreshKey={refreshKey} />}
 
-      {!adminLoading && <LogsPanel logs={logs} />}
+      {!allFirstLoadDone && <LogsPanel logs={logs} />}
 
-      {!adminLoading && <BookingsPanel bookings={bookings} />}
+      {!allFirstLoadDone && <BookingsPanel bookings={bookings} />}
 
       {/* التحليلات والإيرادات — جسر 7-c (مدير/طاقم فقط) */}
       <AnalyticsPanel refreshKey={refreshKey} />
