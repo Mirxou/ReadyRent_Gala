@@ -50,3 +50,15 @@ Never put the resource id in the body when a path segment could carry it.
 `.catch((e) => logger.error(...))`. لا يُضعف فشل الإشعار التسوية المالية أبداً،
 ولا يُحتجز داخل `db.$transaction` (احتجازه يفسد الأثر المالي عند فشله).
 الإشعارات داخل المعاملات مسموحة فقط إذا كانت بيانات النتيجة غير متاحة بعد الالتزام.
+
+## Component homes (placement rule)
+
+Two component homes with a fixed split — new components follow it:
+1. `src/components/ui/` — shadcn/ui primitives only (CLI-pinned path; regenerated/updated by the shadcn CLI — never hand-place app components there).
+2. `src/shared/components/sovereign/` — app-branded composites (SovereignButton, GlassPanel, SovereignRadar…) built on top of the primitives.
+
+Rule of thumb: generic, theme-less building block → ui primitive; branded, domain-voiced composition → sovereign composite. Strays (admin-owned panels) live beside their domain (views/admin/) not in either home.
+
+## View decomposition policy (opportunistic)
+
+One tab subsystem = one parent view file + private `views/<name>/` subfolder for extracted sections (contracts, disputes, vendor, admin, product-dialog pattern). Views are decomposed opportunistically — the next time a large view is touched for other reasons, extract its distinct sections; do NOT batch-refactor untouched views. Current largest files (product-dialog, system-view, bookings-view, disputes-view, wallet-view) are the extraction candidates as they get touched.
