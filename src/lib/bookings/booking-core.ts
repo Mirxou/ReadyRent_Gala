@@ -243,13 +243,13 @@ async function chargeBookingFromWalletInner(
   const totalDue = charge + renterFeeShare;
 
   try {
-        // تسمية الدورة تُحسب قبل المعاملة (تُستعمل داخلها وخارجها في الإشعار)
+    // تسمية الدورة تُحسب قبل المعاملة (تُستعمل داخلها وخارجها في الإشعار)
     const cycleLabel =
       booking.recurrence !== "none"
         ? ` — دورة كراء متكرر (${booking.recurrence === "weekly" ? "أسبوعية" : "شهرية"})`
         : "";
 
-await db.$transaction(async (tx) => {
+    await db.$transaction(async (tx) => {
       // SEC-RACE (P0-2): استحواذ ذرّي على الحجز — نمط webhook/settle.ts نفسه.
       // الطلب الأول يربح الشرط (pending/none) وينفّذ الآثار المالية،
       // والطلبات المتزامنة (نفس المستأجر، سباق كامل HTTP) تكتشف count=0
@@ -743,78 +743,78 @@ export async function cancelBookingCore(
   let result: { refundAmount: number; depositHeld: number };
   try {
     result = await db.$transaction(async (tx) => {
-    // SEC-RACE (P0-2): استحواذ ذرّي — عند وجود ضمان محتجز يتطلب الاستحواذ
-    // escrow=held أيضاً: إن سبقنا تحرير الضمان (release) أو الاسترداد الإداري
-    // في سباق متزامن فسيتخطى الإلغاء بلا استرداد مزدوج.
-    const claimed = await tx.booking.updateMany({
-      where: {
-        id: bookingId,
-        status: { in: ["pending", "confirmed", "active"] },
-        ...(escrowWasHeld ? { escrowStatus: "held" } : {}),
-      },
-      data: {
-        status: "cancelled",
-        ...(escrowWasHeld ? { escrowStatus: "refunded" } : {}),
-      },
-    });
-    if (claimed.count === 0) {
-      throw new Error("BOOKING_ALREADY_SETTLED");
-    }
-
-    await tx.contract.updateMany({
-      where: { bookingId, status: { in: ["draft", "signed"] } },
-      data: { status: "expired" },
-    });
-
-    if (escrowWasHeld && payment) {
-      await tx.payment.update({
-        where: { id: payment.id },
-        data: { escrowStatus: "refunded", status: "refunded" },
-      });
-      await tx.transaction.create({
+      // SEC-RACE (P0-2): استحواذ ذرّي — عند وجود ضمان محتجز يتطلب الاستحواذ
+      // escrow=held أيضاً: إن سبقنا تحرير الضمان (release) أو الاسترداد الإداري
+      // في سباق متزامن فسيتخطى الإلغاء بلا استرداد مزدوج.
+      const claimed = await tx.booking.updateMany({
+        where: {
+          id: bookingId,
+          status: { in: ["pending", "confirmed", "active"] },
+          ...(escrowWasHeld ? { escrowStatus: "held" } : {}),
+        },
         data: {
-          userId: booking.userId!,
-          type: "ESCROW_REFUNDED",
-          amount: payment.amount,
-          referenceId: booking.id,
-          note: `استرداد ضمان حجز "${productName}" — إلغاء (القانون 18-05 مادة 22)`,
+          status: "cancelled",
+          ...(escrowWasHeld ? { escrowStatus: "refunded" } : {}),
         },
       });
-      // سجل الاسترداد — تم فعلياً عبر المحفظة (wallet_credit فوري مكتمل)
-      await tx.refundRecord.create({
-        data: {
-          bookingId: booking.id,
-          paymentId: payment.id,
-          userId: booking.userId!,
-          amount: refundAmount,
-          reason: "cancelled",
-          status: "completed",
-          transferMethod: "wallet_credit",
-          completedAt: new Date(),
-          refundDeadline: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
-          processedBy: userId,
-          notes: `إلغاء — سياسة ${policy.refundPercent}% على الكراء + وديعة كاملة${cancelReason ? ` | السبب: ${cancelReason}` : ""}`,
-        },
-      });
-    }
+      if (claimed.count === 0) {
+        throw new Error("BOOKING_ALREADY_SETTLED");
+      }
 
-    if (refundAmount > 0 && booking.userId) {
-      await tx.user.update({
-        where: { id: booking.userId },
-        data: { walletBalance: { increment: refundAmount } },
+      await tx.contract.updateMany({
+        where: { bookingId, status: { in: ["draft", "signed"] } },
+        data: { status: "expired" },
       });
-      await tx.transaction.create({
-        data: {
-          userId: booking.userId,
-          type: "INCOME",
-          amount: refundAmount,
-          referenceId: booking.id,
-          note: `استرداد إلغاء حجز "${productName}" — كراء ${policy.refundPercent}% + الوديعة`,
-        },
-      });
-    }
 
-    return { refundAmount, depositHeld };
+      if (escrowWasHeld && payment) {
+        await tx.payment.update({
+          where: { id: payment.id },
+          data: { escrowStatus: "refunded", status: "refunded" },
+        });
+        await tx.transaction.create({
+          data: {
+            userId: booking.userId!,
+            type: "ESCROW_REFUNDED",
+            amount: payment.amount,
+            referenceId: booking.id,
+            note: `استرداد ضمان حجز "${productName}" — إلغاء (القانون 18-05 مادة 22)`,
+          },
+        });
+        // سجل الاسترداد — تم فعلياً عبر المحفظة (wallet_credit فوري مكتمل)
+        await tx.refundRecord.create({
+          data: {
+            bookingId: booking.id,
+            paymentId: payment.id,
+            userId: booking.userId!,
+            amount: refundAmount,
+            reason: "cancelled",
+            status: "completed",
+            transferMethod: "wallet_credit",
+            completedAt: new Date(),
+            refundDeadline: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
+            processedBy: userId,
+            notes: `إلغاء — سياسة ${policy.refundPercent}% على الكراء + وديعة كاملة${cancelReason ? ` | السبب: ${cancelReason}` : ""}`,
+          },
+        });
+      }
+
+      if (refundAmount > 0 && booking.userId) {
+        await tx.user.update({
+          where: { id: booking.userId },
+          data: { walletBalance: { increment: refundAmount } },
+        });
+        await tx.transaction.create({
+          data: {
+            userId: booking.userId,
+            type: "INCOME",
+            amount: refundAmount,
+            referenceId: booking.id,
+            note: `استرداد إلغاء حجز "${productName}" — كراء ${policy.refundPercent}% + الوديعة`,
+          },
+        });
+      }
+
+      return { refundAmount, depositHeld };
     }, TX_BUDGET);
 
     // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
@@ -932,94 +932,94 @@ export async function releaseEscrowCore(
   };
   try {
     result = await db.$transaction(async (tx) => {
-    // SEC-RACE (P0-2): استحواذ ذرّي — نمط webhook/settle.ts نفسه.
-    // الطلب الأول يربح الشرط (held + confirmed/active) وينفّذ كل الآثار
-    // المالية (وديعة المستأجر + دفعة البائع + العمولة)، والطلبات الخمسة
-    // المتزامنة تكتشف count=0 وتنسحب — لا وديعة مضاعفة ولا payout مكرر.
-    const claimed = await tx.booking.updateMany({
-      where: {
-        id: bookingId,
-        escrowStatus: "held",
-        status: { in: ["confirmed", "active"] },
-      },
-      data: { escrowStatus: "released", status: "completed" },
-    });
-    if (claimed.count === 0) {
-      throw new Error("ESCROW_ALREADY_SETTLED");
-    }
-    const updatedBooking = await tx.booking.findUniqueOrThrow({
-      where: { id: bookingId },
-    });
-
-    await tx.payment.update({
-      where: { id: payment.id },
-      data: { escrowStatus: "released", status: "released" },
-    });
-
-    await tx.transaction.create({
-      data: {
-        userId: booking.userId!,
-        type: "ESCROW_RELEASED",
-        amount: booking.totalPrice,
-        referenceId: booking.id,
-        note: "تحرير الضمان — وصل استلام مسجل (مادة 17 من القانون 18-05)",
-      },
-    });
-
-    if (contract) {
-      const hash =
-        contract.contractHash ??
-        (contract.terms
-          ? computeContractHash(contract.terms, booking.id)
-          : null);
-      await tx.contract.update({
-        where: { id: contract.id },
-        data: { status: "finalized", isFinalized: true, contractHash: hash },
+      // SEC-RACE (P0-2): استحواذ ذرّي — نمط webhook/settle.ts نفسه.
+      // الطلب الأول يربح الشرط (held + confirmed/active) وينفّذ كل الآثار
+      // المالية (وديعة المستأجر + دفعة البائع + العمولة)، والطلبات الخمسة
+      // المتزامنة تكتشف count=0 وتنسحب — لا وديعة مضاعفة ولا payout مكرر.
+      const claimed = await tx.booking.updateMany({
+        where: {
+          id: bookingId,
+          escrowStatus: "held",
+          status: { in: ["confirmed", "active"] },
+        },
+        data: { escrowStatus: "released", status: "completed" },
       });
-    }
-
-    // استرداد الوديعة إلى محفظة المستأجر (إصلاح مسك الدفاتر القديم)
-    if (depositHeld > 0) {
-      await tx.user.update({
-        where: { id: booking.userId! },
-        data: { walletBalance: { increment: depositHeld } },
+      if (claimed.count === 0) {
+        throw new Error("ESCROW_ALREADY_SETTLED");
+      }
+      const updatedBooking = await tx.booking.findUniqueOrThrow({
+        where: { id: bookingId },
       });
+
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { escrowStatus: "released", status: "released" },
+      });
+
       await tx.transaction.create({
         data: {
           userId: booking.userId!,
-          type: "INCOME",
-          amount: depositHeld,
+          type: "ESCROW_RELEASED",
+          amount: booking.totalPrice,
           referenceId: booking.id,
-          note: "استرداد وديعة العناية إلى المحفظة — سلامة الإرجاع مُثبتة",
+          note: "تحرير الضمان — وصل استلام مسجل (مادة 17 من القانون 18-05)",
         },
       });
-    }
+
+      if (contract) {
+        const hash =
+          contract.contractHash ??
+          (contract.terms
+            ? computeContractHash(contract.terms, booking.id)
+            : null);
+        await tx.contract.update({
+          where: { id: contract.id },
+          data: { status: "finalized", isFinalized: true, contractHash: hash },
+        });
+      }
+
+      // استرداد الوديعة إلى محفظة المستأجر (إصلاح مسك الدفاتر القديم)
+      if (depositHeld > 0) {
+        await tx.user.update({
+          where: { id: booking.userId! },
+          data: { walletBalance: { increment: depositHeld } },
+        });
+        await tx.transaction.create({
+          data: {
+            userId: booking.userId!,
+            type: "INCOME",
+            amount: depositHeld,
+            referenceId: booking.id,
+            note: "استرداد وديعة العناية إلى المحفظة — سلامة الإرجاع مُثبتة",
+          },
+        });
+      }
 
 
-    // دفعة البائع الصافية (نموذج ياسير: تسديد يدوي لاحقاً)
-    let payoutRecord: { id: string } | null = null;
-    if (vendorId) {
-      const created = await tx.payoutRecord.create({
-        data: {
-          bookingId: booking.id,
-          vendorId,
-          userId: booking.userId!,
-          amount: vendorNetAmount,
-          status: "pending_payout",
-          notes: `تحرير ضمان حجز #${booking.id} — مادة 17 | إجمالي: ${booking.totalPrice} دج — عمولة المنصة (${commissionRate}%): ${platformFeeRounded} دج — صافي المؤجر: ${vendorNetAmount} دج`,
-        },
-        select: { id: true },
-      });
-      payoutRecord = created;
-    }
+      // دفعة البائع الصافية (نموذج ياسير: تسديد يدوي لاحقاً)
+      let payoutRecord: { id: string } | null = null;
+      if (vendorId) {
+        const created = await tx.payoutRecord.create({
+          data: {
+            bookingId: booking.id,
+            vendorId,
+            userId: booking.userId!,
+            amount: vendorNetAmount,
+            status: "pending_payout",
+            notes: `تحرير ضمان حجز #${booking.id} — مادة 17 | إجمالي: ${booking.totalPrice} دج — عمولة المنصة (${commissionRate}%): ${platformFeeRounded} دج — صافي المؤجر: ${vendorNetAmount} دج`,
+          },
+          select: { id: true },
+        });
+        payoutRecord = created;
+      }
 
-    if (platformFeeRounded > 0) {
-      await tx.platformRevenue.create({
-        data: {
-          source: "commission",
-          amount: platformFeeRounded,
-          bookingId: booking.id,
-          rate: commissionRate,
+      if (platformFeeRounded > 0) {
+        await tx.platformRevenue.create({
+          data: {
+            source: "commission",
+            amount: platformFeeRounded,
+            bookingId: booking.id,
+            rate: commissionRate,
           note: `عمولة حجز #${booking.id} (${commissionRate}%) — إجمالي ${booking.totalPrice} دج | خيار «من يدفع»: ${
             bookingFeePayer === "vendor"
               ? "المؤجر يتحمّلها"
@@ -1027,11 +1027,11 @@ export async function releaseEscrowCore(
                 ? "مناصفة (نصف المستأجر حُصّل وقت السداد)"
                 : "المستأجر (حُصّلت وقت السداد)"
           }`,
-        },
-      });
-    }
+          },
+        });
+      }
 
-    return { updatedBooking, payoutRecord };
+      return { updatedBooking, payoutRecord };
     }, TX_BUDGET);
 
     // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
@@ -1115,52 +1115,52 @@ export async function refundEscrowAdminCore(
 
   try {
     await db.$transaction(async (tx) => {
-    // SEC-RACE (P0-2): استحواذ ذرّي — إن سبقنا تحرير الضمان أو الإلغاء
-    // في سباق متزامن فسيتخطى الاسترداد الإداري بلا ائتمان مزدوج.
-    const claimed = await tx.booking.updateMany({
-      where: { id: bookingId, escrowStatus: "held", status: { not: "completed" } },
-      data: { status: "cancelled", escrowStatus: "refunded" },
-    });
-    if (claimed.count === 0) {
-      throw new Error("ESCROW_ALREADY_SETTLED");
-    }
+      // SEC-RACE (P0-2): استحواذ ذرّي — إن سبقنا تحرير الضمان أو الإلغاء
+      // في سباق متزامن فسيتخطى الاسترداد الإداري بلا ائتمان مزدوج.
+      const claimed = await tx.booking.updateMany({
+        where: { id: bookingId, escrowStatus: "held", status: { not: "completed" } },
+        data: { status: "cancelled", escrowStatus: "refunded" },
+      });
+      if (claimed.count === 0) {
+        throw new Error("ESCROW_ALREADY_SETTLED");
+      }
 
-    await tx.payment.update({
-      where: { id: payment.id },
-      data: { escrowStatus: "refunded", status: "refunded" },
-    });
-    await tx.contract.updateMany({
-      where: { bookingId, status: { in: ["draft", "signed"] } },
-      data: { status: "expired" },
-    });
-    await tx.user.update({
-      where: { id: booking.userId! },
-      data: { walletBalance: { increment: refundAmount } },
-    });
-    await tx.transaction.create({
-      data: {
-        userId: booking.userId!,
-        type: "ESCROW_REFUNDED",
-        amount: refundAmount,
-        referenceId: booking.id,
-        note: `استرداد إداري كامل (${reason}) — ${formatDZD(refundAmount)} إلى المحفظة`,
-      },
-    });
-    await tx.refundRecord.create({
-      data: {
-        bookingId: booking.id,
-        paymentId: payment.id,
-        userId: booking.userId!,
-        amount: refundAmount,
-        reason,
-        status: "completed",
-        transferMethod: "wallet_credit",
-        completedAt: new Date(),
-        refundDeadline: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
-        processedBy: staffId,
-        notes: "استرداد إداري — ائتمان محفظة فوري",
-      },
-    });
+      await tx.payment.update({
+        where: { id: payment.id },
+        data: { escrowStatus: "refunded", status: "refunded" },
+      });
+      await tx.contract.updateMany({
+        where: { bookingId, status: { in: ["draft", "signed"] } },
+        data: { status: "expired" },
+      });
+      await tx.user.update({
+        where: { id: booking.userId! },
+        data: { walletBalance: { increment: refundAmount } },
+      });
+      await tx.transaction.create({
+        data: {
+          userId: booking.userId!,
+          type: "ESCROW_REFUNDED",
+          amount: refundAmount,
+          referenceId: booking.id,
+          note: `استرداد إداري كامل (${reason}) — ${formatDZD(refundAmount)} إلى المحفظة`,
+        },
+      });
+      await tx.refundRecord.create({
+        data: {
+          bookingId: booking.id,
+          paymentId: payment.id,
+          userId: booking.userId!,
+          amount: refundAmount,
+          reason,
+          status: "completed",
+          transferMethod: "wallet_credit",
+          completedAt: new Date(),
+          refundDeadline: new Date(Date.now() + 15 * 24 * 60 * 60 * 1000),
+          processedBy: staffId,
+          notes: "استرداد إداري — ائتمان محفظة فوري",
+        },
+      });
     }, TX_BUDGET);
 
     // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
