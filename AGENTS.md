@@ -23,6 +23,10 @@ Fallible lib operations return the house outcome union — `{ ok: true, ...paylo
 - HTTP status lives in route layers, not in domain cores (cores may carry `status` only when the union doubles as an HTTP-shaped outcome, as in booking-core).
 - When touching a module that still uses `success/error` flat shapes, migrate it to the house union in the same diff.
 
+## Client fetch convention (views)
+
+View-layer HTTP goes through `src/lib/api-client.ts` — `apiGet<T>(url)` / `apiSend<T>(url, method, body?)` return the house union `{ ok: true, data, status } | { ok: false, error, status }`. No caching, no framework — one JSON/error-parsing convention shared with the route layers. Migrate incrementally: every wave rewires the call sites it touches; new view fetches must use the client, not raw `fetch`. Network failures surface as `{ ok: false, error: "تعذّر الاتصال بالخادم", status: 0 }` — views may translate that into their own Arabic UX copy.
+
 ## API resource addressing rule
 
 Two allowed mutation styles — anything else needs a documented reason:

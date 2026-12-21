@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import type { InsurancePlanItem, MyPlanItem, SubscriptionPlanItem } from "./types";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { formatDZD } from "@/lib/payments/dzd";
 import { cn } from "@/lib/utils";
 
@@ -41,15 +42,15 @@ export function PlansView({
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/plans")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData(json);
+    apiGet<PlansData>("/api/plans").then((r) => {
+      if (r.ok) {
+        setData(r.data);
         setError(null);
-      })
-      .catch(() => setError("تعذّر تحميل الخطط — حاول مجدداً"))
-      .finally(() => setLoading(false));
+      } else {
+        setError("تعذّر تحميل الخطط — حاول مجدداً");
+      }
+      setLoading(false);
+    });
   }, [session]);
 
   // رصيد المحفظة لحاجز الكفاية قبل أي شراء (عند وجود جلسة فقط)
@@ -57,37 +58,26 @@ export function PlansView({
     // ملاحظة: لا setState متزامن هنا (قاعدة set-state-in-effect) —
     // بلا جلسة لا يُعرض الرصيد أصلاً
     if (!session) return;
-    fetch("/api/wallet")
-      .then(async (res) => {
-        if (!res.ok) return;
-        const json = await res.json();
-        if (typeof json?.walletBalance === "number") {
-          setWalletBalance(json.walletBalance);
-        }
-      })
-      .catch(() => {});
+    apiGet<{ walletBalance: number }>("/api/wallet").then((r) => {
+      if (r.ok && typeof r.data?.walletBalance === "number") {
+        setWalletBalance(r.data.walletBalance);
+      }
+    });
   }, [session]);
 
   const load = () => {
-    fetch("/api/plans")
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error ?? "خطأ");
-        setData(json);
-      })
-      .catch(() => setError("تعذّر تحميل الخطط — حاول مجدداً"));
+    apiGet<PlansData>("/api/plans").then((r) => {
+      if (r.ok) setData(r.data);
+      else setError("تعذّر تحميل الخطط — حاول مجدداً");
+    });
   };
 
   const loadWallet = () => {
-    fetch("/api/wallet")
-      .then(async (res) => {
-        if (!res.ok) return;
-        const json = await res.json();
-        if (typeof json?.walletBalance === "number") {
-          setWalletBalance(json.walletBalance);
-        }
-      })
-      .catch(() => {});
+    apiGet<{ walletBalance: number }>("/api/wallet").then((r) => {
+      if (r.ok && typeof r.data?.walletBalance === "number") {
+        setWalletBalance(r.data.walletBalance);
+      }
+    });
   };
 
   // ── الاشتراك في خطة ──
@@ -98,27 +88,18 @@ export function PlansView({
     }
     setBusyPlan(`sub-${p.id}`);
     setActionError(null);
-    try {
-      const res = await fetch("/api/subscriptions/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId: p.id }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setActionError(json?.error ?? "تعذّر تنفيذ الاشتراك");
-        return;
-      }
-      setFlash(
-        `تم الاشتراك في خطة "${p.nameAr}" بنجاح — خصم ${formatDZD(p.price)} من المحفظة، والاشتراك صالح 30 يوماً.`
-      );
-      load();
-      loadWallet();
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
+    const r = await apiSend("/api/subscriptions/subscribe", "POST", { planId: p.id });
+    if (!r.ok) {
+      setActionError(r.error === "تعذّر الاتصال بالخادم" ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة" : r.error);
       setBusyPlan(null);
+      return;
     }
+    setFlash(
+      `تم الاشتراك في خطة "${p.nameAr}" بنجاح — خصم ${formatDZD(p.price)} من المحفظة، والاشتراك صالح 30 يوماً.`
+    );
+    load();
+    loadWallet();
+    setBusyPlan(null);
   };
 
   // ── إلغاء الاشتراك النشط ──
@@ -129,24 +110,15 @@ export function PlansView({
     }
     setBusyPlan("cancel");
     setActionError(null);
-    try {
-      const res = await fetch("/api/subscriptions/cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setActionError(json?.error ?? "تعذّر إلغاء الاشتراك");
-        return;
-      }
-      setFlash("تم إلغاء اشتراكك النشط بنجاح — يمكنك الاشتراك مجدداً في أي وقت.");
-      load();
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
+    const r = await apiSend("/api/subscriptions/cancel", "POST", {});
+    if (!r.ok) {
+      setActionError(r.error === "تعذّر الاتصال بالخادم" ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة" : r.error);
       setBusyPlan(null);
+      return;
     }
+    setFlash("تم إلغاء اشتراكك النشط بنجاح — يمكنك الاشتراك مجدداً في أي وقت.");
+    load();
+    setBusyPlan(null);
   };
 
   // ── شراء بوليصة تأمين مستقلة ──
@@ -157,26 +129,17 @@ export function PlansView({
     }
     setBusyPlan(`ins-${p.id}`);
     setActionError(null);
-    try {
-      const res = await fetch("/api/insurance/purchase", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ planId: p.id }),
-      });
-      const json = await res.json().catch(() => null);
-      if (!res.ok) {
-        setActionError(json?.error ?? "تعذّر شراء التأمين");
-        return;
-      }
-      setFlash(
-        `تم شراء خطة التأمين "${p.nameAr}" بنجاح — خصم ${formatDZD(p.price)} من المحفظة.`
-      );
-      loadWallet();
-    } catch {
-      setActionError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
+    const r = await apiSend("/api/insurance/purchase", "POST", { planId: p.id });
+    if (!r.ok) {
+      setActionError(r.error === "تعذّر الاتصال بالخادم" ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة" : r.error);
       setBusyPlan(null);
+      return;
     }
+    setFlash(
+      `تم شراء خطة التأمين "${p.nameAr}" بنجاح — خصم ${formatDZD(p.price)} من المحفظة.`
+    );
+    loadWallet();
+    setBusyPlan(null);
   };
 
   /** حاجز كفاية الرصيد: زر معطّل + تلميح عربي عند نقص الرصيد. */
