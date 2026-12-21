@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 
 const MAX_WITHDRAW = 50_000; // سقف السحب الواحد — حرفي من القديم
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
         select: { walletBalance: true },
       });
       if (!fresh || fresh.walletBalance < amount) {
-        throw new Error("INSUFFICIENT");
+        throw new Error(WALLET_INSUFFICIENT);
       }
       const updated = await tx.user.update({
         where: { id: user.id, walletBalance: { gte: amount } },
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
-    if (e instanceof Error && e.message === "INSUFFICIENT") {
+    if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json({ error: "الرصيد غير كافٍ للسحب" }, { status: 402 });
     }
     console.error("wallet withdraw error:", e);

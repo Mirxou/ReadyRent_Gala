@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
@@ -94,7 +95,7 @@ export async function POST(req: NextRequest) {
         select: { walletBalance: true, firstName: true },
       });
       if (!fresh || fresh.walletBalance < plan.price) {
-        throw new Error("INSUFFICIENT_BALANCE");
+        throw new Error(WALLET_INSUFFICIENT);
       }
 
       await tx.user.update({
@@ -171,7 +172,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    if (e instanceof Error && e.message === "INSUFFICIENT_BALANCE") {
+    if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json(
         { error: "رصيد المحفظة غير كافٍ لشراء خطة التأمين" },
         { status: 402 }

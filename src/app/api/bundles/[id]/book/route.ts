@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 import { ensureContract } from "@/lib/bookings/booking-core";
@@ -118,7 +119,7 @@ export async function POST(
         select: { walletBalance: true },
       });
       if (!fresh || fresh.walletBalance < total) {
-        throw new Error("INSUFFICIENT_FUNDS");
+        throw new Error(WALLET_INSUFFICIENT);
       }
 
       await tx.user.update({
@@ -210,7 +211,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (e) {
-    if (e instanceof Error && e.message === "INSUFFICIENT_FUNDS") {
+    if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json(
         {
           error: `رصيد المحفظة غير كافٍ — المطلوب ${DZD(neededTotal)} لحجز الباقة (${neededDays} ${neededDays === 1 ? "يوم" : "أيام"} مع الخصم)`,

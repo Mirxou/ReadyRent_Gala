@@ -3,6 +3,7 @@ import { formatDZD } from "@/lib/payments/dzd";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { checkPaymentRateLimit } from "@/lib/rate-limiter";
 import {
   isKycVerified,
@@ -278,7 +279,7 @@ export async function POST(req: NextRequest) {
       const available = Math.max(0, earned - committed);
 
       if (amount > available) {
-        throw new Error("INSUFFICIENT_AVAILABLE");
+        throw new Error(WALLET_INSUFFICIENT);
       }
 
       const request = await tx.payoutRequest.create({
@@ -321,7 +322,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    if (e instanceof Error && e.message === "INSUFFICIENT_AVAILABLE") {
+    if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json(
         { error: "الرصيد المتاح غير كافٍ لهذا الطلب" },
         { status: 400 }

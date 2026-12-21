@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 
 const MAX_TRANSFER = 10_000; // سقف التحويل — حرفي من القديم
 
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
         select: { walletBalance: true },
       });
       if (!fresh || fresh.walletBalance < amount) {
-        throw new Error("INSUFFICIENT");
+        throw new Error(WALLET_INSUFFICIENT);
       }
       const sender = await tx.user.update({
         where: { id: user.id, walletBalance: { gte: amount } },
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
-    if (e instanceof Error && e.message === "INSUFFICIENT") {
+    if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json({ error: "الرصيد غير كافٍ للتحويل" }, { status: 402 });
     }
     console.error("wallet transfer error:", e);

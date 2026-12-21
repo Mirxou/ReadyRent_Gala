@@ -7,6 +7,7 @@
 // كل مسارات API ومسار لوحة البائع تستدعي هذه الدوال — لا ازدواجية.
 // ═══════════════════════════════════════════════════════════════
 import { formatDZD } from "@/lib/payments/dzd";
+import { WALLET_INSUFFICIENT, ESCROW_ALREADY_SETTLED, BOOKING_NOT_PAYABLE, isWalletInsufficient, isEscrowAlreadySettled, isBookingNotPayable } from "@/lib/bookings/sentinels";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
@@ -259,7 +260,7 @@ async function chargeBookingFromWalletInner(
         data: { status: "confirmed", escrowStatus: "held" },
       });
       if (claimed.count === 0) {
-        throw new Error("BOOKING_NOT_PAYABLE");
+        throw new Error(BOOKING_NOT_PAYABLE);
       }
 
       const fresh = await tx.user.findUnique({
@@ -267,7 +268,7 @@ async function chargeBookingFromWalletInner(
         select: { walletBalance: true },
       });
       if (!fresh || fresh.walletBalance < totalDue) {
-        throw new Error("INSUFFICIENT_FUNDS");
+        throw new Error(WALLET_INSUFFICIENT);
       }
 
       await tx.user.update({
@@ -368,7 +369,7 @@ async function chargeBookingFromWalletInner(
       contractId: contract?.id ?? null,
     };
   } catch (e) {
-    if (e instanceof Error && e.message === "INSUFFICIENT_FUNDS") {
+    if (e instanceof Error && isWalletInsufficient(e)) {
       return {
         ok: false,
         status: 402,
@@ -379,7 +380,7 @@ async function chargeBookingFromWalletInner(
         charge: totalDue,
       };
     }
-    if (e instanceof Error && e.message === "BOOKING_NOT_PAYABLE") {
+    if (e instanceof Error && isBookingNotPayable(e)) {
       return {
         ok: false,
         status: 409,
@@ -758,7 +759,7 @@ export async function cancelBookingCore(
         },
       });
       if (claimed.count === 0) {
-        throw new Error("BOOKING_ALREADY_SETTLED");
+        throw new Error(ESCROW_ALREADY_SETTLED);
       }
 
       await tx.contract.updateMany({
@@ -833,7 +834,7 @@ export async function cancelBookingCore(
         .catch((e) => logger.error("notification failed for booking " + booking.id, e));
     }
   } catch (e) {
-    if (e instanceof Error && e.message === "BOOKING_ALREADY_SETTLED") {
+    if (e instanceof Error && isEscrowAlreadySettled(e)) {
       return { ok: false, status: 409, error: "الحجز سُوِّيَ للتو (إلغاء/تحرير) — لا إلغاء مزدوج" };
     }
     throw e;
@@ -945,7 +946,7 @@ export async function releaseEscrowCore(
         data: { escrowStatus: "released", status: "completed" },
       });
       if (claimed.count === 0) {
-        throw new Error("ESCROW_ALREADY_SETTLED");
+        throw new Error(ESCROW_ALREADY_SETTLED);
       }
       const updatedBooking = await tx.booking.findUniqueOrThrow({
         where: { id: bookingId },
@@ -1046,7 +1047,7 @@ export async function releaseEscrowCore(
       })
       .catch((e) => logger.error("notification failed for booking " + booking.id, e));
   } catch (e) {
-    if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
+    if (e instanceof Error && isEscrowAlreadySettled(e)) {
       return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء/استرداد) — لا تحرير مزدوج" };
     }
     throw e;
@@ -1122,7 +1123,7 @@ export async function refundEscrowAdminCore(
         data: { status: "cancelled", escrowStatus: "refunded" },
       });
       if (claimed.count === 0) {
-        throw new Error("ESCROW_ALREADY_SETTLED");
+        throw new Error(ESCROW_ALREADY_SETTLED);
       }
 
       await tx.payment.update({
@@ -1175,7 +1176,7 @@ export async function refundEscrowAdminCore(
       })
       .catch((e) => logger.error("notification failed for booking " + booking.id, e));
   } catch (e) {
-    if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
+    if (e instanceof Error && isEscrowAlreadySettled(e)) {
       return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء) — لا استرداد مزدوج" };
     }
     throw e;
