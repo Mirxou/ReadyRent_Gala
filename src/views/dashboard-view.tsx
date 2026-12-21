@@ -298,7 +298,7 @@ function WishlistSection({ onGoCatalog }: { onGoCatalog: () => void }) {
 
 /* ══ بطاقة الحساب: بيانات الملف الشخصي + تغيير كلمة المرور ══ */
 function AccountSection({ user }: { user: SessionUser }) {
-  // ── نموذج الملف الشخصي (PUT /api/auth/profile) ──
+  // ── نموذج الملف الشخصي (PATCH /api/auth/profile) ──
   const [firstName, setFirstName] = useState(user.firstName ?? "");
   const [lastName, setLastName] = useState(user.lastName ?? "");
   const [phone, setPhone] = useState("");

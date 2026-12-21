@@ -8,7 +8,7 @@ import { normalizeDzPhone } from "@/lib/phone";
  * ═══════════════════════════════════════════════════════════════
  * STANDARD — Auth Profile API Route (مهمة 7-a)
  * GET  /api/auth/profile — جلب الملف الشخصي الكامل للمستخدم الحالي
- * PUT  /api/auth/profile — تحديث الملف الشخصي (الاسم/الهاتف/اسم المستخدم)
+ * PATCH /api/auth/profile — تحديث الملف الشخصي (الاسم/الهاتف/اسم المستخدم)
  * ═══════════════════════════════════════════════════════════════
  * منقول من _legacy_app/api/auth/profile/route.ts مع التكييف:
  * - المغلف {success, data} ← JSON مجرّد (بلا مغلف) وأخطاء عربية
@@ -21,7 +21,7 @@ import { normalizeDzPhone } from "@/lib/phone";
  *   (USERNAME_EXISTS ← رسالة عربية بحالة 409)
  */
 
-/** شكل حمولة الملف الشخصي — نفس الشكل في GET و PUT (التواريخ ISO) */
+/** شكل حمولة الملف الشخصي — نفس الشكل في GET و PATCH (التواريخ ISO) */
 function profilePayload(user: {
   id: string;
   email: string;
@@ -202,7 +202,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json(profilePayload(updatedUser));
   } catch (e) {
-    console.error("auth/profile PUT error:", e);
+    console.error("auth/profile PATCH error:", e);
     return NextResponse.json(
       { error: "حدث خطأ أثناء تحديث الملف الشخصي، يرجى المحاولة مرة أخرى" },
       { status: 500 }
