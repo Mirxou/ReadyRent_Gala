@@ -23,6 +23,14 @@ export function hashSessionToken(token: string): string {
 /** عمر الجلسة بالأيام — المصدر الوحيد (كان مكرراً ×4 في المسارات). */
 export const SESSION_DAYS = 7;
 
+/** فشل البحث عن الجلسة (انقطاع قاعدة البيانات) — مميّز عن «لا جلسة». */
+export class SessionLookupError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SessionLookupError";
+  }
+}
+
 /**
  * إصدار جلسة لمستخدم: يولّد رمزاً خاماً ويخزّن بصمة SHA-256 فقط
  * (SEC-DB-LEAK P0-1) ويعيد الخام لضبط الكوكي. طقس واحد بدل تكرار
@@ -43,8 +51,11 @@ export async function getSessionUser(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
 
-  const session = await db.session
-    .findUnique({
+  // فشل قاعدة البيانات ≠ «لا جلسة»: الخطأ يُرمى كـSessionLookupError ليحوله
+  // بوابة auth-gate إلى 503 بدل 401 زائف يقدّم انقطاع القاعدة كتسجيل خروج.
+  let session;
+  try {
+    session = await db.session.findUnique({
       where: { token: hashSessionToken(token) },
       select: {
         id: true,
@@ -53,8 +64,12 @@ export async function getSessionUser(req: NextRequest) {
         // أدناه) — لا passwordHash ولا أعمدة حساسة تسرَب إلى كائن الجلسة.
         user: { select: { isActive: true, ...SESSION_USER_SELECT } },
       },
-    })
-    .catch(() => null);
+    });
+  } catch (e) {
+    throw new SessionLookupError(
+      e instanceof Error ? e.message : "session lookup failed"
+    );
+  }
 
   if (!session || session.expiresAt <= new Date() || !session.user.isActive) {
     if (session) {

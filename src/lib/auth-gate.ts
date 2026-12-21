@@ -7,7 +7,8 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { NextRequest, NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUser, SessionLookupError } from "@/lib/session";
+import { logger } from "@/lib/logger";
 
 type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
 
@@ -15,12 +16,32 @@ export type GateResult =
   | { ok: true; user: SessionUser }
   | { ok: false; response: NextResponse };
 
-/** جلسة + دور — الرفض المبكر الموحد: 401 بلا جلسة، 403 بلا دور. */
+/** انقطاع القاعدة ≠ «غير مسجل» — 503 صادقة (ممارسة المستوى الأعلى). */
+function sessionUnavailable(e: unknown): GateResult {
+  logger.error("auth-gate", "session lookup failed (db outage presents as 503, not 401)", {
+    error: e instanceof Error ? e.message : String(e),
+  });
+  return {
+    ok: false,
+    response: NextResponse.json(
+      { error: "الخدمة غير متاحة مؤقتاً — حاول مجدداً" },
+      { status: 503 }
+    ),
+  };
+}
+
+/** جلسة + دور — الرفض المبكر الموحد: 401 بلا جلسة، 403 بلا دور، 503 انقطاع قاعدة. */
 export async function requireRole(
   req: NextRequest,
   ...roles: readonly string[]
 ): Promise<GateResult> {
-  const user = await getSessionUser(req);
+  let user;
+  try {
+    user = await getSessionUser(req);
+  } catch (e) {
+    if (e instanceof SessionLookupError) return sessionUnavailable(e);
+    throw e;
+  }
   if (!user) {
     return { ok: false, response: NextResponse.json({ error: "غير مصرّح" }, { status: 401 }) };
   }
@@ -37,7 +58,13 @@ export async function requireRole(
  *  المورد لكل-سجل (resolveBookingAccess وما شابه) حيث يضيّق المنطق
  *  اللاحق الوصول فعلياً. 401 بلا جلسة وحده الرفض هنا. */
 export async function requireSession(req: NextRequest): Promise<GateResult> {
-  const user = await getSessionUser(req);
+  let user;
+  try {
+    user = await getSessionUser(req);
+  } catch (e) {
+    if (e instanceof SessionLookupError) return sessionUnavailable(e);
+    throw e;
+  }
   if (!user) {
     return { ok: false, response: NextResponse.json({ error: "غير مصرّح" }, { status: 401 }) };
   }
