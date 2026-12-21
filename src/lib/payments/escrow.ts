@@ -1,6 +1,10 @@
 // ═══════════════════════════════════════════════════════════════
 // STANDARD — رياضيات الضمان (نقل حرفي من lib/escrow.ts القديم)
 // دوال خالصة بلا I/O — المصدر الوحيد لكل رقم دج يطبعه نظام الضمان.
+// غرامة التأخير (computeAccruedLateFee/computeDepositReturn) موصولة
+// فعلياً بمسار تحرير الضمان — الاستحقاق يقتطع من الوديعة المحتجزة
+// للحوارات المتأخرة فقط (daysLate > 0)، والرسالة البريدية لسواق
+// المسح تصف القاعدة نفسها.
 // ═══════════════════════════════════════════════════════════════
 
 /** رسوم التأخير اليومية = 30% من السعر اليومي للمنتج. */
@@ -41,6 +45,19 @@ export function computeDepositHeld(
 export function countDays(start: Date, end: Date): number {
   const ms = end.getTime() - start.getTime();
   return Math.max(1, Math.ceil(ms / 86_400_000));
+}
+
+/** أيام التأخير عن نهاية الإيجار — أرضية يومية، صفر إن لم يتجاوز.
+ *  المصدر الوحيد لسواق المسح المتأخر وغرامة التحرير معاً. */
+export function daysLateFrom(
+  endDate: string | null | undefined,
+  now: Date
+): number {
+  if (!endDate) return 0;
+  const end = new Date(endDate);
+  if (Number.isNaN(end.getTime())) return 0;
+  const ms = now.getTime() - end.getTime();
+  return Math.max(0, Math.floor(ms / 86_400_000));
 }
 
 /** رسوم التأخير اليومية مجمّدة من السعر اليومي عند الالتقاط. */

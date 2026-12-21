@@ -9,7 +9,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { db } from "@/lib/db";
-import { computeLateFeePerDay } from "@/lib/payments/escrow";
+import { computeDepositHeld, computeLateFeePerDay, daysLateFrom } from "@/lib/payments/escrow";
 import { formatDZD } from "@/lib/payments/dzd";
 import { queueEmail, renderEmailHtml } from "../email-outbox";
 
@@ -18,14 +18,6 @@ export interface LateCheckSummary {
   accrued: number;
   warningsSent: number;
   errors: number;
-}
-
-function daysLateFrom(endDate: string | null | undefined, now: Date): number {
-  if (!endDate) return 0;
-  const end = new Date(endDate);
-  if (Number.isNaN(end.getTime())) return 0;
-  const ms = now.getTime() - end.getTime();
-  return Math.max(0, Math.floor(ms / 86_400_000));
 }
 
 export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> {
@@ -53,10 +45,13 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
     if (late === 0) continue;
 
     try {
-      const productDeposit = booking.product?.depositAmount ?? 0;
       const productPricePerDay = booking.product?.pricePerDay ?? 0;
 
-      const depositHeld = productDeposit > 0 ? productDeposit : 0;
+      // نفس قاعدة الإنشاء/السداد — المصدر الموحد بدل القاعدة المنحرفة
+      const depositHeld = computeDepositHeld(
+        booking.product?.depositAmount,
+        booking.totalPrice
+      );
       const lateFeePerDay = computeLateFeePerDay(productPricePerDay);
 
       const wasOverdue = booking.status === 'overdue';

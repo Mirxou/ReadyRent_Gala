@@ -21,6 +21,11 @@ import {
   normalizeFeePayer,
   renterFeeShareOf,
   vendorCommissionDue,
+  computeLateFeePerDay,
+  LATE_FEE_DAILY_RATE,
+  computeAccruedLateFee,
+  computeDepositReturn,
+  daysLateFrom,
 } from "@/lib/payments/escrow";
 import {
   RECURRENCE_CYCLE_DAYS,
@@ -860,6 +865,7 @@ export type ReleaseOutcome =
       vendorNetAmount: number;
       commissionRate: number;
       depositReturned: number;
+      lateFee: number;
       payoutRecordId: string | null;
       contractFinalized: boolean;
     }
@@ -871,7 +877,7 @@ export async function releaseEscrowCore(
 ): Promise<ReleaseOutcome> {
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
-    include: { product: { select: { vendorId: true, nameAr: true } } },
+    include: { product: { select: { vendorId: true, nameAr: true, pricePerDay: true } } },
   });
   if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
@@ -924,8 +930,16 @@ export async function releaseEscrowCore(
   const platformFeeRounded = vendorCommissionDue(bookingFeePayer, fullCommission);
   const vendorNetAmount = booking.totalPrice - platformFeeRounded;
 
-  // الوديعة المحتجزة = المدفوع − الكراء — تُعاد كاملة لمحفظة المستأجر
+  // الوديعة المحتجزة = المدفوع − الكراء
   const depositHeld = Math.max(0, payment.amount - booking.totalPrice);
+
+  // غرامة تأخير الإرجاع — العقد المعلن في escrow.ts موصول هنا أخيراً
+  // (سابقاً: بريد late-check يَعِد بالخصم ولا مسار يخصم). تُحتسب فقط
+  // للحوارات المتأخرة عن endDate، ومسقوفة بالوديعة المحتجزة.
+  const daysLate = daysLateFrom(booking.endDate, new Date());
+  const lateFeePerDay = computeLateFeePerDay(booking.product?.pricePerDay ?? 0);
+  const lateFee = computeAccruedLateFee(daysLate, lateFeePerDay, depositHeld);
+  const depositRefund = computeDepositReturn(depositHeld, lateFee);
 
   let result: {
     updatedBooking: Awaited<ReturnType<typeof db.booking.findUniqueOrThrow>>;
@@ -979,19 +993,44 @@ export async function releaseEscrowCore(
         });
       }
 
-      // استرداد الوديعة إلى محفظة المستأجر (إصلاح مسك الدفاتر القديم)
-      if (depositHeld > 0) {
+      // استرداد صافي الوديعة (مخصوماً منها غرامة التأخير إن وجدت)
+      if (depositRefund > 0) {
         await tx.user.update({
           where: { id: booking.userId! },
-          data: { walletBalance: { increment: depositHeld } },
+          data: { walletBalance: { increment: depositRefund } },
         });
         await tx.transaction.create({
           data: {
             userId: booking.userId!,
             type: "INCOME",
-            amount: depositHeld,
+            amount: depositRefund,
             referenceId: booking.id,
-            note: "استرداد وديعة العناية إلى المحفظة — سلامة الإرجاع مُثبتة",
+            note:
+              lateFee > 0
+                ? `استرداد وديعة العناية (${formatDZD(depositRefund)}) — اقتُطعت غرامة تأخير ${formatDZD(lateFee)} (${daysLate} يوماً)`
+                : "استرداد وديعة العناية إلى المحفظة — سلامة الإرجاع مُثبتة",
+          },
+        });
+      }
+
+      // قيد غرامة التأخير + إيراد المنصة — فقط إن تراكمت فعلاً
+      if (lateFee > 0) {
+        await tx.transaction.create({
+          data: {
+            userId: booking.userId!,
+            type: "EXPENDITURE",
+            amount: lateFee,
+            referenceId: booking.id,
+            note: `غرامة تأخير الإرجاع (${daysLate} يوماً × ${formatDZD(lateFeePerDay)}) — مسقوفة بالوديعة المحتجزة`,
+          },
+        });
+        await tx.platformRevenue.create({
+          data: {
+            source: "late_fee",
+            amount: lateFee,
+            bookingId: booking.id,
+            rate: LATE_FEE_DAILY_RATE,
+            note: `غرامة تأخير حجز #${booking.id} — ${daysLate} يوماً بمعدل ${formatDZD(lateFeePerDay)}/يوم`,
           },
         });
       }
@@ -1042,7 +1081,10 @@ export async function releaseEscrowCore(
           userId: booking.userId!,
           type: "financial",
           title: "تحرير الضمان",
-          message: `تم تحرير الكراء للمؤجر وإعادة وديعتك (${formatDZD(depositHeld)}) إلى المحفظة — وصل الاستلام مسجل (مادة 17)`,
+          message:
+            lateFee > 0
+              ? `تم تحرير الكراء للمؤجر وإعادة وديعتك (${formatDZD(depositRefund)}) إلى المحفظة — اقتُطعت غرامة تأخير ${formatDZD(lateFee)} — وصل الاستلام مسجل (مادة 17)`
+              : `تم تحرير الكراء للمؤجر وإعادة وديعتك (${formatDZD(depositHeld)}) إلى المحفظة — وصل الاستلام مسجل (مادة 17)`,
         },
       })
       .catch((e) => logger.error("notification failed for booking " + booking.id, e));
@@ -1070,7 +1112,8 @@ export async function releaseEscrowCore(
     platformFee: platformFeeRounded,
     vendorNetAmount,
     commissionRate,
-    depositReturned: depositHeld,
+    depositReturned: depositRefund,
+    lateFee,
     payoutRecordId: result.payoutRecord?.id ?? null,
     contractFinalized: !!contract,
   };
