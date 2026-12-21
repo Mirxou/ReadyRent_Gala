@@ -30,7 +30,7 @@ import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
 import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
 import { BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 import { formatDZD } from "@/lib/payments/dzd";
-import { KybAdminQueue } from "./kyb-admin-queue";
+import { KybAdminQueue } from "./admin/kyb-admin-queue";
 import type { AdminUserRow } from "./admin/users-panel";
 import { UsersPanel } from "./admin/users-panel";
 import type { AdminPayoutRow } from "./admin/payouts-panel";

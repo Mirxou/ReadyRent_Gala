@@ -9,8 +9,8 @@ const MAX_TRANSFER = 10_000; // سقف التحويل — حرفي من القد
 
 /**
  * POST /api/wallet/transfer — تحويل P2P ذرّي.
- * إصلاح خلل القديم: الواجهة كانت ترسل recipientId والمسار يطلب recipient_id
- * → هنا نقبل التسميتين معاً فلا يتعطل التحويل أبداً.
+ * عقد المفتاح: recipientId وحده (camelCase) — الواجهة المفردة على العميل
+ * الموحد ترسله دائماً؛ لا مسار بديل recipient_id (بقايا القديم أزيلت).
  */
 export async function POST(req: NextRequest) {
   try {
