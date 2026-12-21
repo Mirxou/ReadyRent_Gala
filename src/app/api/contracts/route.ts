@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    logger.error("api/api/contracts", "contracts GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/contracts", "contracts GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل العقود" }, { status: 500 });
   }
 }

@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
           }),
     });
   } catch (e) {
-    logger.error("api/api/auth/phone/send", "auth/phone/send error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/phone/send", "auth/phone/send error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ داخلي في الخادم" },
       { status: 500 }

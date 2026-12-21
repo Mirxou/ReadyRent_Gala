@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ answer }, { status: 201 });
   } catch (e) {
-    logger.error("api/api/oracle", "oracle error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/oracle", "oracle error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر استحضار العرّاف — حاول لاحقاً" },
       { status: 500 }

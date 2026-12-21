@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/bookings/waitlist", "waitlist GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/waitlist", "waitlist GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل قائمة الانتظار" }, { status: 500 });
   }
 }
@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/api/bookings/waitlist", "waitlist POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/waitlist", "waitlist POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر الانضمام لقائمة الانتظار" }, { status: 500 });
   }
 }

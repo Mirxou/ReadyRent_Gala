@@ -87,7 +87,7 @@ export async function GET(req: NextRequest) {
           : 0,
     });
   } catch (e) {
-    logger.error("api/api/analytics/admin/dashboard", "analytics dashboard GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/analytics/admin/dashboard", "analytics dashboard GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب إحصائيات لوحة التحكم" },
       { status: 500 }

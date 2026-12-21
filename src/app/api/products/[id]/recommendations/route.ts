@@ -186,7 +186,7 @@ export async function GET(
       })),
     });
   } catch (e) {
-    logger.error("api/api/products/[id]/recommendations", "recommendations error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/products/[id]/recommendations", "recommendations error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء جلب التوصيات" },
       { status: 500 }

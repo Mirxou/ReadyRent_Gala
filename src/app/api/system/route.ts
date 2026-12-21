@@ -101,7 +101,7 @@ export async function GET(req: NextRequest) {
       audit,
     });
   } catch (e) {
-    logger.error("api/api/system", "system error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/system", "system error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جسّ نبض النظام — حاول لاحقاً" },
       { status: 500 }

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
     const user = await getSessionUser(req);
     return NextResponse.json({ user: user ? sessionUserPayload(user) : null });
   } catch (e) {
-    logger.error("api/api/auth/session", "session error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/session", "session error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ user: null });
   }
 }

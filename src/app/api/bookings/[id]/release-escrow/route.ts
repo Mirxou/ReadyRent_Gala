@@ -34,7 +34,7 @@ export async function POST(
       contractFinalized: outcome.contractFinalized,
     });
   } catch (err) {
-    logger.error("api/api/bookings/[id]/release-escrow", "releaseEscrow route error:", { error: err instanceof Error ? err.message : String(err) });
+    logger.error("api/bookings/[id]/release-escrow", "releaseEscrow route error:", { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

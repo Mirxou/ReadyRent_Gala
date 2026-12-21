@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e) {
-    logger.error("api/api/bookings/cart", "cart GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart", "cart GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل السلة" }, { status: 500 });
   }
 }
@@ -98,7 +98,7 @@ export async function DELETE(req: NextRequest) {
     await db.cartItem.deleteMany({ where: { userId: user.id } });
     return NextResponse.json({ cleared: true });
   } catch (e) {
-    logger.error("api/api/bookings/cart", "cart DELETE error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart", "cart DELETE error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تفريغ السلة" }, { status: 500 });
   }
 }
@@ -188,7 +188,7 @@ export async function POST(req: NextRequest) {
       nextStep: "pay",
     });
   } catch (e) {
-    logger.error("api/api/bookings/cart", "cart checkout error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart", "cart checkout error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر إخراج السلة — حاول لاحقاً" },
       { status: 500 }

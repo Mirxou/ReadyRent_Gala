@@ -169,7 +169,7 @@ export async function PATCH(
       },
     });
   } catch (e) {
-    logger.error("api/api/admin/users/[id]", "admin user PATCH error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/users/[id]", "admin user PATCH error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحديث المستخدم" },
       { status: 500 }

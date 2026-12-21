@@ -78,7 +78,7 @@ export async function GET(
       tierLabel: label,
     });
   } catch (e) {
-    logger.error("api/api/social/score/[userId]", "social score [userId] error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/social/score/[userId]", "social score [userId] error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل نقاط الثقة — حاول لاحقاً" },
       { status: 500 }

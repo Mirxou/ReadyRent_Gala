@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json(payload);
   } catch (e) {
-    logger.error("api/api/auth/forgot-password", "auth/forgot-password error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/forgot-password", "auth/forgot-password error:", { error: e instanceof Error ? e.message : String(e) });
     // نُبقي النجاح العام لمنع تسريب أي معلومات (كما في المانح)
     return NextResponse.json({ message: GENERIC_SUCCESS_AR });
   }

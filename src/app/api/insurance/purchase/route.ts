@@ -149,7 +149,7 @@ export async function POST(req: NextRequest) {
         },
       })
       .catch((e) =>
-        logger.error("insurance notification failed for " + user.id, e instanceof Error ? e.message : String(e))
+        logger.error("api/insurance notification failed for " + user.id, e instanceof Error ? e.message : String(e))
       );
 
     // قيد إيراد المنصة (دفتر الأرباح) — فشله لا يُفشل الشراء (حرفي من القديم)
@@ -184,7 +184,7 @@ export async function POST(req: NextRequest) {
         { status: 402 }
       );
     }
-    logger.error("api/api/insurance/purchase", "insurance purchase error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/insurance/purchase", "insurance purchase error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء شراء خطة التأمين — حاول مرة أخرى" },
       { status: 500 }

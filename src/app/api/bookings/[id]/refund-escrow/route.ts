@@ -36,7 +36,7 @@ export async function POST(
       refundAmount: outcome.refundAmount,
     });
   } catch (err) {
-    logger.error("api/api/bookings/[id]/refund-escrow", "refundEscrowAdmin route error:", { error: err instanceof Error ? err.message : String(err) });
+    logger.error("api/bookings/[id]/refund-escrow", "refundEscrowAdmin route error:", { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

@@ -92,7 +92,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    logger.error("api/api/catalog", "catalog error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/catalog", "catalog error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل الكتالوج — حاول لاحقاً" },
       { status: 500 }

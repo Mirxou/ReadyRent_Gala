@@ -145,7 +145,7 @@ export async function POST(req: NextRequest) {
         { status: 402 }
       );
     }
-    logger.error("api/api/subscriptions/subscribe", "subscription subscribe error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/subscriptions/subscribe", "subscription subscribe error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء الاشتراك في الخطة — حاول لاحقاً" },
       { status: 500 }

@@ -122,7 +122,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/vendors/dashboard", "vendor dashboard GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/dashboard", "vendor dashboard GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل لوحة البائع" },
       { status: 500 }
@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 });
   } catch (e) {
-    logger.error("api/api/vendors/dashboard", "vendor dashboard POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/dashboard", "vendor dashboard POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تنفيذ الإجراء" },
       { status: 500 }

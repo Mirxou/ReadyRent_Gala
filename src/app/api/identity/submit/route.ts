@@ -89,7 +89,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ ok: true, withdrawn: true });
   } catch (e) {
-    logger.error("api/api/identity/submit", "identity withdraw error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity/submit", "identity withdraw error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر سحب طلب التوثيق — حاول لاحقاً" },
       { status: 500 }
@@ -289,7 +289,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/api/identity/submit", "identity submit error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity/submit", "identity submit error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر معالجة طلب التوثيق — حاول لاحقاً" },
       { status: 500 }

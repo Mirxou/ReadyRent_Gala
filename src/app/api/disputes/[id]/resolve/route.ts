@@ -143,7 +143,7 @@ export async function POST(
       },
     });
   } catch (e) {
-    logger.error("api/api/disputes/[id]/resolve", "dispute resolve error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes/[id]/resolve", "dispute resolve error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر الفصل في النزاع — حاول لاحقاً" },
       { status: 500 }

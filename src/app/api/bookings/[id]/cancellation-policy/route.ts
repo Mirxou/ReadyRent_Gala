@@ -55,7 +55,7 @@ export async function GET(
         ["pending", "confirmed", "active"].includes(booking.status) && policy.canCancel,
     });
   } catch (e) {
-    logger.error("api/api/bookings/[id]/cancellation-policy", "cancellation-policy GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/[id]/cancellation-policy", "cancellation-policy GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر حساب سياسة الإلغاء" }, { status: 500 });
   }
 }

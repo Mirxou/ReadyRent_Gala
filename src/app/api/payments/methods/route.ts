@@ -33,7 +33,7 @@ export async function GET(_req: NextRequest) {
       methods,
     });
   } catch (e) {
-    logger.error("api/api/payments/methods", "payment methods error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/payments/methods", "payment methods error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب طرق الدفع — حاول لاحقاً" },
       { status: 500 }

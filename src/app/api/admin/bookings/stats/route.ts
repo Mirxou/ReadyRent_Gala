@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e) {
-    logger.error("api/api/admin/bookings/stats", "admin booking stats GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/bookings/stats", "admin booking stats GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب إحصاءات الحجوزات" },
       { status: 500 }

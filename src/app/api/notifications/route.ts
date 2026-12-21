@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/notifications", "notifications GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/notifications", "notifications GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل الإشعارات" },
       { status: 500 }
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (e) {
-    logger.error("api/api/notifications", "notifications POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/notifications", "notifications POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحديث الإشعارات" }, { status: 500 });
   }
 }

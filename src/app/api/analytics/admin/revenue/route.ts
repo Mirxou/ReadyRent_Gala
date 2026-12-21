@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(data);
   } catch (e) {
-    logger.error("api/api/analytics/admin/revenue", "analytics revenue GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/analytics/admin/revenue", "analytics revenue GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب بيانات الإيرادات" },
       { status: 500 }

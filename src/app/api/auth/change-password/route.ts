@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
       message: "تم تغيير كلمة المرور بنجاح",
     });
   } catch (e) {
-    logger.error("api/api/auth/change-password", "auth/change-password error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/change-password", "auth/change-password error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء تغيير كلمة المرور" },
       { status: 500 }

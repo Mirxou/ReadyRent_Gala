@@ -111,7 +111,7 @@ export async function GET(req: NextRequest) {
     res.cookies.set("google_oauth_state", "", { path: "/", maxAge: 0 });
     return res;
   } catch (e) {
-    logger.error("api/api/auth/google/callback", "auth/google/callback error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/google/callback", "auth/google/callback error:", { error: e instanceof Error ? e.message : String(e) });
     return fail("google_unexpected");
   }
 }

@@ -28,7 +28,7 @@ export async function GET(_req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/vendors", "vendors error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors", "vendors error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل البائعين — حاول لاحقاً" },
       { status: 500 }

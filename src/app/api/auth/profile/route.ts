@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
     }
     return NextResponse.json(profilePayload(user));
   } catch (e) {
-    logger.error("api/api/auth/profile", "auth/profile GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/profile", "auth/profile GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ داخلي في الخادم" },
       { status: 500 }
@@ -203,7 +203,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json(profilePayload(updatedUser));
   } catch (e) {
-    logger.error("api/api/auth/profile", "auth/profile PATCH error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/profile", "auth/profile PATCH error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء تحديث الملف الشخصي، يرجى المحاولة مرة أخرى" },
       { status: 500 }

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     res.cookies.set(SESSION_COOKIE_NAME, "", sessionCookieOptions(0));
     return res;
   } catch (e) {
-    logger.error("api/api/auth/logout", "logout error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/logout", "logout error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ ok: true });
   }
 }

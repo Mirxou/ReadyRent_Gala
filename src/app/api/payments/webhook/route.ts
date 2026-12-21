@@ -97,7 +97,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ received: true });
   } catch (error) {
-    logger.error("api/api/payments/webhook", "webhook error:", { error: error instanceof Error ? error.message : String(error) });
+    logger.error("api/payments/webhook", "webhook error:", { error: error instanceof Error ? error.message : String(error) });
     return NextResponse.json({ error: "INTERNAL_ERROR" }, { status: 500 });
   }
 }
@@ -183,10 +183,10 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
         },
       })
       .catch((e) =>
-        logger.error("webhook notification failed for payment " + paymentId, e instanceof Error ? e.message : String(e))
+        logger.error("api/webhook notification failed for payment " + paymentId, e instanceof Error ? e.message : String(e))
       );
   }
 
   // مسودة العقد (إن لم توجد — إنشاء الحجز الحديث يضمنها أصلاً)
-  if (bookingId) await ensureContract(bookingId).catch((e) => logger.error("ensureContract failed for " + bookingId, e instanceof Error ? e.message : String(e)));
+  if (bookingId) await ensureContract(bookingId).catch((e) => logger.error("api/ensureContract failed for " + bookingId, e instanceof Error ? e.message : String(e)));
 }

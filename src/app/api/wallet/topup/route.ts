@@ -126,7 +126,7 @@ export async function POST(req: NextRequest) {
       amount,
     }, { status: 201 });
   } catch (e) {
-    logger.error("api/api/wallet/topup", "wallet topup init error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/wallet/topup", "wallet topup init error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر بدء عملية التعبئة" }, { status: 500 });
   }
 }

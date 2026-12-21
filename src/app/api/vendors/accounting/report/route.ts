@@ -196,7 +196,7 @@ export async function GET(req: NextRequest) {
       recentOrders,
     });
   } catch (e) {
-    logger.error("api/api/vendors/accounting/report", "vendor accounting report error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/accounting/report", "vendor accounting report error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر توليد تقرير المحاسبة" },
       { status: 500 }

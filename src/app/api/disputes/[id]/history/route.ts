@@ -75,7 +75,7 @@ export async function GET(
       timeline,
     });
   } catch (e) {
-    logger.error("api/api/disputes/[id]/history", "dispute history error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes/[id]/history", "dispute history error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل سجل النزاع — حاول لاحقاً" },
       { status: 500 }

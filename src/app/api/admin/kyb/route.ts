@@ -118,7 +118,7 @@ export async function GET(req: NextRequest) {
       pendingCount: queueAgg._count._all,
     });
   } catch (e) {
-    logger.error("api/api/admin/kyb", "admin/kyb list error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/kyb", "admin/kyb list error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب طابور توثيق الكيانات — حاول لاحقاً" },
       { status: 500 }

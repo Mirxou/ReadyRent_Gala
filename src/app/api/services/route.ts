@@ -76,7 +76,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/services", "services GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/services", "services GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل الخدمات — حاول لاحقاً" },
       { status: 500 }

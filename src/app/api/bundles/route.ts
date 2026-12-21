@@ -46,7 +46,7 @@ export async function GET(_req: NextRequest) {
       }),
     });
   } catch (e) {
-    logger.error("api/api/bundles", "bundles error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bundles", "bundles error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل الباقات — حاول لاحقاً" },
       { status: 500 }

@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
       depositAmount: depositHeld,
     }, { status: 201 });
   } catch (e) {
-    logger.error("api/api/payments/chargily/checkout", "chargily checkout error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/payments/chargily/checkout", "chargily checkout error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ داخلي في بوابة الدفع" },
       { status: 500 }

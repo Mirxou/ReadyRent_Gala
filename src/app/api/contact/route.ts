@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ message: "تم إرسال رسالتك بنجاح" }, { status: 201 });
   } catch (e) {
-    logger.error("api/api/contact", "contact POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/contact", "contact POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء إرسال رسالتك" },
       { status: 500 }

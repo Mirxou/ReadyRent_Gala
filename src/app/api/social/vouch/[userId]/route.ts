@@ -52,7 +52,7 @@ export async function GET(
 
     return NextResponse.json({ vouched: !!existing });
   } catch (e) {
-    logger.error("api/api/social/vouch/[userId]", "social vouch status error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/social/vouch/[userId]", "social vouch status error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء جلب حالة التزكية — حاول لاحقاً" },
       { status: 500 }
@@ -86,7 +86,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/api/social/vouch/[userId]", "social vouch error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/social/vouch/[userId]", "social vouch error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء التصويت، يرجى المحاولة مرة أخرى" },
       { status: 500 }

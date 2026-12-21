@@ -102,7 +102,7 @@ export async function GET(req: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (e) {
-    logger.error("api/api/analytics/intelligence/report", "intelligence report error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/analytics/intelligence/report", "intelligence report error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب تقرير الذكاء السوقي" },
       { status: 500 }

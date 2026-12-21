@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (e) {
-    logger.error("api/api/subscriptions/cancel", "subscription cancel error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/subscriptions/cancel", "subscription cancel error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء إلغاء الاشتراك — حاول لاحقاً" },
       { status: 500 }

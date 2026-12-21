@@ -151,7 +151,7 @@ export async function POST(
       vendor: { id: submission.vendorId, kybStatus: action === "approve" ? "verified" : "rejected" },
     });
   } catch (e) {
-    logger.error("api/api/admin/kyb/[id]/decision", "admin/kyb decision error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/kyb/[id]/decision", "admin/kyb decision error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تسجيل قرار التوثيق — حاول لاحقاً" },
       { status: 500 }

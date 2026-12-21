@@ -80,7 +80,7 @@ export async function GET(req: NextRequest) {
       total,
     });
   } catch (e) {
-    logger.error("api/api/admin/users", "admin users GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/users", "admin users GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب المستخدمين" },
       { status: 500 }

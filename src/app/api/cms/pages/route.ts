@@ -25,7 +25,7 @@ export async function GET(_req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/cms/pages", "cms pages error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/cms/pages", "cms pages error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل الصفحات — حاول لاحقاً" },
       { status: 500 }

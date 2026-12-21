@@ -114,7 +114,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/identity", "identity error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity", "identity error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل بيانات الهوية — حاول لاحقاً" },
       { status: 500 }
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 });
   } catch (e) {
-    logger.error("api/api/identity", "identity action error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity", "identity action error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تنفيذ الإجراء — حاول لاحقاً" },
       { status: 500 }

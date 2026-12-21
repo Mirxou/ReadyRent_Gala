@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/reviews", "reviews GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/reviews", "reviews GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل التقييمات" }, { status: 500 });
   }
 }
@@ -167,7 +167,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/api/reviews", "reviews POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/reviews", "reviews POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تسجيل التقييم" }, { status: 500 });
   }
 }

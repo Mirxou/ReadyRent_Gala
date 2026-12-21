@@ -90,7 +90,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    logger.error("api/api/social/feed", "social feed error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/social/feed", "social feed error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل نبض المجتمع — حاول لاحقاً" },
       { status: 500 }

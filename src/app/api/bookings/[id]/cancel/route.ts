@@ -37,7 +37,7 @@ export async function POST(
       escrowWasHeld: outcome.escrowWasHeld,
     });
   } catch (err) {
-    logger.error("api/api/bookings/[id]/cancel", "cancelBooking route error:", { error: err instanceof Error ? err.message : String(err) });
+    logger.error("api/bookings/[id]/cancel", "cancelBooking route error:", { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

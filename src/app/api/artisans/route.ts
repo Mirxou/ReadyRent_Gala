@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    logger.error("api/api/artisans", "artisans error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/artisans", "artisans error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل دليل الحرفيين — حاول لاحقاً" },
       { status: 500 }

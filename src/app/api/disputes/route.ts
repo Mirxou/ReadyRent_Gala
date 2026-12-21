@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/disputes", "disputes error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes", "disputes error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل ملفات العدالة — حاول لاحقاً" },
       { status: 500 }
@@ -153,7 +153,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/api/disputes", "dispute create error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes", "dispute create error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر فتح ملف النزاع — حاول لاحقاً" },
       { status: 500 }

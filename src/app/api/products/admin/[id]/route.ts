@@ -84,7 +84,7 @@ export async function GET(req: NextRequest, ctx: RouteCtx) {
       updatedAt: product.updatedAt.toISOString(),
     });
   } catch (e) {
-    logger.error("api/api/products/admin/[id]", "products/admin/[id] GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/products/admin/[id]", "products/admin/[id] GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل المنتج" },
       { status: 500 }
@@ -294,7 +294,7 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx) {
       isAvailable: updated.isAvailable,
     });
   } catch (e) {
-    logger.error("api/api/products/admin/[id]", "products/admin/[id] PUT error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/products/admin/[id]", "products/admin/[id] PUT error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحديث المنتج" },
       { status: 500 }
@@ -348,7 +348,7 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx) {
     await db.product.delete({ where: { id } });
     return NextResponse.json({ ok: true, id });
   } catch (e) {
-    logger.error("api/api/products/admin/[id]", "products/admin/[id] DELETE error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/products/admin/[id]", "products/admin/[id] DELETE error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر حذف المنتج" },
       { status: 500 }

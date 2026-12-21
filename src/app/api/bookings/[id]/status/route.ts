@@ -36,7 +36,7 @@ export async function PATCH(
       newStatus: outcome.newStatus,
     });
   } catch (err) {
-    logger.error("api/api/bookings/[id]/status", "transitionBookingStatus route error:", { error: err instanceof Error ? err.message : String(err) });
+    logger.error("api/bookings/[id]/status", "transitionBookingStatus route error:", { error: err instanceof Error ? err.message : String(err) });
     return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

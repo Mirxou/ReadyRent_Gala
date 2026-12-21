@@ -189,11 +189,11 @@ export async function POST(
         },
       })
       .catch((e) =>
-        logger.error("bundle-book notification failed for " + result.userId, e instanceof Error ? e.message : String(e))
+        logger.error("api/bundle-book notification failed for " + result.userId, e instanceof Error ? e.message : String(e))
       );
 
     // مسودة العقد خارج المعاملة (قراءة صافية — آمنة، نمط booking-core)
-    const contract = await ensureContract(result.booking.id).catch((e) => logger.error("ensureContract failed for " + result.booking.id, e instanceof Error ? e.message : String(e)));
+    const contract = await ensureContract(result.booking.id).catch((e) => logger.error("api/ensureContract failed for " + result.booking.id, e instanceof Error ? e.message : String(e)));
 
     return NextResponse.json(
       {
@@ -225,7 +225,7 @@ export async function POST(
         { status: 402 }
       );
     }
-    logger.error("api/api/bundles/[id]/book", "bundle book error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bundles/[id]/book", "bundle book error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر حجز الباقة — حاول لاحقاً" },
       { status: 500 }

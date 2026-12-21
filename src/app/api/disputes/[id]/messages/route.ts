@@ -126,7 +126,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/api/disputes/[id]/messages", "dispute message error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes/[id]/messages", "dispute message error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر إرسال الرسالة — حاول لاحقاً" },
       { status: 500 }

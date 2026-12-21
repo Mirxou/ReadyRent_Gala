@@ -42,7 +42,7 @@ export async function GET(
       isLive: activeBookings > 0,
     });
   } catch (e) {
-    logger.error("api/api/analytics/live/activity/[productId]", "live activity error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/analytics/live/activity/[productId]", "live activity error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب بيانات النشاط" },
       { status: 500 }

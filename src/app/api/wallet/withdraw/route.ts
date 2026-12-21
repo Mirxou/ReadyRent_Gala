@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
         },
       })
       .catch((e) =>
-        logger.error("withdraw notification failed for " + user.id, e instanceof Error ? e.message : String(e))
+        logger.error("api/withdraw notification failed for " + user.id, e instanceof Error ? e.message : String(e))
       );
 
     return NextResponse.json(result, { status: 201 });
@@ -85,7 +85,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json({ error: "الرصيد غير كافٍ للسحب" }, { status: 402 });
     }
-    logger.error("api/api/wallet/withdraw", "wallet withdraw error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/wallet/withdraw", "wallet withdraw error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تنفيذ السحب" }, { status: 500 });
   }
 }

@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
       pendingAmount: pendingAgg._sum.amount ?? 0,
     });
   } catch (e) {
-    logger.error("api/api/admin/payout-requests", "admin payout-requests GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/payout-requests", "admin payout-requests GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب طلبات السحب" },
       { status: 500 }

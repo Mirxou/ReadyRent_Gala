@@ -43,7 +43,7 @@ export async function POST(
       needsPayment: outcome.needsPayment,
     });
   } catch (e) {
-    logger.error("api/api/bookings/[id]/renew", "booking renew POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/[id]/renew", "booking renew POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تجديد الدورة — حاول لاحقاً" },
       { status: 500 }

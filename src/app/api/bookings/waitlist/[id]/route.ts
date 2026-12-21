@@ -23,7 +23,7 @@ export async function DELETE(
     await db.waitlistItem.delete({ where: { id: item.id } });
     return NextResponse.json({ ok: true });
   } catch (e) {
-    logger.error("api/api/bookings/waitlist/[id]", "waitlist DELETE error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/waitlist/[id]", "waitlist DELETE error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر حذف العنصر" }, { status: 500 });
   }
 }

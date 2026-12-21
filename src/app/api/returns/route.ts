@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/returns", "returns GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/returns", "returns GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحميل المرتجعات" }, { status: 500 });
   }
 }
@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/api/returns", "returns POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/returns", "returns POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر إنشاء طلب الإرجاع" }, { status: 500 });
   }
 }

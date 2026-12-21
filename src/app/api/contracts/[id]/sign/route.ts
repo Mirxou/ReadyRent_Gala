@@ -148,7 +148,7 @@ export async function POST(
       },
     });
   } catch (e) {
-    logger.error("api/api/contracts/[id]/sign", "contract sign error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/contracts/[id]/sign", "contract sign error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر توقيع العقد" }, { status: 500 });
   }
 }

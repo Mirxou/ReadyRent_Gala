@@ -187,7 +187,7 @@ export async function POST(req: NextRequest) {
       message: "تم إعادة تعيين كلمة المرور بنجاح",
     });
   } catch (e) {
-    logger.error("api/api/auth/reset-password", "auth/reset-password error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/reset-password", "auth/reset-password error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء إعادة تعيين كلمة المرور" },
       { status: 500 }

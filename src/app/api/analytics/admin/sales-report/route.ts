@@ -112,7 +112,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/analytics/admin/sales-report", "analytics sales-report GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/analytics/admin/sales-report", "analytics sales-report GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "خطأ في جلب تقرير المبيعات" },
       { status: 500 }

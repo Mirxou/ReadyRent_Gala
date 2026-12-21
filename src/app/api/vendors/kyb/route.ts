@@ -159,7 +159,7 @@ export async function GET(req: NextRequest) {
         : null,
     });
   } catch (e) {
-    logger.error("vendors/kyb GET", "failed", {
+    logger.error("api/vendors/kyb GET", "failed", {
       error: e instanceof Error ? e.message : String(e),
     });
     return NextResponse.json(
@@ -221,7 +221,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ ok: true, withdrawn: true });
   } catch (e) {
-    logger.error("vendors/kyb DELETE", "failed", {
+    logger.error("api/vendors/kyb DELETE", "failed", {
       error: e instanceof Error ? e.message : String(e),
     });
     return NextResponse.json(
@@ -360,7 +360,7 @@ async function analyzeKybDocs(
       }
     }
   } catch (dupScanError) {
-    logger.warn("kyb duplicate scan", "skipped", {
+    logger.warn("api/kyb duplicate scan", "skipped", {
       error: dupScanError instanceof Error ? dupScanError.message : String(dupScanError),
     });
   }
@@ -533,7 +533,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("vendors/kyb POST", "failed", {
+    logger.error("api/vendors/kyb POST", "failed", {
       error: e instanceof Error ? e.message : String(e),
     });
     return NextResponse.json(

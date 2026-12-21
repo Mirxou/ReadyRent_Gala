@@ -93,7 +93,7 @@ export async function PATCH(
 
     return NextResponse.json({ ok: true, status, productRating: ratingInfo });
   } catch (e) {
-    logger.error("api/api/reviews/[id]", "reviews PATCH [id] route error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/reviews/[id]", "reviews PATCH [id] route error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json({ error: "تعذّر تحديث التقييم" }, { status: 500 });
   }
 }

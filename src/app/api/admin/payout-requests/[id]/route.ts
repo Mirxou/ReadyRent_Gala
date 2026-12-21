@@ -175,7 +175,7 @@ export async function PATCH(
       },
     });
   } catch (e) {
-    logger.error("api/api/admin/payout-requests/[id]", "admin payout-request PATCH error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/payout-requests/[id]", "admin payout-request PATCH error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء معالجة طلب السحب" },
       { status: 500 }

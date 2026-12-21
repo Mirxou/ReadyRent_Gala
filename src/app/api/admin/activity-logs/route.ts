@@ -65,7 +65,7 @@ export async function GET(req: NextRequest) {
       total,
     });
   } catch (e) {
-    logger.error("api/api/admin/activity-logs", "admin activity-logs GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/activity-logs", "admin activity-logs GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر جلب سجل النشاط" },
       { status: 500 }

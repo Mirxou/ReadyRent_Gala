@@ -157,7 +157,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/api/vendors/payout-requests", "payout requests GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/payout-requests", "payout requests GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل طلبات السحب — حاول لاحقاً" },
       { status: 500 }
@@ -329,7 +329,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    logger.error("api/api/vendors/payout-requests", "payout request POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/payout-requests", "payout request POST error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء إنشاء طلب السحب — حاول لاحقاً" },
       { status: 500 }

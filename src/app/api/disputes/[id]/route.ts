@@ -156,7 +156,7 @@ export async function GET(
       },
     });
   } catch (e) {
-    logger.error("api/api/disputes/[id]", "dispute detail error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes/[id]", "dispute detail error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل بيانات النزاع — حاول لاحقاً" },
       { status: 500 }
