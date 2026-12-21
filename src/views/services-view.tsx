@@ -361,11 +361,13 @@ export function ServicesView() {
     fetch(`/api/services${qs}`)
       .then(async (res) => {
         const json = await res.json().catch(() => null);
-        if (!res.ok || !json) throw new Error("خطأ");
+        if (!res.ok || !json) throw new Error(json?.error ?? "تعذّر تحميل الخدمات");
         setData(json);
         setError(null);
       })
-      .catch(() => setError("تعذّر تحميل الخدمات — حاول مجدداً"))
+      .catch((e) =>
+        setError(e instanceof Error && e.message ? e.message : "تعذّر تحميل الخدمات — حاول مجدداً")
+      )
       .finally(() => setLoading(false));
     // ملاحظة: لا setState متزامن (قاعدة set-state-in-effect) — الهيكل
     // يبقى معروضاً عند تغيير الفئة حتى تصل النتائج الجديدة

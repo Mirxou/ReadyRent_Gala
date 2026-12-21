@@ -79,7 +79,9 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
         setData(json);
         setError(null);
       })
-      .catch(() => setError("تعذّر جسّ النبض — حاول مجدداً"))
+      .catch((e) =>
+        setError(e instanceof Error && e.message ? e.message : "تعذّر جسّ النبض — حاول مجدداً")
+      )
       .finally(() => setLoading(false));
   }, [refreshKey]);
 
@@ -493,7 +495,9 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
         .then(async ([s, u, p, l, b]) => {
           if (!alive) return;
           if (!s.ok || !u.ok || !p.ok || !l.ok || !b.ok) {
-            throw new Error("fetch");
+            const worst = [s, u, p, l, b].find((r) => !r.ok)!;
+            const j = await worst.json().catch(() => null);
+            throw new Error(j?.error ?? "تعذّر تحميل نبض النظام");
           }
           const [sj, uj, pj, lj, bj] = await Promise.all([
             s.json(),
@@ -514,8 +518,11 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
           setBookings(bj.bookings ?? []);
           setAdminError(null);
         })
-        .catch(() => {
-          if (alive) setAdminError("تعذّر تحميل بيانات الإدارة — حاول مجدداً");
+        .catch((e) => {
+          if (alive)
+            setAdminError(
+              e instanceof Error && e.message ? e.message : "تعذّر تحميل بيانات الإدارة — حاول مجدداً"
+            );
         })
         .finally(() => {
           if (alive) setAdminLoading(false);
@@ -1162,7 +1169,9 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
       .then(async ([d, r, p, s]) => {
         if (!alive) return;
         if (!d.ok || !r.ok || !p.ok || !s.ok) {
-          throw new Error("fetch");
+          const worst = [d, r, p, s].find((r2) => !r2.ok)!;
+          const j = await worst.json().catch(() => null);
+          throw new Error(j?.error ?? "تعذّر تحميل تقارير النظام");
         }
         const [dj, rj, pj, sj] = await Promise.all([
           d.json(),
