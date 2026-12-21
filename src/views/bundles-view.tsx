@@ -109,6 +109,10 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
         });
         return;
       }
+      if (!r.data) {
+        patchForm(b, { error: "استجابة غير متوقعة من الخادم — حاول مجدداً" });
+        return;
+      }
       patchForm(b, {
         price: {
           days: r.data.days,
@@ -166,7 +170,7 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
         return;
       }
       patchForm(b, {
-        price: r.data.total
+        price: r.data?.total
           ? {
               days: r.data.days,
               subtotal: r.data.subtotal,
@@ -174,7 +178,7 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
               total: r.data.total,
             }
           : formOf(b).price,
-        flash: `تم حجز باقة "${b.nameAr}" بنجاح — ${formatDZD(r.data.total ?? 0)} محتجزة في الضمان لمدة ${r.data.days} ${r.data.days === 1 ? "يوم" : "أيام"}. الحجز مرئي في تبويب حجوزاتي.`,
+        flash: `تم حجز باقة "${b.nameAr}" بنجاح — ${formatDZD(r.data?.total ?? 0)} محتجزة في الضمان لمدة ${r.data?.days ?? 0} ${r.data?.days === 1 ? "يوم" : "أيام"}. الحجز مرئي في تبويب حجوزاتي.`,
         error: null,
       });
     } catch {

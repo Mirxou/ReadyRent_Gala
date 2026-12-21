@@ -66,7 +66,7 @@ export function PhoneAuthForm({ onAuthed }: { onAuthed: (user: SessionUser) => v
         return;
       }
       setDevCode(
-        typeof r.data.dev_code === "string" && r.data.dev_code ? r.data.dev_code : null
+        typeof r.data?.dev_code === "string" && r.data.dev_code ? r.data.dev_code : null
       );
       setSentPhone(phone.trim());
       setCode("");

@@ -41,13 +41,19 @@ export async function apiGet<T>(url: string, init?: RequestInit): Promise<ApiRes
   }
 }
 
+/** نتيجة الإرسال — جسم الاستجابة قد يكون غائباً فعلاً (204/نواة بلا
+ *  payload) فـdata هنا صادقة النوع: T | null بدل إكراه null إلى T. */
+export type ApiSendResult<T> =
+  | { ok: true; data: T | null; status: number }
+  | { ok: false; error: string; status: number; code?: string };
+
 /** POST/PATCH/DELETE — جسم JSON تلقائي، نفس الاتحاد. */
 export async function apiSend<T>(
   url: string,
   method: "POST" | "PATCH" | "PUT" | "DELETE",
   body?: unknown,
   init?: RequestInit
-): Promise<ApiResult<T>> {
+): Promise<ApiSendResult<T>> {
   try {
     const res = await fetch(url, {
       ...init,
@@ -59,8 +65,8 @@ export async function apiSend<T>(
       const { error, code } = await extractError(res);
       return { ok: false, error, status: res.status, code };
     }
-    const data = (await res.json().catch(() => null)) as T | null;
-    return { ok: true, data: data as T, status: res.status };
+    const parsed: unknown = await res.json().catch(() => null);
+    return { ok: true, data: (parsed ?? null) as T | null, status: res.status };
   } catch (e) {
     return {
       ok: false,

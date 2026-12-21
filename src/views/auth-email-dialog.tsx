@@ -102,6 +102,10 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
         setError(r.error);
         return;
       }
+      if (!r.data?.user) {
+        setError("استجابة غير متوقعة من الخادم");
+        return;
+      }
       setPassword("");
       onAuthenticated(r.data.user);
     } finally {
@@ -131,6 +135,10 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
         setError(r.error);
         return;
       }
+      if (!r.data?.user) {
+        setError("استجابة غير متوقعة من الخادم");
+        return;
+      }
       setRegPassword("");
       setRegConfirmPassword("");
       onAuthenticated(r.data.user);
@@ -151,6 +159,10 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
       });
       if (!r.ok) {
         setError(r.error);
+        return;
+      }
+      if (!r.data) {
+        setNotice("إذا كان البريد مسجلاً سيصلك رمز إعادة التعيين");
         return;
       }
       if (typeof r.data.dev_token === "string" && r.data.dev_token) {
@@ -192,7 +204,7 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
       setForgotNewPassword("");
       setForgotConfirmPassword("");
       setError(null);
-      setNotice(r.data.message ?? "تم إعادة تعيين كلمة المرور بنجاح");
+      setNotice(r.data?.message ?? "تم إعادة تعيين كلمة المرور بنجاح");
     } finally {
       setSubmitting(false);
     }

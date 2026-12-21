@@ -164,7 +164,7 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
       setActionError(r.error);
     } else {
       closeDialog();
-      setFlash(`تمت التعبئة — رصيدك الآن ${formatDZD(r.data.walletBalance)}`);
+      setFlash(`تمت التعبئة — رصيدك الآن ${formatDZD(r.data?.walletBalance ?? 0)}`);
       load();
     }
     setBusy(false);

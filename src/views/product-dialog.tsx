@@ -276,6 +276,10 @@ function ProductDialogBody({
         setErrorCode(res.code ?? null);
         return;
       }
+      if (!res.data?.booking) {
+        setError("استجابة غير متوقعة من الخادم — حاول مجدداً");
+        return;
+      }
       // الخطوة ① تمت — pending/none بلا خصم. ننتقل لعرض السداد.
       setCreated({ id: res.data.booking.id, quote: res.data.quote });
       setSuccess(null);
@@ -298,6 +302,10 @@ function ProductDialogBody({
       if (!res.ok) {
         setError(res.error || "تعذّر إتمام السداد — حاول مجدداً");
         setErrorCode(res.code ?? null);
+        return;
+      }
+      if (!res.data) {
+        setError("استجابة غير متوقعة من الخادم — حاول مجدداً");
         return;
       }
       // الخطوة ② تمت — confirmed/held + عقد مسودة
