@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Store,
   Package,
@@ -250,44 +250,12 @@ export function VendorView({
   const [accounting, setAccounting] = useState<AccountingReport | null>(null);
   const [accountingLoading, setAccountingLoading] = useState(true);
 
-  // ── طلبات السحب (المحرك المالي) ──
-  const [payouts, setPayouts] = useState<PayoutsPayload | null>(null);
-  const [payoutsLoading, setPayoutsLoading] = useState(true);
-  const [payoutFlash, setPayoutFlash] = useState<string | null>(null);
-  const [payoutError, setPayoutError] = useState<string | null>(null);
-  const [payoutAmount, setPayoutAmount] = useState("");
-  const [payoutMethod, setPayoutMethod] = useState("ccp");
-  const [payoutDestination, setPayoutDestination] = useState("");
-  const [payoutSubmitting, setPayoutSubmitting] = useState(false);
-
-  // ── طابور إشراف تقييمات منتجات المتجر (جسر /admin/reviews + /reviews/moderation) ──
-  const [pendingReviews, setPendingReviews] = useState<
-    { id: string; reviewerName: string | null; rating: number; comment: string | null; createdAt: string; productName: string }[]
-  >([]);
-  const [reviewsLoading, setReviewsLoading] = useState(true);
-  const [reviewBusyId, setReviewBusyId] = useState<string | null>(null);
-  const [reviewsFlash, setReviewsFlash] = useState<string | null>(null);
-
-  // ── إدارة منتجات المتجر (إضافة/تعديل/حذف عبر /api/products/admin) ──
-  const [categories, setCategories] = useState<CatalogCategoryOption[]>([]);
+  // ── إدارة منتجات المتجر (إضافة/تعديل/حذف) — النموذج مُستخرج إلى ProductFormDialog ──
   const [productDialogOpen, setProductDialogOpen] = useState(false);
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [productDetailLoading, setProductDetailLoading] = useState(false);
-  const [productSubmitting, setProductSubmitting] = useState(false);
   const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
   const [productFlash, setProductFlash] = useState<string | null>(null);
   const [productError, setProductError] = useState<string | null>(null);
-  const [productFormError, setProductFormError] = useState<string | null>(null);
-
-  const [pfNameAr, setPfNameAr] = useState("");
-  const [pfName, setPfName] = useState("");
-  const [pfDescription, setPfDescription] = useState("");
-  const [pfPrice, setPfPrice] = useState("");
-  const [pfDeposit, setPfDeposit] = useState("");
-  const [pfCategory, setPfCategory] = useState("");
-  const [pfListingType, setPfListingType] = useState("rental");
-  const [pfLocation, setPfLocation] = useState("");
-  const [pfImage, setPfImage] = useState("");
 
   const load = useCallback(() => {
     fetch("/api/vendors/dashboard")
@@ -333,115 +301,6 @@ export function VendorView({
     loadAccounting();
   }, [loadAccounting, refreshKey]);
 
-  // تحميل حالة السحب (متاح/طلباتي) — يعمل فقط لجلسات البائع/المدير
-  const loadPayouts = useCallback(() => {
-    // ملاحظة: لا setState متزامن هنا — المؤشر يبدأ true من useState
-    // (قاعدة set-state-in-effect) وينتهي في finally
-    fetch("/api/vendors/payout-requests")
-      .then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setPayouts(payload);
-        setPayoutError(null);
-      })
-      .catch((e: Error) => {
-        setPayoutError(e.message || "تعذّر تحميل طلبات السحب — حاول مجدداً");
-      })
-      .finally(() => {
-        setPayoutsLoading(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    loadPayouts();
-  }, [loadPayouts, refreshKey]);
-
-  // ── جلب طابور التقييمات بانتظار الاعتماد (خاصة بمنتجات هذا البائع) ──
-  const loadPendingReviews = useCallback(() => {
-    fetch("/api/reviews?status=pending")
-      .then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setPendingReviews(payload.reviews ?? []);
-      })
-      .catch(() => {
-        setPendingReviews([]);
-      })
-      .finally(() => {
-        setReviewsLoading(false);
-      });
-  }, []);
-
-  useEffect(() => {
-    loadPendingReviews();
-  }, [loadPendingReviews, refreshKey]);
-
-  // اعتماد/رفض تقييم — PATCH /api/reviews (يحدّث متوسط المنتج خادميًا)
-  const moderateReview = async (reviewId: string, action: "approve" | "reject") => {
-    setReviewBusyId(reviewId);
-    try {
-      const res = await fetch(`/api/reviews/${reviewId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error ?? "تعذّر تنفيذ الإجراء");
-      setPendingReviews((prev) => prev.filter((r) => r.id !== reviewId));
-      setReviewsFlash(
-        action === "approve"
-          ? "اُعتمد التقييم — سيظهر على صفحة المنتج وأُعيد حساب المتوسط."
-          : "رُفض التقييم — لن يظهر للعملاء."
-      );
-    } catch (e) {
-      setReviewsFlash(e instanceof Error ? e.message : "تعذّر تنفيذ الإجراء");
-    } finally {
-      setReviewBusyId(null);
-    }
-  };
-
-  // إنشاء طلب سحب جديد — تحقق خفيف للعميل والخادم يتحقق من كل شيء
-  const submitPayout = async () => {
-    setPayoutError(null);
-    setPayoutFlash(null);
-    const amount = Number(payoutAmount);
-    if (!Number.isInteger(amount) || amount <= 0) {
-      setPayoutError("أدخل مبلغاً صحيحاً بالدينار");
-      return;
-    }
-    if (!payoutDestination.trim()) {
-      setPayoutError("وجهة السحب (رقم الحساب) مطلوبة");
-      return;
-    }
-    setPayoutSubmitting(true);
-    try {
-      const res = await fetch("/api/vendors/payout-requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount,
-          method: payoutMethod,
-          destination: payoutDestination,
-        }),
-      });
-      const payload = await res.json().catch(() => null);
-      if (!res.ok) {
-        setPayoutError(payload?.error ?? "تعذّر إنشاء طلب السحب");
-        return;
-      }
-      setPayoutFlash(
-        `تم استلام طلب السحب بقيمة ${formatDZD(payload?.request?.amount ?? amount)} — سيتمّت مراجعته وتحويله من قبل الإدارة.`
-      );
-      setPayoutAmount("");
-      setPayoutDestination("");
-      loadPayouts();
-    } catch {
-      setPayoutError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setPayoutSubmitting(false);
-    }
-  };
-
   const runAction = useCallback(
     async (body: Record<string, unknown>, busy: (id: string | null) => void) => {
       try {
@@ -466,144 +325,18 @@ export function VendorView({
     [load]
   );
 
-  // ── تصنيفات الكتالوج العام (تُجلب عند أول فتح للحوار) ──
-  const loadCategories = useCallback(() => {
-    fetch("/api/catalog")
-      .then(async (res) => {
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
-        setCategories(payload?.categories ?? []);
-      })
-      .catch(() => {
-        // فشل صامت — تُعاد المحاولة عند فتح الحوار مجدداً
-      });
-  }, []);
-
-  const resetProductForm = () => {
-    setPfNameAr("");
-    setPfName("");
-    setPfDescription("");
-    setPfPrice("");
-    setPfDeposit("");
-    setPfCategory("");
-    setPfListingType("rental");
-    setPfLocation("");
-    setPfImage("");
-  };
-
-  // فتح حوار إضافة منتج جديد
-  const openAddProduct = () => {
-    setEditingProductId(null);
-    setProductFormError(null);
-    resetProductForm();
-    setProductDialogOpen(true);
-    if (categories.length === 0) loadCategories();
-  };
-
-  // فتح حوار تعديل منتج — تُجلب التفاصيل من /api/products/admin/[id]
-  const openEditProduct = async (id: string) => {
-    setEditingProductId(id);
-    setProductFormError(null);
-    resetProductForm();
-    setProductDialogOpen(true);
-    setProductDetailLoading(true);
-    if (categories.length === 0) loadCategories();
-    try {
-      const res = await fetch(`/api/products/admin/${id}`);
-      const payload = (await res.json().catch(() => null)) as AdminProductDetail | { error?: string } | null;
-      if (!res.ok) {
-        setProductDialogOpen(false);
-        setProductError((payload as { error?: string } | null)?.error ?? "تعذّر تحميل بيانات المنتج");
-        return;
-      }
-      const p = payload as AdminProductDetail;
-      setPfNameAr(p.nameAr ?? "");
-      setPfName(p.name ?? "");
-      setPfDescription(p.description ?? "");
-      setPfPrice(String(p.pricePerDay ?? ""));
-      setPfDeposit(String(p.depositAmount ?? ""));
-      setPfCategory(p.categoryId ?? "");
-      setPfListingType(p.listingType === "sale" ? "sale" : "rental");
-      setPfLocation(p.locationName ?? "");
-      setPfImage(p.primaryImage ?? "");
-    } catch {
+  // الحوار مُستخرج إلى ProductFormDialog (نهاية الملف) — الأب يحمل حالة الفتح فقط
+  const handleProductSaved = useCallback(
+    (nameAr: string, isEdit: boolean) => {
       setProductDialogOpen(false);
-      setProductError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setProductDetailLoading(false);
-    }
-  };
-
-  // حفظ النموذج: إنشاء عبر POST أو تحديث عبر PUT
-  const submitProductForm = async () => {
-    setProductFormError(null);
-    setProductFlash(null);
-    const price = Number(pfPrice);
-    if (!pfNameAr.trim()) {
-      setProductFormError("اسم المنتج بالعربية مطلوب");
-      return;
-    }
-    if (!Number.isInteger(price) || price <= 0) {
-      setProductFormError("أدخل سعراً يومياً صحيحاً بالدينار (أكبر من صفر)");
-      return;
-    }
-    let deposit: number | null = null;
-    if (pfDeposit.trim() !== "") {
-      deposit = Number(pfDeposit);
-      if (!Number.isInteger(deposit) || deposit < 0) {
-        setProductFormError("الوديعة يجب أن تكون عدداً صحيحاً غير سالب");
-        return;
-      }
-    }
-    if (!pfCategory) {
-      setProductFormError("اختر تصنيفاً للمنتج");
-      return;
-    }
-    setProductSubmitting(true);
-    try {
-      const body = {
-        nameAr: pfNameAr.trim(),
-        name: pfName.trim(),
-        description: pfDescription.trim(),
-        pricePerDay: price,
-        depositAmount: deposit ?? undefined,
-        categoryId: pfCategory,
-        listingType: pfListingType,
-        locationName: pfLocation.trim(),
-        primaryImage: pfImage.trim() || null,
-      };
-      const res = editingProductId
-        ? await fetch(`/api/products/admin/${editingProductId}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          })
-        : await fetch("/api/products/admin", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(body),
-          });
-      const payload = await res.json().catch(() => null);
-      if (!res.ok) {
-        setProductFormError(payload?.error ?? "تعذّر حفظ المنتج");
-        return;
-      }
-      setProductDialogOpen(false);
-      const savedName = payload?.nameAr ?? pfNameAr.trim();
-      setProductFlash(
-        editingProductId
-          ? `تم تحديث «${savedName}» بنجاح`
-          : `تمت إضافة «${savedName}» إلى متجرك بنجاح`
-      );
-      resetProductForm();
       setEditingProductId(null);
+      setProductFlash(
+        isEdit ? `تم تحديث «${nameAr}» بنجاح` : `تمت إضافة «${nameAr}» إلى متجرك بنجاح`
+      );
       load(); // إعادة تحميل كاملة (إحصائيات + منتجات)
-    } catch {
-      setProductFormError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setProductSubmitting(false);
-    }
-  };
+    },
+    [load]
+  );
 
   // حذف منتج — تأكيد عربي ثم DELETE (409 من الخادم عند حجوزات نشطة)
   const deleteProduct = async (id: string) => {
@@ -825,308 +558,11 @@ export function VendorView({
         )}
       </div>
 
-      {/* ── سحب الأرباح (المحرك المالي للبائع) ── */}
-      <div className="space-y-3">
-        <h2 className="flex items-center gap-3 text-lg font-black text-white">
-          <Banknote className="h-5 w-5 text-sovereign-gold" />
-          سحب الأرباح
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
-            {payouts?.requests.length ?? 0}
-          </span>
-        </h2>
+      {/* ── سحب الأرباح (المحرك المالي للبائع) — مُستخرج ── */}
+      <PayoutsPanel refreshKey={refreshKey} />
 
-        {payoutFlash && (
-          <p className="flex items-center justify-between gap-2 rounded-[24px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-300">
-            {payoutFlash}
-            <button
-              onClick={() => setPayoutFlash(null)}
-              aria-label="إغلاق الرسالة"
-              className="shrink-0 text-emerald-300/60 hover:text-emerald-200"
-            >
-              <XCircle className="h-4 w-4" />
-            </button>
-          </p>
-        )}
-
-        {payoutError && (
-          <p className="flex items-center justify-between gap-2 rounded-[24px] border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs font-bold text-red-300">
-            {payoutError}
-            <button
-              onClick={() => setPayoutError(null)}
-              aria-label="إغلاق رسالة الخطأ"
-              className="shrink-0 text-red-300/60 hover:text-red-200"
-            >
-              <XCircle className="h-4 w-4" />
-            </button>
-          </p>
-        )}
-
-        {payoutsLoading ? (
-          <Skeleton className="h-48 w-full rounded-[24px]" />
-        ) : payouts ? (
-          <>
-            {/* بطاقة الرصيد المتاح */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
-              <div className="col-span-2 flex flex-col items-center justify-center gap-1.5 rounded-[24px] border border-sovereign-gold/30 bg-sovereign-gold/5 p-4 text-center md:col-span-1 lg:col-span-2">
-                <Banknote className="h-4 w-4 text-sovereign-gold" />
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
-                  المتاح للسحب
-                </span>
-                <span className="text-lg font-black text-sovereign-gold">
-                  {formatDZD(payouts.balance.available)}
-                </span>
-                <span className="text-[9px] font-bold text-white/35">
-                  من مكتسب {formatDZD(payouts.balance.earned)} − ملتزم {formatDZD(payouts.balance.committed)}
-                </span>
-              </div>
-              {[
-                {
-                  icon: Wallet,
-                  label: "رصيد المحفظة",
-                  value: formatDZD(payouts.walletBalance),
-                },
-                {
-                  icon: TrendingUp,
-                  label: "مسحوب فعلاً",
-                  value: formatDZD(payouts.balance.withdrawn),
-                },
-                {
-                  icon: ClipboardList,
-                  label: "طلبات معلّقة",
-                  value: `${payouts.balance.pendingRequests}`,
-                },
-              ].map((s) => (
-                <div
-                  key={s.label}
-                  className="flex flex-col items-center gap-1.5 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 text-center"
-                >
-                  <s.icon className="h-4 w-4 text-sovereign-gold" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
-                    {s.label}
-                  </span>
-                  <span className="text-sm font-black text-white">{s.value}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* نموذج طلب السحب */}
-            <div className="space-y-3 rounded-[24px] border border-white/10 bg-white/[0.03] p-4">
-              <p className="text-[11px] font-black text-white/70">
-                طلب سحب جديد
-                <span className="me-2 font-bold text-white/35">
-                  (الحد الأدنى {formatDZD(payouts.minPayout)})
-                </span>
-              </p>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="payout-amount" className="text-[11px] font-black text-white/60">
-                    المبلغ (دج)
-                  </Label>
-                  <Input
-                    id="payout-amount"
-                    type="number"
-                    dir="ltr"
-                    inputMode="numeric"
-                    min={payouts.minPayout}
-                    max={payouts.maxPayout}
-                    value={payoutAmount}
-                    onChange={(e) => setPayoutAmount(e.target.value)}
-                    aria-label="مبلغ السحب"
-                    className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label className="text-[11px] font-black text-white/60">طريقة السحب</Label>
-                  <Select value={payoutMethod} onValueChange={setPayoutMethod} dir="rtl">
-                    <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent dir="rtl">
-                      {payouts.methods.map((m) => (
-                        <SelectItem key={m.id} value={m.id}>
-                          {m.labelAr}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="payout-destination" className="text-[11px] font-black text-white/60">
-                    رقم الحساب (الوجهة)
-                  </Label>
-                  <Input
-                    id="payout-destination"
-                    dir="ltr"
-                    inputMode="numeric"
-                    value={payoutDestination}
-                    onChange={(e) => setPayoutDestination(e.target.value)}
-                    aria-label="رقم حساب وجهة السحب"
-                    placeholder="مثال: 00123456789012345678"
-                    className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[10px] font-bold text-white/35">
-                  {PAYOUT_METHOD_HINTS[payoutMethod] ?? "CCP: بين 8 و 20 رقماً"}
-                </p>
-                <SovereignButton
-                  variant="primary"
-                  size="sm"
-                  disabled={payoutSubmitting || payouts.balance.available < payouts.minPayout}
-                  isLoading={payoutSubmitting}
-                  onClick={() => void submitPayout()}
-                >
-                  <Banknote className="h-4 w-4" />
-                  إرسال طلب السحب
-                </SovereignButton>
-              </div>
-              {payouts.balance.available < payouts.minPayout && (
-                <p className="text-[10px] font-bold text-amber-300/70">
-                  المتاح للسحب حالياً أقل من الحد الأدنى — أكمل طلبات مؤكدة لرفع رصيدك المكتسب.
-                </p>
-              )}
-            </div>
-
-            {/* سجل طلباتي */}
-            {payouts.requests.length === 0 ? (
-              <p className="rounded-[24px] border border-white/10 bg-white/[0.03] p-6 text-center text-xs font-bold text-white/40">
-                لا طلبات سحب بعد — أرباحك المكتسبة من تحرير الضمان تظهر كمتاح للسحب هنا.
-              </p>
-            ) : (
-              <ul className="max-h-96 space-y-2 overflow-y-auto" role="list">
-                {payouts.requests.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/10 bg-white/[0.03] p-4"
-                  >
-                    <div className="text-right">
-                      <p className="text-sm font-black text-sovereign-gold">
-                        {formatDZD(r.amount)}
-                      </p>
-                      <p className="text-[11px] font-bold text-white/40">
-                        {r.methodLabelAr}
-                        {r.accountNumber && ` · ${r.accountNumber}`}
-                      </p>
-                      <p className="text-[10px] font-bold text-white/35">
-                        {new Date(r.createdAt).toLocaleDateString("ar-DZ")}
-                        {r.adminNote && ` · ملاحظة الإدارة: ${r.adminNote}`}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        "rounded-full border px-3 py-1 text-[10px] font-black",
-                        payoutStatusStyle[r.status] ?? "border-white/20 bg-white/5 text-white/60"
-                      )}
-                    >
-                      {r.statusLabelAr}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        ) : (
-          <p className="rounded-[24px] border border-white/10 bg-white/[0.03] p-6 text-center text-xs font-bold text-white/40">
-            تعذّر تحميل حالة السحب — اضغط تحديث أعلى اللوحة.
-          </p>
-        )}
-      </div>
-
-      {/* ── طابور إشراف تقييمات منتجات المتجر (جسر /admin/reviews من القديم) ── */}
-      <div className="space-y-3">
-        <h2 className="flex items-center gap-3 text-lg font-black text-white">
-          <Star className="h-5 w-5 text-sovereign-gold" />
-          تقييمات بانتظار الاعتماد
-          <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
-            {pendingReviews.length}
-          </span>
-        </h2>
-        <p className="text-[11px] font-bold leading-relaxed text-white/40">
-          تقييمات مستأجرين حقيقيين بعد إيجار مكتمل — اعتمدها لتظهر على صفحة المنتج
-          ويُعاد حساب المتوسط، أو ارفضها إن كانت مخالفة.
-        </p>
-
-        {reviewsFlash && (
-          <div
-            role="status"
-            className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3"
-          >
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-            <p className="text-xs font-bold text-emerald-300">{reviewsFlash}</p>
-          </div>
-        )}
-
-        {reviewsLoading ? (
-          <div className="flex items-center justify-center gap-3 rounded-[24px] border border-white/10 bg-sovereign-obsidian/60 p-8">
-            <RefreshCw className="h-5 w-5 animate-spin text-sovereign-gold" />
-            <span className="text-xs font-bold text-white/50">جارٍ تحميل الطابور…</span>
-          </div>
-        ) : pendingReviews.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-[24px] border border-white/10 bg-white/[0.02] p-8 text-center">
-            <CheckCircle2 className="h-8 w-8 text-emerald-400/50" />
-            <p className="text-sm font-bold text-white/60">لا توجد تقييمات بانتظار الاعتماد</p>
-          </div>
-        ) : (
-          <ul className="max-h-96 space-y-3 overflow-y-auto ps-1">
-            {pendingReviews.map((r) => (
-              <li
-                key={r.id}
-                className="rounded-[24px] border border-white/10 bg-sovereign-obsidian/60 p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-black text-white/85">
-                    {r.reviewerName ?? "مستأجر"}
-                    <span className="text-white/35"> على «{r.productName}»</span>
-                  </p>
-                  <div className="flex items-center gap-0.5" aria-label={`تقييم ${r.rating} من 5`}>
-                    {[1, 2, 3, 4, 5].map((s) => (
-                      <Star
-                        key={s}
-                        className={
-                          s <= r.rating
-                            ? "h-3.5 w-3.5 fill-sovereign-gold text-sovereign-gold"
-                            : "h-3.5 w-3.5 text-white/20"
-                        }
-                      />
-                    ))}
-                  </div>
-                </div>
-                {r.comment && (
-                  <p className="mt-2 text-[11px] font-bold leading-relaxed text-white/60">
-                    {r.comment}
-                  </p>
-                )}
-                <p className="mt-1 text-[9px] font-bold text-white/30">
-                  {new Date(r.createdAt).toLocaleString("ar-DZ")}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button
-                    onClick={() => void moderateReview(r.id, "approve")}
-                    disabled={reviewBusyId === r.id}
-                    className="flex min-h-11 items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-5 text-[11px] font-black text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
-                  >
-                    {reviewBusyId === r.id ? (
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4" />
-                    )}
-                    اعتماد ونشر
-                  </button>
-                  <button
-                    onClick={() => void moderateReview(r.id, "reject")}
-                    disabled={reviewBusyId === r.id}
-                    className="flex min-h-11 items-center gap-2 rounded-full border border-red-400/40 bg-red-500/10 px-5 text-[11px] font-black text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
-                  >
-                    <XCircle className="h-4 w-4" />
-                    رفض
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {/* ── طابور إشراف تقييمات منتجات المتجر — مُستخرج ── */}
+      <ReviewsModeration refreshKey={refreshKey} />
 
       {/* ── منتجات المتجر (إتاحة + إضافة/تعديل/حذف) ── */}
       <div className="space-y-3">
@@ -1138,7 +574,14 @@ export function VendorView({
               {products.length}
             </span>
           </h2>
-          <SovereignButton variant="primary" size="sm" onClick={openAddProduct}>
+          <SovereignButton
+            variant="primary"
+            size="sm"
+            onClick={() => {
+              setEditingProductId(null);
+              setProductDialogOpen(true);
+            }}
+          >
             <Plus className="h-4 w-4" />
             إضافة منتج
           </SovereignButton>
@@ -1219,7 +662,10 @@ export function VendorView({
                   variant="ghost"
                   size="sm"
                   disabled={busyProductId === p.id || deletingProductId === p.id}
-                  onClick={() => void openEditProduct(p.id)}
+                  onClick={() => {
+                    setEditingProductId(p.id);
+                    setProductDialogOpen(true);
+                  }}
                 >
                   <Pencil className="h-4 w-4" />
                   تعديل
@@ -1243,198 +689,18 @@ export function VendorView({
         </ul>
       </div>
 
-      {/* ── حوار إضافة/تعديل منتج ── */}
-      <Dialog
-        open={productDialogOpen}
-        onOpenChange={(o) => {
-          setProductDialogOpen(o);
-          if (!o) {
-            setEditingProductId(null);
-            setProductFormError(null);
-          }
-        }}
-      >
-        <DialogContent
-          dir="rtl"
-          className="max-h-[90vh] max-w-lg overflow-y-auto rounded-[32px] border-sovereign-gold/20 bg-sovereign-obsidian/95 p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:p-8"
-        >
-          <DialogHeader dir="rtl">
-            <DialogTitle className="text-right text-lg font-black text-white">
-              {editingProductId ? "تعديل المنتج" : "إضافة منتج جديد"}
-            </DialogTitle>
-            <DialogDescription className="text-right text-xs font-bold text-white/40">
-              الحقول المعلّمة بنجمة مطلوبة — الأسعار بالدينار الجزائري الكامل.
-            </DialogDescription>
-          </DialogHeader>
-
-          {productFormError && (
-            <p className="flex items-center gap-2 rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs font-bold text-red-300">
-              <AlertCircle className="h-4 w-4" />
-              {productFormError}
-            </p>
-          )}
-
-          {productDetailLoading ? (
-            <Skeleton className="h-72 w-full rounded-[24px]" />
-          ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="pf-name-ar" className="text-[11px] font-black text-white/60">
-                  الاسم بالعربية *
-                </Label>
-                <Input
-                  id="pf-name-ar"
-                  value={pfNameAr}
-                  onChange={(e) => setPfNameAr(e.target.value)}
-                  aria-label="اسم المنتج بالعربية"
-                  placeholder="مثال: خيمة قماشية أربع مقاعد"
-                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pf-name" className="text-[11px] font-black text-white/60">
-                  الاسم اللاتيني (اختياري)
-                </Label>
-                <Input
-                  id="pf-name"
-                  dir="ltr"
-                  value={pfName}
-                  onChange={(e) => setPfName(e.target.value)}
-                  aria-label="اسم المنتج اللاتيني"
-                  placeholder="Canvas Tent 4P"
-                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pf-price" className="text-[11px] font-black text-white/60">
-                  السعر اليومي (دج) *
-                </Label>
-                <Input
-                  id="pf-price"
-                  type="number"
-                  dir="ltr"
-                  inputMode="numeric"
-                  min={1}
-                  value={pfPrice}
-                  onChange={(e) => setPfPrice(e.target.value)}
-                  aria-label="السعر اليومي بالدينار"
-                  placeholder="2500"
-                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pf-deposit" className="text-[11px] font-black text-white/60">
-                  الوديعة (دج)
-                </Label>
-                <Input
-                  id="pf-deposit"
-                  type="number"
-                  dir="ltr"
-                  inputMode="numeric"
-                  min={0}
-                  value={pfDeposit}
-                  onChange={(e) => setPfDeposit(e.target.value)}
-                  aria-label="مبلغ الوديعة بالدينار"
-                  placeholder="5000"
-                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] font-black text-white/60">التصنيف *</Label>
-                <Select value={pfCategory} onValueChange={setPfCategory} dir="rtl">
-                  <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
-                    <SelectValue placeholder="اختر التصنيف" />
-                  </SelectTrigger>
-                  <SelectContent dir="rtl">
-                    {categories.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.nameAr}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[11px] font-black text-white/60">نوع الإدراج</Label>
-                <Select value={pfListingType} onValueChange={setPfListingType} dir="rtl">
-                  <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent dir="rtl">
-                    <SelectItem value="rental">للإيجار</SelectItem>
-                    <SelectItem value="sale">للبيع</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pf-location" className="text-[11px] font-black text-white/60">
-                  الموقع (اختياري)
-                </Label>
-                <Input
-                  id="pf-location"
-                  value={pfLocation}
-                  onChange={(e) => setPfLocation(e.target.value)}
-                  aria-label="موقع المنتج"
-                  placeholder="الجزائر العاصمة"
-                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="pf-image" className="text-[11px] font-black text-white/60">
-                  رابط الصورة الرئيسية (اختياري)
-                </Label>
-                <Input
-                  id="pf-image"
-                  dir="ltr"
-                  value={pfImage}
-                  onChange={(e) => setPfImage(e.target.value)}
-                  aria-label="رابط صورة المنتج"
-                  placeholder="https://..."
-                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                />
-              </div>
-              <div className="space-y-1.5 md:col-span-2">
-                <Label htmlFor="pf-description" className="text-[11px] font-black text-white/60">
-                  الوصف (اختياري)
-                </Label>
-                <Textarea
-                  id="pf-description"
-                  value={pfDescription}
-                  onChange={(e) => setPfDescription(e.target.value)}
-                  aria-label="وصف المنتج"
-                  placeholder="وصف مختصر للمنتج وحالته وشروط الإيجار..."
-                  className="min-h-24 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <SovereignButton
-              variant="secondary"
-              size="sm"
-              disabled={productSubmitting || productDetailLoading}
-              onClick={() => {
-                setProductDialogOpen(false);
-                setEditingProductId(null);
-                setProductFormError(null);
-              }}
-            >
-              إلغاء
-            </SovereignButton>
-            <SovereignButton
-              variant="primary"
-              size="sm"
-              isLoading={productSubmitting}
-              disabled={productDetailLoading}
-              onClick={() => void submitProductForm()}
-            >
-              <Package className="h-4 w-4" />
-              {editingProductId ? "حفظ التعديلات" : "إضافة المنتج"}
-            </SovereignButton>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* ── حوار إضافة/تعديل منتج — مُستخرج؛ يُركَّب فقط عند الفتح لضمان بداية نظيفة ── */}
+      {productDialogOpen && (
+        <ProductFormDialog
+          open
+          editingProductId={editingProductId}
+          onOpenChange={(o) => {
+            setProductDialogOpen(o);
+            if (!o) setEditingProductId(null);
+          }}
+          onSaved={handleProductSaved}
+        />
+      )}
     </section>
   );
 }
@@ -1646,5 +912,803 @@ function VendorAccounting({ report }: { report: AccountingReport }) {
         </div>
       </div>
     </GlassPanel>
+  );
+}
+
+
+/* ══ وحدة سحب الأرباح — مُستخرجة (المحرك المالي للبائع) ══════
+ * الرصيد المتاح + نموذج طلب سحب جديد + سجل الطلبات؛ جلب مستقل يُعاد عند refreshKey.
+ * ════════════════════════════════════════════════════════════════════════ */
+function PayoutsPanel({ refreshKey }: { refreshKey: number }) {
+  const [payouts, setPayouts] = useState<PayoutsPayload | null>(null);
+  const [payoutsLoading, setPayoutsLoading] = useState(true);
+  const [payoutFlash, setPayoutFlash] = useState<string | null>(null);
+  const [payoutError, setPayoutError] = useState<string | null>(null);
+  const [payoutAmount, setPayoutAmount] = useState("");
+  const [payoutMethod, setPayoutMethod] = useState("ccp");
+  const [payoutDestination, setPayoutDestination] = useState("");
+  const [payoutSubmitting, setPayoutSubmitting] = useState(false);
+
+  const loadPayouts = useCallback(() => {
+    // ملاحظة: لا setState متزامن هنا — المؤشر يبدأ true من useState
+    // (قاعدة set-state-in-effect) وينتهي في finally
+    fetch("/api/vendors/payout-requests")
+      .then(async (res) => {
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
+        setPayouts(payload);
+        setPayoutError(null);
+      })
+      .catch((e: Error) => {
+        setPayoutError(e.message || "تعذّر تحميل طلبات السحب — حاول مجدداً");
+      })
+      .finally(() => {
+        setPayoutsLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    loadPayouts();
+  }, [loadPayouts, refreshKey]);
+
+  const submitPayout = async () => {
+    setPayoutError(null);
+    setPayoutFlash(null);
+    const amount = Number(payoutAmount);
+    if (!Number.isInteger(amount) || amount <= 0) {
+      setPayoutError("أدخل مبلغاً صحيحاً بالدينار");
+      return;
+    }
+    if (!payoutDestination.trim()) {
+      setPayoutError("وجهة السحب (رقم الحساب) مطلوبة");
+      return;
+    }
+    setPayoutSubmitting(true);
+    try {
+      const res = await fetch("/api/vendors/payout-requests", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount,
+          method: payoutMethod,
+          destination: payoutDestination,
+        }),
+      });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setPayoutError(payload?.error ?? "تعذّر إنشاء طلب السحب");
+        return;
+      }
+      setPayoutFlash(
+        `تم استلام طلب السحب بقيمة ${formatDZD(payload?.request?.amount ?? amount)} — سيتمّت مراجعته وتحويله من قبل الإدارة.`
+      );
+      setPayoutAmount("");
+      setPayoutDestination("");
+      loadPayouts();
+    } catch {
+      setPayoutError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setPayoutSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <h2 className="flex items-center gap-3 text-lg font-black text-white">
+        <Banknote className="h-5 w-5 text-sovereign-gold" />
+        سحب الأرباح
+        <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
+          {payouts?.requests.length ?? 0}
+        </span>
+      </h2>
+
+      {payoutFlash && (
+        <p className="flex items-center justify-between gap-2 rounded-[24px] border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-xs font-bold text-emerald-300">
+          {payoutFlash}
+          <button
+            onClick={() => setPayoutFlash(null)}
+            aria-label="إغلاق الرسالة"
+            className="shrink-0 text-emerald-300/60 hover:text-emerald-200"
+          >
+            <XCircle className="h-4 w-4" />
+          </button>
+        </p>
+      )}
+
+      {payoutError && (
+        <p className="flex items-center justify-between gap-2 rounded-[24px] border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs font-bold text-red-300">
+          {payoutError}
+          <button
+            onClick={() => setPayoutError(null)}
+            aria-label="إغلاق رسالة الخطأ"
+            className="shrink-0 text-red-300/60 hover:text-red-200"
+          >
+            <XCircle className="h-4 w-4" />
+          </button>
+        </p>
+      )}
+
+      {payoutsLoading ? (
+        <Skeleton className="h-48 w-full rounded-[24px]" />
+      ) : payouts ? (
+        <>
+          {/* بطاقة الرصيد المتاح */}
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+            <div className="col-span-2 flex flex-col items-center justify-center gap-1.5 rounded-[24px] border border-sovereign-gold/30 bg-sovereign-gold/5 p-4 text-center md:col-span-1 lg:col-span-2">
+              <Banknote className="h-4 w-4 text-sovereign-gold" />
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
+                المتاح للسحب
+              </span>
+              <span className="text-lg font-black text-sovereign-gold">
+                {formatDZD(payouts.balance.available)}
+              </span>
+              <span className="text-[9px] font-bold text-white/35">
+                من مكتسب {formatDZD(payouts.balance.earned)} − ملتزم {formatDZD(payouts.balance.committed)}
+              </span>
+            </div>
+            {[
+              {
+                icon: Wallet,
+                label: "رصيد المحفظة",
+                value: formatDZD(payouts.walletBalance),
+              },
+              {
+                icon: TrendingUp,
+                label: "مسحوب فعلاً",
+                value: formatDZD(payouts.balance.withdrawn),
+              },
+              {
+                icon: ClipboardList,
+                label: "طلبات معلّقة",
+                value: `${payouts.balance.pendingRequests}`,
+              },
+            ].map((s) => (
+              <div
+                key={s.label}
+                className="flex flex-col items-center gap-1.5 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 text-center"
+              >
+                <s.icon className="h-4 w-4 text-sovereign-gold" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40">
+                  {s.label}
+                </span>
+                <span className="text-sm font-black text-white">{s.value}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* نموذج طلب السحب */}
+          <div className="space-y-3 rounded-[24px] border border-white/10 bg-white/[0.03] p-4">
+            <p className="text-[11px] font-black text-white/70">
+              طلب سحب جديد
+              <span className="me-2 font-bold text-white/35">
+                (الحد الأدنى {formatDZD(payouts.minPayout)})
+              </span>
+            </p>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="payout-amount" className="text-[11px] font-black text-white/60">
+                  المبلغ (دج)
+                </Label>
+                <Input
+                  id="payout-amount"
+                  type="number"
+                  dir="ltr"
+                  inputMode="numeric"
+                  min={payouts.minPayout}
+                  max={payouts.maxPayout}
+                  value={payoutAmount}
+                  onChange={(e) => setPayoutAmount(e.target.value)}
+                  aria-label="مبلغ السحب"
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[11px] font-black text-white/60">طريقة السحب</Label>
+                <Select value={payoutMethod} onValueChange={setPayoutMethod} dir="rtl">
+                  <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent dir="rtl">
+                    {payouts.methods.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        {m.labelAr}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="payout-destination" className="text-[11px] font-black text-white/60">
+                  رقم الحساب (الوجهة)
+                </Label>
+                <Input
+                  id="payout-destination"
+                  dir="ltr"
+                  inputMode="numeric"
+                  value={payoutDestination}
+                  onChange={(e) => setPayoutDestination(e.target.value)}
+                  aria-label="رقم حساب وجهة السحب"
+                  placeholder="مثال: 00123456789012345678"
+                  className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+                />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[10px] font-bold text-white/35">
+                {PAYOUT_METHOD_HINTS[payoutMethod] ?? "CCP: بين 8 و 20 رقماً"}
+              </p>
+              <SovereignButton
+                variant="primary"
+                size="sm"
+                disabled={payoutSubmitting || payouts.balance.available < payouts.minPayout}
+                isLoading={payoutSubmitting}
+                onClick={() => void submitPayout()}
+              >
+                <Banknote className="h-4 w-4" />
+                إرسال طلب السحب
+              </SovereignButton>
+            </div>
+            {payouts.balance.available < payouts.minPayout && (
+              <p className="text-[10px] font-bold text-amber-300/70">
+                المتاح للسحب حالياً أقل من الحد الأدنى — أكمل طلبات مؤكدة لرفع رصيدك المكتسب.
+              </p>
+            )}
+          </div>
+
+          {/* سجل طلباتي */}
+          {payouts.requests.length === 0 ? (
+            <p className="rounded-[24px] border border-white/10 bg-white/[0.03] p-6 text-center text-xs font-bold text-white/40">
+              لا طلبات سحب بعد — أرباحك المكتسبة من تحرير الضمان تظهر كمتاح للسحب هنا.
+            </p>
+          ) : (
+            <ul className="max-h-96 space-y-2 overflow-y-auto" role="list">
+              {payouts.requests.map((r) => (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-white/10 bg-white/[0.03] p-4"
+                >
+                  <div className="text-right">
+                    <p className="text-sm font-black text-sovereign-gold">
+                      {formatDZD(r.amount)}
+                    </p>
+                    <p className="text-[11px] font-bold text-white/40">
+                      {r.methodLabelAr}
+                      {r.accountNumber && ` · ${r.accountNumber}`}
+                    </p>
+                    <p className="text-[10px] font-bold text-white/35">
+                      {new Date(r.createdAt).toLocaleDateString("ar-DZ")}
+                      {r.adminNote && ` · ملاحظة الإدارة: ${r.adminNote}`}
+                    </p>
+                  </div>
+                  <span
+                    className={cn(
+                      "rounded-full border px-3 py-1 text-[10px] font-black",
+                      payoutStatusStyle[r.status] ?? "border-white/20 bg-white/5 text-white/60"
+                    )}
+                  >
+                    {r.statusLabelAr}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      ) : (
+        <p className="rounded-[24px] border border-white/10 bg-white/[0.03] p-6 text-center text-xs font-bold text-white/40">
+          تعذّر تحميل حالة السحب — اضغط تحديث أعلى اللوحة.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/* ══ وحدة إشراف التقييمات — مُستخرجة (جسر /admin/reviews من القديم) ══════
+ * طابور تقييمات منتجات هذا البائع بانتظار الاعتماد؛ الاعتماد/الرفض يُحدّث متوسط المنتج خادمياً.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+function ReviewsModeration({ refreshKey }: { refreshKey: number }) {
+  const [pendingReviews, setPendingReviews] = useState<
+    { id: string; reviewerName: string | null; rating: number; comment: string | null; createdAt: string; productName: string }[]
+  >([]);
+  const [reviewsLoading, setReviewsLoading] = useState(true);
+  const [reviewBusyId, setReviewBusyId] = useState<string | null>(null);
+  const [reviewsFlash, setReviewsFlash] = useState<string | null>(null);
+
+  const loadPendingReviews = useCallback(() => {
+    fetch("/api/reviews?status=pending")
+      .then(async (res) => {
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
+        setPendingReviews(payload.reviews ?? []);
+      })
+      .catch(() => {
+        setPendingReviews([]);
+      })
+      .finally(() => {
+        setReviewsLoading(false);
+      });
+  }, []);
+
+  useEffect(() => {
+    loadPendingReviews();
+  }, [loadPendingReviews, refreshKey]);
+
+  const moderateReview = async (reviewId: string, action: "approve" | "reject") => {
+    setReviewBusyId(reviewId);
+    try {
+      const res = await fetch(`/api/reviews/${reviewId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error ?? "تعذّر تنفيذ الإجراء");
+      setPendingReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      setReviewsFlash(
+        action === "approve"
+          ? "اُعتمد التقييم — سيظهر على صفحة المنتج وأُعيد حساب المتوسط."
+          : "رُفض التقييم — لن يظهر للعملاء."
+      );
+    } catch (e) {
+      setReviewsFlash(e instanceof Error ? e.message : "تعذّر تنفيذ الإجراء");
+    } finally {
+      setReviewBusyId(null);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <h2 className="flex items-center gap-3 text-lg font-black text-white">
+        <Star className="h-5 w-5 text-sovereign-gold" />
+        تقييمات بانتظار الاعتماد
+        <span className="rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold text-white/60">
+          {pendingReviews.length}
+        </span>
+      </h2>
+      <p className="text-[11px] font-bold leading-relaxed text-white/40">
+        تقييمات مستأجرين حقيقيين بعد إيجار مكتمل — اعتمدها لتظهر على صفحة المنتج
+        ويُعاد حساب المتوسط، أو ارفضها إن كانت مخالفة.
+      </p>
+
+      {reviewsFlash && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-3"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <p className="text-xs font-bold text-emerald-300">{reviewsFlash}</p>
+        </div>
+      )}
+
+      {reviewsLoading ? (
+        <div className="flex items-center justify-center gap-3 rounded-[24px] border border-white/10 bg-sovereign-obsidian/60 p-8">
+          <RefreshCw className="h-5 w-5 animate-spin text-sovereign-gold" />
+          <span className="text-xs font-bold text-white/50">جارٍ تحميل الطابور…</span>
+        </div>
+      ) : pendingReviews.length === 0 ? (
+        <div className="flex flex-col items-center gap-2 rounded-[24px] border border-white/10 bg-white/[0.02] p-8 text-center">
+          <CheckCircle2 className="h-8 w-8 text-emerald-400/50" />
+          <p className="text-sm font-bold text-white/60">لا توجد تقييمات بانتظار الاعتماد</p>
+        </div>
+      ) : (
+        <ul className="max-h-96 space-y-3 overflow-y-auto ps-1">
+          {pendingReviews.map((r) => (
+            <li
+              key={r.id}
+              className="rounded-[24px] border border-white/10 bg-sovereign-obsidian/60 p-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-black text-white/85">
+                  {r.reviewerName ?? "مستأجر"}
+                  <span className="text-white/35"> على «{r.productName}»</span>
+                </p>
+                <div className="flex items-center gap-0.5" aria-label={`تقييم ${r.rating} من 5`}>
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      className={
+                        s <= r.rating
+                          ? "h-3.5 w-3.5 fill-sovereign-gold text-sovereign-gold"
+                          : "h-3.5 w-3.5 text-white/20"
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+              {r.comment && (
+                <p className="mt-2 text-[11px] font-bold leading-relaxed text-white/60">
+                  {r.comment}
+                </p>
+              )}
+              <p className="mt-1 text-[9px] font-bold text-white/30">
+                {new Date(r.createdAt).toLocaleString("ar-DZ")}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  onClick={() => void moderateReview(r.id, "approve")}
+                  disabled={reviewBusyId === r.id}
+                  className="flex min-h-11 items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-5 text-[11px] font-black text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                >
+                  {reviewBusyId === r.id ? (
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="h-4 w-4" />
+                  )}
+                  اعتماد ونشر
+                </button>
+                <button
+                  onClick={() => void moderateReview(r.id, "reject")}
+                  disabled={reviewBusyId === r.id}
+                  className="flex min-h-11 items-center gap-2 rounded-full border border-red-400/40 bg-red-500/10 px-5 text-[11px] font-black text-red-300 transition hover:bg-red-500/20 disabled:opacity-50"
+                >
+                  <XCircle className="h-4 w-4" />
+                  رفض
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ── قيم نموذج المنتج — كائن وحيد مصدر الحقيقة بدل 9 مستويات pf* منفصلة ── */
+interface ProductFormValues {
+  nameAr: string;
+  name: string;
+  description: string;
+  price: string;
+  deposit: string;
+  category: string;
+  listingType: string;
+  location: string;
+  image: string;
+}
+
+const EMPTY_PRODUCT_FORM: ProductFormValues = {
+  nameAr: "",
+  name: "",
+  description: "",
+  price: "",
+  deposit: "",
+  category: "",
+  listingType: "rental",
+  location: "",
+  image: "",
+};
+
+/* ══ حوار إضافة/تعديل المنتج — مُستخرج ══════
+ * يملك: قيم النموذج (كائن productForm واحد)، تهيئة/جلب التفاصيل عند التعديل،
+ * التصنيفات، التحقق، والحفظ (POST إنشاء / PATCH تحديث). الأب يحمل حالة الفتح فقط.
+ * فشل تهيئة التعديل يبقى داخل الحوار (لا يُغلقه) ليبقى الخطأ مرئياً للمستخدم.
+ * ══════════════════════════════════════════════════════════ */
+function ProductFormDialog({
+  open,
+  editingProductId,
+  onOpenChange,
+  onSaved,
+}: {
+  open: boolean;
+  editingProductId: string | null;
+  onOpenChange: (open: boolean) => void;
+  onSaved: (nameAr: string, isEdit: boolean) => void;
+}) {
+  const [form, setForm] = useState<ProductFormValues>(EMPTY_PRODUCT_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [detailLoading, setDetailLoading] = useState(editingProductId !== null);
+  const [submitting, setSubmitting] = useState(false);
+  const [categories, setCategories] = useState<CatalogCategoryOption[]>([]);
+  const categoriesRequested = useRef(false);
+
+  const update = (patch: Partial<ProductFormValues>) =>
+    setForm((f) => ({ ...f, ...patch }));
+
+  const loadCategories = useCallback(() => {
+    fetch("/api/catalog")
+      .then(async (res) => {
+        const payload = await res.json();
+        if (!res.ok) throw new Error(payload?.error ?? "خطأ");
+        setCategories(payload?.categories ?? []);
+      })
+      .catch(() => {
+        // فشل صامت — تُعاد المحاولة عند فتح الحوار مجدداً
+      });
+  }, []);
+
+  // تهيئة عند التركيب: إضافة → فارغ (التركيب الشرطي يضمن بداية نظيفة)؛
+  // تعديل → جلب تفاصيل المنتج من /api/products/admin/[id] (بلا setState متزامن —
+  // المؤشر يبدأ true من useState وتنتهي في finally).
+  useEffect(() => {
+    if (!open) return;
+    if (!categoriesRequested.current) {
+      categoriesRequested.current = true;
+      loadCategories();
+    }
+    if (!editingProductId) return;
+    let cancelled = false;
+    fetch(`/api/products/admin/${editingProductId}`)
+      .then(async (res) => {
+        const payload = (await res.json().catch(() => null)) as
+          | (AdminProductDetail & { error?: string })
+          | null;
+        if (!res.ok || !payload) {
+          throw new Error(payload?.error ?? "تعذّر تحميل بيانات المنتج");
+        }
+        return payload;
+      })
+      .then((p) => {
+        if (cancelled) return;
+        setForm({
+          nameAr: p.nameAr ?? "",
+          name: p.name ?? "",
+          description: p.description ?? "",
+          price: String(p.pricePerDay ?? ""),
+          deposit: String(p.depositAmount ?? ""),
+          category: p.categoryId ?? "",
+          listingType: p.listingType === "sale" ? "sale" : "rental",
+          location: p.locationName ?? "",
+          image: p.primaryImage ?? "",
+        });
+      })
+      .catch(() => {
+        // يبقى داخل الحوار — لا إغلاق ولا رسالة خارجية (سلوك أبسط وخطأ مرئي)
+        if (!cancelled) setFormError("تعذّر تحميل بيانات المنتج — تحقّق من الشبكة");
+      })
+      .finally(() => {
+        if (!cancelled) setDetailLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, editingProductId, loadCategories]);
+
+  // حفظ النموذج: إنشاء عبر POST أو تحديث عبر PATCH
+  const handleSubmit = async () => {
+    setFormError(null);
+    const price = Number(form.price);
+    if (!form.nameAr.trim()) {
+      setFormError("اسم المنتج بالعربية مطلوب");
+      return;
+    }
+    if (!Number.isInteger(price) || price <= 0) {
+      setFormError("أدخل سعراً يومياً صحيحاً بالدينار (أكبر من صفر)");
+      return;
+    }
+    let deposit: number | null = null;
+    if (form.deposit.trim() !== "") {
+      deposit = Number(form.deposit);
+      if (!Number.isInteger(deposit) || deposit < 0) {
+        setFormError("الوديعة يجب أن تكون عدداً صحيحاً غير سالب");
+        return;
+      }
+    }
+    if (!form.category) {
+      setFormError("اختر تصنيفاً للمنتج");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const body = {
+        nameAr: form.nameAr.trim(),
+        name: form.name.trim(),
+        description: form.description.trim(),
+        pricePerDay: price,
+        depositAmount: deposit ?? undefined,
+        categoryId: form.category,
+        listingType: form.listingType,
+        locationName: form.location.trim(),
+        primaryImage: form.image.trim() || null,
+      };
+      const res = editingProductId
+        ? await fetch(`/api/products/admin/${editingProductId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          })
+        : await fetch("/api/products/admin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setFormError(payload?.error ?? "تعذّر حفظ المنتج");
+        return;
+      }
+      const savedName = payload?.nameAr ?? form.nameAr.trim();
+      setForm(EMPTY_PRODUCT_FORM);
+      onSaved(savedName, Boolean(editingProductId));
+    } catch {
+      setFormError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        setFormError(null);
+        onOpenChange(o);
+      }}
+    >
+      <DialogContent
+        dir="rtl"
+        className="max-h-[90vh] max-w-lg overflow-y-auto rounded-[32px] border-sovereign-gold/20 bg-sovereign-obsidian/95 p-6 text-white shadow-[0_0_60px_rgba(0,0,0,0.6)] backdrop-blur-2xl sm:p-8"
+      >
+        <DialogHeader dir="rtl">
+          <DialogTitle className="text-right text-lg font-black text-white">
+            {editingProductId ? "تعديل المنتج" : "إضافة منتج جديد"}
+          </DialogTitle>
+          <DialogDescription className="text-right text-xs font-bold text-white/40">
+            الحقول المعلّمة بنجمة مطلوبة — الأسعار بالدينار الجزائري الكامل.
+          </DialogDescription>
+        </DialogHeader>
+
+        {formError && (
+          <p className="flex items-center gap-2 rounded-2xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-xs font-bold text-red-300">
+            <AlertCircle className="h-4 w-4" />
+            {formError}
+          </p>
+        )}
+
+        {detailLoading ? (
+          <Skeleton className="h-72 w-full rounded-[24px]" />
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="pf-name-ar" className="text-[11px] font-black text-white/60">
+                الاسم بالعربية *
+              </Label>
+              <Input
+                id="pf-name-ar"
+                value={form.nameAr}
+                onChange={(e) => update({ nameAr: e.target.value })}
+                aria-label="اسم المنتج بالعربية"
+                placeholder="مثال: خيمة قماشية أربع مقاعد"
+                className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pf-name" className="text-[11px] font-black text-white/60">
+                الاسم اللاتيني (اختياري)
+              </Label>
+              <Input
+                id="pf-name"
+                dir="ltr"
+                value={form.name}
+                onChange={(e) => update({ name: e.target.value })}
+                aria-label="اسم المنتج اللاتيني"
+                placeholder="Canvas Tent 4P"
+                className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pf-price" className="text-[11px] font-black text-white/60">
+                السعر اليومي (دج) *
+              </Label>
+              <Input
+                id="pf-price"
+                type="number"
+                dir="ltr"
+                inputMode="numeric"
+                min={1}
+                value={form.price}
+                onChange={(e) => update({ price: e.target.value })}
+                aria-label="السعر اليومي بالدينار"
+                placeholder="2500"
+                className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pf-deposit" className="text-[11px] font-black text-white/60">
+                الوديعة (دج)
+              </Label>
+              <Input
+                id="pf-deposit"
+                type="number"
+                dir="ltr"
+                inputMode="numeric"
+                min={0}
+                value={form.deposit}
+                onChange={(e) => update({ deposit: e.target.value })}
+                aria-label="مبلغ الوديعة بالدينار"
+                placeholder="5000"
+                className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[11px] font-black text-white/60">التصنيف *</Label>
+              <Select value={form.category} onValueChange={(v) => update({ category: v })} dir="rtl">
+                <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
+                  <SelectValue placeholder="اختر التصنيف" />
+                </SelectTrigger>
+                <SelectContent dir="rtl">
+                  {categories.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.nameAr}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[11px] font-black text-white/60">نوع الإدراج</Label>
+              <Select value={form.listingType} onValueChange={(v) => update({ listingType: v })} dir="rtl">
+                <SelectTrigger className="h-11 w-full rounded-xl border-white/10 bg-white/5 text-right text-xs text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent dir="rtl">
+                  <SelectItem value="rental">للإيجار</SelectItem>
+                  <SelectItem value="sale">للبيع</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pf-location" className="text-[11px] font-black text-white/60">
+                الموقع (اختياري)
+              </Label>
+              <Input
+                id="pf-location"
+                value={form.location}
+                onChange={(e) => update({ location: e.target.value })}
+                aria-label="موقع المنتج"
+                placeholder="الجزائر العاصمة"
+                className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="pf-image" className="text-[11px] font-black text-white/60">
+                رابط الصورة الرئيسية (اختياري)
+              </Label>
+              <Input
+                id="pf-image"
+                dir="ltr"
+                value={form.image}
+                onChange={(e) => update({ image: e.target.value })}
+                aria-label="رابط صورة المنتج"
+                placeholder="https://..."
+                className="h-11 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+              />
+            </div>
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="pf-description" className="text-[11px] font-black text-white/60">
+                الوصف (اختياري)
+              </Label>
+              <Textarea
+                id="pf-description"
+                value={form.description}
+                onChange={(e) => update({ description: e.target.value })}
+                aria-label="وصف المنتج"
+                placeholder="وصف مختصر للمنتج وحالته وشروط الإيجار..."
+                className="min-h-24 rounded-xl border-white/10 bg-white/5 text-xs text-white focus-visible:ring-sovereign-gold"
+              />
+            </div>
+          </div>
+        )}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <SovereignButton
+            variant="secondary"
+            size="sm"
+            disabled={submitting || detailLoading}
+            onClick={() => onOpenChange(false)}
+          >
+            إلغاء
+          </SovereignButton>
+          <SovereignButton
+            variant="primary"
+            size="sm"
+            isLoading={submitting}
+            disabled={detailLoading}
+            onClick={() => void handleSubmit()}
+          >
+            <Package className="h-4 w-4" />
+            {editingProductId ? "حفظ التعديلات" : "إضافة المنتج"}
+          </SovereignButton>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
