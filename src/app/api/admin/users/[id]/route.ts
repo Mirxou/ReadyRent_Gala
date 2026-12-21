@@ -7,7 +7,7 @@ import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
  * PATCH /api/admin/users/[id] — تعديل مستخدم (منقول من النسخة القديمة).
  * هنا: للمدير admin فقط (أضيق من المانح الذي سمح بـ staff أيضاً) مع
  * محدد معدل تعديلات المدير. الحقول المسموحة (طاقم المانح + trustScore):
- * role | isActive/is_active | isVerified/is_verified | trustScore.
+ * role | isActive | isVerified | trustScore (camelCase فقط — عرف البيت كما في bookings/[id]).
  * حارس: لا يمكن للمدير تخفيض دور نفسه أو تعطيل حسابه (منطق المانح
  * موسّعاً بالحظر على التعطيل الذاتي). يُسجَّل سجل نشاط عربي يصف التغيير
  * ويُخطَر المستخدم المتأثر عند تغيير الدور.
@@ -46,18 +46,8 @@ export async function PATCH(
     }
     const b = body as Record<string, unknown>;
 
-    const isActive =
-      typeof b.isActive === "boolean"
-        ? b.isActive
-        : typeof b.is_active === "boolean"
-          ? b.is_active
-          : undefined;
-    const isVerified =
-      typeof b.isVerified === "boolean"
-        ? b.isVerified
-        : typeof b.is_verified === "boolean"
-          ? b.is_verified
-          : undefined;
+    const isActive = typeof b.isActive === "boolean" ? b.isActive : undefined;
+    const isVerified = typeof b.isVerified === "boolean" ? b.isVerified : undefined;
     const trustScore =
       typeof b.trustScore === "number" && Number.isInteger(b.trustScore)
         ? b.trustScore
