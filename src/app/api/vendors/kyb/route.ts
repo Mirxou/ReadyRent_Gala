@@ -1,4 +1,5 @@
 import { canManageVendorArea } from "@/lib/roles";
+import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -55,36 +56,57 @@ function parseDocKind(v: unknown): DocKind | null {
     : null;
 }
 
+/** بوابة موحدة (بقايا kyb_post_monster): جلسة + منطقة بائع + متجر مرتبط — رفض مبكر واحد.
+ *  الناتج اتحاد مفصول: { ok: true, user, vendor } أو { ok: false, response }. */
+async function requireVendor<T extends Prisma.VendorSelect>(
+  req: NextRequest,
+  vendorSelect: T
+): Promise<
+  | {
+      ok: true;
+      user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
+      vendor: Prisma.VendorGetPayload<{ select: T }>;
+    }
+  | { ok: false; response: NextResponse }
+> {
+  const user = await getSessionUser(req);
+  if (!user) {
+    return { ok: false, response: NextResponse.json({ error: "غير مصرّح" }, { status: 401 }) };
+  }
+  if (!canManageVendorArea(user.role)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "توثيق الكيان التجاري مخصّص للبائعين" },
+        { status: 403 }
+      ),
+    };
+  }
+  const vendor = await db.vendor.findFirst({ where: { userId: user.id }, select: vendorSelect });
+  if (!vendor) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
+        { status: 404 }
+      ),
+    };
+  }
+  return { ok: true, user, vendor };
+}
+
 /** GET — حالة KYB لمتجر البائع الحالي. */
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "توثيق الكيان التجاري مخصّص للبائعين" },
-        { status: 403 }
-      );
-    }
-
-    const vendor = await db.vendor.findFirst({
-      where: { userId: user.id },
-      select: {
-        id: true,
-        nameAr: true,
-        isVerified: true,
-        kybStatus: true,
-        organizationType: true,
-      },
+    const gate = await requireVendor(req, {
+      id: true,
+      nameAr: true,
+      isVerified: true,
+      kybStatus: true,
+      organizationType: true,
     });
-    if (!vendor) {
-      return NextResponse.json(
-        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
-        { status: 404 }
-      );
-    }
+    if (!gate.ok) return gate.response;
+    const { vendor } = gate;
 
     const latest = await db.kybVerification.findFirst({
       where: { vendorId: vendor.id },
@@ -164,27 +186,9 @@ export async function GET(req: NextRequest) {
 // ═══════════════════════════════════════════════════════════════
 export async function DELETE(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "توثيق الكيان التجاري مخصّص للبائعين" },
-        { status: 403 }
-      );
-    }
-
-    const vendor = await db.vendor.findFirst({
-      where: { userId: user.id },
-      select: { id: true, kybStatus: true },
-    });
-    if (!vendor) {
-      return NextResponse.json(
-        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
-        { status: 404 }
-      );
-    }
+    const gate = await requireVendor(req, { id: true, kybStatus: true });
+    if (!gate.ok) return gate.response;
+    const { user, vendor } = gate;
 
     const latest = await db.kybVerification.findFirst({
       where: { vendorId: vendor.id },
@@ -375,16 +379,9 @@ async function analyzeKybDocs(
 /** POST — تقديم/إعادة تقديم طلب KYB. */
 export async function POST(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
-    }
-    if (!canManageVendorArea(user.role)) {
-      return NextResponse.json(
-        { error: "توثيق الكيان التجاري مخصّص للبائعين" },
-        { status: 403 }
-      );
-    }
+    const gate = await requireVendor(req, { id: true, kybStatus: true });
+    if (!gate.ok) return gate.response;
+    const { user, vendor } = gate;
 
     const rateCheck = await checkVerificationSubmitRateLimit(user.id);
     if (!rateCheck.allowed) {
@@ -462,16 +459,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const vendor = await db.vendor.findFirst({
-      where: { userId: user.id },
-      select: { id: true, kybStatus: true },
-    });
-    if (!vendor) {
-      return NextResponse.json(
-        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
-        { status: 404 }
-      );
-    }
 
     // طلب جارٍ غير قابل للتكرار — إعادة التقديم متاحة بعد رفض فقط
     const existing = await db.kybVerification.findFirst({
