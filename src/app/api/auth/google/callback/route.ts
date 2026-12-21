@@ -6,7 +6,7 @@ import {
   sessionCookieOptions,
   hashSessionToken,
 } from "@/lib/session";
-import { SESSION_DAYS } from "../constants";
+import { SESSION_DAYS } from "@/lib/session";
 
 /**
  * GET /api/auth/google/callback — ردّ نداء Google OAuth 2.0 (M-9).
