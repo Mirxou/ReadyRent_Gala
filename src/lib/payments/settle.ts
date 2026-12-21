@@ -99,7 +99,12 @@ export async function settlePaymentToWallet(
   });
 
   // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة —
-  // فشل الإشعار لا يُبطل تسوية الدفعة. قراءة الدفعة بعد الالتزام (قراءة صافية).
+  // فشل الإشعار لا يُبطل تسوية الدفعة. الإشعار للقيد الفعلي فقط
+  // (outcome === "settled") — already_settled/not_settleable لا يصدران
+  // «أُضيف المبلغ» زائفاً ضد عقد التماثل الموثق. قراءة الدفعة بعد الالتزام.
+  if (txResult.outcome !== "settled") {
+    return txResult;
+  }
   const settled = await db.payment.findUnique({
     where: { id: paymentId },
     select: { userId: true, amount: true, method: true, providerPaymentId: true },
