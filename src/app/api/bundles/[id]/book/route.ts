@@ -175,17 +175,22 @@ export async function POST(
         ],
       });
 
-      await tx.notification.create({
+      return { booking, payment, walletBalance: fresh.walletBalance - total, userId: user.id, itemsCount: bundle.items.length, days, bundleName };
+    });
+
+    // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
+    await db.notification
+      .create({
         data: {
-          userId: user.id,
+          userId: result.userId,
           type: "booking",
           title: "تم إنشاء حجز الباقة",
-          message: `تم حجز باقة "${bundleName}" بنجاح (${bundle.items.length} منتجات) لمدة ${days} ${days === 1 ? "يوم" : "أيام"} — المبلغ: ${DZD(total)} محتجز في الضمان.`,
+          message: `تم حجز باقة "${result.bundleName}" بنجاح (${result.itemsCount} منتجات) لمدة ${result.days} ${result.days === 1 ? "يوم" : "أيام"} — المبلغ: ${DZD(result.payment.amount)} محتجز في الضمان.`,
         },
-      });
-
-      return { booking, payment, walletBalance: fresh.walletBalance - total };
-    });
+      })
+      .catch((e) =>
+        logger.error("bundle-book notification failed for " + result.userId, e instanceof Error ? e.message : String(e))
+      );
 
     // مسودة العقد خارج المعاملة (قراءة صافية — آمنة، نمط booking-core)
     const contract = await ensureContract(result.booking.id).catch((e) => logger.error("ensureContract failed for " + result.booking.id, e instanceof Error ? e.message : String(e)));

@@ -117,6 +117,7 @@ async function handleWalletTopupSuccess(paymentId: string) {
 // التسليم من البوابة تعيد المحاولة بنجاح.
 // ═══════════════════════════════════════════════════════════════
 async function handlePaymentSuccess(paymentId: string, bookingId: string | null) {
+  let notifiedUserId: string | null = null;
   await db.$transaction(async (tx) => {
     // استئثار ذرّي — تسليمات webhook المتزامنة/المكرّرة: الأولى تكسب
     // الشرط وتنفّذ الآثار الجانبية، والبقية تكتشف count=0 وتنسحب.
@@ -141,6 +142,7 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
     });
 
     if (!payment?.userId) return;
+    notifiedUserId = payment.userId;
 
     await tx.transaction
       .createMany({
@@ -164,18 +166,25 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
       // بلا catch: فشل قيد الدفتر يتراجع به المعاملة كاملة (ادعاء M-7) —
       // قيد الدفتر مال وليس إشعاراً (سياسة AGENTS.md).
 
-    await tx.notification
+  });
+
+  // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة —
+  // الإشعار ليس مالاً؛ فشله لا يُبطل التسوية، والفشل يُسجَّل بلا صمت.
+  if (notifiedUserId) {
+    await db.notification
       .create({
         data: {
-          userId: payment.userId,
+          userId: notifiedUserId,
           type: "financial",
           title: "تم تأكيد الدفع",
           message:
             "تم استلام دفع حجزك بنجاح. المبلغ محتجز في الضمان السيادي حتى تأكيد الاستلام — مسودة عقدك جاهزة للتوقيع.",
         },
       })
-      .catch(() => {});
-  });
+      .catch((e) =>
+        logger.error("webhook notification failed for payment " + paymentId, e instanceof Error ? e.message : String(e))
+      );
+  }
 
   // مسودة العقد (إن لم توجد — إنشاء الحجز الحديث يضمنها أصلاً)
   if (bookingId) await ensureContract(bookingId).catch((e) => logger.error("ensureContract failed for " + bookingId, e instanceof Error ? e.message : String(e)));

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/lib/session";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 
@@ -100,16 +101,22 @@ export async function POST(req: NextRequest) {
           },
         ],
       });
-      await tx.notification.create({
+      return { walletBalance: sender.walletBalance, recipientBalance: receiver.walletBalance, recipientId: recipient.id, transferAmount: amount };
+    });
+
+    // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
+    await db.notification
+      .create({
         data: {
-          userId: recipient.id,
+          userId: result.recipientId,
           type: "financial",
           title: "تحويل وارد",
-          message: `استلمت ${formatDZD(amount)} في محفظتك.`,
+          message: `استلمت ${formatDZD(result.transferAmount)} في محفظتك.`,
         },
-      });
-      return { walletBalance: sender.walletBalance, recipientBalance: receiver.walletBalance };
-    });
+      })
+      .catch((e) =>
+        logger.error("transfer notification failed for " + result.recipientId, e instanceof Error ? e.message : String(e))
+      );
 
     return NextResponse.json(result, { status: 201 });
   } catch (e) {

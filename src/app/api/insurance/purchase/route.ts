@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/lib/session";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
@@ -134,17 +135,22 @@ export async function POST(req: NextRequest) {
       });
 
       const userName = fresh.firstName || "مستخدم";
-      await tx.notification.create({
+      return { payment, walletBalance: fresh.walletBalance - plan.price, userName };
+    });
+
+    // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
+    await db.notification
+      .create({
         data: {
           userId: user.id,
           type: "financial",
           title: "تم شراء خطة التأمين بنجاح",
-          message: `مرحباً ${userName}، تم خصم ${formatDZD(plan.price)} من محفظتك مقابل خطة التأمين "${planName}"${bookingId ? ` للحجز #${bookingId.slice(-6)}` : " كبوليصة مستقلة"}.`,
+          message: `مرحباً ${result.userName}، تم خصم ${formatDZD(plan.price)} من محفظتك مقابل خطة التأمين "${planName}"${bookingId ? ` للحجز #${bookingId.slice(-6)}` : " كبوليصة مستقلة"}.`,
         },
-      });
-
-      return { payment, walletBalance: fresh.walletBalance - plan.price };
-    });
+      })
+      .catch((e) =>
+        logger.error("insurance notification failed for " + user.id, e instanceof Error ? e.message : String(e))
+      );
 
     // قيد إيراد المنصة (دفتر الأرباح) — فشله لا يُفشل الشراء (حرفي من القديم)
     await db.platformRevenue

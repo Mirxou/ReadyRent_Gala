@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { getSessionUser } from "@/lib/session";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
@@ -62,16 +63,22 @@ export async function POST(req: NextRequest) {
           hash: `wd_${Date.now().toString(36)}`,
         },
       });
-      await tx.notification.create({
+      return { walletBalance: updated.walletBalance, withdrawalId: record.id };
+    });
+
+    // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
+    await db.notification
+      .create({
         data: {
           userId: user.id,
           type: "financial",
           title: "طلب سحب مسجّل",
           message: `طلب سحب ${formatDZD(amount)} قيد المعالجة — يُحوَّل خلال 48 ساعة.`,
         },
-      });
-      return { walletBalance: updated.walletBalance, withdrawalId: record.id };
-    });
+      })
+      .catch((e) =>
+        logger.error("withdraw notification failed for " + user.id, e instanceof Error ? e.message : String(e))
+      );
 
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
