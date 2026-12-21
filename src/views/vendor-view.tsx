@@ -301,7 +301,7 @@ export function VendorView({
     loadAccounting();
   }, [loadAccounting, refreshKey]);
 
-  const runAction = useCallback(
+  const postVendorDashboardAction = useCallback(
     async (body: Record<string, unknown>, busy: (id: string | null) => void) => {
       try {
         const res = await fetch("/api/vendors/dashboard", {
@@ -536,7 +536,7 @@ export function VendorView({
                         disabled={busyOrderId === o.id}
                         onClick={() => {
                           setBusyOrderId(o.id);
-                          void runAction(
+                          void postVendorDashboardAction(
                             { action: "booking-status", bookingId: o.id, status: a.status },
                             setBusyOrderId
                           );
@@ -645,7 +645,7 @@ export function VendorView({
                   disabled={busyProductId === p.id || deletingProductId === p.id}
                   onClick={() => {
                     setBusyProductId(p.id);
-                    void runAction(
+                    void postVendorDashboardAction(
                       { action: "toggle-product", productId: p.id },
                       setBusyProductId
                     );
