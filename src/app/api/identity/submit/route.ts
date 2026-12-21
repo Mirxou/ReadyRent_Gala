@@ -9,7 +9,7 @@ import {
   type KycAnalysis,
 } from "@/lib/kyc/kyc-vlm";
 import {
-  verifyImageDocument,
+  verifyImageDocument, ALLOWED_MIME_PREFIXES, MAX_DATA_URL_LENGTH,
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
 } from "@/lib/kyc/kyc-upload-guard";
@@ -27,16 +27,7 @@ import {
 // الاختيارية تُدمج في الحقل نفسه.
 // ═══════════════════════════════════════════════════════════════
 
-// 5 ميجابايت ثنائياً ≈ 6.7 مليون محرفاً بعد base64 — 7Mi حداً أعلى
-const MAX_DATA_URL_LENGTH = 7 * 1024 * 1024;
 const MAX_NOTES = 500;
-
-const ALLOWED_MIME_PREFIXES = [
-  "data:image/jpeg",
-  "data:image/png",
-  "data:image/webp",
-  "data:image/gif",
-];
 
 // ═══════════════════════════════════════════════════════════════
 // DELETE /api/identity/submit — تحيين الطلب: سحب طلب التوثيق الجاري

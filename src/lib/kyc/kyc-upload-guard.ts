@@ -25,6 +25,18 @@ const MAX_PIXELS = 40_000_000;
 /** الصيغ التي يقبضها sharp كمدخلات عندنا — لا SVG أبداً (XSS مخزّن) */
 const ALLOWED_SHARP_FORMATS = new Set(["jpeg", "png", "webp", "gif"]);
 
+/** بادئات data-URL المسموحة للصور/الوثائق — المصدر الوحيد للمسارات الثلاثة
+ *  (identity/submit، vendors/kyb، disputes/[id]/evidence). */
+export const ALLOWED_MIME_PREFIXES = [
+  "data:image/jpeg",
+  "data:image/png",
+  "data:image/webp",
+  "data:image/gif",
+] as const;
+
+/** سقف data-URL بالأحرف — ~5MB ثنائياً بعد base64. المصدر الوحيد أيضاً. */
+export const MAX_DATA_URL_LENGTH = 7 * 1024 * 1024;
+
 /** مطابقة البادئة المُعلنة مع الصيغة الفعلية المفكوكة (منع polyglot) */
 const DECLARED_TO_SHARP: Record<string, string> = {
   "data:image/jpeg": "jpeg",

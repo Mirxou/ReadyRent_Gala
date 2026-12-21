@@ -7,7 +7,7 @@ import {
   checkCreateRateLimit,
   getClientIp,
 } from "@/lib/rate-limiter";
-import { verifyImageDocument } from "@/lib/kyc/kyc-upload-guard";
+import { verifyImageDocument, MAX_DATA_URL_LENGTH } from "@/lib/kyc/kyc-upload-guard";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/evidence — إرفاق دليل بنزاع
@@ -23,7 +23,6 @@ import { verifyImageDocument } from "@/lib/kyc/kyc-upload-guard";
 // ═══════════════════════════════════════════════════════════════
 
 // 5 ميجابايت ثنائياً ≈ 6.7 مليون محرفاً بعد base64 — 7Mi محارف حداً أعلى
-const MAX_DATA_URL_LENGTH = 7 * 1024 * 1024;
 const MAX_FILE_NAME = 200;
 const MAX_NOTE = 500;
 

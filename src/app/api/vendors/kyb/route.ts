@@ -7,7 +7,7 @@ import { VENDOR_AREA_ROLES } from "@/lib/roles";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
 import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc/kyc-vlm";
 import {
-  verifyImageDocument,
+  verifyImageDocument, ALLOWED_MIME_PREFIXES, MAX_DATA_URL_LENGTH,
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
 } from "@/lib/kyc/kyc-upload-guard";
@@ -24,16 +24,8 @@ import { logger } from "@/lib/logger";
 //        فيفتح بوابة السحب (PayoutRequest gate).
 // ═══════════════════════════════════════════════════════════════
 
-const MAX_DOC_DATA_URL = 7 * 1024 * 1024; // ~5MB ثنائيًا بعد base64
 const MAX_DOCS = 4;
 const MAX_FIELD = 120;
-
-const ALLOWED_MIME_PREFIXES = [
-  "data:image/jpeg",
-  "data:image/png",
-  "data:image/webp",
-  "data:image/gif",
-];
 
 const DOC_KINDS = ["rc_doc", "nif_doc", "address_proof", "rep_id"] as const;
 type DocKind = (typeof DOC_KINDS)[number];
@@ -261,7 +253,7 @@ async function guardKybDocs(incoming: IncomingDoc[]): Promise<GuardResult> {
         status: 400,
       };
     }
-    if (dataUrl.length > MAX_DOC_DATA_URL) {
+    if (dataUrl.length > MAX_DATA_URL_LENGTH) {
       return {
         ok: false,
         error: `«${DOC_KIND_LABELS[kind]}» يتجاوز 5 ميجابايت`,
