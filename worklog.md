@@ -5366,3 +5366,15 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - Commits: 369d029 5d9f6fc(المسار) 9d725c6 d340dae 7c7d192 ... (كل موجة commit مستقل قبل worklog — قاعدة تأمين الكود أولاً).
 - الطابور المتبقي بعد الموجة: **59 بنداً** — الدرجة ما تزال مجمدة 83.7 حتى الاستنزاف الكامل ثم desloppify scan النهائي.
 - لغة المخرجات: العربية حصراً (تعليم المستخدم الدائمة).
+
+### Session 7 تابع — الموجة V الثانية (V17–V25)
+  * V17 reset_password_confirm_optional_lie: الافتراضي ""→undefined — حارس التطابق الشرطي صار حياً؛ دليل حي بالسلوك (قبل: 400 «غير متطابقتين» قبل فحص الرمز؛ بعد: يصل لفحص الرمز فعلاً).
+  * V18 route_doc_verb_put_vs_patch: PUT→PATCH تعليقياً في auth/profile (:11/:24/:205) + dashboard-view:301.
+  * V19 stranded_jsdoc_blocks: docstrings أُعيد ربطها فوق تعريفاتها (trust-score computeTrustBreakdown، kyb POST + IncomingDoc).
+  * V20 empty-features-scaffold-dirs: حذف features/{,analytics,social}/.gitkeep.
+  * V21+مُنهك google-route-duplicates + session_days_duplicate_source: حذف constants.ts والاستيراد من @/lib/session (المصدر الوحيد).
+  * V22 session_user_shape_hand_synced: SessionUser مصدر وحيد في lib/session.ts + إعادة تصدير نوعي في views/types.ts (يُمحى بالترجمة).
+  * V23 phantom_dotenv_prisma_config: dotenv@16.6.1 مُعلنة في devDependencies.
+  * V24 stale_websocket_example: حذف examples/websocket (socket.io-client غير معلن + مكونات مفقودة؛ المرجع الحي mini-services/).
+  * V25 kyb_vendor_gate_x3: requireVendor<T extends Prisma.VendorSelect> — انهيار البوابة الثلاثية المكررة؛ تطبيع ترتيب أخطاء POST (404 مبكر)؛ حي بأربعة سيناريوهات.
+- الطابور بعد V25: 48 بنداً. الدرجة مجمدة 83.7.
