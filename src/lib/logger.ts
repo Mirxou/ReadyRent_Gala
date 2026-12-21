@@ -1,7 +1,9 @@
 // ═══════════════════════════════════════════════════════════════
 // STANDARD — Minimal Logger
 // Opt-in structured logger. Current consumers (grep-verified):
-// vendors/kyb route, kyc-vlm, trust-score. Most other route
+// vendors/kyb route, kyc-vlm, trust-score, money-path notification
+// + ensureContract catches (settle/booking-core/booking-create/
+// bundles/webhook/bookings). Most other route
 // handlers keep direct console.error on purpose — one line per
 // failure, uniform shape, no import ceremony. Do NOT migrate
 // routes here unless you also plan to sweep all ~92 catch blocks

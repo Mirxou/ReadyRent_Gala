@@ -336,7 +336,7 @@ export async function createBookingCore(
   });
 
   // ── مسودة عقد فورية (من القديم) — والدفع يعيد استخدامها ──
-  await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, e));
+  await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, e instanceof Error ? e.message : String(e)));
 
   await db.notification
     .create({

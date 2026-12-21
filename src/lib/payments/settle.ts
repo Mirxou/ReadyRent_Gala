@@ -116,7 +116,7 @@ export async function settlePaymentToWallet(
           message: `أُضيف ${formatDZD(settledAmount)} إلى محفظتك عبر ${SOURCE_LABELS[context.source]}.`,
         },
       })
-      .catch((e) => logger.error("notification failed for payment " + paymentId, e));
+      .catch((e) => logger.error("notification failed for payment " + paymentId, e instanceof Error ? e.message : String(e)));
   }
 
   return txResult;

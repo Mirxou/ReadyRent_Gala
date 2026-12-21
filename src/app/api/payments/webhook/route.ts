@@ -178,5 +178,5 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
   });
 
   // مسودة العقد (إن لم توجد — إنشاء الحجز الحديث يضمنها أصلاً)
-  if (bookingId) await ensureContract(bookingId).catch((e) => logger.error("ensureContract failed for " + bookingId, e));
+  if (bookingId) await ensureContract(bookingId).catch((e) => logger.error("ensureContract failed for " + bookingId, e instanceof Error ? e.message : String(e)));
 }
