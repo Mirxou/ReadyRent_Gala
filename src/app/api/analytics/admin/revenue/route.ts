@@ -2,12 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
-
-/** VICTORY-V2: مفتاح اليوم بتقويم العمل (Africa/Algiers) بدل UTC —
- *  إيراد الليل لا يهاجر إلى يوم التقرير السابق (درس المناطق الزمنية). */
-function dayKey(d: Date): string {
-  return d.toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
-}
+import { algiersDayKey } from "@/lib/date";
 
 /**
  * GET /api/analytics/admin/revenue?days=30 — سلسلة الإيراد اليومي (منقول
@@ -61,12 +56,12 @@ export async function GET(req: NextRequest) {
     for (let i = 0; i < days; i++) {
       const d = new Date();
       d.setDate(d.getDate() - (days - 1 - i));
-      const key = dayKey(d);
+      const key = algiersDayKey(d);
       revenueMap.set(key, { revenue: 0, bookings: 0 });
     }
 
     for (const b of bookings) {
-      const key = dayKey(b.createdAt);
+      const key = algiersDayKey(b.createdAt);
       const existing = revenueMap.get(key);
       if (existing) {
         existing.revenue += b.totalPrice;

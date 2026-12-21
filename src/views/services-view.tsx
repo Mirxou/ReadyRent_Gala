@@ -37,6 +37,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { cn } from "@/lib/utils";
 import type { GuideService } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
+import { todayISO } from "@/lib/date";
 
 /* ─────────────────────────────────────────────────────────────
    خدمات المناسبات — نقل صفحة /services القديمة إلى SPA السيادي.
@@ -110,10 +111,6 @@ function formatServicePrice(priceRange: string | null): string | null {
   const min = parseInt(match[0].replace(/[\s.,]/g, ""), 10);
   if (!Number.isFinite(min) || min <= 0) return priceRange;
   return `من ${formatDZD(min)}`;
-}
-
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 /** خانة فارغة آمنة لعرض تاريخ الوصل */

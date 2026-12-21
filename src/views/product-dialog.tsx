@@ -29,6 +29,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { todayISO } from "@/lib/date";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
 import { ProductHeartbeat } from "./product-heartbeat";
@@ -88,12 +89,6 @@ interface ReviewItem {
   comment: string | null;
   isVerified: boolean;
   createdAt: string;
-}
-
-function todayISO(offset = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().slice(0, 10);
 }
 
 /**

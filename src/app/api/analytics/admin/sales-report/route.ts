@@ -2,12 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
-
-/** VICTORY-V2: مفتاح اليوم بتقويم العمل (Africa/Algiers) بدل UTC —
- *  حدود النافذة تُعرض بتاريخ الجزائر الفعلي لا بتاريخ UTC. */
-function dayKey(d: Date): string {
-  return d.toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
-}
+import { algiersDayKey } from "@/lib/date";
 
 /**
  * GET /api/analytics/admin/sales-report?days=30 — تقرير المبيعات حسب
@@ -109,8 +104,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       periodDays: days,
-      startDate: dayKey(startDate),
-      endDate: dayKey(new Date()),
+      startDate: algiersDayKey(startDate),
+      endDate: algiersDayKey(new Date()),
       totalRevenue,
       totalBookings,
       categories: categories.map((c) => ({
