@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { requireRole } from "@/lib/auth-gate";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
 import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc/kyc-vlm";
 import {
@@ -69,19 +70,10 @@ async function requireVendor<T extends Prisma.VendorSelect>(
     }
   | { ok: false; response: NextResponse }
 > {
-  const user = await getSessionUser(req);
-  if (!user) {
-    return { ok: false, response: NextResponse.json({ error: "غير مصرّح" }, { status: 401 }) };
-  }
-  if (!canManageVendorArea(user.role)) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "توثيق الكيان التجاري مخصّص للبائعين" },
-        { status: 403 }
-      ),
-    };
-  }
+  // W27: الجلسة والدور عبر البوابة الموحدة — الغلاف يضيف طبقة المتجر (404)
+  const gate = await requireRole(req, "vendor", "admin");
+  if (!gate.ok) return gate;
+  const user = gate.user;
   const vendor = await db.vendor.findFirst({ where: { userId: user.id }, select: vendorSelect });
   if (!vendor) {
     return {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireRole } from "@/lib/auth-gate";
+import { STAFF_ROLES } from "@/lib/roles";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
-import { isStaff } from "@/lib/roles";
 
 /**
  * GET /api/analytics/products/top-products?metric=revenue — أفضل عشرة
@@ -21,16 +21,11 @@ import { isStaff } from "@/lib/roles";
  */
 export async function GET(req: NextRequest) {
   try {
-    const user = await getSessionUser(req);
-    if (!user) {
-      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    const gate = await requireRole(req, ...STAFF_ROLES);
+    if (!gate.ok) {
+      return gate.response;
     }
-    if (!isStaff(user.role)) {
-      return NextResponse.json(
-        { error: "تحليلات المنصة للطاقم والإدارة فقط" },
-        { status: 403 }
-      );
-    }
+    const user = gate.user;
 
     const { searchParams } = new URL(req.url);
     const metric = searchParams.get("metric") || "revenue";

@@ -23,6 +23,10 @@ Fallible lib operations return the house outcome union — `{ ok: true, ...paylo
 - HTTP status lives in route layers, not in domain cores (cores may carry `status` only when the union doubles as an HTTP-shaped outcome, as in booking-core).
 - When touching a module that still uses `success/error` flat shapes, migrate it to the house union in the same diff.
 
+## Route auth gate (single source)
+
+Route session+role gating goes through `src/lib/auth-gate.ts` — `requireRole(req, ...roles)` returns the split union `{ ok: true, user } | { ok: false, response }` (401 before 403, unified gate owns both error copies). `session.ts` stays free of HTTP-layer imports. Adopt incrementally per route touch; `requireVendor` (kyb) is a thin wrapper adding its 404 vendor layer. New routes must use the gate, not hand-copied session/role blocks.
+
 ## Dependency overrides (package.json)
 
 JSON can't carry comments, so the "why" lives here. `browserslist ^4.29.2` — security floor forced over a transitive stale pin (audit hygiene). `sharp ^0.35.5` — dedupe: multiple major versions were resolved transitively and bloated install size. Removed in W26 (were silent transitive forces): `deepmerge-ts` (fought `@prisma/config`'s pinned 7.1.5 for no consumer benefit) and `zod` (no direct import in src; `eslint-plugin-react-hooks` already accepts `^3.25.0 || ^4.0.0`). New overrides need a reason recorded here in the same diff.
