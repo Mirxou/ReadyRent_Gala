@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { computeDepositHeld, computeLateFeePerDay, daysLateFrom } from "@/lib/payments/escrow";
 import { formatDZD } from "@/lib/payments/dzd";
 import { queueEmail, renderEmailHtml } from "../email-outbox";
+import { logger } from "@/lib/logger";
 
 export interface LateCheckSummary {
   newlyOverdue: number;
@@ -100,7 +101,7 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
         summary.warningsSent += 1;
       }
     } catch (e) {
-      console.error('[late-sweep] booking', booking.id, e);
+      logger.error('late-sweep', `فشل حجز ${booking.id}`, { error: e instanceof Error ? e.message : String(e) });
       summary.errors += 1;
     }
   }

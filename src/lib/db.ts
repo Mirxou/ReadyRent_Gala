@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client"
+import { logger } from "@/lib/logger";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
@@ -30,5 +31,5 @@ async function hardenSqlite(): Promise<void> {
 // instrumentation.register() ينتظره قبل أول مسار DB حقيقي (تنظيف الجلسات)،
 // مع catch داخلي — القاعدة تعمل بوضعها الافتراضي إن تعذّر التصليد والخطأ يُسجَّل.
 export const dbHardening = hardenSqlite().catch((e) => {
-  console.error('[db] sqlite hardening (WAL/busy_timeout) failed:', e)
+  logger.error('db', 'sqlite hardening (WAL/busy_timeout) failed:', { error: e instanceof Error ? e.message : String(e) })
 })

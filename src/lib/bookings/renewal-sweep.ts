@@ -8,6 +8,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
 import { renewBookingCycle } from "@/lib/bookings/booking-core";
+import { logger } from "@/lib/logger";
 
 /** أفق النظر: تجديد الدورة قبل نهايتها بهذا عدد الأيام. */
 const RENEW_AHEAD_DAYS = 3;
@@ -64,12 +65,12 @@ export async function runRenewalSweep(): Promise<RenewalSweepSummary> {
           else summary.insufficient++;
         }
       } catch (e) {
-        console.error('[renewal-sweep] candidate', c.id, e);
+        logger.error('renewal-sweep', `فشل مرشح ${c.id}`, { error: e instanceof Error ? e.message : String(e) });
         summary.errors++;
       }
     }
   } catch (err) {
-    console.error("[renewal-sweep] failed:", err);
+    logger.error('renewal-sweep', 'فشل المسح', { error: err instanceof Error ? err.message : String(err) });
     summary.errors++;
   }
 

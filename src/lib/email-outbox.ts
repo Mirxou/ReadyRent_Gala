@@ -10,6 +10,7 @@
 
 import { db } from "@/lib/db";
 import { sendEmail } from "./email";
+import { logger } from "@/lib/logger";
 
 export type EmailKind =
   | 'PAYMENT_RECEIPT'
@@ -64,7 +65,7 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
     // وعد «لا يرمي» يشمل أيضاً فشل الكتابة في دفتر الصادر نفسه —
     // المتصل (مسار مالي/مسح خلفي) لا يجب أن يُفشل بسبب البريد.
     const error = err instanceof Error ? err.message : String(err);
-    console.error('[OUTBOX] emailLog.create failed:', error);
+    logger.error('email-outbox', 'emailLog.create failed:', { error });
     return { ok: false, logId: null, error };
   }
 

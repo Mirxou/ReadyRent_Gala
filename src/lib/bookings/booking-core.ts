@@ -394,7 +394,7 @@ async function chargeBookingFromWalletInner(
         code: "BOOKING_NOT_PAYABLE",
       };
     }
-    console.error("chargeBookingFromWallet error:", e);
+    logger.error("booking-core/charge", "chargeBookingFromWallet error:", { error: e instanceof Error ? e.message : String(e) });
     return { ok: false, status: 500, error: "تعذّر إتمام السداد — حاول لاحقاً" };
   }
 }

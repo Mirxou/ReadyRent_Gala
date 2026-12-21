@@ -4,15 +4,14 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { Resend } from "resend";
+import { logger } from "@/lib/logger";
 
 const resend = process.env.RESEND_API_KEY
   ? new Resend(process.env.RESEND_API_KEY)
   : null;
 
 if (!resend) {
-  console.warn(
-    '[EMAIL] RESEND_API_KEY not set — emails will be logged but not sent.'
-  );
+  logger.warn('email', 'RESEND_API_KEY not set — emails will be logged but not sent.');
 }
 
 export async function sendEmail({
@@ -27,12 +26,7 @@ export async function sendEmail({
   from?: string;
 }): Promise<EmailSendResult> {
   if (!resend) {
-    console.warn(
-      '[EMAIL] RESEND_API_KEY not set — email not sent:',
-      subject,
-      '→',
-      to
-    );
+    logger.warn('email', `RESEND_API_KEY not set — email not sent: ${subject} → ${to}`);
     return { ok: false, reason: 'not_configured' };
   }
 
@@ -46,10 +40,10 @@ export async function sendEmail({
 
     if (error) throw error;
 
-    console.warn('[EMAIL] Sent:', subject, '→', to, '| ID:', data?.id);
+    logger.info('email', `sent: ${subject} → ${to} | ID: ${data?.id ?? ''}`);
     return { ok: true, messageId: data?.id ?? '' };
   } catch (err) {
-    console.error('[EMAIL] Failed:', err);
+    logger.error('email', 'send failed:', { error: err instanceof Error ? err.message : String(err) });
     return {
       ok: false,
       reason: 'send_failed',

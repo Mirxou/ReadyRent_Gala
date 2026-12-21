@@ -5,6 +5,8 @@
 // and against running inside the production build phase.
 // ═══════════════════════════════════════════════════════════════
 
+import { logger } from "@/lib/logger";
+
 const SWEEP_INTERVAL_MS = 30_000;
 const RENEWAL_SWEEP_INTERVAL_MS = 5 * 60_000; // الكراء المتكرر (درس PayRent)
 
@@ -24,14 +26,14 @@ export function startScheduler(): void {
       const { runLateCheck } = await import('./bookings/late-check');
       const summary = await runLateCheck();
       if (summary.newlyOverdue || summary.warningsSent || summary.errors) {
-        // eslint-disable-next-line no-console
-        console.log(
-          `[late-sweep] overdue=${summary.newlyOverdue} accrued=${summary.accrued} ` +
+        logger.info(
+          "scheduler/late-sweep",
+          `overdue=${summary.newlyOverdue} accrued=${summary.accrued} ` +
             `warnings=${summary.warningsSent} errors=${summary.errors}`
         );
       }
     } catch (err) {
-      console.error('[late-sweep] failed:', err);
+      logger.error("scheduler/late-sweep", "فشل المسح المتأخر", { error: err instanceof Error ? err.message : String(err) });
     }
   }, SWEEP_INTERVAL_MS);
 
@@ -41,21 +43,21 @@ export function startScheduler(): void {
       const { runRenewalSweep } = await import('./bookings/renewal-sweep');
       const summary = await runRenewalSweep();
       if (summary.created || summary.errors) {
-        // eslint-disable-next-line no-console
-        console.log(
-          `[renewal-sweep] scanned=${summary.scanned} created=${summary.created} ` +
+        logger.info(
+          "scheduler/renewal-sweep",
+          `scanned=${summary.scanned} created=${summary.created} ` +
             `charged=${summary.charged} insufficient=${summary.insufficient} errors=${summary.errors}`
         );
       }
     } catch (err) {
-      console.error('[renewal-sweep] failed:', err);
+      logger.error("scheduler/renewal-sweep", "فشل مسح التجديد", { error: err instanceof Error ? err.message : String(err) });
     }
   }, RENEWAL_SWEEP_INTERVAL_MS);
 
-  // eslint-disable-next-line no-console
-  console.log('[scheduler] trust-engine late sweep started (every 30s)');
-  // eslint-disable-next-line no-console
-  console.log('[scheduler] recurring-rental renewal sweep started (every 5m)');
+  // رايات الإقلاع تشخيصية — logger.info (تُكتم في الإنتاج حيث MIN_LEVEL=error
+  // والصحة تُراقب عبر /api/health) توحيداً للمفردات على lib/logger.
+  logger.info("scheduler", "trust-engine late sweep started (every 30s)");
+  logger.info("scheduler", "recurring-rental renewal sweep started (every 5m)");
 }
 
 export function stopScheduler(): void {
