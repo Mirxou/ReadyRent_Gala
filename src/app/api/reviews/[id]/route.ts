@@ -58,6 +58,12 @@ export async function PATCH(
     const status = action === "approve" ? "approved" : "rejected";
     await db.review.update({ where: { id: review.id }, data: { status } });
     const ratingInfo = await recalcProductRating(review.productId);
+    if (!ratingInfo.persisted) {
+      return NextResponse.json(
+        { error: "تم تحديث حالة التقييم لكن فشل تثبيت المتوسط على المنتج — أعد المحاولة" },
+        { status: 500 }
+      );
+    }
 
     // اعتماد/رفض تقييم يغيّر متوسط المنتج — إعادة اشتقاق درجة مالك المتجر (S7)
     if (review.product?.vendorId) {
