@@ -165,8 +165,9 @@ volumes:
 # 2. تحديث DATABASE_URL
 # DATABASE_URL="postgresql://standardrent:password@localhost:5432/standardrent"
 
-# 3. تشغيل المهاجرات
-bunx prisma migrate dev
+# 3. تطبيق المخطط على PostgreSQL (لا migrations في هذا المشروع —
+#    db push هي الآلية الرسمية الموثقة؛ راجع docs/archive/prisma-migrations-0_init/README.md)
+bunx prisma db push
 
 # 4. توليد العميل
 bunx prisma generate
@@ -441,8 +442,8 @@ bun install --production
 echo "📦 Generating Prisma client..."
 bunx prisma generate
 
-echo "📦 Running migrations..."
-bunx prisma migrate deploy
+echo "📦 تطبيق المخطط عبر db push (الآلية الرسمية الوحيدة — idempotent وآمنة على كل إقلاع)..."
+bunx prisma db push --skip-generate
 
 echo "📦 Rebuilding containers..."
 docker compose up -d --build

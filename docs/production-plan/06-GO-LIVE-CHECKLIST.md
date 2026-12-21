@@ -34,7 +34,7 @@
 
 ```
 [ ] 2.1 PostgreSQL (ليس SQLite) في البيئة الإنتاجية
-[ ] 2.2 Migrations مُطبَّقة (prisma migrate status = up to date)
+[ ] 2.2 المخطط مطبّق عبر prisma db push (آلية المخطط الرسمية — idempotent، تحقق: /api/health يعيد schema:ok)
 [ ] 2.3 Prisma Client مُولَّد (prisma generate)
 [ ] 2.4 Connection pool مُهيأ (max 10 connections)
 [ ] 2.5 Database backups يومية مُهيأة (cron + pg_dump)
