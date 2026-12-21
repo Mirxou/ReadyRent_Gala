@@ -47,7 +47,7 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
         };
 
          
-        const Component: any = href ? Link : "button";
+        const Component: React.ElementType = href ? Link : "button";
 
         return (
             <Component
