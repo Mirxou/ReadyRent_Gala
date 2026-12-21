@@ -215,7 +215,7 @@ export function CartView({
           <div className="flex items-center gap-3">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
             <p className="text-sm font-black text-emerald-300">
-              أُنشئ {result.created.length} حجزاً {result.created.length === 1 ? "قيد الانتظار" : "قيد الانتظار"} — أكمل السداد من «حجوزاتي»
+              أُنشئ {result.created.length} {result.created.length === 1 ? "حجزاً" : "حجوزات"} قيد الانتظار — أكمل السداد من «حجوزاتي»
             </p>
           </div>
           <ul className="space-y-1.5">
