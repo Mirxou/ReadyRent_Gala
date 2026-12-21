@@ -26,8 +26,9 @@ async function hardenSqlite(): Promise<void> {
   await db.$queryRawUnsafe('PRAGMA busy_timeout = 5000')
 }
 
-// fire-and-forget بفحص خطأ صريح — لا وعد معلّق ولا إقلاع يتعطّل:
-// القاعدة تعمل بوضعها الافتراضي إن تعذّر التصليد، والخطأ يُسجَّل.
-hardenSqlite().catch((e) => {
+// بدء التصليد مرة واحدة، لكن الوعد مُصدَّر ليكون ترتيب الإقلاع صريحاً:
+// instrumentation.register() ينتظره قبل أول مسار DB حقيقي (تنظيف الجلسات)،
+// مع catch داخلي — القاعدة تعمل بوضعها الافتراضي إن تعذّر التصليد والخطأ يُسجَّل.
+export const dbHardening = hardenSqlite().catch((e) => {
   console.error('[db] sqlite hardening (WAL/busy_timeout) failed:', e)
 })
