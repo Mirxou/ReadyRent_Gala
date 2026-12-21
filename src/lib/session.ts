@@ -46,7 +46,13 @@ export async function getSessionUser(req: NextRequest) {
   const session = await db.session
     .findUnique({
       where: { token: hashSessionToken(token) },
-      include: { user: true },
+      select: {
+        id: true,
+        expiresAt: true,
+        // إسقاط صادق: الحقول التسعة فقط + isActive كبوابة (يُفصل قبل العودة
+        // أدناه) — لا passwordHash ولا أعمدة حساسة تسرَب إلى كائن الجلسة.
+        user: { select: { isActive: true, ...SESSION_USER_SELECT } },
+      },
     })
     .catch(() => null);
 
@@ -57,7 +63,9 @@ export async function getSessionUser(req: NextRequest) {
     return null;
   }
 
-  return session.user;
+  // فصل isActive عن الحقيل التسعة المعادة — كائن الجلسة مطابق للواجهة.
+  const { isActive: _isActive, ...safeUser } = session.user;
+  return safeUser;
 }
 
 /**
@@ -74,6 +82,19 @@ export function sessionCookieOptions(maxAgeSeconds: number) {
     secure: process.env.NODE_ENV === "production",
   };
 }
+
+/** إسقاط الحقول التسعة الآمنة — المصدر الوحيد للـselect في getSessionUser. */
+export const SESSION_USER_SELECT = {
+  id: true,
+  email: true,
+  username: true,
+  firstName: true,
+  lastName: true,
+  role: true,
+  trustScore: true,
+  walletBalance: true,
+  isVerified: true,
+} as const;
 
 /** شكل المستخدم في الجلسة — المصدر الوحيد (views/types.ts يعيد تصديره نوعياً فقط). */
 export interface SessionUser {

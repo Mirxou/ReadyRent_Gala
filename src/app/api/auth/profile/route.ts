@@ -57,7 +57,29 @@ export async function GET(req: NextRequest) {
   try {
     const gate = await requireSession(req);
     if (!gate.ok) return gate.response;
-    const user = gate.user;
+    const sessionUser = gate.user;
+    // قراءة حية للسجل الكامل للملف الشخصي — الجلسة تحمل الإسقاط الصادق
+    // التسعة فقط، وphone/is2FaEnabled/createdAt حقول بروفايل تُقرأ من المصدر.
+    const user = await db.user.findUnique({
+      where: { id: sessionUser.id },
+      select: {
+        id: true,
+        email: true,
+        username: true,
+        firstName: true,
+        lastName: true,
+        phone: true,
+        role: true,
+        trustScore: true,
+        walletBalance: true,
+        isVerified: true,
+        is2FaEnabled: true,
+        createdAt: true,
+      },
+    });
+    if (!user) {
+      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    }
     return NextResponse.json(profilePayload(user));
   } catch (e) {
     logger.error("api/auth/profile", "auth/profile GET error:", { error: e instanceof Error ? e.message : String(e) });
@@ -72,7 +94,16 @@ export async function PATCH(req: NextRequest) {
   try {
     const gate = await requireSession(req);
     if (!gate.ok) return gate.response;
-    const user = gate.user;
+    const sessionUser = gate.user;
+    // فرادة الهاتف واسم المستخدم تحتاج القيمتين الحاليتين — قراءة حية بدل
+    // كائن الجلسة (الإسقاط الصادق التسعة لا يحملهما).
+    const user = await db.user.findUnique({
+      where: { id: sessionUser.id },
+      select: { id: true, phone: true, username: true },
+    });
+    if (!user) {
+      return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
+    }
 
     const body = await req.json().catch(() => null);
     if (!body || typeof body !== "object") {

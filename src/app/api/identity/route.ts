@@ -64,14 +64,19 @@ export async function GET(req: NextRequest) {
       }),
     ]);
 
-    // تزكيات المستخدم الحالي (المرسلة)
+    // تزكيات المستخدم الحالي (المرسلة) + علم 2FA (خارج الإسقاط الصادق للجلسة)
     let myVouchIds: string[] = [];
+    let is2FaEnabled: boolean | null = null;
     if (user) {
-      const vouches = await db.socialVouch.findMany({
-        where: { senderId: user.id },
-        select: { receiverId: true },
-      });
+      const [vouches, meRow] = await Promise.all([
+        db.socialVouch.findMany({
+          where: { senderId: user.id },
+          select: { receiverId: true },
+        }),
+        db.user.findUnique({ where: { id: user.id }, select: { is2FaEnabled: true } }),
+      ]);
       myVouchIds = vouches.map((v) => v.receiverId);
+      is2FaEnabled = meRow?.is2FaEnabled ?? null;
     }
 
     return NextResponse.json({
@@ -83,7 +88,7 @@ export async function GET(req: NextRequest) {
             firstName: user.firstName,
             trustScore: user.trustScore,
             isVerified: user.isVerified,
-            is2FaEnabled: user.is2FaEnabled,
+            is2FaEnabled: is2FaEnabled ?? false,
           }
         : null,
       verification: verification
