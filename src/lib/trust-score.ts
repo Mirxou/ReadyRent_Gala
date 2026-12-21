@@ -48,11 +48,6 @@ export function trustTier(score: number): { tier: string; label: string } {
 }
 
 /**
- * حساب المكوّنات الحتمية لعضو واحد — قراءة فقط (لا كتابة).
- * التقييمات تُجمع عبر سلسلة user → vendors → products → reviews
- * (نفس سلسلة score/[userId] التاريخية).
- */
-/**
  * إحصاءات تقييمات متاجر المستخدم (سلسلة user→vendors→products→
  * reviews المُعتمَدة) — المصدر الوحيد للسلسلة؛ كانت منسوخة سابقاً
  * في مساري social/score (درس rating_aggregation_*: ثلاث نسخ من
@@ -87,6 +82,11 @@ export async function getVendorRatingStats(
   };
 }
 
+/**
+ * حساب المكوّنات الحتمية لعضو واحد — قراءة فقط (لا كتابة).
+ * التقييمات تُجمع عبر سلسلة user → vendors → products → reviews
+ * (نفس سلسلة score/[userId] التاريخية).
+ */
 export async function computeTrustBreakdown(
   userId: string
 ): Promise<TrustBreakdown> {

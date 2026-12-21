@@ -43,6 +43,7 @@ const DOC_KIND_LABELS: Record<DocKind, string> = {
   rep_id: "هوية الممثل القانوني",
 };
 
+/** توقيعات الوثائق الواردة من الجسم (قبل التحقق). */
 interface IncomingDoc {
   kind: string;
   dataUrl: string;
@@ -235,12 +236,8 @@ export async function DELETE(req: NextRequest) {
   }
 }
 
-/** POST — تقديم/إعادة تقديم طلب KYB. */
-
 // ═══ أنابيب تقديم KYB — مفصولة عن المعالج (درس kyb-route-mixed):
 // كل مرحلة دالة واحدة باسم صريح، والمعالج POST ينسّق فقط.
-
-/** توقيعات الوثائق الواردة من الجسم (قبل التحقق). */
 
 type GuardedDoc = { kind: DocKind; dataUrl: string; phash: string };
 
@@ -375,6 +372,7 @@ async function analyzeKybDocs(
   return { analyzed, aiScore, failCount };
 }
 
+/** POST — تقديم/إعادة تقديم طلب KYB. */
 export async function POST(req: NextRequest) {
   try {
     const user = await getSessionUser(req);
