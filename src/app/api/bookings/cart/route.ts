@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 import { computeDepositHeld, countDays } from "@/lib/payments/escrow";
 import { createBookingCore } from "@/lib/bookings/booking-create";
 
@@ -109,6 +110,12 @@ export async function POST(req: NextRequest) {
         { error: "سجّل الدخول أولاً لإتمام الإخراج" },
         { status: 401 }
       );
+    }
+
+    // ── بوابة KYC (15-KYC-KYB): صرف المحفظة مسار مالي/تعاقدي —
+    // لا حركة مال بلا هوية موثّقة (روح 18-05 + 05-01، مواءمة topup/booking-create).
+    if (!(await isKycVerified(user.id))) {
+      return kycRequiredResponse();
     }
 
     const items = await db.cartItem.findMany({

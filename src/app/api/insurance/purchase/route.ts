@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
 /**
@@ -16,6 +17,12 @@ export async function POST(req: NextRequest) {
     const user = await getSessionUser(req);
     if (!user) {
       return NextResponse.json({ error: "سجّل الدخول لشراء التأمين" }, { status: 401 });
+    }
+
+    // ── بوابة KYC (15-KYC-KYB): صرف المحفظة مسار مالي/تعاقدي —
+    // لا حركة مال بلا هوية موثّقة (روح 18-05 + 05-01، مواءمة topup/booking-create).
+    if (!(await isKycVerified(user.id))) {
+      return kycRequiredResponse();
     }
 
     // حماية من استنزاف المحفظة — 20 عملية/دقيقة (حرفي من القديم)
