@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     const password =
       typeof body.newPassword === "string" ? body.newPassword : "";
     const confirmPassword =
-      typeof body.confirmPassword === "string" ? body.confirmPassword : "";
+      typeof body.confirmPassword === "string" ? body.confirmPassword : undefined;
 
     if (!token || !password) {
       return NextResponse.json(
