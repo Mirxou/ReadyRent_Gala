@@ -68,7 +68,7 @@ function withBookingLock<T>(bookingId: string, fn: () => Promise<T>): Promise<T>
   return task;
 }
 
-export const VALID_TRANSITIONS: Record<string, string[]> = {
+const VALID_TRANSITIONS: Record<string, string[]> = {
   pending: ["confirmed"],
   confirmed: ["active"],
   active: ["completed"],

@@ -21,8 +21,8 @@ export interface KycAnalysis {
 }
 
 /** الحد الأدنى لاجتياز الفحص الآلي، والحد الأدنى للرفض الآلي. */
-export const KYC_PASS_THRESHOLD = 70;
-export const KYC_FAIL_THRESHOLD = 40;
+const KYC_PASS_THRESHOLD = 70;
+const KYC_FAIL_THRESHOLD = 40;
 
 /** جملة النظام للنموذج — يطلب JSON صارمًا بلا نثر زائد. */
 const SYSTEM_PROMPT =

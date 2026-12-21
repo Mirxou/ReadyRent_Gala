@@ -54,7 +54,7 @@ export type ImageGuardResult =
   | { ok: false; /** سبب الرفض بالعربية (للعرض على المستخدم) */ reason: string };
 
 /** فك data URL إلى buffer ثنائي — يعيد null عند البنية غير الصالحة */
-export function decodeDataUrl(dataUrl: string): Buffer | null {
+function decodeDataUrl(dataUrl: string): Buffer | null {
   const comma = dataUrl.indexOf(",");
   if (comma <= 0 || !dataUrl.startsWith("data:")) return null;
   const base64 = dataUrl.slice(comma + 1);
