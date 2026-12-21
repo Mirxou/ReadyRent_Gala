@@ -10,6 +10,7 @@ import { formatDZD } from "@/lib/payments/dzd";
 import { WALLET_INSUFFICIENT, ESCROW_ALREADY_SETTLED, BOOKING_NOT_PAYABLE, isWalletInsufficient, isEscrowAlreadySettled, isBookingNotPayable } from "@/lib/bookings/sentinels";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
+import { Prisma } from "@prisma/client";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
@@ -433,6 +434,19 @@ export async function renewBookingCycle(
   bookingId: string,
   opts: { chargeNow?: boolean } = {}
 ): Promise<RenewOutcome> {
+  // قفل التسلسل لكل حجز أب — سباق مسار API والكنسة التلقائية ينتهي
+  // بفائز واحد (نمط chargeBookingFromWallet نفسه)، وحارس التفرد
+  // findFirst يعمل صحيحاً داخل القفل.
+  return withBookingLock(bookingId, () =>
+    renewBookingCycleInner(userId, bookingId, opts)
+  );
+}
+
+async function renewBookingCycleInner(
+  userId: string,
+  bookingId: string,
+  opts: { chargeNow?: boolean } = {}
+): Promise<RenewOutcome> {
   const booking = await db.booking.findUnique({
     where: { id: bookingId },
     include: {
@@ -526,29 +540,44 @@ export async function renewBookingCycle(
   const cyclePrice =
     booking.product.pricePerDay * cycleDays * (booking.quantity || 1);
 
-  const renewal = await db.booking.create({
-    data: {
-      userId: booking.userId,
-      productId: booking.product.id,
-      productName: booking.product.nameAr ?? booking.product.name ?? null,
-      productImage: booking.product.primaryImage,
-      startDate: nextStart,
-      endDate: nextEnd,
-      totalPrice: cyclePrice,
-      status: "pending",
-      escrowStatus: "none",
-      hasInsurance: false,
-      quantity: booking.quantity || 1,
-      size: booking.size,
-      color: booking.color,
-      feePayer: booking.feePayer,
-      recurrence: booking.recurrence,
-      renewalsLeft: Math.max(0, booking.renewalsLeft - 1),
-      parentBookingId: booking.id,
-      cyclePrice,
-      autoRenew: booking.autoRenew,
-    },
-  });
+  let renewal;
+  try {
+    renewal = await db.booking.create({
+      data: {
+        userId: booking.userId,
+        productId: booking.product.id,
+        productName: booking.product.nameAr ?? booking.product.name ?? null,
+        productImage: booking.product.primaryImage,
+        startDate: nextStart,
+        endDate: nextEnd,
+        totalPrice: cyclePrice,
+        status: "pending",
+        escrowStatus: "none",
+        hasInsurance: false,
+        quantity: booking.quantity || 1,
+        size: booking.size,
+        color: booking.color,
+        feePayer: booking.feePayer,
+        recurrence: booking.recurrence,
+        renewalsLeft: Math.max(0, booking.renewalsLeft - 1),
+        parentBookingId: booking.id,
+        cyclePrice,
+        autoRenew: booking.autoRenew,
+      },
+    });
+  } catch (e) {
+    // الدفاع الثاني: قيد التفرد على parentBookingId — P2002 يعني أن
+    // سباقاً متزامناً أنشأ الدورة للتو (حتى خارج القفل نفسه).
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      return {
+        ok: false,
+        status: 409,
+        code: "RENEWAL_EXISTS",
+        error: "دورة التجديد التالية موجودة أصلاً لهذا الحجز",
+      };
+    }
+    throw e;
+  }
 
   // مسودة عقد للدورة الجديدة (نفس مولّد الشروط)
   await ensureContract(renewal.id).catch((e) => logger.error("ensureContract failed for " + renewal.id, e));

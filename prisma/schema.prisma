@@ -270,7 +270,7 @@ model Booking {
   // التجديد يُنشئ حجز دورة تالياً مرتبطاً بسلسلة parentBookingId.
   recurrence      String   @default("none") @map("recurrence")
   renewalsLeft    Int      @default(0) @map("renewals_left") // دورات متبقية بعد الحالية
-  parentBookingId String?  @map("parent_booking_id") // حجز الدورة السابقة في السلسلة
+  parentBookingId String?  @unique @map("parent_booking_id") // حجز الدورة السابقة في السلسلة — التفرد ذرّي ضد سباق التجديد (NULLs متعددة مسموحة)
   cyclePrice      Int      @default(0) @map("cycle_price") // كراء الدورة الواحدة (بلا وديعة/تأمين)
   autoRenew       Boolean  @default(false) @map("auto_renew") // تحصيل الدورة التالية تلقائياً من المحفظة
   createdAt     DateTime @default(now()) @map("created_at")
