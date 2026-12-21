@@ -9,6 +9,7 @@
 // المبلغ يُقرأ دائماً من سجل الدفعة الخادمي، لا من العميل.
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
+import { logger } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 
 export type SettleSource = "chargily_webhook" | "sandbox_card";
@@ -39,7 +40,7 @@ export async function settlePaymentToWallet(
   paymentId: string,
   context: { source: SettleSource }
 ): Promise<SettleResult> {
-  return db.$transaction(async (tx) => {
+  const txResult: SettleResult = await db.$transaction(async (tx) => {
     // 1) استئثار الدفعة: pending → completed (الشرط ذاته هو القفل)
     const claimed = await tx.payment.updateMany({
       where: { id: paymentId, status: "pending" },
@@ -89,15 +90,6 @@ export async function settlePaymentToWallet(
       },
     });
 
-    await tx.notification.create({
-      data: {
-        userId: payment.userId,
-        type: "financial",
-        title: "تمت التعبئة",
-        message: `أُضيف ${formatDZD(payment.amount)} إلى محفظتك عبر ${SOURCE_LABELS[context.source]}.`,
-      },
-    });
-
     return {
       outcome: "settled",
       paymentId,
@@ -105,4 +97,27 @@ export async function settlePaymentToWallet(
       walletBalance: updated.walletBalance,
     };
   });
+
+  // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة —
+  // فشل الإشعار لا يُبطل تسوية الدفعة. قراءة الدفعة بعد الالتزام (قراءة صافية).
+  const settled = await db.payment.findUnique({
+    where: { id: paymentId },
+    select: { userId: true, amount: true, method: true, providerPaymentId: true },
+  });
+  const settledUserId: string | null = settled ? settled.userId : null;
+  const settledAmount: number = settled ? settled.amount : 0;
+  if (settledUserId) {
+    await db.notification
+      .create({
+        data: {
+          userId: settledUserId,
+          type: "financial",
+          title: "تمت التعبئة",
+          message: `أُضيف ${formatDZD(settledAmount)} إلى محفظتك عبر ${SOURCE_LABELS[context.source]}.`,
+        },
+      })
+      .catch((e) => logger.error("notification failed for payment " + paymentId, e));
+  }
+
+  return txResult;
 }

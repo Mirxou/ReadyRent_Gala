@@ -243,7 +243,13 @@ async function chargeBookingFromWalletInner(
   const totalDue = charge + renterFeeShare;
 
   try {
-    await db.$transaction(async (tx) => {
+        // تسمية الدورة تُحسب قبل المعاملة (تُستعمل داخلها وخارجها في الإشعار)
+    const cycleLabel =
+      booking.recurrence !== "none"
+        ? ` — دورة كراء متكرر (${booking.recurrence === "weekly" ? "أسبوعية" : "شهرية"})`
+        : "";
+
+await db.$transaction(async (tx) => {
       // SEC-RACE (P0-2): استحواذ ذرّي على الحجز — نمط webhook/settle.ts نفسه.
       // الطلب الأول يربح الشرط (pending/none) وينفّذ الآثار المالية،
       // والطلبات المتزامنة (نفس المستأجر، سباق كامل HTTP) تكتشف count=0
@@ -280,11 +286,6 @@ async function chargeBookingFromWalletInner(
           requires3DSecure: false,
         },
       });
-
-      const cycleLabel =
-        booking.recurrence !== "none"
-          ? ` — دورة كراء متكرر (${booking.recurrence === "weekly" ? "أسبوعية" : "شهرية"})`
-          : "";
 
       await tx.transaction.createMany({
         data: [
@@ -329,7 +330,13 @@ async function chargeBookingFromWalletInner(
         });
       }
 
-      await tx.notification.create({
+      return { payment };
+    }, TX_BUDGET);
+
+    // سياسة الإشعارات المالية (موثقة في AGENTS.md): best-effort خارج المعاملة —
+    // الإشعار ليس مالاً؛ فشله لا يُبطل التسوية.
+    await db.notification
+      .create({
         data: {
           userId,
           type: "financial",
@@ -338,10 +345,8 @@ async function chargeBookingFromWalletInner(
             renterFeeShare > 0 ? ` + رسوم خدمة ${formatDZD(renterFeeShare)}` : ""
           }) واحتجاز ${formatDZD(charge)} في الضمان${cycleLabel} — مسودة عقدك جاهزة للتوقيع.`,
         },
-      });
-
-      return { payment };
-    }, TX_BUDGET);
+      })
+      .catch((e) => logger.error("notification failed for booking " + booking.id, e));
 
     // توليد العقد خارج المعاملة (عملية قراءة صافية — آمنة)
     const contract = await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, e));
@@ -809,21 +814,24 @@ export async function cancelBookingCore(
       });
     }
 
-    if (booking.userId) {
-      await tx.notification.create({
-        data: {
-          userId: booking.userId,
-          type: "financial",
-          title: "تم إلغاء الحجز",
-          message: escrowWasHeld
-            ? `تم إلغاء حجز "${productName}" واسترداد ${formatDZD(refundAmount)} إلى محفظتك (كراء ${policy.refundPercent}% + وديعة).${cancelReason ? ` السبب: ${cancelReason}` : ""}`
-            : `تم إلغاء حجز "${productName}". لا يوجد مبلغ لاسترداده لأن السداد لم يتم.${cancelReason ? ` السبب: ${cancelReason}` : ""}`,
-        },
-      });
-    }
-
     return { refundAmount, depositHeld };
     }, TX_BUDGET);
+
+    // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
+    if (booking.userId) {
+      await db.notification
+        .create({
+          data: {
+            userId: booking.userId,
+            type: "financial",
+            title: "تم إلغاء الحجز",
+            message: escrowWasHeld
+              ? `تم إلغاء حجز "${productName}" واسترداد ${formatDZD(refundAmount)} إلى محفظتك (كراء ${policy.refundPercent}% + وديعة).${cancelReason ? ` السبب: ${cancelReason}` : ""}`
+              : `تم إلغاء حجز "${productName}". لا يوجد مبلغ لاسترداده لأن السداد لم يتم.${cancelReason ? ` السبب: ${cancelReason}` : ""}`,
+          },
+        })
+        .catch((e) => logger.error("notification failed for booking " + booking.id, e));
+    }
   } catch (e) {
     if (e instanceof Error && e.message === "BOOKING_ALREADY_SETTLED") {
       return { ok: false, status: 409, error: "الحجز سُوِّيَ للتو (إلغاء/تحرير) — لا إلغاء مزدوج" };

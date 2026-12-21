@@ -29,3 +29,12 @@ Two allowed mutation styles — anything else needs a documented reason:
 1. Resource-targeted single mutations: `[id]` path segment carries the identifier (e.g. `PATCH /api/reviews/[id]`), action/intent stays in the body.
 2. Action-dispatch POSTs: reserved for genuine multi-action dashboards only (`/api/vendors/dashboard`, `/api/identity`) where one endpoint fronts many state machines.
 Never put the resource id in the body when a path segment could carry it.
+
+
+## سياسة الإشعارات في مسارات المال (money-path notification policy)
+
+الإشعار ليس مالاً: `notification.create` في مسارات المال (تسوية الدفعات، سداد الحجز
+من المحفظة، إلغاء/استرداد) يكون **best-effort خارج المعاملة** مع
+`.catch((e) => logger.error(...))`. لا يُضعف فشل الإشعار التسوية المالية أبداً،
+ولا يُحتجز داخل `db.$transaction` (احتجازه يفسد الأثر المالي عند فشله).
+الإشعارات داخل المعاملات مسموحة فقط إذا كانت بيانات النتيجة غير متاحة بعد الالتزام.
