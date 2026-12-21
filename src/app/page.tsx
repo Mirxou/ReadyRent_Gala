@@ -500,151 +500,118 @@ export default function Page() {
 
       {/* ── Main ─────────────────────────────────────────────── */}
       <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
-        {session ? (
-          <>
-            {tab === "vendor" && (
-              <VendorView session={session} refreshKey={dataRefreshKey} />
-            )}
-            {tab === "dashboard" && (
-              <DashboardView
-                user={session}
-                onGoCatalog={() => setTab("catalog")}
-                onGoWallet={() => setTab("wallet")}
-              />
-            )}
-            {tab === "catalog" && (
-              <CatalogView
-                onOpenProduct={setDialogProduct}
-                onToggleWishlist={toggleWishlist}
-                wishlistBusyId={wishlistBusyId}
-                wishlistPatch={wishlistPatch}
-              />
-            )}
-            {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
-            {tab === "vendors" && <VendorsView />}
-            {tab === "bookings" && (
-              <BookingsView
-                refreshKey={dataRefreshKey}
-                user={session}
-                onGoContracts={() => setTab("contracts")}
-                onBalanceChange={(bal) =>
-                  setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
-                }
-                onRequireRefresh={() => setDataRefreshKey((k) => k + 1)}
-              />
-            )}
-            {tab === "cart" && (
-              <CartView
-                refreshKey={dataRefreshKey}
-                onGoBookings={() => {
-                  setTab("bookings");
-                  setDataRefreshKey((k) => k + 1);
-                }}
-                onCartCountChange={setCartCount}
-              />
-            )}
-            {tab === "contracts" && (
-              <ContractsView
-                refreshKey={dataRefreshKey}
-                onGoBookings={() => setTab("bookings")}
-              />
-            )}
-            {tab === "guides" && <GuidesView />}
-            {tab === "artisans" && <ArtisansView />}
-            {tab === "services" && <ServicesView />}
-            {tab === "social" && <SocialView />}
-            {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
-            {tab === "justice" && (
-              <DisputesView
-                session={session}
-                refreshKey={dataRefreshKey}
-                onRequireLogin={openLogin}
-                onDisputeCreated={() => setDataRefreshKey((k) => k + 1)}
-              />
-            )}
-            {tab === "identity" && (
-              <IdentityView
-                session={session}
-                onRequireLogin={openLogin}
-                onTrustChanged={() => setDataRefreshKey((k) => k + 1)}
-              />
-            )}
-            {tab === "wallet" && (
-              <WalletView
-                refreshKey={dataRefreshKey}
-                onLoaded={(bal) =>
-                  setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
+        {/* ── مشهد التبويب — حالة واحدة: الضيف يستلم session=null عبر الـprops نفسها ── */}
+        {tab === "catalog" &&
+          (session ? (
+            <CatalogView
+              onOpenProduct={setDialogProduct}
+              onToggleWishlist={toggleWishlist}
+              wishlistBusyId={wishlistBusyId}
+              wishlistPatch={wishlistPatch}
+            />
+          ) : (
+            <>
+              <CatalogHero
+                onBrowse={() =>
+                  document
+                    .getElementById("sr-catalog")
+                    ?.scrollIntoView({ behavior: "smooth" })
                 }
               />
-            )}
-            {tab === "plans" && (
-              <PlansView session={session} onRequireLogin={openLogin} />
-            )}
-            {tab === "notifications" && (
-              <NotificationsView
-                refreshKey={dataRefreshKey}
-                onUnreadChange={setUnread}
-              />
-            )}
-            {tab === "blog" && <BlogView />}
-            {tab === "system" && <SystemView refreshKey={dataRefreshKey} />}
-          </>
-        ) : (
-          <>
-            {tab === "catalog" && (
-              <>
-                <CatalogHero
-                  onBrowse={() =>
-                    document
-                      .getElementById("sr-catalog")
-                      ?.scrollIntoView({ behavior: "smooth" })
-                  }
+              <div id="sr-catalog" className="mt-14 w-full max-w-5xl">
+                <CatalogView
+                  onOpenProduct={setDialogProduct}
+                  onToggleWishlist={toggleWishlist}
+                  wishlistBusyId={wishlistBusyId}
+                  wishlistPatch={wishlistPatch}
                 />
-                <div id="sr-catalog" className="mt-14 w-full max-w-5xl">
-                  <CatalogView
-                    onOpenProduct={setDialogProduct}
-                    onToggleWishlist={toggleWishlist}
-                    wishlistBusyId={wishlistBusyId}
-                    wishlistPatch={wishlistPatch}
-                  />
-                </div>
-                <div className="mt-14 w-full max-w-5xl">
-                  <CustomerReviewsStrip />
-                </div>
-                <div className="mt-14 w-full max-w-5xl">
-                  <CtaSection onCta={openLogin} />
-                </div>
-              </>
-            )}
-            {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
-            {tab === "vendors" && <VendorsView />}
-            {tab === "guides" && <GuidesView />}
-            {tab === "artisans" && <ArtisansView />}
-            {tab === "services" && <ServicesView />}
-            {tab === "social" && <SocialView />}
-            {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
-            {tab === "justice" && (
-              <DisputesView
-                session={null}
-                refreshKey={dataRefreshKey}
-                onRequireLogin={openLogin}
-                onDisputeCreated={() => setDataRefreshKey((k) => k + 1)}
-              />
-            )}
-            {tab === "identity" && (
-              <IdentityView
-                session={null}
-                onRequireLogin={openLogin}
-                onTrustChanged={() => setDataRefreshKey((k) => k + 1)}
-              />
-            )}
-            {tab === "plans" && (
-              <PlansView session={null} onRequireLogin={openLogin} />
-            )}
-            {tab === "blog" && <BlogView />}
-            {tab === "system" && <SystemView refreshKey={dataRefreshKey} />}
-          </>
+              </div>
+              <div className="mt-14 w-full max-w-5xl">
+                <CustomerReviewsStrip />
+              </div>
+              <div className="mt-14 w-full max-w-5xl">
+                <CtaSection onCta={openLogin} />
+              </div>
+            </>
+          ))}
+        {tab === "vendor" && session && (
+          <VendorView session={session} refreshKey={dataRefreshKey} />
         )}
+        {tab === "dashboard" && session && (
+          <DashboardView
+            user={session}
+            onGoCatalog={() => setTab("catalog")}
+            onGoWallet={() => setTab("wallet")}
+          />
+        )}
+        {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
+        {tab === "vendors" && <VendorsView />}
+        {tab === "bookings" && session && (
+          <BookingsView
+            refreshKey={dataRefreshKey}
+            user={session}
+            onGoContracts={() => setTab("contracts")}
+            onBalanceChange={(bal) =>
+              setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
+            }
+            onRequireRefresh={() => setDataRefreshKey((k) => k + 1)}
+          />
+        )}
+        {tab === "cart" && session && (
+          <CartView
+            refreshKey={dataRefreshKey}
+            onGoBookings={() => {
+              setTab("bookings");
+              setDataRefreshKey((k) => k + 1);
+            }}
+            onCartCountChange={setCartCount}
+          />
+        )}
+        {tab === "contracts" && session && (
+          <ContractsView
+            refreshKey={dataRefreshKey}
+            onGoBookings={() => setTab("bookings")}
+          />
+        )}
+        {tab === "guides" && <GuidesView />}
+        {tab === "artisans" && <ArtisansView />}
+        {tab === "services" && <ServicesView />}
+        {tab === "social" && <SocialView />}
+        {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
+        {tab === "justice" && (
+          <DisputesView
+            session={session}
+            refreshKey={dataRefreshKey}
+            onRequireLogin={openLogin}
+            onDisputeCreated={() => setDataRefreshKey((k) => k + 1)}
+          />
+        )}
+        {tab === "identity" && (
+          <IdentityView
+            session={session}
+            onRequireLogin={openLogin}
+            onTrustChanged={() => setDataRefreshKey((k) => k + 1)}
+          />
+        )}
+        {tab === "wallet" && session && (
+          <WalletView
+            refreshKey={dataRefreshKey}
+            onLoaded={(bal) =>
+              setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
+            }
+          />
+        )}
+        {tab === "plans" && (
+          <PlansView session={session} onRequireLogin={openLogin} />
+        )}
+        {tab === "notifications" && session && (
+          <NotificationsView
+            refreshKey={dataRefreshKey}
+            onUnreadChange={setUnread}
+          />
+        )}
+        {tab === "blog" && <BlogView />}
+        {tab === "system" && <SystemView refreshKey={dataRefreshKey} />}
       </main>
 
       {/* ── Footer (sticky bottom) ────────────────────────────── */}
