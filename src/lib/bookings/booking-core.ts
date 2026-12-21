@@ -698,9 +698,9 @@ export async function cancelBookingCore(
   bookingId: string,
   cancelReason: string
 ): Promise<CancelOutcome> {
-  const booking = await db.booking
-    .findUnique({ where: { id: bookingId } })
-    .catch(() => null);
+  // فشل القاعدة العابر يمرّ إلى حارس 500 في المسار (مواءمة الإخوة) —
+  // 404 يبقى للحجز المفقود فعلاً فقط.
+  const booking = await db.booking.findUnique({ where: { id: bookingId } });
   if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
   const authz = await resolveBookingAccess(userId, booking);
