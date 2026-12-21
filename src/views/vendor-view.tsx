@@ -188,10 +188,19 @@ export function VendorView({
     loadAccounting();
   }, [loadAccounting, refreshKey]);
 
-  const postVendorDashboardAction = useCallback(
-    async (body: Record<string, unknown>, busy: (id: string | null) => void) => {
+  // إجراءات الكاشير مسارات فرعية بيانية — كلها تعبر محرك booking-core الموحّد
+  // نفسه الذي تعبره رحلة الزبون (لا ازدواجية منطق):
+  //   تأكيد/تفعيل → PATCH bookings/[id]/status، إتمام → POST release-escrow،
+  //   إلغاء → POST cancel، إتاحة منتج → PATCH products/[id]/availability
+  const runVendorAction = useCallback(
+    async (
+      path: string,
+      method: "POST" | "PATCH",
+      body: unknown,
+      busy: (id: string | null) => void
+    ) => {
       try {
-        const res = await apiSend<unknown>("/api/vendors/dashboard", "POST", body);
+        const res = await apiSend<unknown>(path, method, body);
         if (!res.ok) {
           setError(res.error || "تعذّر تنفيذ الإجراء");
           return;
@@ -205,6 +214,17 @@ export function VendorView({
       }
     },
     [load]
+  );
+
+  /** حالة الطلب → المسار الفرعي البيتي المناسب (نفس الأنوية). */
+  const bookingStatusAction = useCallback(
+    (bookingId: string, status: string): { path: string; method: "POST" | "PATCH"; body: unknown } =>
+      status === "completed"
+        ? { path: `/api/bookings/${bookingId}/release-escrow`, method: "POST", body: undefined }
+        : status === "cancelled"
+          ? { path: `/api/bookings/${bookingId}/cancel`, method: "POST", body: { reason: "" } }
+          : { path: `/api/bookings/${bookingId}/status`, method: "PATCH", body: { status } },
+    []
   );
 
   // الحوار مُستخرج إلى ProductFormDialog (نهاية الملف) — الأب يحمل حالة الفتح فقط
@@ -417,10 +437,8 @@ export function VendorView({
                         disabled={busyOrderId === o.id}
                         onClick={() => {
                           setBusyOrderId(o.id);
-                          void postVendorDashboardAction(
-                            { action: "booking-status", bookingId: o.id, status: a.status },
-                            setBusyOrderId
-                          );
+                          const act = bookingStatusAction(o.id, a.status);
+                          void runVendorAction(act.path, act.method, act.body, setBusyOrderId);
                         }}
                       >
                         {busyOrderId === o.id ? (
@@ -526,8 +544,10 @@ export function VendorView({
                   disabled={busyProductId === p.id || deletingProductId === p.id}
                   onClick={() => {
                     setBusyProductId(p.id);
-                    void postVendorDashboardAction(
-                      { action: "toggle-product", productId: p.id },
+                    void runVendorAction(
+                      `/api/products/${p.id}/availability`,
+                      "PATCH",
+                      { isAvailable: !p.isAvailable },
                       setBusyProductId
                     );
                   }}

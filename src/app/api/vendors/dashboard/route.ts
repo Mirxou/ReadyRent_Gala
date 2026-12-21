@@ -3,16 +3,14 @@ import { requireRole } from "@/lib/auth-gate";
 import { NextRequest, NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
 import { db } from "@/lib/db";
-import {
-  cancelBookingCore,
-  releaseEscrowCore,
-  transitionBookingStatusCore,
-} from "@/lib/bookings/booking-core";
 
 /**
  * لوحة عمل البائع/الكاشير — GET: إحصائيات المتجر + الطلبات (حجوزات منتجات
- * المتجر) + المنتجات. POST: إجراءات الكاشير (تأكيد/إتمام/إلغاء طلب،
- * إتاحة/تعطيل منتج، إفراج الضمان عند الإتمام).
+ * المتجر) + المنتجات.
+ * إجراءات الكاشير (تأكيد/إتمام/إلغاء/إتاحة منتج) مسارات فرعية بيانية بدل
+ * إجراء body.action: bookings/[id]/status، bookings/[id]/release-escrow،
+ * bookings/[id]/cancel، products/[id]/availability — كلها تعبر محرك
+ * booking-core الموحّد نفسه.
  * الدخول محصور بدور vendor (أو admin للإشراف).
  */
 
@@ -118,91 +116,6 @@ export async function GET(req: NextRequest) {
     logger.error("api/vendors/dashboard", "vendor dashboard GET error:", { error: e instanceof Error ? e.message : String(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل لوحة البائع" },
-      { status: 500 }
-    );
-  }
-}
-
-export async function POST(req: NextRequest) {
-  try {
-    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
-    if (!gate.ok) return gate.response;
-    const user = gate.user;
-
-    const body = await req.json().catch(() => null);
-    const action = body?.action as string | undefined;
-    if (!action) {
-      return NextResponse.json({ error: "إجراء مفقود" }, { status: 400 });
-    }
-
-    const vendor = await db.vendor.findFirst({ where: { userId: user.id } });
-    if (!vendor) {
-      return NextResponse.json(
-        { error: "لا يملك هذا الحساب متجراً مرتبطاً" },
-        { status: 404 }
-      );
-    }
-
-    // ── إجراء: تغيير حالة طلب ── كل عمليات دورة الحجز تمر حصراً عبر
-    // محرك booking-core الموحّد (نفس منطق مسارات /api/bookings/[id]/*):
-    // لا ازدواجية في منطق الأعمال بين لوحة البائع ورحلة الزبون.
-    if (action === "booking-status") {
-      const { bookingId, status } = body ?? {};
-      if (!bookingId || typeof status !== "string") {
-        return NextResponse.json(
-          { error: "بيانات الطلب غير صالحة" },
-          { status: 400 }
-        );
-      }
-
-      // ناتج النواة الموحّد → استجابة HTTP (واجهة اللوحة نفسها).
-      const respondOutcome = (
-        o: { ok: false; status: number; error: string } | ({ ok: true } & Record<string, unknown>)
-      ) =>
-        o.ok
-          ? NextResponse.json(o)
-          : NextResponse.json({ error: o.error }, { status: o.status });
-
-      // الإتمام = تحرير الضمان الكامل (عمولة + دفعة بائع + إبرام عقد)
-      if (status === "completed") {
-        return respondOutcome(await releaseEscrowCore(user.id, String(bookingId)));
-      }
-      // الإلغاء = سياسة الاسترداد الحرفية + إعادة الوديعة
-      if (status === "cancelled") {
-        return respondOutcome(await cancelBookingCore(user.id, String(bookingId), ""));
-      }
-      // ما عداها = آلة الحالات (pending→confirmed→active)
-      return respondOutcome(await transitionBookingStatusCore(user.id, String(bookingId), status));
-    }
-
-    // ── إجراء: إتاحة/تعطيل منتج ──
-    if (action === "toggle-product") {
-      const { productId } = body ?? {};
-      const product = await db.product.findFirst({
-        where: { id: productId, vendorId: vendor.id },
-      });
-      if (!product) {
-        return NextResponse.json(
-          { error: "المنتج غير موجود في متجرك" },
-          { status: 404 }
-        );
-      }
-      const updated = await db.product.update({
-        where: { id: product.id },
-        data: { isAvailable: !product.isAvailable },
-      });
-      return NextResponse.json({
-        ok: true,
-        productId: updated.id,
-        isAvailable: updated.isAvailable,
-      });
-    }
-
-    return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 });
-  } catch (e) {
-    logger.error("api/vendors/dashboard", "vendor dashboard POST error:", { error: e instanceof Error ? e.message : String(e) });
-    return NextResponse.json(
-      { error: "تعذّر تنفيذ الإجراء" },
       { status: 500 }
     );
   }
