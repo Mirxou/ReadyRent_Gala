@@ -23,6 +23,10 @@ Fallible lib operations return the house outcome union — `{ ok: true, ...paylo
 - HTTP status lives in route layers, not in domain cores (cores may carry `status` only when the union doubles as an HTTP-shaped outcome, as in booking-core).
 - When touching a module that still uses `success/error` flat shapes, migrate it to the house union in the same diff.
 
+## Dependency overrides (package.json)
+
+JSON can't carry comments, so the "why" lives here. `browserslist ^4.29.2` — security floor forced over a transitive stale pin (audit hygiene). `sharp ^0.35.5` — dedupe: multiple major versions were resolved transitively and bloated install size. Removed in W26 (were silent transitive forces): `deepmerge-ts` (fought `@prisma/config`'s pinned 7.1.5 for no consumer benefit) and `zod` (no direct import in src; `eslint-plugin-react-hooks` already accepts `^3.25.0 || ^4.0.0`). New overrides need a reason recorded here in the same diff.
+
 ## Client fetch convention (views)
 
 View-layer HTTP goes through `src/lib/api-client.ts` — `apiGet<T>(url)` / `apiSend<T>(url, method, body?)` return the house union `{ ok: true, data, status } | { ok: false, error, status }`. No caching, no framework — one JSON/error-parsing convention shared with the route layers. Migrate incrementally: every wave rewires the call sites it touches; new view fetches must use the client, not raw `fetch`. Network failures surface as `{ ok: false, error: "تعذّر الاتصال بالخادم", status: 0 }` — views may translate that into their own Arabic UX copy.
