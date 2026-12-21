@@ -46,24 +46,17 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
             xl: "h-24 px-16 text-lg font-black uppercase tracking-[0.4em] rounded-full",
         };
 
-         
-        const Component: React.ElementType = href ? Link : "button";
-
-        return (
-            <Component
-                ref={ref}
-                href={href}
-                disabled={isLoading || props.disabled}
-                className={cn(
-                    "relative inline-flex items-center justify-center border-2 transition-all duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sovereign-gold disabled:pointer-events-none disabled:opacity-50 overflow-hidden",
-                    // "Ethical Motion" CSS — تكبير خفيف عند التحويم + ضغط عند اللمس
-                    "hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98]",
-                    variants[variant],
-                    sizes[size],
-                    className
-                )}
-                {...props}
-            >
+        // فرعان مصنوعان بجسم مشترك بدل any — href لا يُقبل على زر عادي
+        const sharedClass = cn(
+            "relative inline-flex items-center justify-center border-2 transition-all duration-500 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-sovereign-gold disabled:pointer-events-none disabled:opacity-50 overflow-hidden",
+            // "Ethical Motion" CSS — تكبير خفيف عند التحويم + ضغط عند اللمس
+            "hover:scale-[1.02] hover:-translate-y-0.5 active:scale-[0.98]",
+            variants[variant],
+            sizes[size],
+            className
+        );
+        const inner = (
+            <>
                 {/* Shimmer Effect for Primary Actions */}
                 {variant === "primary" && withShimmer && !isLoading && (
                     <div className="absolute inset-0 -translate-x-full group-hover:animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent z-10" />
@@ -72,12 +65,27 @@ const SovereignButton = React.forwardRef<HTMLButtonElement, SovereignButtonProps
                 {isLoading ? (
                     <Loader2 className="me-2 h-5 w-5 animate-spin" />
                 ) : null}
-
                 <span className="relative z-20 flex items-center gap-3">
                     {children}
                 </span>
-            </Component>
+            </>
         );
+
+        return href ? (
+            <Link ref={ref as React.Ref<HTMLAnchorElement>} href={href} className={sharedClass}>
+                {inner}
+            </Link>
+        ) : (
+            <button
+                ref={ref as React.Ref<HTMLButtonElement>}
+                disabled={isLoading || props.disabled}
+                className={sharedClass}
+                {...props}
+            >
+                {inner}
+            </button>
+        );
+
     }
 );
 SovereignButton.displayName = "SovereignButton";
