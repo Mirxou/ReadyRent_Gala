@@ -19,9 +19,9 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { cn } from "@/lib/utils";
 import type { ContractDetail, ContractListItem, ContractSignatureData } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
-import { ContractTimeline } from "./contract-timeline";
-import { ContractPrint } from "./contract-print";
-import { SignaturePad } from "./signature-pad";
+import { ContractTimeline } from "./contracts/contract-timeline";
+import { ContractPrint } from "./contracts/contract-print";
+import { SignaturePad } from "./contracts/signature-pad";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 
 interface ContractsViewProps {

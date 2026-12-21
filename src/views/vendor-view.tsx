@@ -45,7 +45,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
 import { formatDZD } from "@/lib/payments/dzd";
-import { KybPanel } from "./kyb-panel";
+import { KybPanel } from "./vendor/kyb-panel";
 
 /**
  * لوحة عمل البائع/الكاشير — مساحة مستقلة عمّا يراه الزبون:

@@ -151,15 +151,15 @@ const ContactForm = dynamic(
   { ssr: false }
 );
 const CatalogHero = dynamic(
-  () => import("@/views/catalog-hero").then((m) => m.CatalogHero),
+  () => import("@/views/sections/catalog-hero").then((m) => m.CatalogHero),
   { ssr: false }
 );
 const CustomerReviewsStrip = dynamic(
-  () => import("@/views/customer-reviews").then((m) => m.CustomerReviewsStrip),
+  () => import("@/views/sections/customer-reviews").then((m) => m.CustomerReviewsStrip),
   { ssr: false }
 );
 const CtaSection = dynamic(
-  () => import("@/views/cta-section").then((m) => m.CtaSection),
+  () => import("@/views/sections/cta-section").then((m) => m.CtaSection),
   { ssr: false }
 );
 

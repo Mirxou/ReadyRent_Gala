@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Printer, X, ShieldCheck, FileText, Award } from "lucide-react";
 import { formatDZD } from "@/lib/payments/dzd";
-import type { ContractDetail, ContractSignatureData } from "./types";
+import type { ContractDetail, ContractSignatureData } from "../types";
 
 /**
  * وثيقة «إبرام العقد» القابلة للطباعة — استعادة ميزة القديم:

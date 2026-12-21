@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import type { ContractDetail } from "./types";
+import type { ContractDetail } from "../types";
 
 /**
  * مسار العقد الزمني — نقل حرفي لتصميم القديم (ContractTimeline)
