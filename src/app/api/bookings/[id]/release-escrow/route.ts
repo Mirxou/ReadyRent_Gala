@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { releaseEscrowCore } from "@/lib/bookings/booking-core";
 
@@ -15,15 +15,15 @@ export async function POST(
   const { id } = await params;
   const user = await getSessionUser(req);
   if (!user) {
-    return Response.json({ error: "غير مصرّح" }, { status: 401 });
+    return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
   }
 
   try {
     const outcome = await releaseEscrowCore(user.id, id);
     if (!outcome.ok) {
-      return Response.json({ error: outcome.error }, { status: outcome.status });
+      return NextResponse.json({ error: outcome.error }, { status: outcome.status });
     }
-    return Response.json({
+    return NextResponse.json({
       booking: outcome.booking,
       platformFee: outcome.platformFee,
       vendorNetAmount: outcome.vendorNetAmount,
@@ -34,6 +34,6 @@ export async function POST(
     });
   } catch (err) {
     console.error("releaseEscrow route error:", err);
-    return Response.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
+    return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

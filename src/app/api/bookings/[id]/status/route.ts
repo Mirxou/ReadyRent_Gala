@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { transitionBookingStatusCore } from "@/lib/bookings/booking-core";
 
@@ -16,26 +16,26 @@ export async function PATCH(
   const body = await req.json().catch(() => null);
   const newStatus = typeof body?.status === "string" ? body.status : "";
   if (!newStatus) {
-    return Response.json({ error: "حقل status مطلوب" }, { status: 400 });
+    return NextResponse.json({ error: "حقل status مطلوب" }, { status: 400 });
   }
 
   const user = await getSessionUser(req);
   if (!user) {
-    return Response.json({ error: "غير مصرّح" }, { status: 401 });
+    return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
   }
 
   try {
     const outcome = await transitionBookingStatusCore(user.id, id, newStatus);
     if (!outcome.ok) {
-      return Response.json({ error: outcome.error }, { status: outcome.status });
+      return NextResponse.json({ error: outcome.error }, { status: outcome.status });
     }
-    return Response.json({
+    return NextResponse.json({
       booking: outcome.booking,
       previousStatus: outcome.previousStatus,
       newStatus: outcome.newStatus,
     });
   } catch (err) {
     console.error("transitionBookingStatus route error:", err);
-    return Response.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
+    return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { cancelBookingCore } from "@/lib/bookings/booking-core";
 
@@ -14,7 +14,7 @@ export async function POST(
   const { id } = await params;
   const user = await getSessionUser(req);
   if (!user) {
-    return Response.json({ error: "غير مصرّح" }, { status: 401 });
+    return NextResponse.json({ error: "غير مصرّح" }, { status: 401 });
   }
 
   const body = await req.json().catch(() => ({}));
@@ -26,9 +26,9 @@ export async function POST(
   try {
     const outcome = await cancelBookingCore(user.id, id, cancelReason);
     if (!outcome.ok) {
-      return Response.json({ error: outcome.error }, { status: outcome.status });
+      return NextResponse.json({ error: outcome.error }, { status: outcome.status });
     }
-    return Response.json({
+    return NextResponse.json({
       booking: outcome.booking,
       refundAmount: outcome.refundAmount,
       refundPercent: outcome.refundPercent,
@@ -37,6 +37,6 @@ export async function POST(
     });
   } catch (err) {
     console.error("cancelBooking route error:", err);
-    return Response.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
+    return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }

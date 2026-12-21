@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { chargeBookingFromWallet } from "@/lib/bookings/booking-core";
 
@@ -14,19 +14,19 @@ export async function POST(
   const { id } = await params;
   const user = await getSessionUser(req);
   if (!user) {
-    return Response.json({ error: "سجّل الدخول لإتمام السداد" }, { status: 401 });
+    return NextResponse.json({ error: "سجّل الدخول لإتمام السداد" }, { status: 401 });
   }
 
   try {
     const outcome = await chargeBookingFromWallet(user.id, id);
     if (!outcome.ok) {
-      return Response.json(
+      return NextResponse.json(
         { error: outcome.error, code: outcome.code ?? undefined, charge: outcome.charge },
         { status: outcome.status }
       );
     }
     // 201 — عملية السداد تُنشئ سجلاً مالياً (Payment + مسودة عقد)
-    return Response.json(
+    return NextResponse.json(
       {
       booking: outcome.booking,
       charge: outcome.charge,
@@ -42,6 +42,6 @@ export async function POST(
     );
   } catch (err) {
     console.error("pay route error:", err);
-    return Response.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
+    return NextResponse.json({ error: "تعذّر إتمام العملية — حاول لاحقاً" }, { status: 500 });
   }
 }
