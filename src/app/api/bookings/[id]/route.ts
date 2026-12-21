@@ -3,7 +3,7 @@ import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { ensureContract } from "@/lib/booking-core";
-import { canManageBooking } from "@/lib/booking-access";
+import { resolveBookingAccess } from "@/lib/booking-access";
 import { computeRefundPolicy } from "@/lib/escrow";
 
 /**
@@ -43,7 +43,7 @@ export async function GET(
       return NextResponse.json({ error: "الحجز غير موجود" }, { status: 404 });
     }
 
-    const authz = await canManageBooking(user.id, booking);
+    const authz = await resolveBookingAccess(user.id, booking);
     if (!authz.allowed) {
       return NextResponse.json({ error: "غير مصرّح بالوصول لهذا الحجز" }, { status: 403 });
     }
@@ -121,7 +121,7 @@ export async function GET(
       myReview: booking.reviews[0] ?? null,
       cancellationPolicy: policy,
       canCancel: ["pending", "confirmed", "active"].includes(booking.status) && policy.canCancel,
-      viewerRole: authz.as,
+      viewerRole: authz.role,
     });
   } catch (e) {
     console.error("booking detail GET error:", e);

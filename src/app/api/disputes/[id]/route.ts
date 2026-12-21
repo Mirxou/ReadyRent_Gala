@@ -8,7 +8,7 @@ import { findVendorForDispute } from "@/lib/disputes";
 // ═══════════════════════════════════════════════════════════════
 // GET /api/disputes/[id] — تفاصيل ملف النزاع الكامل
 // منقول من التطبيق القديم (donor) مع:
-//   • التفويض عبر canManageBooking (صاحب النزاع / بائع المنتج / إدارة)
+//   • التفويض عبر resolveBookingAccess (صاحب النزاع / بائع المنتج / إدارة)
 //   • إصلاح خلل القديم: مقارنة vendorId بمستخدم الجلسة — البائع
 //     يُستنتج عبر booking → product → vendor → userId
 //   • حقل myRole يحدد دور المشاهد (owner/vendor/admin/staff/none)

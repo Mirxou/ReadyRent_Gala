@@ -5,15 +5,16 @@
 import { db } from "@/lib/db";
 import { isStaff } from "@/lib/roles";
 
-/** هل المستخدم صاحب الحجز / مشرف / بائع يملك منتج الحجز؟ */
-export async function canManageBooking(userId: string, booking: { userId: string | null; productId: string | null }) {
-  if (booking.userId === userId) return { allowed: true, as: "owner" as const };
+/** يفصل دور الوصول للحجز: owner|admin|vendor|null + علم allowed —
+ *  تسمية resolve* مواءمة لعائلة resolveDisputeViewerRole (الاسم can* كان يعِدُ Predicate ولا يعيده). */
+export async function resolveBookingAccess(userId: string, booking: { userId: string | null; productId: string | null }) {
+  if (booking.userId === userId) return { allowed: true, role: "owner" as const };
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { role: true },
   });
   if (isStaff(user?.role)) {
-    return { allowed: true, as: "admin" as const };
+    return { allowed: true, role: "admin" as const };
   }
   if (booking.productId) {
     const product = await db.product.findUnique({
@@ -25,10 +26,10 @@ export async function canManageBooking(userId: string, booking: { userId: string
         where: { id: product.vendorId },
         select: { userId: true },
       });
-      if (vendor?.userId === userId) return { allowed: true, as: "vendor" as const };
+      if (vendor?.userId === userId) return { allowed: true, role: "vendor" as const };
     }
   }
-  return { allowed: false, as: null };
+  return { allowed: false, role: null };
 }
 
 /** دور مشاهد النزاع: صاحب النزاع → بائع منتج الحجز → إدارة — كان منسوخاً
@@ -44,12 +45,12 @@ export async function resolveDisputeViewerRole(
   if (dispute.userId === userId || dispute.booking?.userId === userId) {
     return "owner";
   }
-  const authz = await canManageBooking(
+  const authz = await resolveBookingAccess(
     userId,
     dispute.booking ?? { userId: null, productId: null }
   );
   if (authz.allowed) {
-    if (authz.as === "vendor") return "vendor";
+    if (authz.role === "vendor") return "vendor";
     return userRole === "staff" ? "staff" : "admin";
   }
   return "none";

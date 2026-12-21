@@ -8,7 +8,7 @@ import { renewBookingCycle } from "@/lib/booking-core";
  * الجسم: { chargeNow?: boolean } — إن true والمستأجر صاحب الحجز هو الطالب
  * → سداد فوري من المحفظة (نفس نواة السداد)؛ وإلا تُنشأ الدورة pending
  * ويسددها المستأجر عبر مسار /pay.
- * التفويض: صاحب الحجز أو بائع المنتج أو admin (canManageBooking) —
+ * التفويض: صاحب الحجز أو بائع المنتج أو admin (resolveBookingAccess) —
  * السداد الفوري حصراً لصاحب الحجز (المحفظة محفظته).
  */
 export async function POST(

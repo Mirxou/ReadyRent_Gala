@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
 import { computeContractHash } from "@/lib/contract-terms";
-import { canManageBooking } from "@/lib/booking-access";
+import { resolveBookingAccess } from "@/lib/booking-access";
 
 /**
  * GET /api/contracts/[id] — نص العقد الكامل + الأطراف + البصمة.
@@ -27,7 +27,7 @@ export async function GET(
       return NextResponse.json({ error: "العقد غير موجود" }, { status: 404 });
     }
 
-    const authz = await canManageBooking(user.id, contract.booking);
+    const authz = await resolveBookingAccess(user.id, contract.booking);
     if (!authz.allowed) {
       return NextResponse.json({ error: "غير مصرّح بالوصول لهذا العقد" }, { status: 403 });
     }

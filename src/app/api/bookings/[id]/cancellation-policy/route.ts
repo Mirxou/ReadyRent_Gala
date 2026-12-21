@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { canManageBooking } from "@/lib/booking-access";
+import { resolveBookingAccess } from "@/lib/booking-access";
 import { computeRefundPolicy, computeDepositHeld } from "@/lib/escrow";
 
 /**
@@ -28,7 +28,7 @@ export async function GET(
       return NextResponse.json({ error: "الحجز غير موجود" }, { status: 404 });
     }
 
-    const authz = await canManageBooking(user.id, booking);
+    const authz = await resolveBookingAccess(user.id, booking);
     if (!authz.allowed) {
       return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
     }

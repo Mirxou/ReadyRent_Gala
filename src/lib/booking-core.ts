@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
-import { canManageBooking } from "@/lib/booking-access";
+import { resolveBookingAccess } from "@/lib/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
 import {
@@ -431,7 +431,7 @@ export async function renewBookingCycle(
   });
   if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
-  const authz = await canManageBooking(userId, booking);
+  const authz = await resolveBookingAccess(userId, booking);
   if (!authz.allowed)
     return { ok: false, status: 403, error: "غير مصرّح بتجديد هذا الحجز" };
 
@@ -601,7 +601,7 @@ export async function transitionBookingStatusCore(
   const booking = await db.booking.findUnique({ where: { id: bookingId } });
   if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
-  const authz = await canManageBooking(userId, booking);
+  const authz = await resolveBookingAccess(userId, booking);
   if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بتعديل حالة هذا الحجز" };
 
   if (newStatus === "cancelled") {
@@ -703,7 +703,7 @@ export async function cancelBookingCore(
     .catch(() => null);
   if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
-  const authz = await canManageBooking(userId, booking);
+  const authz = await resolveBookingAccess(userId, booking);
   if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بإلغاء هذا الحجز" };
 
   if (!["pending", "confirmed", "active"].includes(booking.status)) {
@@ -865,7 +865,7 @@ export async function releaseEscrowCore(
   });
   if (!booking) return { ok: false, status: 404, error: "الحجز غير موجود" };
 
-  const authz = await canManageBooking(userId, booking);
+  const authz = await resolveBookingAccess(userId, booking);
   if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بتحرير الضمان لهذا الحجز" };
 
   if (booking.escrowStatus !== "held") {
