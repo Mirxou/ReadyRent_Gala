@@ -5395,3 +5395,23 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - عقبة بند اليتيم workflow::import-scores ردضت الاستيراد الدائم (مربوط بحزمة sha 09f8ab قديمة) → تخطي موثق → إعادة import-run: **الدرجات الدائمة طُبقت، strict 82.7** (+63.3 من 19.4)، الطابور **72 بنداً**
 - درجات الأبعاد المطبقة: convention 95، auth 91، stale-migration 91.5، ai-debt 90.5، abstraction 90.5، init-coupling 90.5، naming 91، cross-arch 88.5، type-safety 88، api 86، error 84، contracts 84، dep-health 83، logic 83، design 82، structure-nav 82، elegance 82.3، test-strategy 64 (الأدنى)
 - عيوب جديدة من المراجعين تعكس بقايا ما بعد إعادة التنظيم (مسارات AGENTS.md القديمة ×2، دفتر أسماء do*، JusticeData residual، حارس أسماء grep kebab الزائف أحالوه للأرشيف)
+
+## Session 8 تابع — الموجة W (W1–W14): الاستنزاف بعد الاستعادة الخامسة
+- الدرجة بعد إعادة التقييم: **strict 82.7** (+63.3 من 19.4)، الطابور 72 → **59**
+- W1 framer-motion (11.1MB) حذف كامل — 5 مواضع motion حُوّلت @utility CSS (radar-sweep/point، seal-in، panel-in، heartbeat، phase-pulse)؛ commit 806dd66
+- W2 dbHardening وعد مُصدَّر + await صريح في instrumentation قبل تنظيف الجلسات؛ c8125d4
+- W3 booking-core 4 دوال tx أعيد تنظيفها (200 سطر +2) — تحقق صارم: 29 سلسلة نصية محتواها byte-identical (القوالب متعددة الأسطر محمية)؛ 5728297
+- W4 src/lib/date.ts مصدر وحيد: todayISO (UTC عبر shiftDate) + algiersDayKey؛ نسختا todayISO المتضاربتان + نسختا dayKey المنسوختان حُذفتا؛ 4 مواقع؛ W4
+- W5a system-view split 1524→1113 — 4 لوحات انبثقت views/admin/ (users/payouts/logs/bookings) بنمط kyb-panel؛ live APIs 200؛ W5a
+- W6 sentinels.ts مصدر وحيد للمفردات الحارسة — 4 أسماء لنقص الرصيد + 2 للتسوية المتزامنة وُحّدت عبر 7 ملفات؛ contract code strings بعقد كاملها؛ live 402؛ W6
+- W7 getKybVerifiedVendor الميت حُذف — مسار payout بدلالات مقصودة مختلفة (غير موثق يطلب سحباً + بديل أدمن)؛ W7
+- W8 ReviewItem المكرر المنحرف حُذف من product-dialog → import من types؛ W8
+- W9 آخر any في الشجرة صار فرعين مصنوعين Link/button بجسم مشترك؛ صفر any في src؛ W9
+- W10 مسارات AGENTS.md/booking-create/توثيق التفويض للنموذج الحالي؛ alias DZD قُطع؛ W10
+- W11 رمز صيني 公约 → «اصطلاح AGENTS.md» ×3 + مسار contract-print؛ W11
+- W12 **غرفة غرامة التأخير موصولة كاملة**: daysLateFrom مصدر وحيد، late-check بcomputeDepositHeld (بدل قاعدة منحرفة)، releaseEscrowCore يقتطع computeAccruedLateFee المسقوف للحوارات المتأخرة + قيد EXPENDITURE + platformRevenue late_fee؛ **تحقق حي صارم**: تحرير حجز متأخر أعاد 200 من وديعة 5000 (رسوم 4800 = 2×2400 بالضبط)، رصيد 45250−13000+200=32450، قيود وإيراد وإشعار صحيحة، صفر بقايا؛ 6bfca39
+- W13 صادرات بلا مستهلكين خارجيين خُصخصت (VALID_TRANSITIONS/decodeDataUrl/KYC thresholds)؛ W13
+- W14 **سباق التجديد مشدود**: withBookingLock حول جسم renewBookingCycle + @unique على parentBookingId + مصيدة P2002 → 409 نفسه؛ **سباق حي**: طلبان متزامنان → فائز واحد + ابن واحد بالضبط؛ صفر بقايا؛ W14
+- الانحدار بعد كل موجة: tsc 0 · lint 0 أخطاء · 39/39 ×2 · تحقق حي عند كل مسار مال
+- ملاحظة أدوات: تشويه العرض للأقواس تكرر (const [me ظهر e،) — الحسم دائماً بتأكيد منطقي boolean وليس قراءة نص خام
+- الطلب التالي: بقية الـ59 بنداً → desloppify scan نهائي لفك تجميد 82.7

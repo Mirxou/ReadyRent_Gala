@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { getSessionUser, hashSessionToken } from "@/lib/session";
 import { checkGeneralRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 /**
@@ -117,7 +117,14 @@ export async function POST(req: NextRequest) {
         data: { passwordHash: newHash },
       }),
       db.session.deleteMany({
-        where: { userId: user.id, ...(currentToken ? { token: { not: currentToken } } : {}) },
+        // المقارنة بالتوكن المجزأ SHA-256 — المخزن مجزأ، والنص الخام يحذف
+        // كل الجلسات بما فيها الحالية (يُسجّل الخروج من تغيير كلمة المرور).
+        where: {
+          userId: user.id,
+          ...(currentToken
+            ? { token: { not: hashSessionToken(currentToken) } }
+            : {}),
+        },
       }),
     ]);
 
