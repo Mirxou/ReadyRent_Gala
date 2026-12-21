@@ -47,7 +47,7 @@ const TX_BUDGET = { maxWait: 10_000, timeout: 20_000 } as const;
 // 400 نظيف. خريطة وعد قياسية بلا اعتماد خارجي — نفس مبدأ rate-limiter.
 const bookingLocks = new Map<string, Promise<void>>();
 
-export function withBookingLock<T>(bookingId: string, fn: () => Promise<T>): Promise<T> {
+function withBookingLock<T>(bookingId: string, fn: () => Promise<T>): Promise<T> {
   const prev = bookingLocks.get(bookingId) ?? Promise.resolve();
   const task = prev.catch(() => undefined).then(fn);
   const chained = task.then(
