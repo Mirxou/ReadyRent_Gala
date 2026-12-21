@@ -33,7 +33,7 @@ import { todayISO } from "@/lib/date";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
 import { ProductHeartbeat } from "./product-heartbeat";
-import type { CatalogProduct, SessionUser } from "./types";
+import type { CatalogProduct, ReviewItem, SessionUser } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
 
 interface ProductDialogProps {
@@ -79,16 +79,6 @@ interface RecommendationItem {
   pricePerDay: number;
   primaryImage: string | null;
   rating: number;
-}
-
-/* ── تقييمات المستأجرين المعتمدة من /api/reviews?productId= ── */
-interface ReviewItem {
-  id: string;
-  reviewerName: string | null;
-  rating: number;
-  comment: string | null;
-  isVerified: boolean;
-  createdAt: string;
 }
 
 /**
