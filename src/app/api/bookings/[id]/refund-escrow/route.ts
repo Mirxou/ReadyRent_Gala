@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { isStaff } from "@/lib/roles";
-import { refundEscrowAdminCore } from "@/lib/booking-core";
+import { refundEscrowAdminCore } from "@/lib/bookings/booking-core";
 
 /**
  * POST /api/bookings/[id]/refund-escrow — استرداد إداري كامل

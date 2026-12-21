@@ -44,7 +44,7 @@ import {
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { KybPanel } from "./kyb-panel";
 
 /**

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { cancelBookingCore } from "@/lib/booking-core";
+import { cancelBookingCore } from "@/lib/bookings/booking-core";
 
 /**
  * POST /api/bookings/[id]/cancel — إلغاء بسياسة الاسترداد (حرفي من القديم):

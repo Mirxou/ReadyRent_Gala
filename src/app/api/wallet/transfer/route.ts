@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 

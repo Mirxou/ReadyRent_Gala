@@ -49,7 +49,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
 import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
 import { ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { KybAdminQueue } from "./kyb-admin-queue";
 import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS, ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
 

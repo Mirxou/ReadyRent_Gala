@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
-import { computeContractHash } from "@/lib/contract-terms";
+import { computeContractHash } from "@/lib/bookings/contract-terms";
 
 /**
  * POST /api/contracts/[id]/sign — توقيع المستأجر (حرفي من القديم):

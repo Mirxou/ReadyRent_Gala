@@ -9,7 +9,7 @@
 // المبلغ يُقرأ دائماً من سجل الدفعة الخادمي، لا من العميل.
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 
 export type SettleSource = "chargily_webhook" | "sandbox_card";
 

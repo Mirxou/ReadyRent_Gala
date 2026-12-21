@@ -21,7 +21,7 @@ export function startScheduler(): void {
 
   g.__trustEngineSweepTimer = setInterval(async () => {
     try {
-      const { runLateCheck } = await import('./late-check');
+      const { runLateCheck } = await import('./bookings/late-check');
       const summary = await runLateCheck();
       if (summary.newlyOverdue || summary.warningsSent || summary.errors) {
         // eslint-disable-next-line no-console
@@ -38,7 +38,7 @@ export function startScheduler(): void {
   // كنسة التجديد التلقائي للكراء المتكرر (درس PayRent) — كل 5 دقائق
   g.__renewalSweepTimer = setInterval(async () => {
     try {
-      const { runRenewalSweep } = await import('./renewal-sweep');
+      const { runRenewalSweep } = await import('./bookings/renewal-sweep');
       const summary = await runRenewalSweep();
       if (summary.created || summary.errors) {
         // eslint-disable-next-line no-console

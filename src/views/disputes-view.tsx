@@ -41,7 +41,7 @@ import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
 import { isStaff } from "@/lib/roles";
 import type { DisputeItem, LedgerCase, BookingItem } from "./types";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 const CLAIM_TYPES = [

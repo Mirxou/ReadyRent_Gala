@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { computeDepositHeld, computeRefundPolicy } from "@/lib/escrow";
-import { createBookingCore } from "@/lib/booking-create";
+import { computeDepositHeld, computeRefundPolicy } from "@/lib/payments/escrow";
+import { createBookingCore } from "@/lib/bookings/booking-create";
 import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
 
 export async function GET(req: NextRequest) {

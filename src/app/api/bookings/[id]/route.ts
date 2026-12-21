@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { ensureContract } from "@/lib/booking-core";
-import { resolveBookingAccess } from "@/lib/booking-access";
-import { computeRefundPolicy } from "@/lib/escrow";
+import { ensureContract } from "@/lib/bookings/booking-core";
+import { resolveBookingAccess } from "@/lib/bookings/booking-access";
+import { computeRefundPolicy } from "@/lib/payments/escrow";
 
 /**
  * GET /api/bookings/[id] — تفاصيل الحجز الكاملة (حرفي من القديم):

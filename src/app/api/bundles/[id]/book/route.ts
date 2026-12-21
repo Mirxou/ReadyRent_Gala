@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
-import { ensureContract } from "@/lib/booking-core";
-import { formatDZD } from "@/lib/dzd";
+import { ensureContract } from "@/lib/bookings/booking-core";
+import { formatDZD } from "@/lib/payments/dzd";
 
 const MAX_DAYS = 365;
 const DZD = formatDZD;

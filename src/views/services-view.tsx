@@ -36,7 +36,7 @@ import { Label } from "@/components/ui/label";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
 import type { GuideService } from "./types";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 
 /* ─────────────────────────────────────────────────────────────
    خدمات المناسبات — نقل صفحة /services القديمة إلى SPA السيادي.

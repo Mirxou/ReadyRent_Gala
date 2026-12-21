@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { releaseEscrowCore } from "@/lib/booking-core";
+import { releaseEscrowCore } from "@/lib/bookings/booking-core";
 
 /**
  * POST /api/bookings/[id]/release-escrow — تأكيد الاستلام وتحرير الضمان

@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { CatalogData, CatalogProduct } from "./types";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 
 interface CatalogViewProps {
   onOpenProduct: (p: CatalogProduct) => void;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { resolveDisputeViewerRole } from "@/lib/booking-access";
+import { resolveDisputeViewerRole } from "@/lib/bookings/booking-access";
 import { DISPUTE_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 import { findVendorForDispute } from "@/lib/disputes";

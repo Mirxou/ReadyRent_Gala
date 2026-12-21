@@ -33,7 +33,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
 import { ProductHeartbeat } from "@/components/product-heartbeat";
 import type { CatalogProduct, SessionUser } from "./types";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 
 interface ProductDialogProps {
   product: CatalogProduct | null;

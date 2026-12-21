@@ -3,12 +3,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
-import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc-vlm";
+import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc/kyc-vlm";
 import {
   verifyImageDocument,
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
-} from "@/lib/kyc-upload-guard";
+} from "@/lib/kyc/kyc-upload-guard";
 import { logger } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════

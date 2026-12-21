@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isChargilyConfigured } from "@/lib/chargily";
+import { isChargilyConfigured } from "@/lib/payments/chargily";
 
 /**
  * GET /api/payments/methods — تقرير بوابة الدفع الوحيدة (Chargily Pay).

@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 
 // ═══════════════════════════════════════════════════════════════
 // شروط العقد (نقل حرفي من lib/contract-terms.ts القديم)

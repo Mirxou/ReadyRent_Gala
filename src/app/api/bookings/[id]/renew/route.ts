@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { renewBookingCycle } from "@/lib/booking-core";
+import { renewBookingCycle } from "@/lib/bookings/booking-core";
 
 /**
  * POST /api/bookings/[id]/renew — تجديد دورة الكراء المتكرر (درس PayRent:

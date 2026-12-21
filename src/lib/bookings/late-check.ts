@@ -9,9 +9,9 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { db } from "@/lib/db";
-import { computeLateFeePerDay } from "@/lib/escrow";
-import { formatDZD } from "@/lib/dzd";
-import { queueEmail, renderEmailHtml } from "./email-outbox";
+import { computeLateFeePerDay } from "@/lib/payments/escrow";
+import { formatDZD } from "@/lib/payments/dzd";
+import { queueEmail, renderEmailHtml } from "../email-outbox";
 
 export interface LateCheckSummary {
   newlyOverdue: number;

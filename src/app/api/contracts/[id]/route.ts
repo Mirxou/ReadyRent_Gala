@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { parseJsonArray } from "@/lib/utils";
-import { computeContractHash } from "@/lib/contract-terms";
-import { resolveBookingAccess } from "@/lib/booking-access";
+import { computeContractHash } from "@/lib/bookings/contract-terms";
+import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 
 /**
  * GET /api/contracts/[id] — نص العقد الكامل + الأطراف + البصمة.

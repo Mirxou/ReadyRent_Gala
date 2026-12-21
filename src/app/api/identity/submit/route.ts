@@ -6,12 +6,12 @@ import {
   analyzeIdPhoto,
   statusFromVerdict,
   type KycAnalysis,
-} from "@/lib/kyc-vlm";
+} from "@/lib/kyc/kyc-vlm";
 import {
   verifyImageDocument,
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
-} from "@/lib/kyc-upload-guard";
+} from "@/lib/kyc/kyc-upload-guard";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/identity/submit — تقديم طلب توثيق هوية (صورة وجه)

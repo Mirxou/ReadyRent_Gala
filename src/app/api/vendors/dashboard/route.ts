@@ -6,7 +6,7 @@ import {
   cancelBookingCore,
   releaseEscrowCore,
   transitionBookingStatusCore,
-} from "@/lib/booking-core";
+} from "@/lib/bookings/booking-core";
 
 /**
  * لوحة عمل البائع/الكاشير — GET: إحصائيات المتجر + الطلبات (حجوزات منتجات

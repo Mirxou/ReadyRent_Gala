@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { computeDepositHeld, countDays } from "@/lib/escrow";
+import { computeDepositHeld, countDays } from "@/lib/payments/escrow";
 import {
   createChargilyCheckout,
   isChargilyConfigured,
-} from "@/lib/chargily";
+} from "@/lib/payments/chargily";
 
 /**
  * POST /api/payments/chargily/checkout — نقل من القديم مع تكيفين:

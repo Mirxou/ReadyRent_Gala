@@ -38,7 +38,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import type { CatalogProduct, SessionUser } from "@/views/types";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { CatalogView } from "@/views/catalog-view";
 /* ═══ P0: تحميل كسول للعروض ══════════════════════════════════════
  * العرض الافتراضي (الكتالوج) يبقى في المسار الحرج؛ كل ما عداه يُقسّم

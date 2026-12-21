@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { resolveBookingAccess } from "@/lib/booking-access";
-import { computeRefundPolicy, computeDepositHeld } from "@/lib/escrow";
+import { resolveBookingAccess } from "@/lib/bookings/booking-access";
+import { computeRefundPolicy, computeDepositHeld } from "@/lib/payments/escrow";
 
 /**
  * GET /api/bookings/[id]/cancellation-policy — سياسة إلغاء الحجز (من القديم):

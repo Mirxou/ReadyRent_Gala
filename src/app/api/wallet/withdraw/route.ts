@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { isKycVerified, kycRequiredResponse } from "@/lib/kyc-gate";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 
 const MAX_WITHDRAW = 50_000; // سقف السحب الواحد — حرفي من القديم
 const METHODS = ["baridimob", "ccp", "bank_card"];

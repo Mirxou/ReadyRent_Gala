@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { chargeBookingFromWallet } from "@/lib/booking-core";
+import { chargeBookingFromWallet } from "@/lib/bookings/booking-core";
 
 /**
  * POST /api/bookings/[id]/pay — السداد من المحفظة (بديل جلسة Chargily

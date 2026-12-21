@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { transitionBookingStatusCore } from "@/lib/booking-core";
+import { transitionBookingStatusCore } from "@/lib/bookings/booking-core";
 
 /**
  * PATCH /api/bookings/[id]/status — آلة حالات الحجز (حرفي من القديم):

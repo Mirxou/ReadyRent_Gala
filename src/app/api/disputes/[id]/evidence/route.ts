@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { resolveDisputeViewerRole } from "@/lib/booking-access";
+import { resolveDisputeViewerRole } from "@/lib/bookings/booking-access";
 import {
   checkCreateRateLimit,
   getClientIp,
 } from "@/lib/rate-limiter";
-import { verifyImageDocument } from "@/lib/kyc-upload-guard";
+import { verifyImageDocument } from "@/lib/kyc/kyc-upload-guard";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/evidence — إرفاق دليل بنزاع

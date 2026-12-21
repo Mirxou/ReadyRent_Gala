@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { isChargilyConfigured, createChargilyCheckout } from "@/lib/chargily";
-import { isKycVerified, kycRequiredResponse } from "@/lib/kyc-gate";
+import { isChargilyConfigured, createChargilyCheckout } from "@/lib/payments/chargily";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
 
 const MIN_TOPUP = 500;
 const MAX_TOPUP = 100_000; // سقف الدفعة الواحدة

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { isChargilyConfigured } from "@/lib/chargily";
+import { isChargilyConfigured } from "@/lib/payments/chargily";
 import { settlePaymentToWallet } from "@/lib/payments/settle";
 
 /**

@@ -6,9 +6,9 @@
 //   • سلسلة الانتقال صالحـة للبائع صاحب المنتج أيضاً (إصلاح قديم)
 // كل مسارات API ومسار لوحة البائع تستدعي هذه الدوال — لا ازدواجية.
 // ═══════════════════════════════════════════════════════════════
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
-import { resolveBookingAccess } from "@/lib/booking-access";
+import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
 import {
@@ -19,15 +19,15 @@ import {
   normalizeFeePayer,
   renterFeeShareOf,
   vendorCommissionDue,
-} from "@/lib/escrow";
+} from "@/lib/payments/escrow";
 import {
   RECURRENCE_CYCLE_DAYS,
   shiftDate,
-} from "@/lib/escrow";
+} from "@/lib/payments/escrow";
 import {
   generateContractTerms,
   computeContractHash,
-} from "@/lib/contract-terms";
+} from "@/lib/bookings/contract-terms";
 
 // ═══ CI-SLOW-IO (CI-FIX) — ميزانية المعاملات المالية ═══
 // الافتراضي في Prisma للمعاملات التفاعلية: maxWait=2000 وtimeout=5000.

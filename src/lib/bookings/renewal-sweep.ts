@@ -7,7 +7,7 @@
 // المستأجر يسدد من /pay بعد شحن المحفظة (لا دورة تُفقد).
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
-import { renewBookingCycle } from "@/lib/booking-core";
+import { renewBookingCycle } from "@/lib/bookings/booking-core";
 
 /** أفق النظر: تجديد الدورة قبل نهايتها بهذا عدد الأيام. */
 const RENEW_AHEAD_DAYS = 3;

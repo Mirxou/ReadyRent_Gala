@@ -1,5 +1,5 @@
 import { canManageVendorArea, isAdmin } from "@/lib/roles";
-import { formatDZD } from "@/lib/dzd";
+import { formatDZD } from "@/lib/payments/dzd";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -8,7 +8,7 @@ import {
   isKycVerified,
   kycRequiredResponse,
   kybRequiredResponse,
-} from "@/lib/kyc-gate";
+} from "@/lib/kyc/kyc-gate";
 import { PAYOUT_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 // ═══════════════════════════════════════════════════════════════
