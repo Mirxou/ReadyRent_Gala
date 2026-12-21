@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { createVouch } from "@/lib/vouch";
 import { recomputeTrustScore } from "@/lib/trust-score";
+import { checkVerificationVoteRateLimit } from "@/lib/rate-limiter";
 
 /** استخراج ملاحظات الفحص الذكي من aiAnalysis (JSON نصي). */
 function parseAiFindings(aiAnalysis: string | null): string[] {
@@ -152,6 +153,13 @@ export async function POST(req: NextRequest) {
 
     // تصويت موثّق على طلب توثيق في قائمة المراجعة المجتمعية
     if (action === "vote") {
+      const rateCheck = await checkVerificationVoteRateLimit(user.id);
+      if (!rateCheck.allowed) {
+        return NextResponse.json(
+          { error: "لقد تجاوزت حد التصويت المجتمعي (30 في الدقيقة). حاول لاحقاً." },
+          { status: 429 }
+        );
+      }
       const verificationId =
         typeof body.verificationId === "string" ? body.verificationId : "";
       const vote = body.vote === "approve" ? "approve" : "reject";
