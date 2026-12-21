@@ -31,7 +31,7 @@ const fmtDate = (d: string | null | undefined) =>
 const fmtDateTime = (d: string | null | undefined) =>
   d ? new Date(d).toLocaleString("ar-DZ") : "—";
 
-const DZD = formatDZD; // المصدر الوحيد: lib/dzd.ts (كانت هنا «د.ج» بفارق عن «دج» الباقية)
+const DZD = formatDZD; // المصدر الوحيد: lib/payments/dzd.ts (كانت هنا «د.ج» بفارق عن «دج» الباقية)
 
 interface ContractPrintProps {
   contract: ContractDetail;

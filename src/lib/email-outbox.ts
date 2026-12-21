@@ -33,7 +33,7 @@ export interface QueueEmailInput {
 }
 
 /**
- * نتيجة الصرّف — اتحاد ok حسب公约 AGENTS.md (نفس القلبية مع
+ * نتيجة الصرّف — اتحاد ok حسباصطلاح AGENTS.md AGENTS.md (نفس القلبية مع
  * EmailSendResult في lib/email): الفرع الناجح يحمل رقم الصف،
  * والفاشل يحمل الخطأ و logId فارغاً إن فشلت الكتابة نفسها.
  */
