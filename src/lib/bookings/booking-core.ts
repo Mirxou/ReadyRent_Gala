@@ -995,14 +995,6 @@ export async function releaseEscrowCore(
       });
     }
 
-    await tx.notification.create({
-      data: {
-        userId: booking.userId!,
-        type: "financial",
-        title: "تحرير الضمان",
-        message: `تم تحرير الكراء للمؤجر وإعادة وديعتك (${formatDZD(depositHeld)}) إلى المحفظة — وصل الاستلام مسجل (مادة 17)`,
-      },
-    });
 
     // دفعة البائع الصافية (نموذج ياسير: تسديد يدوي لاحقاً)
     let payoutRecord: { id: string } | null = null;
@@ -1041,6 +1033,18 @@ export async function releaseEscrowCore(
 
     return { updatedBooking, payoutRecord };
     }, TX_BUDGET);
+
+    // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
+    await db.notification
+      .create({
+        data: {
+          userId: booking.userId!,
+          type: "financial",
+          title: "تحرير الضمان",
+          message: `تم تحرير الكراء للمؤجر وإعادة وديعتك (${formatDZD(depositHeld)}) إلى المحفظة — وصل الاستلام مسجل (مادة 17)`,
+        },
+      })
+      .catch((e) => logger.error("notification failed for booking " + booking.id, e));
   } catch (e) {
     if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
       return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء/استرداد) — لا تحرير مزدوج" };
@@ -1157,15 +1161,19 @@ export async function refundEscrowAdminCore(
         notes: "استرداد إداري — ائتمان محفظة فوري",
       },
     });
-    await tx.notification.create({
-      data: {
-        userId: booking.userId!,
-        type: "financial",
-        title: "استرداد إداري",
-        message: `تم استرداد ${formatDZD(refundAmount)} كاملة إلى محفظتك بقرار إداري (${reason}).`,
-      },
-    });
     }, TX_BUDGET);
+
+    // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
+    await db.notification
+      .create({
+        data: {
+          userId: booking.userId!,
+          type: "financial",
+          title: "استرداد إداري",
+          message: `تم استرداد ${formatDZD(refundAmount)} كاملة إلى محفظتك بقرار إداري (${reason}).`,
+        },
+      })
+      .catch((e) => logger.error("notification failed for booking " + booking.id, e));
   } catch (e) {
     if (e instanceof Error && e.message === "ESCROW_ALREADY_SETTLED") {
       return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء) — لا استرداد مزدوج" };
