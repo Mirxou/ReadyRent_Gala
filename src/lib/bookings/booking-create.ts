@@ -14,7 +14,6 @@ import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RE
 import { ensureContract } from "@/lib/bookings/booking-core";
 import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc/kyc-gate";
 
-const DZD = formatDZD; // المصدر الوحيد: lib/dzd.ts
 
 // ── الكراء المتكرر (درس PayRent) — المعرفات في escrow.ts (رياضيات خالصة) ──
 
@@ -349,10 +348,10 @@ export async function createBookingCore(
           recurrence !== "none"
             ? `كراء متكرر «${booking.productName ?? "منتج"}» — ${cycles} ${
               recurrence === "weekly" ? "دورات أسبوعية" : "دورات شهرية"
-            } بـ ${DZD(cyclePrice)} للدورة (الأولى: ${days} يوماً — ${DZD(totalPrice)})${
+            } بـ ${formatDZD(cyclePrice)} للدورة (الأولى: ${days} يوماً — ${formatDZD(totalPrice)})${
               autoRenew ? " — التجديد تلقائي من المحفظة" : ""
             }. أكمل السداد لتأكيده.`
-            : `حجز «${booking.productName ?? "منتج"}» لمدة ${days} يوم بقيمة ${DZD(
+            : `حجز «${booking.productName ?? "منتج"}» لمدة ${days} يوم بقيمة ${formatDZD(
                 totalPrice
               )}${insuranceApplied ? " (شامل التأمين)" : ""} — أكمل السداد من المحفظة لتأكيده.`,
       },

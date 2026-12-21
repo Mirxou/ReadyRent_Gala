@@ -92,8 +92,8 @@
 | `wallet/withdraw` | معاملة ذرّية داخلية (decrement بشرط رصيد) + طابور صرف 48 ساعة | ✅ حركة محفظة داخلية — لا مال مزوّد داخل |
 | `wallet/transfer` | معاملة ذرّية داخلية (decrement/increment بشرط) | ✅ نفسه |
 | `wallet` (رصيد وسجل) | قراءات فقط | ✅ |
-| `bookings/[id]/release-escrow` + `refund-escrow` | `releaseEscrow` / `refundEscrowAdmin` في `lib/booking-core` | ✅ منطق الضمان مركزي مُدقَّق لا في المسارات |
-| `bookings` + `bookings/cart` | `lib/booking-core` / `booking-create` | ✅ |
+| `bookings/[id]/release-escrow` + `refund-escrow` | `releaseEscrow` / `refundEscrowAdmin` في `lib/bookings/booking-core` | ✅ منطق الضمان مركزي مُدقَّق لا في المسارات |
+| `bookings` + `bookings/cart` | `lib/bookings/booking-core` / `booking-create` | ✅ |
 | `vendors/payout-requests` + `admin/payout-requests` | سجلات صرف + mark_paid بموازنة إدارية | ✅ خروج المال = سجلات مُدقَّقة لا قيد داخلي |
 | `subscriptions/subscribe` + `insurance/purchase` + `bundles/[id]/book` | عبر مسارات مركزية مع معاملات ذرّية | ✅ |
 | `payments/methods` | تقرير حالة البوابة الوحيدة | ✅ معلوماتي فقط |
