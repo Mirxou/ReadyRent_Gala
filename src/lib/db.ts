@@ -27,9 +27,14 @@ async function hardenSqlite(): Promise<void> {
   await db.$queryRawUnsafe('PRAGMA busy_timeout = 5000')
 }
 
-// بدء التصليد مرة واحدة، لكن الوعد مُصدَّر ليكون ترتيب الإقلاع صريحاً:
-// instrumentation.register() ينتظره قبل أول مسار DB حقيقي (تنظيف الجلسات)،
-// مع catch داخلي — القاعدة تعمل بوضعها الافتراضي إن تعذّر التصليد والخطأ يُسجَّل.
-export const dbHardening = hardenSqlite().catch((e) => {
-  logger.error('db', 'sqlite hardening (WAL/busy_timeout) failed:', { error: e instanceof Error ? e.message : String(e) })
-})
+// التصليد كسول: لا I/O عند الاستيراد — db.ts مستورد من 102 وحدة والـI/O
+// يعمل فقط حين يطلبه instrumentation.register() صراحة قبل أول مسار DB حقيقي.
+// استدعاء متعدد يعيد الوعد ذاته (مرة واحدة لكل عملية).
+let hardeningPromise: Promise<void> | null = null;
+
+export function ensureSqliteHardening(): Promise<void> {
+  hardeningPromise ??= hardenSqlite().catch((e) => {
+    logger.error('db', 'sqlite hardening (WAL/busy_timeout) failed:', { error: e instanceof Error ? e.message : String(e) })
+  });
+  return hardeningPromise;
+}

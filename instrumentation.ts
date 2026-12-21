@@ -17,10 +17,10 @@ export async function register() {
       // SEC-DB-LEAK (P0-1): تنظيف الجلسات المنتهية عند الإقلاع — تقليل
       // البصمة الحساسة في ملف القاعدة (كل جلسة قديمة هي باب دخول محتمل
       // إن سُرِب الملف). التنظيف الدوري يظل من مسارات الحذف الفردية.
-      const { db, dbHardening } = await import('@/lib/db');
+      const { db, ensureSqliteHardening } = await import('@/lib/db');
       // انتظار تصليد SQLite صراحة (WAL/busy_timeout) قبل أول مسار DB حقيقي
       // — ترتيب الإقلاع معلن بدل fire-and-forget ضمني عند الاستيراد.
-      await dbHardening;
+      await ensureSqliteHardening();
       await db.session
         .deleteMany({ where: { expiresAt: { lt: new Date() } } })
         .then((r) => {
