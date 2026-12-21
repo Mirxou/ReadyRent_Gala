@@ -31,7 +31,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
-import { ProductHeartbeat } from "@/components/product-heartbeat";
+import { ProductHeartbeat } from "./product-heartbeat";
 import type { CatalogProduct, SessionUser } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
 
