@@ -7,6 +7,7 @@
 // تُستدعى من: POST /api/bookings + إخراج السلة (cart checkout).
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
+import { createKeyedLock } from "@/lib/keyed-lock";
 import { logger, errorMessage } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { canManageVendorArea } from "@/lib/roles";
@@ -124,21 +125,8 @@ async function checkSubscriptionLimit(
 // قفل المنتج — سباق إنشاء الحجز: فحص التعارض (count) والإنشاء (create)
 // تسلسلان لكل منتج داخل النسخة الواحدة (نفس مبدأ withBookingLock في
 // booking-core؛ الاستحواذ الذرّي عبر SQLite كاتب وحيد يحكم عبر النسخ).
-const productLocks = new Map<string, Promise<void>>();
-
-function withProductLock<T>(productId: string, fn: () => Promise<T>): Promise<T> {
-  const prev = productLocks.get(productId) ?? Promise.resolve();
-  const task = prev.catch(() => undefined).then(fn);
-  const chained = task.then(
-    () => undefined,
-    () => undefined
-  );
-  productLocks.set(productId, chained);
-  void chained.then(() => {
-    if (productLocks.get(productId) === chained) productLocks.delete(productId);
-  });
-  return task;
-}
+/** قفل المنتج — نسخة الوحدة من القفل المفتاحي المشترك (lib/keyed-lock). */
+const withProductLock = createKeyedLock();
 
 /** إنشاء حجز pending/none بلا أي حركة مالية — السداد خطوة منفصلة. */
 async function createBookingCoreInner(

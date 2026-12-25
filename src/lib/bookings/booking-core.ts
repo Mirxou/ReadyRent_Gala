@@ -10,6 +10,7 @@ import { formatDZD } from "@/lib/payments/dzd";
 import { WALLET_INSUFFICIENT, ESCROW_ALREADY_SETTLED, BOOKING_NOT_PAYABLE, isWalletInsufficient, isEscrowAlreadySettled, isBookingNotPayable } from "@/lib/bookings/sentinels";
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
+import { createKeyedLock } from "@/lib/keyed-lock";
 import { Prisma } from "@prisma/client";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
@@ -53,21 +54,8 @@ const TX_BUDGET = { maxWait: 10_000, timeout: 20_000 } as const;
 // قبل أن يصل أي طلب إلى حكمه. القفل الداخلي يسلسل الوصول لكل حجز:
 // الفائز ينفّذ بلا مزاحمة، والخاسرون يصلون إلى الحالة الجديدة فيقرؤون
 // 400 نظيف. خريطة وعد قياسية بلا اعتماد خارجي — نفس مبدأ rate-limiter.
-const bookingLocks = new Map<string, Promise<void>>();
-
-function withBookingLock<T>(bookingId: string, fn: () => Promise<T>): Promise<T> {
-  const prev = bookingLocks.get(bookingId) ?? Promise.resolve();
-  const task = prev.catch(() => undefined).then(fn);
-  const chained = task.then(
-    () => undefined,
-    () => undefined
-  );
-  bookingLocks.set(bookingId, chained);
-  void chained.then(() => {
-    if (bookingLocks.get(bookingId) === chained) bookingLocks.delete(bookingId);
-  });
-  return task;
-}
+/** قفل الحجوزات — نسخة الوحدة من القفل المفتاحي المشترك (lib/keyed-lock). */
+const withBookingLock = createKeyedLock();
 
 const VALID_TRANSITIONS: Record<string, string[]> = {
   pending: ["confirmed"],
