@@ -67,3 +67,17 @@ export const ESCROW_LABELS_AR: Record<string, string> = {
   released: "تم التفرج",
   refunded: "تم الاسترداد",
 };
+
+/** حالات توثيق الكيان (KYB) — كانت منفّرقة بين لوحة البائع (kyb-panel)
+ *  وطابور الإدارة (kyb-admin-queue) بنفس الحالة كلمتان مختلفتان:
+ *  pending «قيد المراجعة» للبائع و«بانتظار القرار» للإدارة، وadmin_review
+ *  «قيد المراجعة الإشرافية» للبائع و«قيد المراجعة» للإدارة. الصيغة هنا
+ *  هي صيغة لوحة البائع (الملاك) — طابور الإدارة يشترك بها الآن. */
+export const KYB_STATUS_LABELS_AR: Record<string, string> = {
+  none: "غير مقدَّم",
+  pending: "قيد المراجعة",
+  admin_review: "قيد المراجعة الإشرافية",
+  verified: "كيان موثّق",
+  rejected: "مرفوض",
+  ai_rejected: "مرفوض آلياً (جودة الوثائق)",
+};

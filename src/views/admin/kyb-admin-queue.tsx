@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
 import { apiGet, apiSend } from "@/lib/api-client";
+import { KYB_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 // ═══════════════════════════════════════════════════════════════
 // KybAdminQueue — طابور مراجعة توثيق الكيانات التجارية (نمط
@@ -57,12 +58,12 @@ interface QueueItem {
   docs: QueueDoc[];
 }
 
-const STATUS_AR: Record<string, { label: string; tone: string }> = {
-  pending: { label: "بانتظار القرار", tone: "text-amber-400" },
-  admin_review: { label: "قيد المراجعة", tone: "text-amber-400" },
-  verified: { label: "موثّق", tone: "text-green-400" },
-  rejected: { label: "مرفوض", tone: "text-red-400" },
-  ai_rejected: { label: "مرفوض آلياً", tone: "text-red-400" },
+const STATUS_TONE: Record<string, string> = {
+  pending: "text-amber-400",
+  admin_review: "text-amber-400",
+  verified: "text-green-400",
+  rejected: "text-red-400",
+  ai_rejected: "text-red-400",
 };
 
 const VERDICT_TONE: Record<string, string> = {
@@ -218,11 +219,11 @@ export function KybAdminQueue({ refreshKey }: { refreshKey: number }) {
               <span
                 className={cn(
                   "flex items-center gap-1 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[10px] font-black",
-                  STATUS_AR[item.status]?.tone ?? "text-white/50"
+                  STATUS_TONE[item.status] ?? "text-white/50"
                 )}
               >
                 <Hourglass className="h-3 w-3" />
-                {STATUS_AR[item.status]?.label ?? item.status}
+                {KYB_STATUS_LABELS_AR[item.status] ?? item.status}
               </span>
             </div>
 

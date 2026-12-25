@@ -31,6 +31,7 @@ import {
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
+import { KYB_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { apiGet, apiSend } from "@/lib/api-client";
 
 // ═══════════════════════════════════════════════════════════════
@@ -80,27 +81,23 @@ const DOC_KINDS: {
 
 const STATUS_META: Record<
   string,
-  { label: string; icon: React.ElementType; tone: string }
+  { icon: React.ElementType; tone: string }
 > = {
-  none: { label: "غير مقدَّم", icon: Lock, tone: "text-white/40" },
+  none: { icon: Lock, tone: "text-white/40" },
   pending: {
-    label: "قيد المراجعة",
     icon: Hourglass,
     tone: "text-amber-400",
   },
   admin_review: {
-    label: "قيد المراجعة الإشرافية",
     icon: Hourglass,
     tone: "text-amber-400",
   },
   verified: {
-    label: "كيان موثّق",
     icon: BadgeCheck,
     tone: "text-green-400",
   },
-  rejected: { label: "مرفوض", icon: XCircle, tone: "text-red-400" },
+  rejected: { icon: XCircle, tone: "text-red-400" },
   ai_rejected: {
-    label: "مرفوض آلياً (جودة الوثائق)",
     icon: XCircle,
     tone: "text-red-400",
   },
@@ -332,11 +329,14 @@ export function KybPanel({ refreshKey }: { refreshKey: number }) {
     }
   };
 
-  const statusMeta = useMemo(() => {
-    // حالة الطلب الفعلي أولوية — شارة المتجر فقط في غياب طلب
-    const st = sub?.status ?? state?.vendor.kybStatus ?? "none";
-    return STATUS_META[st] ?? { label: st, icon: Lock, tone: "text-white/40" };
-  }, [state, sub]);
+  // حالة الطلب الفعلي أولوية — شارة المتجر فقط في غياب طلب
+  const st = sub?.status ?? state?.vendor.kybStatus ?? "none";
+  const statusMeta = useMemo(
+    () => STATUS_META[st] ?? { icon: Lock, tone: "text-white/40" },
+    [st]
+  );
+  // الصياغة البشرية من المصدر الكنسي المشترك مع طابور الإدارة
+  const statusLabel = KYB_STATUS_LABELS_AR[st] ?? st;
 
   if (loading) {
     return <Skeleton className="h-64 w-full rounded-[32px]" />;
@@ -374,7 +374,7 @@ export function KybPanel({ refreshKey }: { refreshKey: number }) {
               )}
             >
               <StatusIcon className="h-3.5 w-3.5" />
-              {statusMeta.label}
+              {statusLabel}
             </span>
             <SovereignButton
               variant="ghost"
