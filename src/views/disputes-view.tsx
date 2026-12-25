@@ -483,7 +483,7 @@ function DisputeDetailDialog({
   );
 }
 
-interface JusticeData {
+interface DisputesData {
   mine: DisputeItem[];
   ledger: LedgerCase[];
 }
@@ -500,7 +500,7 @@ export function DisputesView({
   onRequireLogin: () => void;
   onDisputeCreated: () => void;
 }) {
-  const [data, setData] = useState<JusticeData | null>(null);
+  const [data, setData] = useState<DisputesData | null>(null);
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -517,7 +517,7 @@ export function DisputesView({
   const [okMsg, setOkMsg] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    apiGet<JusticeData>("/api/disputes").then((r) => {
+    apiGet<DisputesData>("/api/disputes").then((r) => {
       if (r.ok) {
         setData(r.data);
         setError(null);
