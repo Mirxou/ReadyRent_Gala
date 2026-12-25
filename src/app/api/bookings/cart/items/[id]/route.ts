@@ -109,7 +109,7 @@ export async function DELETE(
     }
 
     await db.cartItem.delete({ where: { id: item.id } });
-    return NextResponse.json({ removed: true });
+    return NextResponse.json({ ok: true });
   } catch (e) {
     logger.error("api/bookings/cart/items/[id]", "cart item DELETE error:", { error: errorMessage(e) });
     return NextResponse.json(

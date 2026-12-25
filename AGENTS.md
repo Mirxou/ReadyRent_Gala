@@ -42,6 +42,13 @@ Two allowed mutation styles — anything else needs a documented reason:
 2. Action-dispatch POSTs: reserved for genuine multi-action dashboards only (`/api/vendors/dashboard`, `/api/identity`) where one endpoint fronts many state machines.
 Never put the resource id in the body when a path segment could carry it.
 
+## Mutation success envelope rule
+
+One predictable success body for all POST/PATCH/DELETE routes — no per-verb keys:
+- Mutations with no domain data to return: `{ ok: true }` (e.g. logout، notifications DELETE، waitlist DELETE، cart item DELETE).
+- Mutations carrying domain data: `{ ok: true, ...data }` (e.g. products DELETE يعيد `{ ok: true, id }`).
+- الأسماء الفعلية لكل فعل (`{ removed: true }`، `{ deleted: true }`...) مرفوضة — شكل النجاح واحد، المتغير هو البيانات لا المفتاح.
+
 
 ## سياسة الإشعارات في مسارات المال (money-path notification policy)
 
