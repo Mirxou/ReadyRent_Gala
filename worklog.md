@@ -5458,3 +5458,14 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - X20 (design): **تفكيك منسّق الإدارة** — 4 أقسام نطاقية مملوكة views/admin/*-section (stats/users/payouts/audit) والقشرة الرقيقة تُركّب؛ مونوليث 1157→769؛ حي بالمدير: الترويسة+البلاطات+طابور السحب+سجل النشاط جميعها تصير
 - X21 (error): تعليق settle متزامن (الإشعار خارج المعاملة) + قوقعة صادقة (إشعار عابر لفشل الإقلاع/المفضلة بدل الصمت)
 - Commits: W30..W33. الطابور المتبقي: **43 بنداً**
+
+### الموجة X تابع (X22–X29): — كلها tsc 0 + lint 0 + 39/39 + تحقق حي:
+- X22 (error): 7 إغلاقات إشعارية/دفترية صامتة → bestEffort المسجل — logout/recommendations بقيتا (دلالات null وظيفية)؛ حي: اشتراك 201 (رصيد 22250−4500=17750) والإشعار أُنشئ
+- X23 (elegance): تكرار heartbeat placement (W27) — حسم بدليل
+- X24 (elegance): **تشرد سكربتات الجذر** — entrypoint.sh + dev-watchdog.sh المرجعيان، حُذفت الحلقات المكررة الأربع + النسخة التالفة + download/، وقاعدة Run path في AGENTS.md
+- X25 (elegance+incomplete): تكرارا page.tsx (W18+W33) — حسم بدليل
+- X26 (incomplete): aliasا DZD القديمان حُذفا — رمز واحد للمنسق؛ حي catalog 200
+- X27 (init): **القفل المفتاحي المشترك lib/keyed-lock.ts** — createKeyedLock وكل وحدة نسخة منها؛ اختبارات SEC-RACE 39-39
+- X28 (init): **pg-up → scripts/self-heal.sh** — قسم PostgreSQL الميت (28 سطراً) حُذف؛ إقلاع حي عبر self-heal → health 200 متصل
+- X29 (init): مؤقت تنظيف الوحدة → تنظيف انتهازي في rateLimitMemory؛ حي: 6 محاولات فاشلة + health
+- Commits: W34..W39. الطابور المتبقي: **34 بنداً**

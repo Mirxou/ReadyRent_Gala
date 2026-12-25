@@ -15,13 +15,13 @@ interface CheckResult {
   message: string;
 }
 
-const checks: CheckResult[] = [];
-
-function checkEnv(name: string, severity: Severity, description: string): void {
+/** فحص نقي: يعيد النتيجة إن غاب المتغير، وإلا null — بلا حالة وحدة. */
+function checkEnv(name: string, severity: Severity, description: string): CheckResult | null {
   const value = process.env[name];
   if (!value || value.trim() === '') {
-    checks.push({ name, severity, message: `${description} — env var ${name} is missing or empty` });
+    return { name, severity, message: `${description} — env var ${name} is missing or empty` };
   }
+  return null;
 }
 
 /**
@@ -29,15 +29,16 @@ function checkEnv(name: string, severity: Severity, description: string): void {
  * Fatal failures should cause the app to refuse to start.
  */
 export function runStartupChecks(): { fatal: CheckResult[]; warnings: CheckResult[] } {
-  checks.length = 0;
+  // مصفوفة محلية — بلا حالة وحدة عرضة للتراكم بالأخطاء
+  const checks: CheckResult[] = [];
 
   // ─── FATAL: app cannot safely operate without these ───
   // NEXTAUTH_SECRET: سر NextAuth.js-compatible — لا تدخل في خوارزمية الجلسة
   // (جلساتنا رموز عشوائية معتمة مخزّنة في قاعدة البيانات كما في استراتيجية
   // database الرسمية لـ v4)، لكن الفحص يبقى fail-fast لمطابقة عقد بيئة
   // الإنتاج (Auth.js نفسه يرمي بلا سر في الإنتاج).
-  checkEnv('NEXTAUTH_SECRET', 'fatal', 'Required in production — NextAuth.js-compatible secret (Auth.js throws without it)');
-  checkEnv('DATABASE_URL', 'fatal', 'Prisma database connection string');
+  { const r = checkEnv('NEXTAUTH_SECRET', 'fatal', 'Required in production — NextAuth.js-compatible secret (Auth.js throws without it)'); if (r) checks.push(r); }
+  { const r = checkEnv('DATABASE_URL', 'fatal', 'Prisma database connection string'); if (r) checks.push(r); }
 
   // CHARGILY_API_KEY: fatal in PRODUCTION only. In dev/test the payment layer
   // gracefully degrades to wallet fallback by design (see lib/chargily.ts —
@@ -45,21 +46,24 @@ export function runStartupChecks(): { fatal: CheckResult[]; warnings: CheckResul
   // actually *break* that fallback by attempting real API calls. Production
   // env must still supply the real key (fail-fast is preserved there).
   const isProduction = process.env.NODE_ENV === 'production';
-  checkEnv(
-    'CHARGILY_API_KEY',
-    isProduction ? 'fatal' : 'warn',
-    isProduction
-      ? 'Chargily Pay API key — required for webhook signature verification'
-      : 'Chargily Pay API key absent — payment checkout falls back to wallet (expected dev behavior)'
-  );
+  {
+    const r = checkEnv(
+      'CHARGILY_API_KEY',
+      isProduction ? 'fatal' : 'warn',
+      isProduction
+        ? 'Chargily Pay API key — required for webhook signature verification'
+        : 'Chargily Pay API key absent — payment checkout falls back to wallet (expected dev behavior)'
+    );
+    if (r) checks.push(r);
+  }
 
   // ─── WARN: app runs but features are degraded ───
-  checkEnv('RESEND_API_KEY', 'warn', 'Resend transactional email service — password reset + welcome emails will be disabled');
-  checkEnv('CLOUDINARY_CLOUD_NAME', 'warn', 'Cloudinary cloud name — image uploads will fail');
-  checkEnv('CLOUDINARY_API_KEY', 'warn', 'Cloudinary API key — image uploads will fail');
-  checkEnv('CLOUDINARY_API_SECRET', 'warn', 'Cloudinary API secret — image uploads will fail');
-  checkEnv('NEXT_PUBLIC_APP_URL', 'warn', 'Public app URL — password reset email links will be relative');
-  checkEnv('NEXT_PUBLIC_BASE_URL', 'warn', 'Public base URL — sitemap/OG metadata will use fallback');
+  { const r = checkEnv('RESEND_API_KEY', 'warn', 'Resend transactional email service — password reset + welcome emails will be disabled'); if (r) checks.push(r); }
+  { const r = checkEnv('CLOUDINARY_CLOUD_NAME', 'warn', 'Cloudinary cloud name — image uploads will fail'); if (r) checks.push(r); }
+  { const r = checkEnv('CLOUDINARY_API_KEY', 'warn', 'Cloudinary API key — image uploads will fail'); if (r) checks.push(r); }
+  { const r = checkEnv('CLOUDINARY_API_SECRET', 'warn', 'Cloudinary API secret — image uploads will fail'); if (r) checks.push(r); }
+  { const r = checkEnv('NEXT_PUBLIC_APP_URL', 'warn', 'Public app URL — password reset email links will be relative'); if (r) checks.push(r); }
+  { const r = checkEnv('NEXT_PUBLIC_BASE_URL', 'warn', 'Public base URL — sitemap/OG metadata will use fallback'); if (r) checks.push(r); }
 
   // A-STATE (وثائق قيد معماري صريحة): حالة الدفاع ضد القوة الغاشمة
   // (قفل الدخول، تحقق OTP، تقييد الطفرات الإدارية) تعيش في خرائط
