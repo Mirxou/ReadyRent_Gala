@@ -42,7 +42,7 @@ const inputBase =
  * بمستخدم بنفس شكل استجابة مسار الدخول (SessionUser).
  * في وضع التطوير يعيد الخادم dev_code فيُعرض تلميح "وضع التطوير".
  */
-export function PhoneAuthForm({ onAuthed }: { onAuthed: (user: SessionUser) => void }) {
+export function AuthPhoneForm({ onAuthed }: { onAuthed: (user: SessionUser) => void }) {
   const [step, setStep] = useState<1 | 2>(1);
   const [phone, setPhone] = useState("");
   const [sentPhone, setSentPhone] = useState("");

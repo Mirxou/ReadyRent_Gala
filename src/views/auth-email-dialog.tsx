@@ -20,8 +20,8 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { apiSend } from "@/lib/api-client";
 import type { SessionUser } from "./types";
 
-const PhoneAuthForm = dynamic(
-  () => import("./auth-phone-form").then((m) => m.PhoneAuthForm),
+const AuthPhoneForm = dynamic(
+  () => import("./auth-phone-form").then((m) => m.AuthPhoneForm),
   { ssr: false, loading: () => <div className="py-8 text-center text-white/40">جارٍ التحميل...</div> }
 );
 const GoogleAuthButton = dynamic(
@@ -239,7 +239,7 @@ export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEma
 
           {authMode === "phone" ? (
             <div className="space-y-5">
-              <PhoneAuthForm onAuthed={onAuthenticated} />
+              <AuthPhoneForm onAuthed={onAuthenticated} />
             </div>
           ) : (
           <form
