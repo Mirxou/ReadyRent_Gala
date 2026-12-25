@@ -1,4 +1,12 @@
 import { db } from "@/lib/db";
+import {
+  KYC_REQUIRED_CODE,
+  KYB_REQUIRED_CODE,
+  KYC_REQUIRED_ERROR,
+  KYB_REQUIRED_ERROR,
+} from "./codes";
+
+// إعادة تصدير الثوابت — المستهلكون الخادميون يكملون استيرادها من هنا
 
 // ═══════════════════════════════════════════════════════════════
 // بوابة KYC/KYB المشتركة (15-KYC-KYB-ACTIVATION)
@@ -7,16 +15,10 @@ import { db } from "@/lib/db";
 // المستخدم إلى قسم التوثيق بدل عرض خطأ خام.
 // KYB: بوابة الكيان التجاري للبائع (kybStatus على المتجر) —
 // تُستعمل في طلبات السحب: هوية الشخص + توثيق الكيان معًا.
+// الثوابت (الكود/الرسالة) في ./codes — آمنة للعميل.
 // ═══════════════════════════════════════════════════════════════
 
-export const KYC_REQUIRED_CODE = "KYC_REQUIRED";
-export const KYB_REQUIRED_CODE = "KYB_REQUIRED";
-
-export const KYC_REQUIRED_ERROR =
-  "وثّق هويتك أولاً لإتمام هذه العملية — وجه واحد واضح يقضي الأمر (توثيق مجتمعي فوري عبر 5 تزكيات). انتقل إلى قسم «الهوية».";
-
-export const KYB_REQUIRED_ERROR =
-  "متجرك لم يوثّق بعد ككيان تجاري (KYB) — قدم رقم السجل التجاري (RC) والرقم الجبائي (NIF) مع الوثائق الداعمة من لوحة البائع لتفعيل السحب.";
+export { KYC_REQUIRED_CODE, KYB_REQUIRED_CODE, KYC_REQUIRED_ERROR, KYB_REQUIRED_ERROR };
 
 /** هل هوية المستخدم موثّقة؟ (صورة وجه + VLM + 5 تزكيات مجتمعية) */
 export async function isKycVerified(userId: string): Promise<boolean> {

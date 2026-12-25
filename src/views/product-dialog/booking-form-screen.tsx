@@ -32,6 +32,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { todayISO } from "@/lib/date";
 import { formatDZD } from "@/lib/payments/dzd";
+import { KYC_REQUIRED_CODE } from "@/lib/kyc/codes";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
 import { ProductHeartbeat } from "./product-heartbeat";
@@ -578,7 +579,7 @@ export function BookingFormScreen({
           </SovereignButton>
         )}
 
-        {errorCode === "KYC_REQUIRED" && (
+        {errorCode === KYC_REQUIRED_CODE && (
           <div
             role="alert"
             className="flex flex-col gap-3 rounded-2xl border border-sovereign-gold/40 bg-sovereign-gold/10 p-4"

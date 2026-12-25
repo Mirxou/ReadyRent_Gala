@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
 import { apiGet, apiSend } from "@/lib/api-client";
+import { KYC_REQUIRED_CODE } from "@/lib/kyc/codes";
 import type { WalletData } from "./types";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 
@@ -130,8 +131,8 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
       amount: Number(amount),
     });
     if (!r.ok) {
-      // بوابة KYC: الخادم يرد 403 + code KYC_REQUIRED — العميل الموحّد يحمل الحالة فقط
-      if (r.status === 403) {
+      // بوابة KYC: الخادم يرد 403 + code KYC_REQUIRED — المطابقة بالكود الميكانيكي (أدقّ من الحالة)
+      if (r.code === KYC_REQUIRED_CODE) {
         setKycBlocked(true);
         closeDialog();
       } else {
@@ -183,8 +184,8 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
       }
       const r = await apiSend(`/api/wallet/${kind}`, "POST", body);
       if (!r.ok) {
-        // بوابة KYC: الخادم يرد 403 + code KYC_REQUIRED — العميل الموحّد يحمل الحالة فقط
-        if (r.status === 403) {
+        // بوابة KYC: الخادم يرد 403 + code KYC_REQUIRED — المطابقة بالكود الميكانيكي (أدقّ من الحالة)
+        if (r.code === KYC_REQUIRED_CODE) {
           setKycBlocked(true);
           closeDialog();
         } else {
