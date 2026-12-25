@@ -9,7 +9,6 @@ import { ensureContract } from "@/lib/bookings/booking-core";
 import { formatDZD } from "@/lib/payments/dzd";
 
 const MAX_DAYS = 365;
-const DZD = formatDZD;
 
 /**
  * POST /api/bundles/[id]/book — حجز باقة كاملة بدفعة واحدة من المحفظة.
@@ -162,14 +161,14 @@ export async function POST(
             type: "EXPENDITURE",
             amount: total,
             referenceId: booking.id,
-            note: `حجز باقة «${bundleName}» — ${days} ${days === 1 ? "يوم" : "أيام"}${discount > 0 ? ` (بعد خصم ${DZD(discount)})` : ""}`,
+            note: `حجز باقة «${bundleName}» — ${days} ${days === 1 ? "يوم" : "أيام"}${discount > 0 ? ` (بعد خصم ${formatDZD(discount)})` : ""}`,
           },
           {
             userId: user.id,
             type: "ESCROW_HELD",
             amount: total,
             referenceId: booking.id,
-            note: `احتجاز ${DZD(total)} في الضمان لحجز باقة «${bundleName}»`,
+            note: `احتجاز ${formatDZD(total)} في الضمان لحجز باقة «${bundleName}»`,
           },
         ],
       });
@@ -184,7 +183,7 @@ export async function POST(
           userId: result.userId,
           type: "booking",
           title: "تم إنشاء حجز الباقة",
-          message: `تم حجز باقة "${result.bundleName}" بنجاح (${result.itemsCount} منتجات) لمدة ${result.days} ${result.days === 1 ? "يوم" : "أيام"} — المبلغ: ${DZD(result.payment.amount)} محتجز في الضمان.`,
+          message: `تم حجز باقة "${result.bundleName}" بنجاح (${result.itemsCount} منتجات) لمدة ${result.days} ${result.days === 1 ? "يوم" : "أيام"} — المبلغ: ${formatDZD(result.payment.amount)} محتجز في الضمان.`,
         },
       })
       .catch((e) =>
@@ -218,7 +217,7 @@ export async function POST(
     if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json(
         {
-          error: `رصيد المحفظة غير كافٍ — المطلوب ${DZD(neededTotal)} لحجز الباقة (${neededDays} ${neededDays === 1 ? "يوم" : "أيام"} مع الخصم)`,
+          error: `رصيد المحفظة غير كافٍ — المطلوب ${formatDZD(neededTotal)} لحجز الباقة (${neededDays} ${neededDays === 1 ? "يوم" : "أيام"} مع الخصم)`,
           code: "INSUFFICIENT_FUNDS",
         },
         { status: 402 }

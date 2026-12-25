@@ -31,7 +31,6 @@ const fmtDate = (d: string | null | undefined) =>
 const fmtDateTime = (d: string | null | undefined) =>
   d ? new Date(d).toLocaleString("ar-DZ") : "—";
 
-const DZD = formatDZD; // المصدر الوحيد: lib/payments/dzd.ts (كانت هنا «د.ج» بفارق عن «دج» الباقية)
 
 interface ContractPrintProps {
   contract: ContractDetail;
@@ -157,7 +156,7 @@ export function ContractPrint({ contract, onClose }: ContractPrintProps) {
             { k: "المنتج المؤجَّر", v: contract.booking.productName ?? "—" },
             { k: "تاريخ بداية الإيجار", v: fmtDate(contract.booking.startDate) },
             { k: "تاريخ نهاية الإيجار", v: fmtDate(contract.booking.endDate) },
-            { k: "إجمالي قيمة الإيجار", v: DZD(contract.booking.totalPrice) },
+            { k: "إجمالي قيمة الإيجار", v: formatDZD(contract.booking.totalPrice) },
           ].map((row) => (
             <div key={row.k} className="bg-white px-10 py-3">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{row.k}</p>
