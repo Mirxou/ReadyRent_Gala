@@ -203,7 +203,7 @@ export function CmsPageView({ slug }: { slug: string }) {
 
       <p className="text-[11px] font-bold text-white/30">
         آخر تحديث:{" "}
-        {new Date(page.updatedAt).toLocaleDateString("ar", {
+        {new Date(page.updatedAt).toLocaleDateString("ar-DZ", {
           year: "numeric",
           month: "long",
           day: "numeric",
