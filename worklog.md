@@ -5415,3 +5415,21 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - الانحدار بعد كل موجة: tsc 0 · lint 0 أخطاء · 39/39 ×2 · تحقق حي عند كل مسار مال
 - ملاحظة أدوات: تشويه العرض للأقواس تكرر (const [me ظهر e،) — الحسم دائماً بتأكيد منطقي boolean وليس قراءة نص خام
 - الطلب التالي: بقية الـ59 بنداً → desloppify scan نهائي لفك تجميد 82.7
+
+## Session 9 — 2026-12-25 (استعادة سادسة + موجات X: الاستنزاف بعد فك التجميد)
+### الاستعادة السادسة (الصندوق أُعيد تهيئته بعد الحسم الخامس والانقطاع):
+- البيئة عادت مستجيبة → pip install desloppify → scan أساس (494 بنداً ميكانيكياً) → review --import docs/desloppify-review-run-20261220.json (102 بنداً) → review --prepare → run-dir 20261225_184335 (20 حزمة)
+- RVW7-b1..b20: 20 مراجعاً فرعياً على موجتين متوازيتين (10+10) — **تحقق 20/20 JSON صالح** عبر سكربت .zscripts/validate_results.py:
+  * cross_module_architecture 93.5 · high_elegance 86.0 · convention 90.0 · error 90.5 · naming 90.5 · abstraction 96.0 · dep_health 98.0 · low_elegance 88.0 · mid_elegance 88.5 · **test_strategy 64.0** (الأدنى)
+  * api 85.5 · auth 91.0 · ai_debt 89.0 · stale_migration 88.0 · package_org 88.0 · init_coupling 90.0 · design 87.5 · contracts 91.5 · logic 88.0 · type_safety 89.0
+- عقبة البند اليتيم workflow::import-scores (sha 09f8ab) رفضت التسجيل الدائم أول مرة → `desloppify plan skip workflow::import-scores` → إعادة import-run: **strict 86.5** (+66.6 من 19.9) — فوق الهدف 85!
+- 122 بنداً حُسمت بمطابقة تلقائية بالموجات، 64 بنداً فتحت (الطابور الحي)
+### الموجة X (X1–X6): البنود الستة الأولى من الطابور الحي — كلها tsc 0 + lint 0 أخطاء + 39/39 + تحقق حي:
+- X1+X2 (ai_debt): errorMessage+bestEffort في logger.ts — 34 إغلاقاً best-effort منسوخاً حرفياً + 138 سباقاً ثلاثياً عبر 106 ملفات (سكربت تحويل آلي .zscripts/transform_best_effort.py)؛ grep النمط الخام = 0؛ حي: logout 200 عبر المسار
+- X3 (api): عقد apiGet/apiSend موحد صادق — data: T|null في الاتحاد الواحد، ApiSendResult اسم تاريخي؛ 9 مواقع استهلاك نالت حارساً null (system-view/wallet-view)؛ حي: wallet 200
+- X4 (api): غلاف نجاح الطفرات موحد — الشاذ الوحيد removed:true → ok:true + قاعدة Mutation success envelope موثقة في AGENTS.md بجانب resource-addressing؛ حي: سلة 200
+- X5 (api): قوقعة التطبيق مطيعة — 4 fetch خام في page.tsx → apiGet/apiSend (مهلة إقلاع 15ث محفوظة عبر AbortController signal)؛ **حي بالمتصفح**: كزائر + دخول + خروج كلها سليمة
+- X6 (api): عقد انقطاع الجلسة موحد — optionalSession في auth-gate (503 صادق لا ضيف وهمي) أعادت توصيل catalog/system/social-feed/plans؛ استثناء الإقلاع /api/auth/session موثق صراحة كخيار توافر مقصود؛ **إثبات حي قاسٍ**: إخفاء ملف القاعدة عند إقلاع جديد → catalog بكوكي 503، إقلاع 200 {user:null}، ثم استعادة 200 + login
+- Commits: (W15..W19: سلسلة التزام مستقل قبل worklog — قاعدة تأمين الكود أولاً)
+- الطابور المتبقي: **58 بنداً** — الدرجة 86.5 تُعاد حسبة نهائية بعد استنزاف الطابور كاملاً
+- لغة المخرجات: العربية حصراً

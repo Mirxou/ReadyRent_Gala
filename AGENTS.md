@@ -49,6 +49,15 @@ One predictable success body for all POST/PATCH/DELETE routes — no per-verb ke
 - Mutations carrying domain data: `{ ok: true, ...data }` (e.g. products DELETE يعيد `{ ok: true, id }`).
 - الأسماء الفعلية لكل فعل (`{ removed: true }`، `{ deleted: true }`...) مرفوضة — شكل النجاح واحد، المتغير هو البيانات لا المفتاح.
 
+## Tri-state result extension rule (امتداد مسموح)
+
+اتحاد `ok` الثنائي هو السائد لكل عمليات الفشل المحتمل، لكن النتائج **ثلاثية الحالات** فعلاً
+لا تُسقط عليه دون فقدان الدلالة. الامتداد المسموح: تمييز على `outcome` بحالات مسماة —
+النموذج المرجعي `SettleResult` في `lib/payments/settle.ts`:
+`settled` (نجاح جديد) / `already_settled` (إقرار idempotent لإعادة تشغيل webhook — ليس خطأ ولا نجاحاً جديداً) / `not_settleable` (انتقال حالة مرفوض).
+قاعدة التطبيق: ثلاثية الحالات ومقابلات idempotent → `outcome`؛ ما دونها → اتحاد `ok`.
+أي `outcome` جديد يحتاج الأسباب الثلاثة موثقة في تعريفه.
+
 
 ## سياسة الإشعارات في مسارات المال (money-path notification policy)
 
