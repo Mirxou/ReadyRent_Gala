@@ -13,6 +13,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { apiGet, apiSend } from "@/lib/api-client";
 import { AuthEmailDialog } from "@/views/auth-email-dialog";
 import {
+  AlertCircle,
   Loader2,
   LogIn,
   LogOut,
@@ -230,6 +231,8 @@ const homeTabFor = (role: string): Tab =>
 export default function Page() {
   const [session, setSession] = useState<SessionUser | null>(null);
   const [booting, setBooting] = useState(true);
+  // إشعار عابر للقوقعة (فشل الإقلاع/المفضلة) — يختفي بعد 5 ثوانٍ
+  const [shellNotice, setShellNotice] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("catalog");
 
   // Login dialog state
@@ -264,6 +267,12 @@ export default function Page() {
     if (session) refreshCartCount();
   }, [session, refreshCartCount, dataRefreshKey]);
 
+  useEffect(() => {
+    if (!shellNotice) return;
+    const t = setTimeout(() => setShellNotice(null), 5000);
+    return () => clearTimeout(t);
+  }, [shellNotice]);
+
   // Restore session on mount — مع مهلة أمان 15 ثانية: إن تعلّق الطلب
   // (شبكة بطيئة أو انقطاع) نُنهي الإقلاع وندخل بوضع الزائر بدلاً من
   // شاشة تحميل أبدية — الكتالوج يعمل دون جلسة أصلاً.
@@ -277,9 +286,15 @@ export default function Page() {
         if (r.ok && r.data?.user) {
           setSession(r.data.user);
           setTab(homeTabFor(r.data.user.role));
+        } else if (!r.ok) {
+          // فشل شبكة/خادم ≠ «ضيف» — الصدق: إشعار عابر، والوضع الزائر
+          // يبقى الخيار التوافري الموثق (الاستثناء في /api/auth/session)
+          setShellNotice("تعذّر التحقق من الجلسة — تعمل بوضع الزائر مؤقتاً");
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        // الإجهاض المتعمد (مهلة 15ث) — وضع الزائر الموثق، لا خطأ هنا
+      })
       .finally(() => {
         clearTimeout(giveUp);
         if (alive) setBooting(false);
@@ -334,9 +349,11 @@ export default function Page() {
           setDialogProduct((prev) =>
             prev && prev.id === p.id ? { ...prev, inWishlist: r.data!.inWishlist! } : prev
           );
+        } else {
+          setShellNotice(r.ok ? "استجابة المفضلة غير مكتملة" : r.error);
         }
       } catch {
-        // silent
+        setShellNotice("تعذّر الاتصال بالخادم — حاول مجدداً");
       } finally {
         setWishlistBusyId(null);
       }
@@ -381,6 +398,15 @@ export default function Page() {
 
   return (
     <div className="flex min-h-screen flex-col bg-sovereign-black text-white">
+      {shellNotice && (
+        <div
+          role="status"
+          className="fixed top-20 right-1/2 z-[90] flex items-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/15 px-4 py-2 text-[11px] font-black text-amber-300 backdrop-blur"
+        >
+          <AlertCircle className="h-3.5 w-3.5" />
+          {shellNotice}
+        </div>
+      )}
       {/* ── Nav Bar (z-[80]: يبقى حيًّا فوق كل الحوارات z-50/60/70؛ التوست z-[100] وحده أعلى) ── */}
       <header className="sticky top-0 z-[80] border-b border-white/5 bg-sovereign-black/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
