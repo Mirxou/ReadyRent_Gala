@@ -57,12 +57,17 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
 
       const wasOverdue = booking.status === 'overdue';
 
-      await db.booking.update({
-        where: { id: booking.id },
-        data: {
-          status: 'overdue',
-        },
+      // استحواذ CAS: الوسم شرطي بstatus confirmed/active — إن أُلغي الحجز
+      // بين القراءة القديمة والكتابة فالكتابة تعود 0 ونتخطى (لا إحياء
+      // لحجز ملغى إلى overdue بحالة غير قابلة للفك).
+      const claimed = await db.booking.updateMany({
+        where: { id: booking.id, status: { in: ['confirmed', 'active'] } },
+        data: { status: 'overdue' },
       });
+      if (claimed.count === 0) {
+        // تغيرت الحالة أثناء الجولة (إلغاء/تحرير) — الحجز ليس مسؤوليتنا هنا
+        continue;
+      }
 
       if (!wasOverdue) summary.newlyOverdue += 1;
       else summary.accrued += 1;
