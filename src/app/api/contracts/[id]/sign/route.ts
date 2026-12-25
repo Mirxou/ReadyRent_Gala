@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { parseJsonArray } from "@/lib/utils";
 import { computeContractHash } from "@/lib/bookings/contract-terms";
+import { getClientIp } from "@/lib/rate-limiter";
 
 /**
  * POST /api/contracts/[id]/sign — توقيع المستأجر (حرفي من القديم):
@@ -102,10 +103,9 @@ export async function POST(
       signerId: user.id,
       signerEmail: user.email,
       signedAt: new Date().toISOString(),
-      ip:
-        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
-        req.headers.get("x-real-ip") ??
-        "local",
+      // أثر التوقيع القانوني بقاعدة العميل الوحيدة الموثقة (آخر مدخل —
+      // الأقرب بروكسي إلينا) عبر getClientIp بدل أول مدخل قابل للتزوير.
+      ip: getClientIp(req),
       drawnSignature: signatureImage,
       signatureType,
       typedName,

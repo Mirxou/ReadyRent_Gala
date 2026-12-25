@@ -5433,3 +5433,11 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - Commits: (W15..W19: سلسلة التزام مستقل قبل worklog — قاعدة تأمين الكود أولاً)
 - الطابور المتبقي: **58 بنداً** — الدرجة 86.5 تُعاد حسبة نهائية بعد استنزاف الطابور كاملاً
 - لغة المخرجات: العربية حصراً
+
+### الموجة X تابع (X7–X10): البنود السابعة إلى العاشرة — كلها tsc 0 + lint 0 + 39/39 + تحقق حي:
+- X7 (api): SettleResult ثلاثي فعلاً — قاعدة Tri-state result extension موثقة في AGENTS.md (outcome مرجعيته settle.ts بحد تطبيق وأسباب كل حالة)
+- X8 (api): سطحا التزكية متطابقان — identity vouch يعيد {ok,trustScore,vouchCount} بـ201 كالسطح الاجتماعي
+- X9 (auth): **بوابة ربط المتجر الموحدة lib/vendor-gate.ts** — supervision:'read'|'none' صريح، 404 وحيدة VENDOR_NOT_BOUND_404، النسخ المضمنة الست ملغاة (kyb المحلي + dashboard + accounting + payout GET/POST + availability)؛ حي: بائع 200×4، مدير قراءة 200، سحب مدير بلا متجر 404 بالرسالة الوحيدة
+- X10 (auth): **ثغرة حراسة المحفظة مسدودة** — checkWalletRateLimit لـtransfer/withdraw/topup + KYC للتحويل؛ إثبات حي بالضغط: 25 طلباً → 18×404 ثم 7×429
+- Commits: W20..W23 (التزام مستقل لكل موجة)
+- الطابور المتبقي: **54 بنداً** — الدرجة 86.5 تُعاد الحسبة النهائية بعد الاستنزاف الكامل
