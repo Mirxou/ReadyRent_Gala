@@ -10,8 +10,8 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet, apiSend } from "@/lib/api-client";
-import { isStaff } from "@/lib/roles";
 import { AdminUserRow, UsersPanel } from "./users-panel";
+import { useStaffFetch } from "./use-staff-fetch";
 
 export function AdminUsersSection({
   me,
@@ -38,13 +38,9 @@ export function AdminUsersSection({
     return () => clearTimeout(t);
   }, [queryInput]);
 
-  const urlDeps = [me, refreshKey, usersVersion, debouncedQuery, roleFilter] as const;
-  useEffect(() => {
-    if (!isStaff(urlDeps[0].role)) return;
-    let alive = true;
-    const run = async () => {
-      await Promise.resolve();
-      if (!alive) return;
+  useStaffFetch(
+    me.role,
+    async (alive) => {
       setLoading(true);
       const q = debouncedQuery.trim();
       const usersUrl = `/api/admin/users?q=${encodeURIComponent(q)}${
@@ -52,28 +48,24 @@ export function AdminUsersSection({
       }`;
       apiGet<{ users?: AdminUserRow[]; total?: number }>(usersUrl)
         .then((u) => {
-          if (!alive) return;
+          if (!alive()) return;
           if (!u.ok || !u.data) throw new Error(u.ok ? "لا بيانات" : u.error);
           setUsers(u.data.users ?? []);
           setUsersTotal(u.data.total ?? 0);
           setError(null);
         })
         .catch((e) => {
-          if (alive)
+          if (alive())
             setError(
               e instanceof Error && e.message ? e.message : "تعذّر تحميل المستخدمين — حاول مجدداً"
             );
         })
         .finally(() => {
-          if (alive) setLoading(false);
+          if (alive()) setLoading(false);
         });
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, urlDeps);
+    },
+    [refreshKey, usersVersion, debouncedQuery, roleFilter]
+  );
 
   // ── تأكيد عابر يختفي بعد 4 ثوانٍ ──
   useEffect(() => {

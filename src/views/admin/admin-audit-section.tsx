@@ -6,13 +6,13 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api-client";
-import { isStaff } from "@/lib/roles";
 import { AdminLogRow, LogsPanel } from "./logs-panel";
 import { AdminBookingRow, BookingsPanel } from "./bookings-panel";
+import { useStaffFetch } from "./use-staff-fetch";
 
 export function AdminAuditSection({
   me,
@@ -26,20 +26,16 @@ export function AdminAuditSection({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const urlDeps = [me, refreshKey] as const;
-  useEffect(() => {
-    if (!isStaff(urlDeps[0].role)) return;
-    let alive = true;
-    const run = async () => {
-      await Promise.resolve();
-      if (!alive) return;
+  useStaffFetch(
+    me.role,
+    async (alive) => {
       setLoading(true);
       Promise.all([
         apiGet<{ logs?: AdminLogRow[] }>("/api/admin/activity-logs"),
         apiGet<{ bookings?: AdminBookingRow[] }>("/api/admin/bookings"),
       ])
         .then(([l, b]) => {
-          if (!alive) return;
+          if (!alive()) return;
           if (!l.ok || !b.ok) {
             const worst = [l, b].find((r) => !r.ok)!;
             throw new Error(worst.ok ? "تعذّر تحميل سجل التدقيق" : worst.error);
@@ -49,7 +45,7 @@ export function AdminAuditSection({
           setError(null);
         })
         .catch((e) => {
-          if (alive)
+          if (alive())
             setError(
               e instanceof Error && e.message
                 ? e.message
@@ -57,15 +53,11 @@ export function AdminAuditSection({
             );
         })
         .finally(() => {
-          if (alive) setLoading(false);
+          if (alive()) setLoading(false);
         });
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, urlDeps);
+    },
+    [refreshKey]
+  );
 
   return (
     <>

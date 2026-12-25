@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   Activity,
   AlertCircle,
@@ -19,8 +19,8 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet } from "@/lib/api-client";
-import { isStaff } from "@/lib/roles";
 import { formatDZD } from "@/lib/payments/dzd";
+import { useStaffFetch } from "./use-staff-fetch";
 
 export interface AdminBookingStats {
   totalBookings: number;
@@ -46,23 +46,19 @@ export function AdminStatsSection({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const urlDeps = [me, refreshKey] as const;
-  useEffect(() => {
-    if (!isStaff(urlDeps[0].role)) return;
-    let alive = true;
-    const run = async () => {
-      await Promise.resolve();
-      if (!alive) return;
+  useStaffFetch(
+    me.role,
+    async (alive) => {
       setLoading(true);
       apiGet<{ stats?: AdminBookingStats }>("/api/admin/bookings/stats")
         .then((s) => {
-          if (!alive) return;
+          if (!alive()) return;
           if (!s.ok || !s.data) throw new Error(s.ok ? "لا بيانات" : s.error);
           setStats(s.data.stats ?? null);
           setError(null);
         })
         .catch((e) => {
-          if (alive)
+          if (alive())
             setError(
               e instanceof Error && e.message
                 ? e.message
@@ -70,15 +66,11 @@ export function AdminStatsSection({
             );
         })
         .finally(() => {
-          if (alive) setLoading(false);
+          if (alive()) setLoading(false);
         });
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, urlDeps);
+    },
+    [refreshKey]
+  );
 
   const statTiles = stats
     ? [

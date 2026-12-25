@@ -10,8 +10,8 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet, apiSend } from "@/lib/api-client";
-import { isStaff } from "@/lib/roles";
 import { AdminPayoutRow, PayoutsPanel } from "./payouts-panel";
+import { useStaffFetch } from "./use-staff-fetch";
 
 export function AdminPayoutsSection({
   me,
@@ -30,13 +30,9 @@ export function AdminPayoutsSection({
   const [payoutsVersion, setPayoutsVersion] = useState(0);
   const [busyPayoutId, setBusyPayoutId] = useState<string | null>(null);
 
-  const urlDeps = [me, refreshKey, payoutsVersion] as const;
-  useEffect(() => {
-    if (!isStaff(urlDeps[0].role)) return;
-    let alive = true;
-    const run = async () => {
-      await Promise.resolve();
-      if (!alive) return;
+  useStaffFetch(
+    me.role,
+    async (alive) => {
       setLoading(true);
       apiGet<{
         requests?: AdminPayoutRow[];
@@ -44,7 +40,7 @@ export function AdminPayoutsSection({
         pendingAmount?: number;
       }>("/api/admin/payout-requests")
         .then((p) => {
-          if (!alive) return;
+          if (!alive()) return;
           if (!p.ok || !p.data) throw new Error(p.ok ? "لا بيانات" : p.error);
           setPayouts(p.data.requests ?? []);
           setPayoutsPending({
@@ -54,7 +50,7 @@ export function AdminPayoutsSection({
           setError(null);
         })
         .catch((e) => {
-          if (alive)
+          if (alive())
             setError(
               e instanceof Error && e.message
                 ? e.message
@@ -62,15 +58,11 @@ export function AdminPayoutsSection({
             );
         })
         .finally(() => {
-          if (alive) setLoading(false);
+          if (alive()) setLoading(false);
         });
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, urlDeps);
+    },
+    [refreshKey, payoutsVersion]
+  );
 
   // ── تأكيد عابر يختفي بعد 4 ثوانٍ ──
   useEffect(() => {
