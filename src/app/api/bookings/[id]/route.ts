@@ -264,10 +264,19 @@ export async function PATCH(
     if (typeof body.size === "string") updateData.size = body.size || null;
     if (typeof body.color === "string") updateData.color = body.color || null;
 
-    const updated = await db.booking.update({
-      where: { id: booking.id },
+    // CAS البيتي: الكتابة مشروطة بـstatus:'pending' — إن سبقناها مسار
+    // السداد (pending→confirmed) فالكتابة تُرجع 0 ونبطل التعديل بـ409
+    // بدل كتابة فوق حجز مدفوع (نمط updateMany الشرطي الموحد).
+    const claimed = await db.booking.updateMany({
+      where: { id: booking.id, status: "pending" },
       data: updateData,
     });
+    if (claimed.count === 0) {
+      return NextResponse.json(
+        { error: "لا يمكن تعديل حجز غير معلّق — ألغِ الحجز وأعد حجزه من جديد" },
+        { status: 409 }
+      );
+    }
 
     // ── إعادة توليد عقد المسودة ليعكس التواريخ الجديدة ──
     const draftContracts = await db.contract.findMany({
@@ -284,18 +293,18 @@ export async function PATCH(
         userId: user.id,
         type: "booking_update",
         title: "تم تعديل حجزك",
-        message: `عُدّل حجز «${updated.productName}» — السعر الآن ${formatDZD(totalPrice)}`,
+        message: `عُدّل حجز «${booking.productName}» — السعر الآن ${formatDZD(totalPrice)}`,
       },
     }).catch(bestEffort("api/bookings/[id]", "best-effort booking update notification failed"));
 
     return NextResponse.json({
       booking: {
-        id: updated.id,
-        startDate: updated.startDate,
-        endDate: updated.endDate,
-        quantity: updated.quantity,
-        totalPrice: updated.totalPrice,
-        status: updated.status,
+        id: booking.id,
+        startDate: newStart,
+        endDate: newEnd,
+        quantity: newQty,
+        totalPrice,
+        status: booking.status, // pending — CAS ناجح يعني الحالة لم تُمس
       },
       message: "تم تعديل الحجز بنجاح",
     });
