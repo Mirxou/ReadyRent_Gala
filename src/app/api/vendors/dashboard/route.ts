@@ -1,7 +1,7 @@
 import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
 import { requireRole } from "@/lib/auth-gate";
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 
 /**
@@ -113,7 +113,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/vendors/dashboard", "vendor dashboard GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/dashboard", "vendor dashboard GET error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل لوحة البائع" },
       { status: 500 }

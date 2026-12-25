@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 
 /** GET /api/vendors — البائعون السياديون */
@@ -28,7 +28,7 @@ export async function GET(_req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/vendors", "vendors error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors", "vendors error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل البائعين — حاول لاحقاً" },
       { status: 500 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { VENDOR_AREA_ROLES } from "@/lib/roles";
@@ -48,7 +48,7 @@ export async function PATCH(
     });
   } catch (e) {
     logger.error("api/products/[id]/availability", "availability PATCH error:", {
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     });
     return NextResponse.json({ error: "تعذّر تحديث إتاحة المنتج" }, { status: 500 });
   }

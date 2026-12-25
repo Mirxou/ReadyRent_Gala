@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
         },
       })
       .catch((e) =>
-        logger.error("api/insurance notification failed for " + user.id, e instanceof Error ? e.message : String(e))
+        logger.error("api/insurance notification failed for " + user.id, errorMessage(e))
       );
 
     // قيد إيراد المنصة (دفتر الأرباح) — فشله لا يُفشل الشراء (حرفي من القديم)
@@ -183,7 +183,7 @@ export async function POST(req: NextRequest) {
         { status: 402 }
       );
     }
-    logger.error("api/insurance/purchase", "insurance purchase error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/insurance/purchase", "insurance purchase error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء شراء خطة التأمين — حاول مرة أخرى" },
       { status: 500 }

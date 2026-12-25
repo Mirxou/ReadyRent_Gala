@@ -2,7 +2,7 @@ import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
 import { requireRole } from "@/lib/auth-gate";
 import { formatDZD } from "@/lib/payments/dzd";
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { checkPaymentRateLimit } from "@/lib/rate-limiter";
@@ -150,7 +150,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/vendors/payout-requests", "payout requests GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/payout-requests", "payout requests GET error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل طلبات السحب — حاول لاحقاً" },
       { status: 500 }
@@ -315,7 +315,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    logger.error("api/vendors/payout-requests", "payout request POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/payout-requests", "payout request POST error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء إنشاء طلب السحب — حاول لاحقاً" },
       { status: 500 }

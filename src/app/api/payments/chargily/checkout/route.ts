@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { computeDepositHeld, countDays } from "@/lib/payments/escrow";
@@ -125,7 +125,7 @@ export async function POST(req: NextRequest) {
     if (!result.ok) {
       await db.payment
         .update({ where: { id: payment.id }, data: { status: "failed" } })
-        .catch((e) => logger.error("payments", "payment failed-marker update failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("payments", "payment failed-marker update failed"));
       return NextResponse.json(
         { error: "فشل إنشاء عملية الدفع", code: result.code },
         { status: 502 }
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
       depositAmount: depositHeld,
     }, { status: 201 });
   } catch (e) {
-    logger.error("api/payments/chargily/checkout", "chargily checkout error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/payments/chargily/checkout", "chargily checkout error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "خطأ داخلي في بوابة الدفع" },
       { status: 500 }

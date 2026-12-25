@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { requireSession } from "@/lib/auth-gate";
@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/identity", "identity error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity", "identity error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل بيانات الهوية — حاول لاحقاً" },
       { status: 500 }
@@ -228,7 +228,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ error: "إجراء غير معروف" }, { status: 400 });
   } catch (e) {
-    logger.error("api/identity", "identity action error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity", "identity action error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تنفيذ الإجراء — حاول لاحقاً" },
       { status: 500 }

@@ -10,7 +10,7 @@
 
 import { db } from "@/lib/db";
 import { sendEmail } from "./email";
-import { logger } from "@/lib/logger";
+import { logger, bestEffort } from "@/lib/logger";
 
 export type EmailKind =
   | 'PAYMENT_RECEIPT'
@@ -89,7 +89,7 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
     return { ok: false, logId, error };
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
-    await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } }).catch((e) => logger.error("email-outbox", "emailLog failed-status update failed", { error: e instanceof Error ? e.message : String(e) }));
+    await db.emailLog.update({ where: { id: logId }, data: { status: 'failed', error } }).catch(bestEffort("email-outbox", "emailLog failed-status update failed"));
     return { ok: false, logId, error };
   }
 }

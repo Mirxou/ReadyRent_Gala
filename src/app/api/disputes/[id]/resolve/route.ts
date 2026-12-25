@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { STAFF_ROLES } from "@/lib/roles";
@@ -122,7 +122,7 @@ export async function POST(
             message: `تم الفصل في النزاع${dispute.title ? ` «${dispute.title}»` : ""} — ${resolution === "approved" ? "مقبول" : "مرفوض"}.${note ? ` السبب: ${note}` : ""}`,
           },
         })
-        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("side-effect", "best-effort state update failed"));
     }
 
     return NextResponse.json({
@@ -136,7 +136,7 @@ export async function POST(
       },
     });
   } catch (e) {
-    logger.error("api/disputes/[id]/resolve", "dispute resolve error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes/[id]/resolve", "dispute resolve error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر الفصل في النزاع — حاول لاحقاً" },
       { status: 500 }

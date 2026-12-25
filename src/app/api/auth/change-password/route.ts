@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { hashSessionToken } from "@/lib/session";
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
       message: "تم تغيير كلمة المرور بنجاح",
     });
   } catch (e) {
-    logger.error("api/auth/change-password", "auth/change-password error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/change-password", "auth/change-password error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء تغيير كلمة المرور" },
       { status: 500 }

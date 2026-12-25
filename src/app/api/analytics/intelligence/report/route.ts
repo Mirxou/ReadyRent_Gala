@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { STAFF_ROLES } from "@/lib/roles";
@@ -97,7 +97,7 @@ export async function GET(req: NextRequest) {
       generatedAt: new Date().toISOString(),
     });
   } catch (e) {
-    logger.error("api/analytics/intelligence/report", "intelligence report error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/analytics/intelligence/report", "intelligence report error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "خطأ في جلب تقرير الذكاء السوقي" },
       { status: 500 }

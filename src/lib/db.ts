@@ -1,5 +1,5 @@
 import { PrismaClient } from "@prisma/client"
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
@@ -34,7 +34,7 @@ let hardeningPromise: Promise<void> | null = null;
 
 export function ensureSqliteHardening(): Promise<void> {
   hardeningPromise ??= hardenSqlite().catch((e) => {
-    logger.error('db', 'sqlite hardening (WAL/busy_timeout) failed:', { error: e instanceof Error ? e.message : String(e) })
+    logger.error('db', 'sqlite hardening (WAL/busy_timeout) failed:', { error: errorMessage(e) })
   });
   return hardeningPromise;
 }

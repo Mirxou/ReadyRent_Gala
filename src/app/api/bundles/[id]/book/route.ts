@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
@@ -188,11 +188,11 @@ export async function POST(
         },
       })
       .catch((e) =>
-        logger.error("api/bundle-book notification failed for " + result.userId, e instanceof Error ? e.message : String(e))
+        logger.error("api/bundle-book notification failed for " + result.userId, errorMessage(e))
       );
 
     // مسودة العقد خارج المعاملة (قراءة صافية — آمنة، نمط booking-core)
-    const contract = await ensureContract(result.booking.id).catch((e) => logger.error("api/ensureContract failed for " + result.booking.id, e instanceof Error ? e.message : String(e)));
+    const contract = await ensureContract(result.booking.id).catch((e) => logger.error("api/ensureContract failed for " + result.booking.id, errorMessage(e)));
 
     return NextResponse.json(
       {
@@ -224,7 +224,7 @@ export async function POST(
         { status: 402 }
       );
     }
-    logger.error("api/bundles/[id]/book", "bundle book error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bundles/[id]/book", "bundle book error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر حجز الباقة — حاول لاحقاً" },
       { status: 500 }

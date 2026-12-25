@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { verifyChargilyWebhookSignature } from "@/lib/payments/chargily";
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     ) {
       await db.payment
         .update({ where: { id: payment.id }, data: { status: "failed" } })
-        .catch((e) => logger.error("payments", "payment failed-marker update failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("payments", "payment failed-marker update failed"));
     }
 
     return NextResponse.json({ received: true });
@@ -183,10 +183,10 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
         },
       })
       .catch((e) =>
-        logger.error("api/webhook notification failed for payment " + paymentId, e instanceof Error ? e.message : String(e))
+        logger.error("api/webhook notification failed for payment " + paymentId, errorMessage(e))
       );
   }
 
   // مسودة العقد (إن لم توجد — إنشاء الحجز الحديث يضمنها أصلاً)
-  if (bookingId) await ensureContract(bookingId).catch((e) => logger.error("api/ensureContract failed for " + bookingId, e instanceof Error ? e.message : String(e)));
+  if (bookingId) await ensureContract(bookingId).catch((e) => logger.error("api/ensureContract failed for " + bookingId, errorMessage(e)));
 }

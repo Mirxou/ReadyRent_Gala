@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { rateLimit, getClientIp } from "@/lib/rate-limiter";
 
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ message: "تم إرسال رسالتك بنجاح" }, { status: 201 });
   } catch (e) {
-    logger.error("api/contact", "contact POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/contact", "contact POST error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء إرسال رسالتك" },
       { status: 500 }

@@ -9,7 +9,7 @@
 // المبلغ يُقرأ دائماً من سجل الدفعة الخادمي، لا من العميل.
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 
 export type SettleSource = "chargily_webhook" | "sandbox_card";
@@ -121,7 +121,7 @@ export async function settlePaymentToWallet(
           message: `أُضيف ${formatDZD(settledAmount)} إلى محفظتك عبر ${SOURCE_LABELS[context.source]}.`,
         },
       })
-      .catch((e) => logger.error("notification failed for payment " + paymentId, e instanceof Error ? e.message : String(e)));
+      .catch((e) => logger.error("notification failed for payment " + paymentId, errorMessage(e)));
   }
 
   return txResult;

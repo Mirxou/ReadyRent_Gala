@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════
 // درجة الثقة السيادية — إحكام S7 (12-COMPETITIVE §7 بند 4)
@@ -143,7 +143,7 @@ export async function recomputeTrustScore(
   } catch (e) {
     logger.error("trust-score", "recompute failed", {
       userId,
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     });
     return null;
   }

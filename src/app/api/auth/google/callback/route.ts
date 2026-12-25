@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import {
@@ -111,7 +111,7 @@ export async function GET(req: NextRequest) {
     res.cookies.set("google_oauth_state", "", { path: "/", maxAge: 0 });
     return res;
   } catch (e) {
-    logger.error("api/auth/google/callback", "auth/google/callback error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/google/callback", "auth/google/callback error:", { error: errorMessage(e) });
     return fail("google_unexpected");
   }
 }

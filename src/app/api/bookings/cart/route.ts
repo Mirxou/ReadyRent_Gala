@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
@@ -83,7 +83,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e) {
-    logger.error("api/bookings/cart", "cart GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart", "cart GET error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تحميل السلة" }, { status: 500 });
   }
 }
@@ -96,7 +96,7 @@ export async function DELETE(req: NextRequest) {
     await db.cartItem.deleteMany({ where: { userId: user.id } });
     return NextResponse.json({ cleared: true });
   } catch (e) {
-    logger.error("api/bookings/cart", "cart DELETE error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart", "cart DELETE error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تفريغ السلة" }, { status: 500 });
   }
 }
@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
           days: result.quote.days,
         });
         // نجح الإخراج → احذف العنصر من السلة
-        await db.cartItem.delete({ where: { id: item.id } }).catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
+        await db.cartItem.delete({ where: { id: item.id } }).catch(bestEffort("cleanup", "best-effort cleanup delete failed"));
       } else {
         failures.push({
           productName: item.productName,
@@ -182,7 +182,7 @@ export async function POST(req: NextRequest) {
       nextStep: "pay",
     });
   } catch (e) {
-    logger.error("api/bookings/cart", "cart checkout error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart", "cart checkout error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر إخراج السلة — حاول لاحقاً" },
       { status: 500 }

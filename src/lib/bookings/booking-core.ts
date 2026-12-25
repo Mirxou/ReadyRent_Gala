@@ -8,7 +8,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { formatDZD } from "@/lib/payments/dzd";
 import { WALLET_INSUFFICIENT, ESCROW_ALREADY_SETTLED, BOOKING_NOT_PAYABLE, isWalletInsufficient, isEscrowAlreadySettled, isBookingNotPayable } from "@/lib/bookings/sentinels";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
@@ -353,10 +353,10 @@ async function chargeBookingFromWalletInner(
           }) واحتجاز ${formatDZD(charge)} في الضمان${cycleLabel} — مسودة عقدك جاهزة للتوقيع.`,
         },
       })
-      .catch((e) => logger.error("notification failed for booking " + booking.id, e instanceof Error ? e.message : String(e)));
+      .catch((e) => logger.error("notification failed for booking " + booking.id, errorMessage(e)));
 
     // توليد العقد خارج المعاملة (عملية قراءة صافية — آمنة)
-    const contract = await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, e instanceof Error ? e.message : String(e)));
+    const contract = await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, errorMessage(e)));
 
     return {
       ok: true,
@@ -394,7 +394,7 @@ async function chargeBookingFromWalletInner(
         code: "BOOKING_NOT_PAYABLE",
       };
     }
-    logger.error("booking-core/charge", "chargeBookingFromWallet error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("booking-core/charge", "chargeBookingFromWallet error:", { error: errorMessage(e) });
     return { ok: false, status: 500, error: "تعذّر إتمام السداد — حاول لاحقاً" };
   }
 }
@@ -580,7 +580,7 @@ async function renewBookingCycleInner(
   }
 
   // مسودة عقد للدورة الجديدة (نفس مولّد الشروط)
-  await ensureContract(renewal.id).catch((e) => logger.error("ensureContract failed for " + renewal.id, e instanceof Error ? e.message : String(e)));
+  await ensureContract(renewal.id).catch((e) => logger.error("ensureContract failed for " + renewal.id, errorMessage(e)));
 
   await db.notification
     .create({
@@ -706,7 +706,7 @@ export async function transitionBookingStatusCore(
           message: `تم تحديث حالة حجز "${booking.productName ?? "منتج"}" إلى "${BOOKING_STATUS_LABELS_AR[newStatus] ?? newStatus}"`,
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
   }
 
   return {
@@ -865,7 +865,7 @@ export async function cancelBookingCore(
               : `تم إلغاء حجز "${productName}". لا يوجد مبلغ لاسترداده لأن السداد لم يتم.${cancelReason ? ` السبب: ${cancelReason}` : ""}`,
           },
         })
-        .catch((e) => logger.error("notification failed for booking " + booking.id, e instanceof Error ? e.message : String(e)));
+        .catch((e) => logger.error("notification failed for booking " + booking.id, errorMessage(e)));
     }
   } catch (e) {
     if (e instanceof Error && isEscrowAlreadySettled(e)) {
@@ -1116,7 +1116,7 @@ export async function releaseEscrowCore(
               : `تم تحرير الكراء للمؤجر وإعادة وديعتك (${formatDZD(depositHeld)}) إلى المحفظة — وصل الاستلام مسجل (مادة 17)`,
         },
       })
-      .catch((e) => logger.error("notification failed for booking " + booking.id, e instanceof Error ? e.message : String(e)));
+      .catch((e) => logger.error("notification failed for booking " + booking.id, errorMessage(e)));
   } catch (e) {
     if (e instanceof Error && isEscrowAlreadySettled(e)) {
       return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء/استرداد) — لا تحرير مزدوج" };
@@ -1246,7 +1246,7 @@ export async function refundEscrowAdminCore(
           message: `تم استرداد ${formatDZD(refundAmount)} كاملة إلى محفظتك بقرار إداري (${reason}).`,
         },
       })
-      .catch((e) => logger.error("notification failed for booking " + booking.id, e instanceof Error ? e.message : String(e)));
+      .catch((e) => logger.error("notification failed for booking " + booking.id, errorMessage(e)));
   } catch (e) {
     if (e instanceof Error && isEscrowAlreadySettled(e)) {
       return { ok: false, status: 409, error: "الضمان سُوِّيَ للتو (تحرير/إلغاء) — لا استرداد مزدوج" };

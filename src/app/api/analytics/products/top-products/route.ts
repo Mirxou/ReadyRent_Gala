@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { requireRole } from "@/lib/auth-gate";
 import { STAFF_ROLES } from "@/lib/roles";
 import { db } from "@/lib/db";
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(sorted.slice(0, 10));
   } catch (e) {
-    logger.error("api/analytics/products/top-products", "analytics top-products GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/analytics/products/top-products", "analytics top-products GET error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "خطأ في جلب المنتجات الأكثر مبيعاً" },
       { status: 500 }

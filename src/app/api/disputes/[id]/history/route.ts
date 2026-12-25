@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { resolveDisputeViewerRole } from "@/lib/bookings/booking-access";
@@ -74,7 +74,7 @@ export async function GET(
       timeline,
     });
   } catch (e) {
-    logger.error("api/disputes/[id]/history", "dispute history error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes/[id]/history", "dispute history error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل سجل النزاع — حاول لاحقاً" },
       { status: 500 }

@@ -1,4 +1,4 @@
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════
 // KYC VLM — فحص هوية بالرؤية الحاسوبية (z-ai-web-dev-sdk)
@@ -90,7 +90,7 @@ async function runVlmDocAnalysis(
     return { score, verdict, findings };
   } catch (e) {
     logger.warn("kyc-vlm", logContext, {
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     });
     return fallback;
   }

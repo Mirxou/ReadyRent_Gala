@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { createHash, randomBytes } from "crypto";
 import { db } from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { bestEffort } from "@/lib/logger";
 
 /**
  * Reads the `sr_session` HttpOnly cookie, validates it against the DB,
@@ -74,7 +74,7 @@ export async function getSessionUser(req: NextRequest) {
 
   if (!session || session.expiresAt <= new Date() || !session.user.isActive) {
     if (session) {
-      await db.session.delete({ where: { id: session.id } }).catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
+      await db.session.delete({ where: { id: session.id } }).catch(bestEffort("cleanup", "best-effort cleanup delete failed"));
     }
     return null;
   }

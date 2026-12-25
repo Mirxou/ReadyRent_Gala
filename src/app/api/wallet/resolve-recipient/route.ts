@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { normalizeDzPhone } from "@/lib/phone";
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (e) {
-    logger.error("api/wallet/resolve-recipient", "wallet/resolve-recipient error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/wallet/resolve-recipient", "wallet/resolve-recipient error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "خطأ داخلي" }, { status: 500 });
   }
 }

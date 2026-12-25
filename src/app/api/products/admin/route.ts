@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { requireRole } from "@/lib/auth-gate";
 import { isVendor, CATALOG_MANAGER_ROLES } from "@/lib/roles";
 import { db } from "@/lib/db";
@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
       }))
     );
   } catch (e) {
-    logger.error("api/products/admin", "products/admin GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/products/admin", "products/admin GET error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل المنتجات" },
       { status: 500 }
@@ -288,7 +288,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/products/admin", "products/admin POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/products/admin", "products/admin POST error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر إنشاء المنتج" },
       { status: 500 }

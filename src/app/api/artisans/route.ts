@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { parseJsonArray } from "@/lib/utils";
@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
       }),
     });
   } catch (e) {
-    logger.error("api/artisans", "artisans error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/artisans", "artisans error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل دليل الحرفيين — حاول لاحقاً" },
       { status: 500 }

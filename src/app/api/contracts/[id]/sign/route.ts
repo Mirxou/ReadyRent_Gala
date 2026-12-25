@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { parseJsonArray } from "@/lib/utils";
@@ -137,7 +137,7 @@ export async function POST(
           message: "تم تسجيل توقيعك الإلكتروني بنجاح — العقد نافذ وفق القانون 18-05.",
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json({
       contract: {
@@ -147,7 +147,7 @@ export async function POST(
       },
     });
   } catch (e) {
-    logger.error("api/contracts/[id]/sign", "contract sign error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/contracts/[id]/sign", "contract sign error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر توقيع العقد" }, { status: 500 });
   }
 }

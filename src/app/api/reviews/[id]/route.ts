@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { isStaff } from "@/lib/roles";
@@ -88,11 +88,11 @@ export async function PATCH(
               : "لم يُعتمد تقييمك هذه المرة لعدم مطابقته معايير المجتمع.",
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json({ ok: true, status, productRating: ratingInfo });
   } catch (e) {
-    logger.error("api/reviews/[id]", "reviews PATCH [id] route error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/reviews/[id]", "reviews PATCH [id] route error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تحديث التقييم" }, { status: 500 });
   }
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 
@@ -80,7 +80,7 @@ export async function PATCH(
       },
     });
   } catch (e) {
-    logger.error("api/bookings/cart/items/[id]", "cart item PATCH error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart/items/[id]", "cart item PATCH error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحديث العنصر — حاول لاحقاً" },
       { status: 500 }
@@ -111,7 +111,7 @@ export async function DELETE(
     await db.cartItem.delete({ where: { id: item.id } });
     return NextResponse.json({ removed: true });
   } catch (e) {
-    logger.error("api/bookings/cart/items/[id]", "cart item DELETE error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/cart/items/[id]", "cart item DELETE error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر حذف العنصر — حاول لاحقاً" },
       { status: 500 }

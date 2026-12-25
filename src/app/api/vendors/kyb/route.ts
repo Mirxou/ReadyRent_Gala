@@ -11,7 +11,7 @@ import {
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
 } from "@/lib/kyc/kyc-upload-guard";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════
 // /api/vendors/kyb — توثيق الكيان التجاري (15-KYC-KYB-ACTIVATION)
@@ -153,7 +153,7 @@ export async function GET(req: NextRequest) {
     });
   } catch (e) {
     logger.error("api/vendors/kyb GET", "failed", {
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     });
     return NextResponse.json(
       { error: "تعذّر جلب حالة توثيق الكيان — حاول لاحقاً" },
@@ -197,7 +197,7 @@ export async function DELETE(req: NextRequest) {
     if (vendor.kybStatus === "pending") {
       await db.vendor
         .update({ where: { id: vendor.id }, data: { kybStatus: "none" } })
-        .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("cleanup", "best-effort cleanup delete failed"));
     }
 
     await db.notification
@@ -210,12 +210,12 @@ export async function DELETE(req: NextRequest) {
             "سحبت طلب توثيق المتجر السابق بناءً على طلبك — يمكنك إعادة التقديم بوثائق محسّنة في أي وقت.",
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json({ ok: true, withdrawn: true });
   } catch (e) {
     logger.error("api/vendors/kyb DELETE", "failed", {
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     });
     return NextResponse.json(
       { error: "تعذّر سحب طلب توثيق الكيان — حاول لاحقاً" },
@@ -485,7 +485,7 @@ export async function POST(req: NextRequest) {
       // تحديث حالة المتجر إلى pending (طلب جارٍ)
       await db.vendor
         .update({ where: { id: vendor.id }, data: { kybStatus: "pending" } })
-        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("side-effect", "best-effort state update failed"));
     }
 
     const findingsFlat = analyzed
@@ -505,7 +505,7 @@ export async function POST(req: NextRequest) {
               : "طلب توثيق متجرك (RC/NIF) قيد المراجعة — سنبلغك بقرار المراجعة.",
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json(
       {
@@ -527,7 +527,7 @@ export async function POST(req: NextRequest) {
     );
   } catch (e) {
     logger.error("api/vendors/kyb POST", "failed", {
-      error: e instanceof Error ? e.message : String(e),
+      error: errorMessage(e),
     });
     return NextResponse.json(
       { error: "تعذّر معالجة طلب توثيق الكيان — حاول لاحقاً" },

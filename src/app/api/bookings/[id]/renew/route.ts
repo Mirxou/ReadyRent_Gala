@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { renewBookingCycle } from "@/lib/bookings/booking-core";
 
@@ -39,7 +39,7 @@ export async function POST(
       needsPayment: outcome.needsPayment,
     });
   } catch (e) {
-    logger.error("api/bookings/[id]/renew", "booking renew POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/[id]/renew", "booking renew POST error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تجديد الدورة — حاول لاحقاً" },
       { status: 500 }

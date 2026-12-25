@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 
 const MAX_DAYS = 365; // سقف احترازي لمدة الحساب
@@ -86,7 +86,7 @@ export async function POST(
       items,
     });
   } catch (e) {
-    logger.error("api/bundles/[id]/calculate-price", "bundle calculate-price error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bundles/[id]/calculate-price", "bundle calculate-price error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر حساب سعر الباقة — حاول لاحقاً" },
       { status: 500 }

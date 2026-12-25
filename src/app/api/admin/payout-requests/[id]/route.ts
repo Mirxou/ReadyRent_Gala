@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
@@ -131,7 +131,7 @@ export async function PATCH(
           ip: getClientIp(req),
         },
       })
-      .catch((e) => logger.error("audit", "best-effort audit-log write failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("audit", "best-effort audit-log write failed"));
 
     // ── إشعار صاحب الطلب (بدل بريد المانح — انحراف موثّق أعلاه) ──
     const amountLabel = formatDZD(payoutRequest.amount);
@@ -156,7 +156,7 @@ export async function PATCH(
           message,
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json({
       payoutRequest: {
@@ -167,7 +167,7 @@ export async function PATCH(
       },
     });
   } catch (e) {
-    logger.error("api/admin/payout-requests/[id]", "admin payout-request PATCH error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/payout-requests/[id]", "admin payout-request PATCH error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "حدث خطأ أثناء معالجة طلب السحب" },
       { status: 500 }

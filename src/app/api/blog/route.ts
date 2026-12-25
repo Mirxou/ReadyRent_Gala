@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 
 /** GET /api/blog — مجلة المنصة (المنشورات المتاحة) */
@@ -25,7 +25,7 @@ export async function GET(_req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/blog", "blog error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/blog", "blog error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل المجلة — حاول لاحقاً" },
       { status: 500 }

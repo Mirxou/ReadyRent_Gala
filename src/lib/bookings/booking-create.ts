@@ -7,7 +7,7 @@
 // تُستدعى من: POST /api/bookings + إخراج السلة (cart checkout).
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { canManageVendorArea } from "@/lib/roles";
 import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf } from "@/lib/payments/escrow";
@@ -357,7 +357,7 @@ async function createBookingCoreInner(
   });
 
   // ── مسودة عقد فورية (من القديم) — والدفع يعيد استخدامها ──
-  await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, e instanceof Error ? e.message : String(e)));
+  await ensureContract(booking.id).catch((e) => logger.error("ensureContract failed for " + booking.id, errorMessage(e)));
 
   await db.notification
     .create({

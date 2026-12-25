@@ -8,7 +8,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, SessionLookupError } from "@/lib/session";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 
 type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
 
@@ -19,7 +19,7 @@ export type GateResult =
 /** انقطاع القاعدة ≠ «غير مسجل» — 503 صادقة (ممارسة المستوى الأعلى). */
 function sessionUnavailable(e: unknown): GateResult {
   logger.error("auth-gate", "session lookup failed (db outage presents as 503, not 401)", {
-    error: e instanceof Error ? e.message : String(e),
+    error: errorMessage(e),
   });
   return {
     ok: false,

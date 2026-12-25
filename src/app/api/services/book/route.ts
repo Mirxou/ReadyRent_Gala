@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/services/book", "service booking POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/services/book", "service booking POST error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر معالجة الحجز — حاول لاحقاً" },
       { status: 500 }

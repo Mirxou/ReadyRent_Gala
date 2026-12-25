@@ -1,7 +1,7 @@
 import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
 import { requireRole } from "@/lib/auth-gate";
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 
 /**
@@ -189,7 +189,7 @@ export async function GET(req: NextRequest) {
       recentOrders,
     });
   } catch (e) {
-    logger.error("api/vendors/accounting/report", "vendor accounting report error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/vendors/accounting/report", "vendor accounting report error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر توليد تقرير المحاسبة" },
       { status: 500 }

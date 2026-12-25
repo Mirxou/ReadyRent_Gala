@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 
@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
         },
       })
       .catch((e) =>
-        logger.error("api/transfer notification failed for " + result.recipientId, e instanceof Error ? e.message : String(e))
+        logger.error("api/transfer notification failed for " + result.recipientId, errorMessage(e))
       );
 
     return NextResponse.json(result, { status: 201 });
@@ -122,7 +122,7 @@ export async function POST(req: NextRequest) {
     if (e instanceof Error && isWalletInsufficient(e)) {
       return NextResponse.json({ error: "الرصيد غير كافٍ للتحويل" }, { status: 402 });
     }
-    logger.error("api/wallet/transfer", "wallet transfer error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/wallet/transfer", "wallet transfer error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تنفيذ التحويل" }, { status: 500 });
   }
 }

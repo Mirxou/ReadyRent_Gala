@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { STAFF_ROLES } from "@/lib/roles";
@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
       total,
     });
   } catch (e) {
-    logger.error("api/admin/bookings", "admin bookings GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/bookings", "admin bookings GET error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر جلب الحجوزات" },
       { status: 500 }

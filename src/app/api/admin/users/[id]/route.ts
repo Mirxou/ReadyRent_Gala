@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -130,7 +130,7 @@ export async function PATCH(
           ip: getClientIp(req),
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     // ── إشعار المستخدم المتأثر عند تغيير الدور ──
     if (role !== undefined && role !== target.role) {
@@ -143,7 +143,7 @@ export async function PATCH(
             message: `تم تحديث دورك من «${target.role}» إلى «${role}» بواسطة إدارة المنصة.`,
           },
         })
-        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("side-effect", "best-effort state update failed"));
     }
 
     return NextResponse.json({
@@ -162,7 +162,7 @@ export async function PATCH(
       },
     });
   } catch (e) {
-    logger.error("api/admin/users/[id]", "admin user PATCH error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/users/[id]", "admin user PATCH error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحديث المستخدم" },
       { status: 500 }

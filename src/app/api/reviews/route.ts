@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { isStaff } from "@/lib/roles";
@@ -67,7 +67,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/reviews", "reviews GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/reviews", "reviews GET error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تحميل التقييمات" }, { status: 500 });
   }
 }
@@ -158,7 +158,7 @@ export async function POST(req: NextRequest) {
           message: "شكراً لك — تقييمك قيد المراجعة وسيظهر على صفحة المنتج بعد الاعتماد.",
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     // 201 — التقييم سجلٌّ جديد قيد المراجعة
     return NextResponse.json(
@@ -166,7 +166,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/reviews", "reviews POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/reviews", "reviews POST error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تسجيل التقييم" }, { status: 500 });
   }
 }

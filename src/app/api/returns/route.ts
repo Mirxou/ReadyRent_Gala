@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 
@@ -40,7 +40,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/returns", "returns GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/returns", "returns GET error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تحميل المرتجعات" }, { status: 500 });
   }
 }
@@ -124,14 +124,14 @@ export async function POST(req: NextRequest) {
         }
       }
     }
-    await db.notification.createMany({ data: notifies }).catch((e) => logger.error("notification", "best-effort notification failed", { error: e instanceof Error ? e.message : String(e) }));
+    await db.notification.createMany({ data: notifies }).catch(bestEffort("notification", "best-effort notification failed"));
 
     return NextResponse.json(
       { returnRequest: { id: record.id, status: record.status } },
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/returns", "returns POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/returns", "returns POST error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر إنشاء طلب الإرجاع" }, { status: 500 });
   }
 }

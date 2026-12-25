@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
@@ -60,10 +60,10 @@ export async function DELETE(req: NextRequest) {
     // حذف الأصوات أولًا ثم الطلب — منع أيتام صوتية (votes بلا verification)
     await db.verificationVote
       .deleteMany({ where: { verificationId: existing.id } })
-      .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("cleanup", "best-effort cleanup delete failed"));
     await db.identityVerification
       .delete({ where: { id: existing.id } })
-      .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("cleanup", "best-effort cleanup delete failed"));
 
     await db.notification
       .create({
@@ -75,11 +75,11 @@ export async function DELETE(req: NextRequest) {
             "سحبت طلب التوثيق السابق بناءً على طلبك — يمكنك تقديم طلب جديد بوثائق محسّنة في أي وقت.",
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json({ ok: true, withdrawn: true });
   } catch (e) {
-    logger.error("api/identity/submit", "identity withdraw error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity/submit", "identity withdraw error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر سحب طلب التوثيق — حاول لاحقاً" },
       { status: 500 }
@@ -169,10 +169,10 @@ export async function POST(req: NextRequest) {
       // طلب سابق مرفوض — يُحذف مع أصواته للسماح بإعادة التقديم (حرفي القديم)
       await db.verificationVote
         .deleteMany({ where: { verificationId: existing.id } })
-        .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("cleanup", "best-effort cleanup delete failed"));
       await db.identityVerification
         .delete({ where: { id: existing.id } })
-        .catch((e) => logger.error("cleanup", "best-effort cleanup delete failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("cleanup", "best-effort cleanup delete failed"));
     }
 
     // الفحص الذكي بالرؤية (glm-4.6v) — آمن الفشل: أي خطأ يعيد "review"
@@ -258,7 +258,7 @@ export async function POST(req: NextRequest) {
             : verdictMsg,
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json(
       {
@@ -278,7 +278,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/identity/submit", "identity submit error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/identity/submit", "identity submit error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر معالجة طلب التوثيق — حاول لاحقاً" },
       { status: 500 }

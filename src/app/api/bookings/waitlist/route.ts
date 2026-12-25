@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/bookings/waitlist", "waitlist GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/waitlist", "waitlist GET error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تحميل قائمة الانتظار" }, { status: 500 });
   }
 }
@@ -80,14 +80,14 @@ export async function POST(req: NextRequest) {
           message: `سنُعلمك فور توفر «${product.nameAr ?? "المنتج"}» للتأجير.`,
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json(
       { item: { id: item.id, productId: item.productId, status: item.status } },
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/bookings/waitlist", "waitlist POST error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/waitlist", "waitlist POST error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر الانضمام لقائمة الانتظار" }, { status: 500 });
   }
 }

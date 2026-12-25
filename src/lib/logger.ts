@@ -31,6 +31,15 @@ function formatMessage(level: LogLevel, context: string, message: string, meta?:
   return `${prefix} ${message}${metaStr}`;
 }
 
+/** استخراج رسالة الخطأ من قيمة مجهولة — المصدر الوحيد لصيغة العرض في السجلات */
+export function errorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/** مصنع إغلاق best-effort: `.catch(bestEffort("cleanup", "best-effort cleanup delete failed"))` */
+export const bestEffort = (context: string, message: string) => (e: unknown) =>
+  logger.error(context, message, { error: errorMessage(e) });
+
 export const logger = {
   error(context: string, message: string, meta?: unknown) {
     if (shouldLog('error')) {

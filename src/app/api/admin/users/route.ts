@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
@@ -72,7 +72,7 @@ export async function GET(req: NextRequest) {
       total,
     });
   } catch (e) {
-    logger.error("api/admin/users", "admin users GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/users", "admin users GET error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر جلب المستخدمين" },
       { status: 500 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { requireSession } from "@/lib/auth-gate";
@@ -69,7 +69,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (e) {
-    logger.error("api/disputes", "disputes error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes", "disputes error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تحميل ملفات العدالة — حاول لاحقاً" },
       { status: 500 }
@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/disputes", "dispute create error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes", "dispute create error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر فتح ملف النزاع — حاول لاحقاً" },
       { status: 500 }

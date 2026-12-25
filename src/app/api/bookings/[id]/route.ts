@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
@@ -124,7 +124,7 @@ export async function GET(
       viewerRole: authz.role,
     });
   } catch (e) {
-    logger.error("api/bookings/[id]", "booking detail GET error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/[id]", "booking detail GET error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تحميل تفاصيل الحجز" }, { status: 500 });
   }
 }
@@ -277,7 +277,7 @@ export async function PATCH(
     if (draftContracts.length > 0) {
       await db.contract.deleteMany({ where: { id: { in: draftContracts.map((c) => c.id) } } });
     }
-    await ensureContract(booking.id).catch((e) => logger.error("api/ensureContract failed for " + booking.id, e instanceof Error ? e.message : String(e)));
+    await ensureContract(booking.id).catch((e) => logger.error("api/ensureContract failed for " + booking.id, errorMessage(e)));
 
     await db.notification.create({
       data: {
@@ -300,7 +300,7 @@ export async function PATCH(
       message: "تم تعديل الحجز بنجاح",
     });
   } catch (e) {
-    logger.error("api/bookings/[id]", "booking PATCH error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/bookings/[id]", "booking PATCH error:", { error: errorMessage(e) });
     return NextResponse.json({ error: "تعذّر تعديل الحجز" }, { status: 500 });
   }
 }

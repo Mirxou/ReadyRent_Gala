@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -102,7 +102,7 @@ export async function POST(
           ip: getClientIp(req),
         },
       })
-      .catch((e) => logger.error("audit", "best-effort audit-log write failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("audit", "best-effort audit-log write failed"));
 
     // ── الأثر الجانبي على المتجر (قبول فقط) ──
     if (action === "approve") {
@@ -111,14 +111,14 @@ export async function POST(
           where: { id: submission.vendorId },
           data: { isVerified: true, kybStatus: "verified" },
         })
-        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("side-effect", "best-effort state update failed"));
     } else {
       await db.vendor
         .update({
           where: { id: submission.vendorId },
           data: { kybStatus: "rejected" },
         })
-        .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+        .catch(bestEffort("side-effect", "best-effort state update failed"));
     }
 
     await db.notification
@@ -136,14 +136,14 @@ export async function POST(
               : `سبب الرفض: ${note} — يمكنك معالجة الملاحظة وإعادة التقديم من لوحة البائع.`,
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json({
       submission: { id, status: nextStatus },
       vendor: { id: submission.vendorId, kybStatus: action === "approve" ? "verified" : "rejected" },
     });
   } catch (e) {
-    logger.error("api/admin/kyb/[id]/decision", "admin/kyb decision error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/admin/kyb/[id]/decision", "admin/kyb decision error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تسجيل قرار التوثيق — حاول لاحقاً" },
       { status: 500 }

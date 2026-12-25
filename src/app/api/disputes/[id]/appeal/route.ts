@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 
@@ -96,7 +96,7 @@ export async function POST(
           message: `تم تقديم طعنك على النزاع${dispute.title ? ` «${dispute.title}»` : ""} وسيتم مراجعته من جديد`,
         },
       })
-      .catch((e) => logger.error("side-effect", "best-effort state update failed", { error: e instanceof Error ? e.message : String(e) }));
+      .catch(bestEffort("side-effect", "best-effort state update failed"));
 
     return NextResponse.json(
       {
@@ -114,7 +114,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (e) {
-    logger.error("api/disputes/[id]/appeal", "dispute appeal error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/disputes/[id]/appeal", "dispute appeal error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "تعذّر تقديم الطعن — حاول لاحقاً" },
       { status: 500 }

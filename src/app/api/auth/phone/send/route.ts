@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger } from "@/lib/logger";
+import { logger, errorMessage } from "@/lib/logger";
 import crypto from "crypto";
 import { rateLimit, getClientIp } from "@/lib/rate-limiter";
 import { normalizeDzPhone } from "@/lib/phone";
@@ -95,7 +95,7 @@ export async function POST(req: NextRequest) {
           }),
     });
   } catch (e) {
-    logger.error("api/auth/phone/send", "auth/phone/send error:", { error: e instanceof Error ? e.message : String(e) });
+    logger.error("api/auth/phone/send", "auth/phone/send error:", { error: errorMessage(e) });
     return NextResponse.json(
       { error: "حدث خطأ داخلي في الخادم" },
       { status: 500 }
