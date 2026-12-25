@@ -12,7 +12,6 @@ import {
   Star,
   AlertCircle,
   CheckCircle2,
-  CreditCard,
   Clock3,
   ShoppingCart,
   Repeat,
@@ -30,6 +29,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { todayISO } from "@/lib/date";
 import { apiGet, apiSend } from "@/lib/api-client";
+import { PaidConfirmation, PayScreen } from "./product-dialog/booking-screens";
 import { RecommendationsGrid } from "./product-dialog/recommendations-grid";
 import type { RecommendationItem } from "./product-dialog/recommendations-grid";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
@@ -390,182 +390,29 @@ function ProductDialogBody({
   if (flow.phase === "paid") {
     const { charge, walletBalance, booking } = flow;
     return (
-      <>
-        <DialogHeader className="text-right">
-          <DialogTitle className="flex items-center gap-2 text-lg font-black tracking-tight text-sovereign-gold">
-            <CheckCircle2 className="h-5 w-5" />
-            تم تأكيد الحجز
-          </DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed text-white/50">
-            حجز «{product.nameAr}» مؤكد الآن — المبلغ محتجز في ضمان المنصة ومسودة عقدك
-            جاهزة للتوقيع.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 space-y-3 rounded-[24px] border border-sovereign-gold/15 bg-sovereign-gold/[0.04] p-4 text-xs font-bold text-white/60">
-          <div className="flex items-center justify-between">
-            <span>المحتجز في الضمان</span>
-            <span className="font-black text-sovereign-gold">{formatDZD(charge)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>رصيد محفظتك بعد السداد</span>
-            <span className="text-white">{formatDZD(walletBalance)}</span>
-          </div>
-          <div className="flex items-center justify-between border-t border-white/5 pt-2">
-            <span>الوديعة</span>
-            <span className="text-white/60">تُسترد إلى محفظتك عند سلامة الإرجاع</span>
-          </div>
-          {/* الكراء المتكرر: الإجمالي المتوقع عبر الدورات (درس PayRent) */}
-          {booking.quote.recurrence &&
-            booking.quote.recurrence !== "none" &&
-            booking.quote.cycles &&
-            booking.quote.cyclePrice != null && (
-              <div className="flex items-center justify-between border-t border-white/5 pt-2">
-                <span className="flex items-center gap-2">
-                  <Repeat className="h-3.5 w-3.5 text-sovereign-gold" />
-                  عقد متكرر
-                </span>
-                <span className="font-black text-sovereign-gold">
-                  {booking.quote.cycles} دورة × {formatDZD(booking.quote.cyclePrice)} — الدورة
-                  الأولى مؤكدة
-                </span>
-              </div>
-            )}
-        </div>
-        <div className="mt-4 flex flex-col gap-2">
-          <SovereignButton variant="primary" size="md" onClick={onGoBookings}>
-            <CalendarDays className="h-4 w-4" />
-            متابعة الحجز من «حجوزاتي»
-          </SovereignButton>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full rounded-full border border-white/15 py-3 text-[11px] font-black text-white/60 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
-          >
-            إغلاق ومتابعة التصفح
-          </button>
-        </div>
-      </>
+      <PaidConfirmation
+        productNameAr={product.nameAr}
+        charge={charge}
+        walletBalance={walletBalance}
+        quote={booking.quote}
+        onGoBookings={onGoBookings}
+        onClose={onClose}
+      />
     );
   }
 
   // ═══ حالة: الحجز أُنشئ — عرض السداد ═══
   if (flow.phase === "created" || flow.phase === "paying") {
-    const paying = flow.phase === "paying";
-    const q = flow.booking.quote;
     return (
-      <>
-        <DialogHeader className="text-right">
-          <DialogTitle className="text-lg font-black tracking-tight text-sovereign-gold">
-            سداد حجز «{product.nameAr}»
-          </DialogTitle>
-          <DialogDescription className="text-xs leading-relaxed text-white/50">
-            أُنشئ الحجز بانتظار السداد (valid لمدة محددة) — أكمل الدفع من محفظتك
-            ليُؤكد ويُحتجز المبلغ في الضمان مع مسودة عقد.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="mt-4 space-y-2 text-xs font-bold text-white/60">
-          {/* درع المعاملة — بنود الحماية الثلاثة عند السداد */}
-          <TransactionShield size="sm" showPillars />
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              <Clock3 className="h-4 w-4 text-sovereign-gold" />
-              مدة الإيجار
-            </span>
-            <span className="text-white">
-              {q.days} يوم × {formatDZD(product.pricePerDay)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>الكراء</span>
-            <span className="text-white">{formatDZD(q.rent)}</span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>وديعة العناية (تُسترد)</span>
-            <span className="text-white">{formatDZD(q.deposit)}</span>
-          </div>
-          {/* رسوم الخدمة بشفافية (Vinted/Wise) — حصة المستأجر عند اختيارها */}
-          {(q.renterFeeShare ?? 0) > 0 && (
-            <div className="flex items-center justify-between">
-              <span className="text-white/50">
-                رسوم خدمة الحماية (حصّتك — خيار «من يدفع»)
-              </span>
-              <span className="text-white/80">{formatDZD(q.renterFeeShare ?? 0)}</span>
-            </div>
-          )}
-          <div className="flex items-center justify-between rounded-2xl border border-sovereign-gold/15 bg-sovereign-gold/[0.04] p-3">
-            <span className="text-white/80">الإجمالي المحتجز في الضمان</span>
-            <span className="text-base font-black text-sovereign-gold">
-              {formatDZD(q.charge)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>رصيد محفظتك</span>
-            <span
-              className={cn(
-                user && user.walletBalance < q.charge + (q.renterFeeShare ?? 0)
-                  ? "text-red-300"
-                  : "text-white"
-              )}
-            >
-              {formatDZD(user?.walletBalance ?? 0)}
-            </span>
-          </div>
-        </div>
-
-        {user && user.walletBalance < q.charge + (q.renterFeeShare ?? 0) && (
-          <div
-            role="alert"
-            className="mt-3 flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 text-amber-400" />
-            <p className="text-xs font-bold leading-relaxed text-amber-300">
-              الرصيد لا يكفي (المطلوب {formatDZD(q.charge + (q.renterFeeShare ?? 0))}) — عبّئ المحفظة من تبويب
-              «المحفظة» ثم أكمل السداد من «حجوزاتي».
-            </p>
-          </div>
-        )}
-
-        {error && (
-          <div
-            role="alert"
-            className="mt-3 flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-            <p className="text-xs font-bold leading-relaxed text-red-300">{error}</p>
-          </div>
-        )}
-
-        <div className="mt-4 flex flex-col gap-2">
-          <SovereignButton
-            variant="primary"
-            size="md"
-            disabled={
-              paying ||
-              (user ? user.walletBalance < q.charge + (q.renterFeeShare ?? 0) : false)
-            }
-            onClick={() => void payNow()}
-          >
-            {paying ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <CreditCard className="h-4 w-4" />
-            )}
-            ادفع من المحفظة واحجز الآن
-          </SovereignButton>
-          <button
-            type="button"
-            onClick={() => {
-              resetFlow();
-            }}
-            className="w-full rounded-full border border-white/15 py-3 text-[11px] font-black text-white/60 transition hover:border-sovereign-gold/40 hover:text-sovereign-gold"
-          >
-            الرجوع لتعديل التواريخ
-          </button>
-        </div>
-        <p className="mt-2 text-center text-[10px] leading-relaxed text-white/35">
-          بديل بيئة الاختبار لبوابة Chargily — يُنشأ عقد إيجار قانوني تلقائياً بعد السداد
-        </p>
-      </>
+      <PayScreen
+        product={product}
+        quote={flow.booking.quote}
+        paying={flow.phase === "paying"}
+        user={user}
+        error={error}
+        onPayNow={() => void payNow()}
+        onReset={resetFlow}
+      />
     );
   }
 
