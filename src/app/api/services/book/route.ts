@@ -95,7 +95,9 @@ export async function POST(req: NextRequest) {
     }
 
     // إنشاء الحجز — productId فارغ (لا علاقة بمنتج كراء)
-    // ربط الخدمة/الحرفي داخل extraServices كما فعل القديم (JSON)
+    // عقد العمود الواحد: extraServices مصفوفة سلاسل حصراً — القارئ
+    // الوحيد (safeParseExtra) يتعامل مع المصفوفة، وشكل الوصفي الكائني
+    // كان كتابة ميتة بلا مستهلكين (grep صفر). البادئات تميز الدورين.
     const booking = await db.booking.create({
       data: {
         userId: user.id,
@@ -109,11 +111,9 @@ export async function POST(req: NextRequest) {
         escrowStatus: "none",
         totalPrice: 0,
         quantity: 1,
-        extraServices: JSON.stringify({
-          type: "service",
-          service_id: service.id,
-          artisan_id: artisanId,
-        }),
+        extraServices: JSON.stringify(
+          ["service:" + service.id, ...(artisanId ? ["artisan:" + artisanId] : [])]
+        ),
       },
     });
 
