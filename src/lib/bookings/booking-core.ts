@@ -452,7 +452,9 @@ async function renewBookingCycleInner(
   if (!authz.allowed)
     return { ok: false, status: 403, error: "غير مصرّح بتجديد هذا الحجز" };
 
-  if (booking.recurrence === "none") {
+  // ضيق صريح بدل قصّ غير مُتحقَّق: القيم القادمة من القاعدة نصية —
+  // إلا weekly/monthly فلا مفهرسة صالحة (لا none ولا شاذة)
+  if (booking.recurrence !== "weekly" && booking.recurrence !== "monthly") {
     return {
       ok: false,
       status: 400,
@@ -503,7 +505,7 @@ async function renewBookingCycleInner(
     };
   }
 
-  const cycleDays = RECURRENCE_CYCLE_DAYS[booking.recurrence as "weekly" | "monthly"];
+  const cycleDays = RECURRENCE_CYCLE_DAYS[booking.recurrence];
   // بداية الدورة التالية: نهاية الحالية (أو اليوم إن تأخرت — الحتمية
   // من بيانات الحجز لا من ساعة العميل)
   const todayStr = new Date().toISOString().slice(0, 10);
