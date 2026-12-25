@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { Printer, X, ShieldCheck, FileText, Award } from "lucide-react";
 import { formatDZD } from "@/lib/dzd";
 import type { ContractDetail, ContractSignatureData } from "../types";
+import { parseSignatureData } from "../types";
 
 /**
  * وثيقة «إبرام العقد» القابلة للطباعة — استعادة ميزة القديم:
@@ -16,14 +17,8 @@ import type { ContractDetail, ContractSignatureData } from "../types";
  * جوار العقد وتُستعمل إثباتاً عند التسليم/النزاع.
  */
 
-function parseSignature(raw: string | null): ContractSignatureData | null {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ContractSignatureData;
-  } catch {
-    return null;
-  }
-}
+/** المحلِّل المتحقَّق المشترك (src/views/types) */
+const parseSignature = parseSignatureData;
 
 const fmtDate = (d: string | null | undefined) =>
   d ? new Date(d).toLocaleDateString("ar-DZ", { year: "numeric", month: "long", day: "numeric" }) : "—";

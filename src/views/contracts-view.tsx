@@ -18,7 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { cn } from "@/lib/utils";
 import { apiGet, apiSend } from "@/lib/api-client";
-import type { ContractDetail, ContractListItem, ContractSignatureData } from "./types";
+import type { ContractDetail, ContractListItem } from "./types";
+import { parseSignatureData } from "./types";
 import { formatDZD } from "@/lib/dzd";
 import { ContractTimeline } from "./contracts/contract-timeline";
 import { ContractPrint } from "./contracts/contract-print";
@@ -44,15 +45,8 @@ const statusLabel: Record<string, string> = {
   expired: "منتهي",
 };
 
-/** تفسير حِمل التوقيع الحقيقي (IP + زمن) من الحقل الخام */
-function parseSignature(raw: string | null): ContractSignatureData | null {
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as ContractSignatureData;
-  } catch {
-    return null;
-  }
-}
+/** تفسير حِمل التوقيع — المحلِّل المتحقَّق المشترك (src/views/types) */
+const parseSignature = parseSignatureData;
 
 /** عرض العقود — دورة العقد الكاملة من القديم: مسودة → توقيع حقيقي → إبرام + طباعة الوثيقة */
 export function ContractsView({ refreshKey, onGoBookings }: ContractsViewProps) {

@@ -334,6 +334,44 @@ export interface ContractParty {
 }
 
 /** التوقيع الحقيقي — يُسجّل على الخادم (ليس مجرد رسم) */
+/**
+ * فكّ حِمل التوقيع من الحقل الخام بتحقق كامل (موالمة parseEvidence في
+ * disputes-view): typeof لكل حقل إلزامي، والاختيارية تقبل قيمها فقط —
+ * بلا قصّ أعمى من JSON القاعدة. null عند أي انحراف.
+ */
+export function parseSignatureData(raw: string | null): ContractSignatureData | null {
+  if (!raw || !raw.startsWith("{")) return null;
+  try {
+    const p = JSON.parse(raw) as Record<string, unknown>;
+    if (
+      typeof p.signerId !== "string" ||
+      typeof p.signerEmail !== "string" ||
+      typeof p.signedAt !== "string" ||
+      typeof p.ip !== "string"
+    ) {
+      return null;
+    }
+    const out: ContractSignatureData = {
+      signerId: p.signerId,
+      signerEmail: p.signerEmail,
+      signedAt: p.signedAt,
+      ip: p.ip,
+    };
+    if (typeof p.drawnSignature === "string" || p.drawnSignature === null) {
+      out.drawnSignature = p.drawnSignature;
+    }
+    if (p.signatureType === "drawn" || p.signatureType === "typed") {
+      out.signatureType = p.signatureType;
+    }
+    if (typeof p.typedName === "string" || p.typedName === null) {
+      out.typedName = p.typedName;
+    }
+    return out;
+  } catch {
+    return null;
+  }
+}
+
 export interface ContractSignatureData {
   signerId: string;
   signerEmail: string;
