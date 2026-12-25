@@ -224,9 +224,19 @@ const CMS_LINKS = [
   { slug: "privacy", label: "سياسة الخصوصية" },
 ];
 
-/** التبويب الافتتاحي بعد تسجيل الدخول حسب الدور */
-const homeTabFor = (role: string): Tab =>
-  role === "vendor" ? "vendor" : "dashboard";
+/** التبويبات المرئية للدور — مصدر الحقيقة الوحيد: التنقل والافتتاحي
+ *  والعُرض تشتق جميعها من هذا المُسند الواحد فلا تنفترق أبداً. */
+const visibleTabsFor = (role: string): readonly Tab[] =>
+  TABS.filter((t) => !t.roles || t.roles.includes(role)).map((t) => t.id);
+
+/** التبويب الافتتاحي: مفضل الدور إن كان مرئياً، وإلا أول مرئي فعلاً
+ *  (staff: dashboard محجوب عنه → يهبط على نبض النظام). */
+const homeTabFor = (role: string): Tab => {
+  const visible = visibleTabsFor(role);
+  const preferred: Tab = role === "vendor" ? "vendor" : "dashboard";
+  if (visible.includes(preferred)) return preferred;
+  return visible.includes("system") ? "system" : visible[0];
+};
 
 export default function Page() {
   const [session, setSession] = useState<SessionUser | null>(null);
@@ -396,6 +406,15 @@ export default function Page() {
     );
   }
 
+  // بوابة العرض الواحدة: تبويب صار محجوباً عن الدور (تغيّر دور/حالة قديمة)
+  // يعود لأول مرئي — لا يمكن عرض تبويب يخفيه التنقل.
+  const renderableTab: Tab =
+    session && !visibleTabsFor(session.role).includes(tab)
+      ? (visibleTabsFor(session.role).includes("system")
+          ? "system"
+          : visibleTabsFor(session.role)[0])
+      : tab;
+
   return (
     <div className="flex min-h-screen flex-col bg-sovereign-black text-white">
       {shellNotice && (
@@ -523,7 +542,7 @@ export default function Page() {
       {/* ── Main ─────────────────────────────────────────────── */}
       <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
         {/* ── مشهد التبويب — حالة واحدة: الضيف يستلم session=null عبر الـprops نفسها ── */}
-        {tab === "catalog" &&
+        {renderableTab === "catalog" &&
           (session ? (
             <CatalogView
               onOpenProduct={setDialogProduct}
@@ -556,19 +575,19 @@ export default function Page() {
               </div>
             </>
           ))}
-        {tab === "vendor" && session && (
+        {renderableTab === "vendor" && session && (
           <VendorView session={session} refreshKey={dataRefreshKey} />
         )}
-        {tab === "dashboard" && session && (
+        {renderableTab === "dashboard" && session && (
           <DashboardView
             user={session}
             onGoCatalog={() => setTab("catalog")}
             onGoWallet={() => setTab("wallet")}
           />
         )}
-        {tab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
-        {tab === "vendors" && <VendorsView />}
-        {tab === "bookings" && session && (
+        {renderableTab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
+        {renderableTab === "vendors" && <VendorsView />}
+        {renderableTab === "bookings" && session && (
           <BookingsView
             refreshKey={dataRefreshKey}
             user={session}
@@ -579,7 +598,7 @@ export default function Page() {
             onRequireRefresh={() => setDataRefreshKey((k) => k + 1)}
           />
         )}
-        {tab === "cart" && session && (
+        {renderableTab === "cart" && session && (
           <CartView
             refreshKey={dataRefreshKey}
             onGoBookings={() => {
@@ -589,18 +608,18 @@ export default function Page() {
             onCartCountChange={setCartCount}
           />
         )}
-        {tab === "contracts" && session && (
+        {renderableTab === "contracts" && session && (
           <ContractsView
             refreshKey={dataRefreshKey}
             onGoBookings={() => setTab("bookings")}
           />
         )}
-        {tab === "guides" && <GuidesView />}
-        {tab === "artisans" && <ArtisansView />}
-        {tab === "services" && <ServicesView />}
-        {tab === "social" && <SocialView />}
-        {tab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
-        {tab === "justice" && (
+        {renderableTab === "guides" && <GuidesView />}
+        {renderableTab === "artisans" && <ArtisansView />}
+        {renderableTab === "services" && <ServicesView />}
+        {renderableTab === "social" && <SocialView />}
+        {renderableTab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
+        {renderableTab === "justice" && (
           <DisputesView
             session={session}
             refreshKey={dataRefreshKey}
@@ -608,14 +627,14 @@ export default function Page() {
             onDisputeCreated={() => setDataRefreshKey((k) => k + 1)}
           />
         )}
-        {tab === "identity" && (
+        {renderableTab === "identity" && (
           <IdentityView
             session={session}
             onRequireLogin={openLogin}
             onTrustChanged={() => setDataRefreshKey((k) => k + 1)}
           />
         )}
-        {tab === "wallet" && session && (
+        {renderableTab === "wallet" && session && (
           <WalletView
             refreshKey={dataRefreshKey}
             onLoaded={(bal) =>
@@ -623,17 +642,17 @@ export default function Page() {
             }
           />
         )}
-        {tab === "plans" && (
+        {renderableTab === "plans" && (
           <PlansView session={session} onRequireLogin={openLogin} />
         )}
-        {tab === "notifications" && session && (
+        {renderableTab === "notifications" && session && (
           <NotificationsView
             refreshKey={dataRefreshKey}
             onUnreadChange={setUnread}
           />
         )}
-        {tab === "blog" && <BlogView />}
-        {tab === "system" && <SystemView refreshKey={dataRefreshKey} />}
+        {renderableTab === "blog" && <BlogView />}
+        {renderableTab === "system" && <SystemView refreshKey={dataRefreshKey} />}
       </main>
 
       {/* ── Footer (sticky bottom) ────────────────────────────── */}
