@@ -72,7 +72,7 @@ export async function settlePaymentToWallet(
       return { outcome: "not_settleable", paymentId, status: "failed" };
     }
 
-    // 3) قيد الرصيد + سجل DEPOSIT + إشعار — في المعاملة ذاتها
+    // 3) قيد الرصيد + سجل DEPOSIT — في المعاملة ذاتها (الإشعار best-effort خارجها — انظر كتلة الإشعار أدناه)
     const updated = await tx.user.update({
       where: { id: payment.userId },
       data: { walletBalance: { increment: payment.amount } },
