@@ -3,7 +3,7 @@ import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
-import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
+import { WALLET_INSUFFICIENT, INSURANCE_ALREADY, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
@@ -98,6 +98,17 @@ export async function POST(req: NextRequest) {
         throw new Error(WALLET_INSUFFICIENT);
       }
 
+      // استحواذ CAS قبل أي خصم: وسم الحجز شرطياً بhasInsurance:false —
+      // الطلب المتزامن الثاني يفشل هنا (count=0) قبل لمس المحفظة، فلا
+      // خصم مزدوج لذات الحجز (المسبق أعلاه للرسالة الودية 409 فقط).
+      if (bookingId) {
+        const claimed = await tx.booking.updateMany({
+          where: { id: bookingId, hasInsurance: false },
+          data: { hasInsurance: true },
+        });
+        if (claimed.count === 0) throw new Error(INSURANCE_ALREADY);
+      }
+
       await tx.user.update({
         where: { id: user.id },
         data: { walletBalance: { decrement: plan.price } },
@@ -115,13 +126,6 @@ export async function POST(req: NextRequest) {
           requires3DSecure: false,
         },
       });
-
-      if (bookingId) {
-        await tx.booking.update({
-          where: { id: bookingId },
-          data: { hasInsurance: true },
-        });
-      }
 
       await tx.transaction.create({
         data: {
@@ -181,6 +185,13 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "رصيد المحفظة غير كافٍ لشراء خطة التأمين" },
         { status: 402 }
+      );
+    }
+    // سباق الشراء المتزامن: الاستحواذ فشل — نفس رسالة الحارس الودية 409
+    if (e instanceof Error && e.message === INSURANCE_ALREADY) {
+      return NextResponse.json(
+        { error: "هذا الحجز مؤمن بالفعل" },
+        { status: 409 }
       );
     }
     logger.error("api/insurance/purchase", "insurance purchase error:", { error: errorMessage(e) });

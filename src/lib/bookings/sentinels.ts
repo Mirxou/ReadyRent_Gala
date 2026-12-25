@@ -13,6 +13,9 @@ export const WALLET_INSUFFICIENT = "WALLET_INSUFFICIENT";
 /** ضمان سُوِّي للتو في سباق متزامن (تحرير/إلغاء/استرداد إداري). */
 export const ESCROW_ALREADY_SETTLED = "ESCROW_ALREADY_SETTLED";
 
+/** طلب شراء تأمين لحجز موسوم مسبقاً — سباق الشراء المتزامن (CAS فشل). */
+export const INSURANCE_ALREADY = "INSURANCE_ALREADY";
+
 /** حجز غير قابل للسداد الآن (لم يُسدَّد بعد أو غيّرت حالته). */
 export const BOOKING_NOT_PAYABLE = "BOOKING_NOT_PAYABLE";
 
