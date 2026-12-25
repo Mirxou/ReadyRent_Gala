@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { optionalSession } from "@/lib/auth-gate";
 import { parseJsonArray } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
@@ -10,9 +10,11 @@ export async function GET(req: NextRequest) {
     const categorySlug = searchParams.get("category") ?? "";
     const listingType = searchParams.get("type") ?? ""; // rental | sale
     const q = (searchParams.get("q") ?? "").trim();
-    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
+    // جلسة اختيارية عبر البوابة — انقطاع القاعدة 503 صادق (لا ضيف وهمي)
     // الجلسة تُستخدم فقط لتخصيص قائمة المفضلة، والزائر مجهول يرى الكتالوج كاملاً
-    const user = await getSessionUser(req);
+    const gate = await optionalSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const where: Record<string, unknown> = {};
     if (categorySlug) where.categoryId = categorySlug;

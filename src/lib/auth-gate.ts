@@ -70,3 +70,22 @@ export async function requireSession(req: NextRequest): Promise<GateResult> {
   }
   return { ok: true, user };
 }
+
+/** جلسة اختيارية — للمسارات العامة حيث الزائر يمر بلا جلسة، لكن
+ *  انقطاع القاعدة يبقى 503 صادقاً (نفس عقد requireSession): لا «ضيف
+ *  وهمي» يُخفي العطل. الاستثناء الوحيد الموثق: مسار الإقلاع
+ *  /api/auth/session (الوضع الزائر مقصود فيه كخيار توافر). */
+export type OptionalSessionResult =
+  | { ok: true; user: SessionUser | null }
+  | { ok: false; response: NextResponse };
+
+export async function optionalSession(req: NextRequest): Promise<OptionalSessionResult> {
+  let user;
+  try {
+    user = await getSessionUser(req);
+  } catch (e) {
+    if (e instanceof SessionLookupError) return sessionUnavailable(e);
+    throw e;
+  }
+  return { ok: true, user };
+}

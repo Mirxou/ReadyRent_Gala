@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { optionalSession } from "@/lib/auth-gate";
 import { isStaff, isAdmin } from "@/lib/roles";
 import { maskAuditAction } from "@/lib/audit-masking";
 
@@ -23,9 +23,11 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const withAudit = searchParams.get("audit") === "1";
 
-    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
+    // جلسة اختيارية عبر البوابة — انقطاع القاعدة 503 صادق (لا ضيف وهمي)
     // المربعات العامة للجميع؛ الإيرادات/سجل التدقيق تُضيَّق لاحقاً بدور admin/staff
-    const user = await getSessionUser(req);
+    const gate = await optionalSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
     const isAdminViewer = isAdmin(user?.role);
 
     // مصفوفة الإيرادات الفارغة لغير الإدارة — بنوع صفوف Prisma الدقيق

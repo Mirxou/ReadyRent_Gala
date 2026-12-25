@@ -9,7 +9,10 @@ import { getSessionUser, sessionUserPayload } from "@/lib/session";
  */
 export async function GET(req: NextRequest) {
   try {
-    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
+    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية.
+    // استثناء موثق لعقد انقطاع الجلسة (503): الوضع الزائر هنا خيار
+    // توافر مقصود — إقلاع القوقعة لا يُعطَّل بانقطاع القاعدة (الكتاب
+    // يعمل دون جلسة أصلاً)، فالانقطاع يظهر ضيفاً لا عطلاً.
     const user = await getSessionUser(req);
     return NextResponse.json({ user: user ? sessionUserPayload(user) : null });
   } catch (e) {

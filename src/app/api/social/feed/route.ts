@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { optionalSession } from "@/lib/auth-gate";
 
 // ═══════════════════════════════════════════════════════════════
 // GET /api/social/feed — نبض المجتمع: آخر التزكيات (عام)
@@ -38,9 +38,11 @@ const PARTY_SELECT = {
 /** GET — آخر 20 تزكية مع سياق الثقة للأطراف (+ سياق جلستي اختياري). */
 export async function GET(req: NextRequest) {
   try {
-    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
+    // جلسة اختيارية عبر البوابة — انقطاع القاعدة 503 صادق (لا ضيف وهمي)
     // الجلسة اختيارية: الخلاصة عامة، والسياق يحسّن أزرار التزكية فقط
-    const user = await getSessionUser(req);
+    const gate = await optionalSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const vouches = await db.socialVouch.findMany({
       orderBy: { createdAt: "desc" },

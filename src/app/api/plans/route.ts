@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
+import { optionalSession } from "@/lib/auth-gate";
 import { parseJsonArray } from "@/lib/utils";
 
 /** GET /api/plans — خطط الاشتراك + التأمين السيادي */
 export async function GET(req: NextRequest) {
   try {
-    // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية
-    const user = await getSessionUser(req);
+    // جلسة اختيارية عبر البوابة — انقطاع القاعدة 503 صادق (لا ضيف وهمي)
+    const gate = await optionalSession(req);
+    if (!gate.ok) return gate.response;
+    const user = gate.user;
 
     const [subscriptionPlans, insurancePlans, mySubscriptions] = await Promise.all([
       db.subscriptionPlan.findMany({
