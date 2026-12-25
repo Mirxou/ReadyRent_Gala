@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiGet, apiSend } from "@/lib/api-client";
-import { AdminPayoutRow, PayoutsPanel } from "./payouts-panel";
+import { AdminPayoutRow, AdminPayoutsPanel } from "./payouts-panel";
 import { useStaffFetch } from "./use-staff-fetch";
 
 export function AdminPayoutsSection({
@@ -119,7 +119,7 @@ export function AdminPayoutsSection({
       {loading ? (
         <Skeleton className="h-48 rounded-[32px] bg-white/5" />
       ) : (
-        <PayoutsPanel
+        <AdminPayoutsPanel
           payouts={payouts}
           payoutsPending={payoutsPending}
           payoutNotes={payoutNotes}

@@ -23,7 +23,7 @@ export interface AdminPayoutRow {
   requester: string;
 }
 
-interface PayoutsPanelProps {
+interface AdminPayoutsPanelProps {
   payouts: AdminPayoutRow[];
   payoutsPending: { count: number; amount: number };
   payoutNotes: Record<string, string>;
@@ -33,7 +33,7 @@ interface PayoutsPanelProps {
   onAction: (id: string, action: "approve" | "reject") => void;
 }
 
-export function PayoutsPanel({
+export function AdminPayoutsPanel({
   payouts,
   payoutsPending,
   payoutNotes,
@@ -41,7 +41,7 @@ export function PayoutsPanel({
   isAdmin,
   busyPayoutId,
   onAction,
-}: PayoutsPanelProps) {
+}: AdminPayoutsPanelProps) {
   return (
     <GlassPanel variant="obsidian" gradientBorder className="rounded-[32px] p-6">
       <div className="mb-4 flex items-center justify-between gap-3">
