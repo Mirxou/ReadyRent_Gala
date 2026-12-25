@@ -34,7 +34,7 @@ import { RecommendationsGrid } from "./product-dialog/recommendations-grid";
 import type { RecommendationItem } from "./product-dialog/recommendations-grid";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
-import { ProductHeartbeat } from "./product-heartbeat";
+import { ProductHeartbeat } from "./product-dialog/product-heartbeat";
 import type { CatalogProduct, ReviewItem, SessionUser } from "./types";
 import { formatDZD } from "@/lib/payments/dzd";
 
