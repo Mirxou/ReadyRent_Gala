@@ -5,9 +5,18 @@
 import { db } from "@/lib/db";
 import { isStaff } from "@/lib/roles";
 
-/** يفصل دور الوصول للحجز: owner|admin|vendor|null + علم allowed —
+/** قرار الوصول للحجز — اتحاد مفصول يمنع التوليفات المستحيلة
+ *  (لا role بلا allowed، ولا allowed=true بلا دور). */
+export type BookingAccessDecision =
+  | { allowed: true; role: "owner" | "admin" | "vendor" }
+  | { allowed: false; role: null };
+
+/** يفصل دور الوصول للحجز: owner|admin|vendor + علم allowed —
  *  تسمية resolve* مواءمة لعائلة resolveDisputeViewerRole (الاسم can* كان يعِدُ Predicate ولا يعيده). */
-export async function resolveBookingAccess(userId: string, booking: { userId: string | null; productId: string | null }) {
+export async function resolveBookingAccess(
+  userId: string,
+  booking: { userId: string | null; productId: string | null }
+): Promise<BookingAccessDecision> {
   if (booking.userId === userId) return { allowed: true, role: "owner" as const };
   const user = await db.user.findUnique({
     where: { id: userId },

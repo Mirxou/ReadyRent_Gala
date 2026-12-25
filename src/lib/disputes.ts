@@ -28,7 +28,16 @@ export async function findVendorUserId(
 }
 
 /** صف المتجر لحكم النزاع (مالك، اسم عربي/لاتيني، حالة التوثيق). */
-export async function findVendorForDispute(productId: string | null) {
+export type DisputeVendorRow = {
+  userId: string | null;
+  nameAr: string;
+  name: string;
+  isVerified: boolean;
+};
+
+export async function findVendorForDispute(
+  productId: string | null
+): Promise<DisputeVendorRow | null> {
   const vendorId = await resolveVendorId(productId);
   if (!vendorId) return null;
   return db.vendor.findUnique({

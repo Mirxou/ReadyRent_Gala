@@ -11,7 +11,7 @@ import { WALLET_INSUFFICIENT, ESCROW_ALREADY_SETTLED, BOOKING_NOT_PAYABLE, isWal
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { createKeyedLock } from "@/lib/keyed-lock";
-import { Prisma } from "@prisma/client";
+import { Prisma, Contract } from "@prisma/client";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
@@ -138,7 +138,9 @@ async function buildContractForBooking(
 }
 
 /** إنشاء مسودة العقد لحجز (إن لم توجد) — يُستدعى عند السداد/التأكيد. */
-export async function ensureContract(bookingId: string) {
+export async function ensureContract(
+  bookingId: string
+): Promise<Contract | null> {
   const existing = await db.contract.findFirst({ where: { bookingId } });
   if (existing) return existing;
   const built = await buildContractForBooking(bookingId);
