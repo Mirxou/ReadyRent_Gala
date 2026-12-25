@@ -268,9 +268,9 @@ export default function Page() {
   // تحديث شارة السلة (خفيف — فقط الملخص) عند دخول/تحديث جلسة
   const refreshCartCount = useCallback(() => {
     if (!session) return;
+    // apiGet لا يرمي أبداً (يعيد ok:false للشبكة) — لا إغلاق صامت هنا
     apiGet<{ summary?: { count?: number } }>("/api/bookings/cart")
-      .then((r) => setCartCount(r.ok && r.data ? (r.data.summary?.count ?? 0) : 0))
-      .catch(() => {});
+      .then((r) => setCartCount(r.ok && r.data ? (r.data.summary?.count ?? 0) : 0));
   }, [session]);
 
   useEffect(() => {

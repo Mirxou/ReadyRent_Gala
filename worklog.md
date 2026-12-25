@@ -5469,3 +5469,14 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - X28 (init): **pg-up → scripts/self-heal.sh** — قسم PostgreSQL الميت (28 سطراً) حُذف؛ إقلاع حي عبر self-heal → health 200 متصل
 - X29 (init): مؤقت تنظيف الوحدة → تنظيف انتهازي في rateLimitMemory؛ حي: 6 محاولات فاشلة + health
 - Commits: W34..W39. الطابور المتبقي: **34 بنداً**
+
+### الموجة X تابع (X30–X36): — كلها tsc 0 + lint 0 + 39/39 + تحقق حي:
+- X30 (elegance): تكرار heartbeat placement — حسم بدليل W27
+- X31 (elegance): تكرار page.tsx الثالث — حسم بدليل W18+W33
+- X32 (init): **startup-checks نقي** — checkEnv يعيد نتيجة والمصفوفة محلية (شمل الفحص متعدد الأسطر)
+- X33 (logic): **PATCH الحجز بنمط CAS** — updateMany بstatus:pending و409؛ إثبات حي بالسباق: cancel وPATCH متزامنان → الإلغاء فاز والتعديل 409 بلا كتابة متجاوزة
+- X34 (logic): **سباق شراء التأمين مسدود** — استحواذ CAS داخل المعاملة قبل الخصم + INSURANCE_ALREADY و409؛ إثبات حي: طلبان متزامنان → 201/409 ودفعة واحدة
+- X35 (logic): المسح المتأخر باستحواذ CAS (لا إحياء ملغى أثناء الجولة) + تكرار القفل المفتاحي (W37) — حسم بدليل
+- X36 (logic): **بوابة التبويبات بمصدر واحد** — visibleTabsFor للتنقل والافتتاحي والعرض (staff يهبط system وrenderableTab يحرس العرض)
+- X37 (elegance): **خُطّاف useStaffFetch** — حشو الجلب الإداري في مكان واحد؛ حي بالمدير: الأقسام الأربعة OK بصفر أخطاء صفحة
+- Commits: W40..W45. الطابور المتبقي: **27 بنداً**
