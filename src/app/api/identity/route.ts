@@ -155,7 +155,10 @@ export async function POST(req: NextRequest) {
           { status: outcome.status }
         );
       }
-      return NextResponse.json({ ok: true, trustScore: outcome.trustScore });
+      return NextResponse.json(
+        { ok: true, trustScore: outcome.trustScore, vouchCount: outcome.vouchCount },
+        { status: 201 }
+      );
     }
 
     // تصويت موثّق على طلب توثيق في قائمة المراجعة المجتمعية
