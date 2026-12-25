@@ -5480,3 +5480,30 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - X36 (logic): **بوابة التبويبات بمصدر واحد** — visibleTabsFor للتنقل والافتتاحي والعرض (staff يهبط system وrenderableTab يحرس العرض)
 - X37 (elegance): **خُطّاف useStaffFetch** — حشو الجلب الإداري في مكان واحد؛ حي بالمدير: الأقسام الأربعة OK بصفر أخطاء صفحة
 - Commits: W40..W45. الطابور المتبقي: **27 بنداً**
+
+## Session 10 — 2026-12-25 (استنزاف الطابور الأخير X38–X53 + المسح النهائي — الهدف محقّق)
+- بيئة حية من البداية (لا استرداد — أول جلسة بلا إعادة تهيئة): desloppify 1.0 مثبت، الخادم 200، الدرجة المجمدة 86.5 والطابور 25 بنداً
+### الموجة X38–X53 (16 بنداً من الطابور — كل واحدة tsc 0 + lint 0 + 39-39):
+- X38 شاشة نموذج الحجز مستخرجة (اصطلاح views/product-dialog/): BookingFormScreen بـ~600 سطراً من منسّق product-dialog.tsx (1017→440 حالة+عوائد مبكرة)؛ إصلاح مطرَق: user!.walletBalance → user?.walletBalance ?? 0 (بند #20)
+- X39 خريطة حالات KYB بمصدر واحد: KYB_STATUS_LABELS_AR في status-labels.ts بصيغة الملاك؛ لوحة البائع icon/tone فقط وطابور الإدارة tone فقط — انفراجة «بانتظار القرار/قيد المراجعة» حُسمت
+- X40 عقد بوابة KYC موحّد: lib/kyc/codes.ts (ثوابت آمنة للعميل) وgate.ts يعيد تصديرها؛ wallet-view بمطابقة r.code بدل status 403؛ إثبات حي: probe غير موثق → topup code=KYC_REQUIRED ثم حذفه
+- X41 أسماء عائلة المصادقة صادقة: auth-email-dialog.tsx→auth-dialog.tsx (AuthDialog) وauth-phone-form.tsx→auth-forms.tsx
+- X42 JusticeData→DisputesData (إتمام V5)
+- X43 تصادم PayoutsPanel حُلّ: لوحة الإدارة AdminPayoutsPanel
+- X44 منسّق DZD خارج المدفوعات: lib/payments/dzd.ts→lib/dzd.ts + 38 مسار استيراد
+- X45 زناد CI: إنذار كاذب طبقة العرض مرة أخرى — od -c وpython count يثبتان [main] سليمة («ain]» أكلها ANSI parser) — لا إصلاح لزم
+- X46 bootstrap الاختبارات: scripts/test-e2e.sh (self-heal+db push+إقلاع شرطي+health+test، يوقف خادمه فقط) وpackage.json test→bash scripts/test-e2e.sh؛ تشغيل حي 39/39 من أمر واحد
+- X47 التخطي الصامت صار فشلاً صريحاً: كتلة الاسترداد الإداري expect(status/role/token) بدل if(adminToken) — 166 تأكيداً (+3)
+- X48 تعويقات عودة صريحة: BookingAccessDecision اتحاد مفصول، DisputeVendorRow، ensureContract→Promise<Contract|null>
+- X49 FeePayer/RecurrenceMode بنقدين الكنسيين: 11 موقعاً inline → استيرادات (import type للعميل)، ChargeOutcome.feePayer:FeePayer، وصيغة vendorCommissionDue المنسوخة → استيراد بتطبيع حدّي
+- X50 ضيق صريح بدل قصّ في دورة التجديد (recurrence !== weekly/monthly → 400 ثم فهرسة بلا as)
+- X51 parseSignature بتحقق كامل: parseSignatureData المشتركة في views/types موالمة parseEvidence — نسختان عاريتان مكررتان أُلغيتا
+- X52 ضيق بالتحقق لمقاسات/ألوان الحوار (filter narrowing بدل as string[])
+- X53 ويب هوك Chargily بلا قصّ على مسار المال: typeof لكل حقل، القصّان الباقيان تضييقان شكل بعد حارس
+### الطابور بعد الموجة: 0 بنداً حياً — المسح النهائي فُكّ التجميد
+- **strict 85.8 (+65.9 من 19.9) — فوق الهدف 85** (المسح النهائي بعد استنزاف الطابور كما خُطط في Session 6)
+- القضايا الأمنية الثلاث الجديدة إنذارات كاذبة موثقة: كلمات حسابات العرض التجريبي خلف بوابة NODE_ENV (DCE في الإنتاج) — false-positive بإثبات
+- بند التحديث الموضعي (abstraction_fitness 96%) تخطٍّ موثق: صيانة تقييم لا عيب
+- ملاحظة اختبارية موثقة: جولتان أعطتا 9 فشل عابراً عند تشغيل bun test مباشرة بعد تعديل كود (HMR يعيد الترجمة أثناء الإضراب) — 7 جولات خضراء متتالية 39-39 بعدها
+- ملاحظة أدوات ثالثة موثقة: طبقة عرض الأدوات تلتهم [m في [main] و[مسار] — الحسم دائماً بod -c/python وليس العرض
+- لغة المخرجات: العربية حصراً
