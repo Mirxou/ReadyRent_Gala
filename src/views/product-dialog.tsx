@@ -127,12 +127,17 @@ function ProductDialogBody({
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [waitlisted, setWaitlisted] = useState(false);
 
-  // رحلة الخطوتين: إنشاء → سداد
-  const [created, setCreated] = useState<CreatedBooking | null>(null);
-  const [paying, setPaying] = useState(false);
-  const [paid, setPaid] = useState<{ charge: number; walletBalance: number } | null>(null);
+  // ── رحلة الحجز: اتحاد مميّز واحد — التوليفات المستحيلة غير ممثلة
+  // (لا يمكن paid بلا booking، ولا paying متزامن مع paid). أعمال
+  // الانشغال المتوازية (submitting/addingToCart) مستقلة لأنها تتصاحب فعلاً.
+  type FlowPhase =
+    | { phase: "idle" }
+    | { phase: "created"; booking: CreatedBooking }
+    | { phase: "paying"; booking: CreatedBooking }
+    | { phase: "paid"; booking: CreatedBooking; charge: number; walletBalance: number }
+    | { phase: "waitlisted" };
+  const [flow, setFlow] = useState<FlowPhase>({ phase: "idle" });
   const [addingToCart, setAddingToCart] = useState(false);
 
   // ── توصيات ذكية: جلب كسول مرة واحدة لكل معرّف منتج (ذاكرة مؤقتة بالمعرّف) ──
@@ -180,12 +185,11 @@ function ProductDialogBody({
   const recommendations = recsByProduct[product.id];
 
   const resetFlow = () => {
-    setCreated(null);
-    setPaid(null);
+    // المُعيّن الوحيد للرحلة + تصفير الرسائل المستقلة
+    setFlow({ phase: "idle" });
     setError(null);
     setErrorCode(null);
     setSuccess(null);
-    setWaitlisted(false);
   };
 
   // عدد الأيام — حرفي من القديم: ceil(الفرق/يوم) بحدّ أدنى 1
@@ -275,7 +279,10 @@ function ProductDialogBody({
         return;
       }
       // الخطوة ① تمت — pending/none بلا خصم. ننتقل لعرض السداد.
-      setCreated({ id: res.data.booking.id, quote: res.data.quote });
+      setFlow({
+        phase: "created",
+        booking: { id: res.data.booking.id, quote: res.data.quote },
+      });
       setSuccess(null);
     } catch {
       setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
@@ -285,30 +292,37 @@ function ProductDialogBody({
   };
 
   const payNow = async () => {
-    if (!created) return;
-    setPaying(true);
+    if (flow.phase !== "created") return;
+    const booking = flow.booking;
+    setFlow({ phase: "paying", booking });
     setError(null);
     try {
       const res = await apiSend<{ charge: number; walletBalance: number }>(
-        `/api/bookings/${created.id}/pay`,
+        `/api/bookings/${booking.id}/pay`,
         "POST"
       );
       if (!res.ok) {
         setError(res.error || "تعذّر إتمام السداد — حاول مجدداً");
         setErrorCode(res.code ?? null);
+        setFlow({ phase: "created", booking });
         return;
       }
       if (!res.data) {
         setError("استجابة غير متوقعة من الخادم — حاول مجدداً");
+        setFlow({ phase: "created", booking });
         return;
       }
       // الخطوة ② تمت — confirmed/held + عقد مسودة
-      setPaid({ charge: res.data.charge, walletBalance: res.data.walletBalance });
+      setFlow({
+        phase: "paid",
+        booking,
+        charge: res.data.charge,
+        walletBalance: res.data.walletBalance,
+      });
       onBookingCreated(res.data.walletBalance);
     } catch {
       setError("تعذّر الاتصال بالخادم — تحقّق من الشبكة");
-    } finally {
-      setPaying(false);
+      setFlow({ phase: "created", booking });
     }
   };
 
@@ -364,7 +378,7 @@ function ProductDialogBody({
         setError(res.error || "تعذّر الانضمام لقائمة الانتظار");
         return;
       }
-      setWaitlisted(true);
+      setFlow({ phase: "waitlisted" });
     } catch {
       setError("تعذّر الاتصال بالخادم");
     } finally {
@@ -373,7 +387,8 @@ function ProductDialogBody({
   };
 
   // ═══ حالة: تم السداد والاعتماد ═══
-  if (paid) {
+  if (flow.phase === "paid") {
+    const { charge, walletBalance, booking } = flow;
     return (
       <>
         <DialogHeader className="text-right">
@@ -389,28 +404,28 @@ function ProductDialogBody({
         <div className="mt-4 space-y-3 rounded-[24px] border border-sovereign-gold/15 bg-sovereign-gold/[0.04] p-4 text-xs font-bold text-white/60">
           <div className="flex items-center justify-between">
             <span>المحتجز في الضمان</span>
-            <span className="font-black text-sovereign-gold">{formatDZD(paid.charge)}</span>
+            <span className="font-black text-sovereign-gold">{formatDZD(charge)}</span>
           </div>
           <div className="flex items-center justify-between">
             <span>رصيد محفظتك بعد السداد</span>
-            <span className="text-white">{formatDZD(paid.walletBalance)}</span>
+            <span className="text-white">{formatDZD(walletBalance)}</span>
           </div>
           <div className="flex items-center justify-between border-t border-white/5 pt-2">
             <span>الوديعة</span>
             <span className="text-white/60">تُسترد إلى محفظتك عند سلامة الإرجاع</span>
           </div>
           {/* الكراء المتكرر: الإجمالي المتوقع عبر الدورات (درس PayRent) */}
-          {created?.quote?.recurrence &&
-            created.quote.recurrence !== "none" &&
-            created.quote.cycles &&
-            created.quote.cyclePrice != null && (
+          {booking.quote.recurrence &&
+            booking.quote.recurrence !== "none" &&
+            booking.quote.cycles &&
+            booking.quote.cyclePrice != null && (
               <div className="flex items-center justify-between border-t border-white/5 pt-2">
                 <span className="flex items-center gap-2">
                   <Repeat className="h-3.5 w-3.5 text-sovereign-gold" />
                   عقد متكرر
                 </span>
                 <span className="font-black text-sovereign-gold">
-                  {created.quote.cycles} دورة × {formatDZD(created.quote.cyclePrice)} — الدورة
+                  {booking.quote.cycles} دورة × {formatDZD(booking.quote.cyclePrice)} — الدورة
                   الأولى مؤكدة
                 </span>
               </div>
@@ -434,8 +449,9 @@ function ProductDialogBody({
   }
 
   // ═══ حالة: الحجز أُنشئ — عرض السداد ═══
-  if (created) {
-    const q = created.quote;
+  if (flow.phase === "created" || flow.phase === "paying") {
+    const paying = flow.phase === "paying";
+    const q = flow.booking.quote;
     return (
       <>
         <DialogHeader className="text-right">
@@ -946,7 +962,7 @@ function ProductDialogBody({
           )}
         </div>
 
-        {insufficient && !success && !waitlisted && (
+        {insufficient && !success && flow.phase !== "waitlisted" && (
           <div
             role="alert"
             className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4"
@@ -969,7 +985,8 @@ function ProductDialogBody({
           </div>
         )}
 
-        {(errorCode === "UNAVAILABLE" || errorCode === "DATE_CONFLICT") && !waitlisted && (
+        {(errorCode === "UNAVAILABLE" || errorCode === "DATE_CONFLICT") &&
+          flow.phase !== "waitlisted" && (
           <SovereignButton
             type="button"
             variant="secondary"
@@ -1015,7 +1032,7 @@ function ProductDialogBody({
           </div>
         )}
 
-        {waitlisted && (
+        {flow.phase === "waitlisted" && (
           <div
             role="status"
             className="flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4"

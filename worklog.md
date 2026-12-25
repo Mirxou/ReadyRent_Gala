@@ -5441,3 +5441,13 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - X10 (auth): **ثغرة حراسة المحفظة مسدودة** — checkWalletRateLimit لـtransfer/withdraw/topup + KYC للتحويل؛ إثبات حي بالضغط: 25 طلباً → 18×404 ثم 7×429
 - Commits: W20..W23 (التزام مستقل لكل موجة)
 - الطابور المتبقي: **54 بنداً** — الدرجة 86.5 تُعاد الحسبة النهائية بعد الاستنزاف الكامل
+
+### الموجة X تابع (X11–X16): — كلها tsc 0 + lint 0 + 39/39 + تحقق حي:
+- X11 (contracts): **أثر التوقيع القانوني بقاعدة العميل الوحيدة** — getClientIp (آخر مدخل XFF) بدل أول مدخل قابل للتزوير؛ إثبات حي: عقد حي جديد (حجز قفطان 18000 + عهدة 5000 من محفظة 45250 → رصيد 22250 صحيح) موقّع برأس XFF مزوّر (6.6.6.6,7.7.7.7,9.9.9.9) → المسجل القانوني 9.9.9.9
+- X12 (contracts): عقد العمود الوحيد لextraServices — services/book يكتب مصفوفة ببادئات service:/artisan: بدل شكل وصفي ميت (grep صفر مستهلكين)؛ حي: حجز خدمة 201 والقارئ يعرضها
+- X13 (convention): تكرار page.tsx raw-fetch (نفس W18) — حسم بدليل grep fetch = 0
+- X14 (convention): locale CMS — ar → ar-DZ كأخواتها
+- X15 (convention): product-heartbeat → views/product-dialog/ (تكملة اصطلاح الاستخراج)
+- X16 (convention): أسماء عارية في lib/kyc — gate/upload-guard/vlm بgit mv الثلاثي + 12 مستورداً + تنظيف بقايا نصية؛ حي: identity 200
+- X17 (convention): PhoneAuthForm → AuthPhoneForm (ترتيب كلمات مطابق للأخت)
+- Commits: W24..W29. الطابور المتبقي: **47 بنداً**
