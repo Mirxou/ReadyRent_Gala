@@ -144,8 +144,14 @@ export function BookingFormScreen({
   onGoIdentity,
   onClose,
 }: BookingFormScreenProps) {
-  const sizes = product.sizeOptions as string[];
-  const colors = product.colorOptions as string[];
+  // ضيق بالتحقق — القادم من parseJsonArray في الكتالوج unknown[]،
+  // والقيم غير النصية لا تجري أبناء React أبداً
+  const sizes = product.sizeOptions.filter(
+    (s): s is string => typeof s === "string"
+  );
+  const colors = product.colorOptions.filter(
+    (c): c is string => typeof c === "string"
+  );
 
   return (
     <>
