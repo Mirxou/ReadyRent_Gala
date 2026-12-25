@@ -48,21 +48,6 @@ interface RateLimitEntry {
 
 const memoryStore = new Map<string, RateLimitEntry>();
 
-// تنظيف دوري يمنع تضخّم الذاكرة
-const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
-if (typeof setInterval !== "undefined") {
-  const timer = setInterval(() => {
-    const now = Date.now();
-    for (const [key, entry] of memoryStore.entries()) {
-      entry.timestamps = entry.timestamps.filter((t) => now - t < 3600000);
-      if (entry.timestamps.length === 0) memoryStore.delete(key);
-    }
-  }, CLEANUP_INTERVAL_MS);
-  if (typeof timer === "object" && "unref" in timer) {
-    (timer as { unref: () => void }).unref();
-  }
-}
-
 /** نافذة منزلقة بالطوابع الزمنية — ذرية داخل العملية */
 function rateLimitMemory(
   key: string,
@@ -72,6 +57,15 @@ function rateLimitMemory(
   // مفتاح العميل المرسل (اختبارات) — عدّه معطّل دائماً
   if (key.includes(RL_BYPASS_IP)) return { allowed: true, retryAfterMs: 0 };
   const now = Date.now();
+
+  // تنظيف انتهازي بدل مؤقّت الوحدة: كل كتابة تقطف المفاتيح المنتهية
+  // (نفس منطق الفلترة لكل مفتاح) — لا تسريب مؤقتات عند hot-reload،
+  // ولا آلية module-scope بلا مسار إيقاف.
+  for (const [k, e] of memoryStore) {
+    e.timestamps = e.timestamps.filter((t) => now - t < 3600000);
+    if (e.timestamps.length === 0) memoryStore.delete(k);
+  }
+
   const entry = memoryStore.get(key) ?? { timestamps: [] };
   entry.timestamps = entry.timestamps.filter((t) => now - t < windowMs);
 
