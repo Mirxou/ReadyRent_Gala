@@ -76,12 +76,12 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
 
   const load = useCallback(() => {
     apiGet<WalletData>("/api/wallet").then((r) => {
-      if (r.ok) {
+      if (r.ok && r.data) {
         setData(r.data);
         setError(null);
         onLoaded?.(r.data.walletBalance);
       } else {
-        setError(r.error);
+        setError(r.ok ? "الاستجابة فارغة" : r.error);
       }
     }).finally(() => {
       setLoading(false);

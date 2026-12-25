@@ -432,9 +432,9 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
             const worst = [s, l, b].find((r) => !r.ok)!;
             throw new Error(worst.ok ? "تعذّر تحميل نبض النظام" : worst.error);
           }
-          setStats(s.data.stats ?? null);
-          setLogs(l.data.logs ?? []);
-          setBookings(b.data.bookings ?? []);
+          setStats(s.data?.stats ?? null);
+          setLogs(l.data?.logs ?? []);
+          setBookings(b.data?.bookings ?? []);
         })
         .catch((e) => {
           if (alive)
@@ -469,7 +469,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
       apiGet<{ users?: AdminUserRow[]; total?: number }>(usersUrl)
         .then((u) => {
           if (!alive) return;
-          if (!u.ok) throw new Error(u.error);
+          if (!u.ok || !u.data) throw new Error(u.ok ? "لا بيانات" : u.error);
           setUsers(u.data.users ?? []);
           setUsersTotal(u.data.total ?? 0);
         })
@@ -506,7 +506,7 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
       }>("/api/admin/payout-requests")
         .then((p) => {
           if (!alive) return;
-          if (!p.ok) throw new Error(p.error);
+          if (!p.ok || !p.data) throw new Error(p.ok ? "لا بيانات" : p.error);
           setPayouts(p.data.requests ?? []);
           setPayoutsPending({
             count: p.data.pendingCount ?? 0,

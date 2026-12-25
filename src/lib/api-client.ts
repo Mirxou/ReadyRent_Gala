@@ -7,9 +7,14 @@
 // الهجرة تزحف تدريجياً: كل موجة تعيد توصيل ما تلمسه.
 // ═══════════════════════════════════════════════════════════════
 
+/** عقد موحد صادق: جسم 200 قد يكون فارغاً فعلاً (204/نواة بلا payload)
+ *  فـdata هنا T | null في كلا الأخوين (GET والإرسال) — بلا إكراه null إلى T. */
 export type ApiResult<T> =
-  | { ok: true; data: T; status: number }
+  | { ok: true; data: T | null; status: number }
   | { ok: false; error: string; status: number; /** رمز الخطأ الميكانيكي من الخادم (KYC_REQUIRED، DATE_CONFLICT، UNAVAILABLE، INSUFFICIENT_BALANCE...) */ code?: string };
+
+/** اسم تاريخي لنتيجة الإرسال — نفس الاتحاد الموحد. */
+export type ApiSendResult<T> = ApiResult<T>;
 
 /** تحليل استجابة الخادم بشكل موحد: خطأ JSON ثم الرسالة النصية ثم الافتراض. */
 async function extractError(res: Response): Promise<{ error: string; code?: string }> {
@@ -29,9 +34,8 @@ export async function apiGet<T>(url: string, init?: RequestInit): Promise<ApiRes
       return { ok: false, error, status: res.status, code };
     }
     // جسم 200 قد يكون فارغاً (204/محمول بلا payload) — ليس فشل تحليل.
-    const text = await res.text();
-    const data = (text ? JSON.parse(text) : null) as T;
-    return { ok: true, data, status: res.status };
+    const parsed: unknown = await res.json().catch(() => null);
+    return { ok: true, data: (parsed ?? null) as T | null, status: res.status };
   } catch (e) {
     return {
       ok: false,
@@ -40,12 +44,6 @@ export async function apiGet<T>(url: string, init?: RequestInit): Promise<ApiRes
     };
   }
 }
-
-/** نتيجة الإرسال — جسم الاستجابة قد يكون غائباً فعلاً (204/نواة بلا
- *  payload) فـdata هنا صادقة النوع: T | null بدل إكراه null إلى T. */
-export type ApiSendResult<T> =
-  | { ok: true; data: T | null; status: number }
-  | { ok: false; error: string; status: number; code?: string };
 
 /** POST/PATCH/DELETE — جسم JSON تلقائي، نفس الاتحاد. */
 export async function apiSend<T>(
