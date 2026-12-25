@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { apiGet, apiSend } from "@/lib/api-client";
-import { AuthEmailDialog } from "@/views/auth-email-dialog";
+import { AuthDialog } from "@/views/auth-dialog";
 import {
   AlertCircle,
   Loader2,
@@ -685,8 +685,8 @@ export default function Page() {
         </p>
       </footer>
 
-      {/* ── حوار المصادقة الموحّد (بريد/هاتف/Google) — views/auth-email-dialog ── */}
-      <AuthEmailDialog
+      {/* ── حوار المصادقة الموحّد (بريد/هاتف/Google) — views/auth-dialog ── */}
+      <AuthDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         onAuthenticated={handleAuthenticated}

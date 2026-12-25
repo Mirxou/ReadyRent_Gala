@@ -21,11 +21,11 @@ import { apiSend } from "@/lib/api-client";
 import type { SessionUser } from "./types";
 
 const AuthPhoneForm = dynamic(
-  () => import("./auth-phone-form").then((m) => m.AuthPhoneForm),
+  () => import("./auth-forms").then((m) => m.AuthPhoneForm),
   { ssr: false, loading: () => <div className="py-8 text-center text-white/40">جارٍ التحميل...</div> }
 );
 const GoogleAuthButton = dynamic(
-  () => import("./auth-phone-form").then((m) => m.GoogleAuthButton),
+  () => import("./auth-forms").then((m) => m.GoogleAuthButton),
   { ssr: false, loading: () => null }
 );
 
@@ -42,7 +42,7 @@ const DEMO_ACCOUNTS =
       ]
     : [];
 
-interface AuthEmailDialogProps {
+interface AuthDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** نجاح أي مسار مصادقة: الجلسة + التبويب الافتتاحي + تحديث البيانات — قرار الوالد الواحد */
@@ -64,7 +64,7 @@ interface ResetResponse {
   message?: string;
 }
 
-export function AuthEmailDialog({ open, onOpenChange, onAuthenticated }: AuthEmailDialogProps) {
+export function AuthDialog({ open, onOpenChange, onAuthenticated }: AuthDialogProps) {
   const [authMode, setAuthMode] = useState<"login" | "register" | "forgot" | "phone">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
