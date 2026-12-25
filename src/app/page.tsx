@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
+import { apiGet, apiSend } from "@/lib/api-client";
 import { AuthEmailDialog } from "@/views/auth-email-dialog";
 import {
   Loader2,
@@ -254,9 +255,8 @@ export default function Page() {
   // تحديث شارة السلة (خفيف — فقط الملخص) عند دخول/تحديث جلسة
   const refreshCartCount = useCallback(() => {
     if (!session) return;
-    fetch("/api/bookings/cart")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((json) => setCartCount(json?.summary?.count ?? 0))
+    apiGet<{ summary?: { count?: number } }>("/api/bookings/cart")
+      .then((r) => setCartCount(r.ok && r.data ? (r.data.summary?.count ?? 0) : 0))
       .catch(() => {});
   }, [session]);
 
@@ -271,13 +271,12 @@ export default function Page() {
     let alive = true;
     const controller = new AbortController();
     const giveUp = setTimeout(() => controller.abort(), 15000);
-    fetch("/api/auth/session", { signal: controller.signal })
-      .then((r) => r.json())
-      .then((data) => {
+    apiGet<{ user?: SessionUser }>("/api/auth/session", { signal: controller.signal })
+      .then((r) => {
         if (!alive) return;
-        if (data?.user) {
-          setSession(data.user);
-          setTab(homeTabFor(data.user.role));
+        if (r.ok && r.data?.user) {
+          setSession(r.data.user);
+          setTab(homeTabFor(r.data.user.role));
         }
       })
       .catch(() => {})
@@ -297,7 +296,7 @@ export default function Page() {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await apiSend("/api/auth/logout", "POST");
     } catch {
       // ignore network errors on logout
     } finally {
@@ -327,16 +326,13 @@ export default function Page() {
       }
       setWishlistBusyId(p.id);
       try {
-        const res = await fetch("/api/wishlist", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ productId: p.id }),
+        const r = await apiSend<{ inWishlist?: boolean }>("/api/wishlist", "POST", {
+          productId: p.id,
         });
-        const data = await res.json().catch(() => null);
-        if (res.ok && typeof data?.inWishlist === "boolean") {
-          setWishlistPatch({ productId: p.id, inWishlist: data.inWishlist, v: Date.now() });
+        if (r.ok && typeof r.data?.inWishlist === "boolean") {
+          setWishlistPatch({ productId: p.id, inWishlist: r.data.inWishlist, v: Date.now() });
           setDialogProduct((prev) =>
-            prev && prev.id === p.id ? { ...prev, inWishlist: data.inWishlist } : prev
+            prev && prev.id === p.id ? { ...prev, inWishlist: r.data!.inWishlist! } : prev
           );
         }
       } catch {
