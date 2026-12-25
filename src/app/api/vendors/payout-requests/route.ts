@@ -9,7 +9,7 @@ import {
   isKycVerified,
   kycRequiredResponse,
   kybRequiredResponse,
-} from "@/lib/kyc/kyc-gate";
+} from "@/lib/kyc/gate";
 import { PAYOUT_STATUS_LABELS_AR } from "@/lib/status-labels";
 
 // ═══════════════════════════════════════════════════════════════

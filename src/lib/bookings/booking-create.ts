@@ -13,7 +13,7 @@ import { canManageVendorArea } from "@/lib/roles";
 import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf } from "@/lib/payments/escrow";
 import { shiftDate } from "@/lib/date";
 import { ensureContract } from "@/lib/bookings/booking-core";
-import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc/kyc-gate";
+import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc/gate";
 
 
 // ── الكراء المتكرر (درس PayRent) — المعرفات في escrow.ts (رياضيات خالصة) ──

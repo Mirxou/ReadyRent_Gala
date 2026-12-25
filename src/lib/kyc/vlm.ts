@@ -89,7 +89,7 @@ async function runVlmDocAnalysis(
     const findings = sanitizeFindings(parsed.findings);
     return { score, verdict, findings };
   } catch (e) {
-    logger.warn("kyc-vlm", logContext, {
+    logger.warn("kyc/vlm", logContext, {
       error: errorMessage(e),
     });
     return fallback;

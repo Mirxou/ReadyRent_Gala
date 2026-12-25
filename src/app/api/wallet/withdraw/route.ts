@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
-import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
 const MAX_WITHDRAW = 50_000; // سقف السحب الواحد — حرفي من القديم

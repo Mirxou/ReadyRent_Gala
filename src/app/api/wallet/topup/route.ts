@@ -4,7 +4,7 @@ import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { isChargilyConfigured, createChargilyCheckout } from "@/lib/payments/chargily";
-import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
 const MIN_TOPUP = 500;

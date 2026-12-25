@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
-import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { computeDepositHeld, countDays } from "@/lib/payments/escrow";
 import { createBookingCore } from "@/lib/bookings/booking-create";
 

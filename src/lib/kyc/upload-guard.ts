@@ -1,7 +1,7 @@
 import sharp from "sharp";
 
 // ═══════════════════════════════════════════════════════════════
-// kyc-upload-guard.ts — حارس رفع وثائق KYC/KYB (مُخرجات v8 T1)
+// upload-guard.ts — حارس رفع وثائق KYC/KYB (مُخرجات v8 T1)
 //
 // المصدر المعياري: docs/production-plan/research-v8-next-depths/
 //   • owasp-file-upload-cheatsheet.json (الدائرة D): التحقق بمحتوى

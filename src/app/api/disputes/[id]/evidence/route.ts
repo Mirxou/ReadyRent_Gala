@@ -7,7 +7,7 @@ import {
   checkCreateRateLimit,
   getClientIp,
 } from "@/lib/rate-limiter";
-import { verifyImageDocument, MAX_DATA_URL_LENGTH } from "@/lib/kyc/kyc-upload-guard";
+import { verifyImageDocument, MAX_DATA_URL_LENGTH } from "@/lib/kyc/upload-guard";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/evidence — إرفاق دليل بنزاع

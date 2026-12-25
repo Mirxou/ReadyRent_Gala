@@ -2,12 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { requireVendor } from "@/lib/vendor-gate";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
-import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc/kyc-vlm";
+import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc/vlm";
 import {
   verifyImageDocument, ALLOWED_MIME_PREFIXES, MAX_DATA_URL_LENGTH,
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
-} from "@/lib/kyc/kyc-upload-guard";
+} from "@/lib/kyc/upload-guard";
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
 
 // ═══════════════════════════════════════════════════════════════
