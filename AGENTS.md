@@ -59,6 +59,13 @@ One predictable success body for all POST/PATCH/DELETE routes — no per-verb ke
 أي `outcome` جديد يحتاج الأسباب الثلاثة موثقة في تعريفه.
 
 
+## Run path rule (مسار التشغيل المرجعي)
+
+مسارا تشغيل مرجعيان حصراً — لا حلقات إعادة تشغيل مكررة في الجذر:
+- **الإنتاج**: `entrypoint.sh` (نقطة دخول الحاوية في Dockerfile — db push ثم start).
+- **التطوير**: `dev-watchdog.sh` (فحص /api/health كل 60ث، إعادة إقلاع بعد فشلين — يشمل خدمة الإشعارات المصغرة).
+أي سكربت إبقاء حي جديد يذهب إلى scripts/ops/ باسم يصرّح بهدفه، ولا يُستنسخ نمط `while true; do restart` في الجذر.
+
 ## سياسة الإشعارات في مسارات المال (money-path notification policy)
 
 الإشعار ليس مالاً: `notification.create` في مسارات المال (تسوية الدفعات، سداد الحجز
