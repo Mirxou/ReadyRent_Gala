@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { CatalogData, CatalogProduct } from "./types";
 import { apiGet } from "@/lib/api-client";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 
 interface CatalogViewProps {
   onOpenProduct: (p: CatalogProduct) => void;

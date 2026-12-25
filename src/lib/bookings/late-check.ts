@@ -10,7 +10,7 @@
 
 import { db } from "@/lib/db";
 import { computeDepositHeld, computeLateFeePerDay, daysLateFrom } from "@/lib/payments/escrow";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { queueEmail, renderEmailHtml } from "../email-outbox";
 import { logger, errorMessage } from "@/lib/logger";
 

@@ -16,7 +16,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import type { InsurancePlanItem, MyPlanItem, SubscriptionPlanItem } from "./types";
 import { apiGet, apiSend } from "@/lib/api-client";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { cn } from "@/lib/utils";
 
 interface PlansData {

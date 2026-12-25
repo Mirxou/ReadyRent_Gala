@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table";
 import { Search, ShieldCheck, UserCog } from "lucide-react";
 import { ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { cn } from "@/lib/utils";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 

@@ -5,7 +5,7 @@
 import { Input } from "@/components/ui/input";
 import { Banknote } from "lucide-react";
 import { PAYOUT_STATUS_LABELS_AR as PAYOUT_STATUS_LABELS } from "@/lib/status-labels";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { cn } from "@/lib/utils";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";

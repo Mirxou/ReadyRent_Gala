@@ -1,5 +1,5 @@
 import { requireVendor } from "@/lib/vendor-gate";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { NextRequest, NextResponse } from "next/server";
 import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { db } from "@/lib/db";

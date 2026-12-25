@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiGet, apiSend } from "@/lib/api-client";
 import type { SessionUser } from "./types";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { ROLE_LABELS_AR as ROLE_LABELS } from "@/lib/status-labels";
 
 export function DashboardView({

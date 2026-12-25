@@ -27,7 +27,7 @@ import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
 import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
 import { BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { KybAdminQueue } from "./admin/kyb-admin-queue";
 import { AdminStatsSection } from "./admin/admin-stats-section";
 import { AdminUsersSection } from "./admin/admin-users-section";

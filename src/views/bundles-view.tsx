@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import type { Bundle } from "./types";
 import { apiGet, apiSend } from "@/lib/api-client";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 
 /** نموذج حجز الباقة لكل بطاقة: الأيام + تاريخ البداية + السعر المحسوب. */
 interface BundleFormState {

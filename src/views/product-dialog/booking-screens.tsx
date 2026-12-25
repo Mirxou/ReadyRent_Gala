@@ -23,7 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { TransactionShield } from "@/shared/components/sovereign/transaction-shield";
 import type { CatalogProduct, SessionUser } from "../types";

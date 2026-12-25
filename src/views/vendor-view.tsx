@@ -24,7 +24,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { cn } from "@/lib/utils";
 import { apiGet, apiSend } from "@/lib/api-client";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { KybPanel } from "./vendor/kyb-panel";
 import { VendorAccounting, type AccountingReport } from "./vendor/accounting-panel";
 import { PayoutsPanel } from "./vendor/payouts-panel";

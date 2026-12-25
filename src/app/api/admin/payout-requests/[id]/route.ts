@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { checkAdminMutationRateLimit, getClientIp } from "@/lib/rate-limiter";

@@ -14,7 +14,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 
 export interface AccountingReport {

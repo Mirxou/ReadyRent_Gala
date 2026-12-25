@@ -15,7 +15,7 @@ import {
   ESCROW_LABELS_AR as ESCROW_LABELS,
   BOOKING_STATUS_LABELS_AR as STATUS_LABELS,
 } from "@/lib/status-labels";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { cn } from "@/lib/utils";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 

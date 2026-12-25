@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { Printer, X, ShieldCheck, FileText, Award } from "lucide-react";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import type { ContractDetail, ContractSignatureData } from "../types";
 
 /**

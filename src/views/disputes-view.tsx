@@ -45,7 +45,7 @@ import { cn } from "@/lib/utils";
 import { isStaff } from "@/lib/roles";
 import { apiGet, apiSend } from "@/lib/api-client";
 import type { DisputeItem, LedgerCase, BookingItem } from "./types";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 const CLAIM_TYPES = [

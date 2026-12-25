@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { apiGet, apiSend } from "@/lib/api-client";
 import { useBodyScrollLock } from "@/hooks/use-body-scroll-lock";
 import type { BookingItem, SessionUser } from "./types";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { CONTRACT_STATUS_LABELS_AR as CONTRACT_STATUS_LABELS, ESCROW_LABELS_AR as ESCROW_LABELS, BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 
 interface BookingsViewProps {

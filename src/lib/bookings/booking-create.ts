@@ -9,7 +9,7 @@
 import { db } from "@/lib/db";
 import { createKeyedLock } from "@/lib/keyed-lock";
 import { logger, errorMessage } from "@/lib/logger";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { canManageVendorArea } from "@/lib/roles";
 import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf } from "@/lib/payments/escrow";
 import { shiftDate } from "@/lib/date";

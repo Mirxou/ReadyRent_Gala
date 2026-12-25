@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn, formatNumber } from "@/lib/utils";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 
 /**
  * AnimatedCounter — العدّاد السيادي (منقول من التطبيق القديم ومحسّن).

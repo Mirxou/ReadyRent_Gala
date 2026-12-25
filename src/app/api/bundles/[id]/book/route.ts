@@ -6,7 +6,7 @@ import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentin
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 import { ensureContract } from "@/lib/bookings/booking-core";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 
 const MAX_DAYS = 365;
 

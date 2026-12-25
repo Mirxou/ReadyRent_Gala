@@ -6,7 +6,7 @@
 //   • سلسلة الانتقال صالحـة للبائع صاحب المنتج أيضاً (إصلاح قديم)
 // كل مسارات API ومسار لوحة البائع تستدعي هذه الدوال — لا ازدواجية.
 // ═══════════════════════════════════════════════════════════════
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { WALLET_INSUFFICIENT, ESCROW_ALREADY_SETTLED, BOOKING_NOT_PAYABLE, isWalletInsufficient, isEscrowAlreadySettled, isBookingNotPayable } from "@/lib/bookings/sentinels";
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";

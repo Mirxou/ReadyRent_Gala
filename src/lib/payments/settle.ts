@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════
 import { db } from "@/lib/db";
 import { logger, errorMessage } from "@/lib/logger";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 
 export type SettleSource = "chargily_webhook" | "sandbox_card";
 

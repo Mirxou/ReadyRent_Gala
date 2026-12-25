@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bestEffort, errorMessage, logger } from "@/lib/logger";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { ensureContract } from "@/lib/bookings/booking-core";

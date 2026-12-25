@@ -19,7 +19,7 @@ import { SovereignButton } from "@/shared/components/sovereign/sovereign-button"
 import { cn } from "@/lib/utils";
 import { apiGet, apiSend } from "@/lib/api-client";
 import type { ContractDetail, ContractListItem, ContractSignatureData } from "./types";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 import { ContractTimeline } from "./contracts/contract-timeline";
 import { ContractPrint } from "./contracts/contract-print";
 import { SignaturePad } from "./contracts/signature-pad";

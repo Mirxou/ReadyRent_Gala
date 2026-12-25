@@ -7,7 +7,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { Sparkles, Star } from "lucide-react";
-import { formatDZD } from "@/lib/payments/dzd";
+import { formatDZD } from "@/lib/dzd";
 
 export interface RecommendationItem {
   id: string;
