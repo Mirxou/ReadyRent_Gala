@@ -140,3 +140,64 @@ export function futureDatePair(): { startDate: string; endDate: string } {
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   return { startDate: iso(start), endDate: iso(end) };
 }
+
+/* ═══════════════════════════════════════════════════════════════
+ * تنظيف ذوات الجولة (درس Session 10): 60 منتجاً + 60 متجراً + 478
+ * مستخدماً تسربت للكتالوج الحي قبل هذا الإصلاح — كل ملف يولّد بيانات
+ * يستدعي cleanupTestUserData() في afterAll فيُمحى ما أنشأته جولاته.
+ * الحذف بترتيب الأبناء أولاً — نفس الترتيب المُتحقق منه SQLياً.
+ * ═══════════════════════════════════════════════════════════════ */
+export async function cleanupTestUserData(): Promise<void> {
+  // 1) منتجات بقايا التكرار (slug متفرّد لكل جولة) — قبل متاجرها
+  const prods = await setupDb.product.findMany({
+    where: { slug: { startsWith: "recurring-" } },
+    select: { id: true },
+  });
+  for (const p of prods) {
+    await setupDb.product.delete({ where: { id: p.id } }).catch(() => {});
+  }
+  // 2) متاجر بقايا التكرار — قبل مالكيها
+  const vendors = await setupDb.vendor.findMany({
+    where: { name: { contains: "التكرار" } },
+    select: { id: true },
+  });
+  for (const v of vendors) {
+    await setupDb.vendor.delete({ where: { id: v.id } }).catch(() => {});
+  }
+  // 3) مستخدمو الاختبار (golden- للتأكيد وvendor- لبائعي البقايا)
+  const users = await setupDb.user.findMany({
+    where: {
+      OR: [
+        { email: { startsWith: "golden-" } },
+        { email: { startsWith: "vendor-" } },
+      ],
+    },
+    select: { id: true },
+  });
+  for (const u of users) {
+    const bookings = await setupDb.booking.findMany({
+      where: { userId: u.id },
+      select: { id: true },
+    });
+    for (const b of bookings) {
+      await setupDb.payoutRecord
+        .deleteMany({ where: { bookingId: b.id } })
+        .catch(() => {});
+      await setupDb.platformRevenue
+        .deleteMany({ where: { bookingId: b.id } })
+        .catch(() => {});
+      await setupDb.contract
+        .deleteMany({ where: { bookingId: b.id } })
+        .catch(() => {});
+      await setupDb.payment
+        .deleteMany({ where: { bookingId: b.id } })
+        .catch(() => {});
+      await setupDb.booking.delete({ where: { id: b.id } }).catch(() => {});
+    }
+    await setupDb.transaction.deleteMany({ where: { userId: u.id } }).catch(() => {});
+    await setupDb.notification.deleteMany({ where: { userId: u.id } }).catch(() => {});
+    await setupDb.payment.deleteMany({ where: { userId: u.id } }).catch(() => {});
+    await setupDb.session.deleteMany({ where: { userId: u.id } }).catch(() => {});
+    await setupDb.user.delete({ where: { id: u.id } }).catch(() => {});
+  }
+}

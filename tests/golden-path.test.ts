@@ -5,7 +5,7 @@
 // محاسبة القيود (DEPOSIT/EXPENDITURE/ESCROW_HELD/ESCROW_RELEASED/INCOME).
 // يضرب الخادم الحي على :3000 — بلا محاكاة: نفس ما يفعله الزبون.
 // ═══════════════════════════════════════════════════════════════
-import { describe, test, expect, beforeAll } from "bun:test";
+import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import {
   api,
   createFreshTestUser,
@@ -13,7 +13,12 @@ import {
   futureDatePair,
   BASE_URL,
   type RentalProduct,
+  cleanupTestUserData,
 } from "./helpers";
+
+afterAll(async () => {
+  await cleanupTestUserData();
+});
 
 const TYPED_SIGNER = "مختبر الجودة السيادي";
 

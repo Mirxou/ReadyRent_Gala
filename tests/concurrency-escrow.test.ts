@@ -9,14 +9,19 @@
 // (payout_records.booking_id / refund_records / platform_revenue).
 // هذا الاختبار يثبت: فائز واحد، ودفعة بائع واحدة، وعمولة واحدة.
 // ═══════════════════════════════════════════════════════════════
-import { describe, test, expect, beforeAll } from "bun:test";
+import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { PrismaClient } from "@prisma/client";
 import {
   api,
   createFreshTestUser,
   pickCheapestRentalProduct,
   futureDatePair,
+  cleanupTestUserData,
 } from "./helpers";
+
+afterAll(async () => {
+  await cleanupTestUserData();
+});
 
 // TEST-DB-OVERRIDE (CI-FIX): نفس تعليق helpers — datasourceUrl صريح
 // يتجاوز schemaEnvPath/.env لضرب القاعدة نفسها التي يضربها الخادم.

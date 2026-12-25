@@ -6,14 +6,19 @@
 // حارس الازدواج 409 → غير المتكرر 400 → غير المالك 403 → تحرير ضمان →
 // تقرير محاسبة المورّد بأرقام مطابقة لمعادلة التحرير حرفياً.
 // ═══════════════════════════════════════════════════════════════
-import { describe, test, expect, beforeAll } from "bun:test";
+import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import {
   api,
   createFreshTestUser,
   BASE_URL,
+  cleanupTestUserData,
 } from "./helpers";
+
+afterAll(async () => {
+  await cleanupTestUserData();
+});
 
 // TEST-DB-OVERRIDE (CI-FIX): نفس تعليق helpers — datasourceUrl صريح
 // يتجاوز schemaEnvPath/.env لضرب القاعدة نفسها التي يضربها الخادم.
