@@ -14,8 +14,6 @@ import {
   Building2,
   AlertCircle,
   Banknote,
-  CheckCircle2,
-  ClipboardList,
   History,
   BrainCircuit,
   MapPin,
@@ -24,21 +22,17 @@ import {
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isStaff } from "@/lib/roles";
-import { apiGet, apiSend } from "@/lib/api-client";
+import { apiGet } from "@/lib/api-client";
 import { GlassPanel } from "@/shared/components/sovereign/glass-panel";
 import { SovereignRadar } from "@/shared/components/sovereign/sovereign-radar";
 import type { AuditEntry, RevenueEntry, SystemStats } from "./types";
 import { BOOKING_STATUS_LABELS_AR as STATUS_LABELS } from "@/lib/status-labels";
 import { formatDZD } from "@/lib/payments/dzd";
 import { KybAdminQueue } from "./admin/kyb-admin-queue";
-import type { AdminUserRow } from "./admin/users-panel";
-import { UsersPanel } from "./admin/users-panel";
-import type { AdminPayoutRow } from "./admin/payouts-panel";
-import { PayoutsPanel } from "./admin/payouts-panel";
-import type { AdminLogRow } from "./admin/logs-panel";
-import { LogsPanel } from "./admin/logs-panel";
-import type { AdminBookingRow } from "./admin/bookings-panel";
-import { BookingsPanel } from "./admin/bookings-panel";
+import { AdminStatsSection } from "./admin/admin-stats-section";
+import { AdminUsersSection } from "./admin/admin-users-section";
+import { AdminPayoutsSection } from "./admin/admin-payouts-section";
+import { AdminAuditSection } from "./admin/admin-audit-section";
 
 interface SystemData {
   stats: SystemStats;
@@ -278,18 +272,6 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
  * فقط — تُقرأ مالك الدور من /api/auth/session ثم تُجلب البيانات.
  * ═══════════════════════════════════════════════════════════════ */
 
-interface AdminBookingStats {
-  totalBookings: number;
-  byStatus: Record<string, number>;
-  completedRevenue: number;
-  pendingRevenue: number;
-  activeRevenue: number;
-  escrowHeld: number;
-  activeVendors: number;
-  thisMonthBookings: number;
-  lastMonthBookings: number;
-  growthPercent: number;
-}
 
 
 
@@ -350,37 +332,13 @@ interface AnalyticsSalesReport {
 
 
 
+/** المنسّق الرقيق: بوابة الجلسة (الدور) + تركيب الأقسام النطاقية.
+ *  كل نطاق يملك جلبه وحالته وإجراءاته في views/admin/*-section —
+ *  إضافة نطاق إداري جديد تلمس ملفاً واحداً بدل منسّق بأربعمئة سطر. */
 function AdminSections({ refreshKey }: { refreshKey: number }) {
   const [me, setMe] = useState<{ id: string; role: string } | null | undefined>(
     undefined
   );
-  const [stats, setStats] = useState<AdminBookingStats | null>(null);
-  const [users, setUsers] = useState<AdminUserRow[]>([]);
-  const [usersTotal, setUsersTotal] = useState(0);
-  const [payouts, setPayouts] = useState<AdminPayoutRow[]>([]);
-  const [payoutsPending, setPayoutsPending] = useState({ count: 0, amount: 0 });
-  const [logs, setLogs] = useState<AdminLogRow[]>([]);
-  const [bookings, setBookings] = useState<AdminBookingRow[]>([]);
-  const [pulseLoading, setPulseLoading] = useState(true);
-  const [usersLoading, setUsersLoading] = useState(true);
-  const [payoutsLoading, setPayoutsLoading] = useState(true);
-  const [adminError, setAdminError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const [queryInput, setQueryInput] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [roleFilter, setRoleFilter] = useState("all");
-  const [usersVersion, setUsersVersion] = useState(0);
-  const [busyUserId, setBusyUserId] = useState<string | null>(null);
-  const [payoutNotes, setPayoutNotes] = useState<Record<string, string>>({});
-  const [payoutsVersion, setPayoutsVersion] = useState(0);
-  const [busyPayoutId, setBusyPayoutId] = useState<string | null>(null);
-
-  const isAdmin = me?.role === "admin";
-  const allowed = isStaff(me?.role);
-  // بوابة التحميل الأولى: الأقسام تظهر حين يكتمل الجلب الأول لكل نطاق؛
-  // إعادة الجلب اللاحقة لنطاق واحد تحدث البيانات في مكانها بلا وميض.
-  const allFirstLoadDone = !pulseLoading && !usersLoading && !payoutsLoading;
 
   // ── قراءة دور الجلسة (البوابة) ──
   useEffect(() => {
@@ -399,361 +357,16 @@ function AdminSections({ refreshKey }: { refreshKey: number }) {
     };
   }, [refreshKey]);
 
-  // ── ترجمة البحث (تقليص الطلبات أثناء الكتابة) ──
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(queryInput), 400);
-    return () => clearTimeout(t);
-  }, [queryInput]);
-
-  // ── جلب بيانات الإدارة — آثار لكل نطاق بدل حزمة واحدة: تحديث مستخدم
-  // لا يعيد جلب المدفوعات/السجلات/الحجوزات العاطلة، والعكس. الحدود غير
-  // متزامنة أولاً (قاعدة set-state-in-effect) في كل أثر. ──
-  const pulseUrlDeps = [me, refreshKey] as const;
-  const usersUrlDeps = [me, refreshKey, usersVersion, debouncedQuery, roleFilter] as const;
-  const payoutsUrlDeps = [me, refreshKey, payoutsVersion] as const;
-
-  // (أ) نبض النظام المشترك: إحصائيات + سجلات + حجوزات (قراءة فقط)
-  useEffect(() => {
-    if (pulseUrlDeps[0] === undefined || pulseUrlDeps[0] === null) return;
-    if (!isStaff(pulseUrlDeps[0].role)) return;
-    let alive = true;
-    const run = async () => {
-      await Promise.resolve();
-      if (!alive) return;
-      setPulseLoading(true);
-      Promise.all([
-        apiGet<{ stats?: AdminBookingStats }>("/api/admin/bookings/stats"),
-        apiGet<{ logs?: AdminLogRow[] }>("/api/admin/activity-logs"),
-        apiGet<{ bookings?: AdminBookingRow[] }>("/api/admin/bookings"),
-      ])
-        .then(([s, l, b]) => {
-          if (!alive) return;
-          if (!s.ok || !l.ok || !b.ok) {
-            const worst = [s, l, b].find((r) => !r.ok)!;
-            throw new Error(worst.ok ? "تعذّر تحميل نبض النظام" : worst.error);
-          }
-          setStats(s.data?.stats ?? null);
-          setLogs(l.data?.logs ?? []);
-          setBookings(b.data?.bookings ?? []);
-        })
-        .catch((e) => {
-          if (alive)
-            setAdminError(
-              e instanceof Error && e.message ? e.message : "تعذّر تحميل بيانات الإدارة — حاول مجدداً"
-            );
-        })
-        .finally(() => {
-          if (alive) setPulseLoading(false);
-        });
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, pulseUrlDeps);
-
-  // (ب) المستخدمون — مفاتيحه: النسخة + البحث + المرشّح فقط
-  useEffect(() => {
-    if (usersUrlDeps[0] === undefined || usersUrlDeps[0] === null) return;
-    if (!isStaff(usersUrlDeps[0].role)) return;
-    let alive = true;
-    const run = async () => {
-      await Promise.resolve();
-      if (!alive) return;
-      setUsersLoading(true);
-      const q = debouncedQuery.trim();
-      const usersUrl = `/api/admin/users?q=${encodeURIComponent(q)}${
-        roleFilter !== "all" ? `&role=${roleFilter}` : ""
-      }`;
-      apiGet<{ users?: AdminUserRow[]; total?: number }>(usersUrl)
-        .then((u) => {
-          if (!alive) return;
-          if (!u.ok || !u.data) throw new Error(u.ok ? "لا بيانات" : u.error);
-          setUsers(u.data.users ?? []);
-          setUsersTotal(u.data.total ?? 0);
-        })
-        .catch((e) => {
-          if (alive)
-            setAdminError(
-              e instanceof Error && e.message ? e.message : "تعذّر تحميل المستخدمين — حاول مجدداً"
-            );
-        })
-        .finally(() => {
-          if (alive) setUsersLoading(false);
-        });
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, usersUrlDeps);
-
-  // (ج) طلبات السحب — مفتاحها نسخة المدفوعات فقط
-  useEffect(() => {
-    if (payoutsUrlDeps[0] === undefined || payoutsUrlDeps[0] === null) return;
-    if (!isStaff(payoutsUrlDeps[0].role)) return;
-    let alive = true;
-    const run = async () => {
-      await Promise.resolve();
-      if (!alive) return;
-      setPayoutsLoading(true);
-      apiGet<{
-        requests?: AdminPayoutRow[];
-        pendingCount?: number;
-        pendingAmount?: number;
-      }>("/api/admin/payout-requests")
-        .then((p) => {
-          if (!alive) return;
-          if (!p.ok || !p.data) throw new Error(p.ok ? "لا بيانات" : p.error);
-          setPayouts(p.data.requests ?? []);
-          setPayoutsPending({
-            count: p.data.pendingCount ?? 0,
-            amount: p.data.pendingAmount ?? 0,
-          });
-        })
-        .catch((e) => {
-          if (alive)
-            setAdminError(
-              e instanceof Error && e.message ? e.message : "تعذّر تحميل طلبات السحب — حاول مجدداً"
-            );
-        })
-        .finally(() => {
-          if (alive) setPayoutsLoading(false);
-        });
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, payoutsUrlDeps);
-
-  // ── تأكيدات عابرة تختفي بعد 4 ثوانٍ ──
-  useEffect(() => {
-    if (!notice) return;
-    const t = setTimeout(() => setNotice(null), 4000);
-    return () => clearTimeout(t);
-  }, [notice]);
-
-  // ── PATCH مستخدم (دور/تنشيط) + تحديث + تأكيد عربي ──
-  const patchUser = async (
-    u: AdminUserRow,
-    payload: Record<string, unknown>,
-    describe: string
-  ) => {
-    setBusyUserId(u.id);
-    setAdminError(null);
-    try {
-      const r = await apiSend<unknown>(`/api/admin/users/${u.id}`, "PATCH", payload);
-      if (!r.ok) {
-        setAdminError(r.error);
-        return;
-      }
-      setNotice(describe);
-      setUsersVersion((v) => v + 1);
-    } finally {
-      setBusyUserId(null);
-    }
-  };
-
-  // ── إجراء طلب سحب (موافقة/رفض) وفق آلة الحالات ──
-  const payoutAction = async (id: string, action: "approve" | "reject") => {
-    const note = (payoutNotes[id] ?? "").trim();
-    if (action === "reject" && note.length < 3) {
-      setAdminError("سبب الرفض مطلوب — اكتبه في خانة الملاحظة بجانب الطلب أولاً");
-      return;
-    }
-    setBusyPayoutId(id);
-    setAdminError(null);
-    try {
-      const r = await apiSend<unknown>(`/api/admin/payout-requests/${id}`, "PATCH", {
-        action,
-        note,
-      });
-      if (!r.ok) {
-        setAdminError(r.error);
-        return;
-      }
-      setNotice(
-        action === "approve"
-          ? "تمت الموافقة على طلب السحب — أُخطر صاحبه"
-          : "تم رفض طلب السحب — أُخطر صاحبه بالسبب"
-      );
-      setPayoutsVersion((v) => v + 1);
-    } finally {
-      setBusyPayoutId(null);
-    }
-  };
-
-  if (me === undefined || me === null || !allowed) return null;
-
-  const statTiles = stats
-    ? [
-        {
-          icon: ClipboardList,
-          label: "إجمالي الحجوزات",
-          value: String(stats.totalBookings),
-          hint: "كل الحالات",
-        },
-        {
-          icon: CalendarDays,
-          label: "قيد الانتظار",
-          value: String(stats.byStatus.pending ?? 0),
-          hint: "بانتظار التأكيد",
-        },
-        {
-          icon: CheckCircle2,
-          label: "مكتملة",
-          value: String(stats.byStatus.completed ?? 0),
-          hint: "مِيثاق مُنجَز",
-        },
-        {
-          icon: Activity,
-          label: "جارية الآن",
-          value: String(
-            (stats.byStatus.active ?? 0) + (stats.byStatus.confirmed ?? 0)
-          ),
-          hint: "مؤكّدة + نشطة",
-        },
-        {
-          icon: Banknote,
-          label: "إيراد المكتمل",
-          value: formatDZD(stats.completedRevenue),
-          hint: "مبالغ محصّلة",
-        },
-        {
-          icon: ShieldCheck,
-          label: "ضمان محتجز",
-          value: formatDZD(stats.escrowHeld),
-          hint: "أموال في الضمان",
-        },
-      ]
-    : [];
+  if (me === undefined || me === null || !isStaff(me.role)) return null;
 
   return (
     <>
-      {/* فاصل أقسام الإدارة */}
-      <header className="flex items-center justify-between gap-4 border-t border-white/5 pt-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-sovereign-gold/30 bg-sovereign-gold/10">
-            <ShieldCheck className="h-5 w-5 text-sovereign-gold" />
-          </div>
-          <div>
-            <h2 className="text-lg font-black tracking-tight text-white">أقسام الإدارة</h2>
-            <p className="text-[11px] font-bold text-white/40">
-              {isAdmin
-                ? "وصول كامل — الأدوار والحسابات وطلبات السحب"
-                : "وصول الطاقم — عرض دون تعديل"}
-            </p>
-          </div>
-        </div>
-        {stats && (
-          <span className="hidden items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-[10px] font-black text-white/50 sm:flex">
-            <TrendingUp className="h-3 w-3 text-sovereign-gold" />
-            هذا الشهر {stats.thisMonthBookings} · نمو {stats.growthPercent}%
-          </span>
-        )}
-      </header>
-
-      {adminError && (
-        <div className="flex items-center gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-4">
-          <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
-          <p className="text-xs font-bold text-red-300">{adminError}</p>
-        </div>
-      )}
-
-      {notice && (
-        <div className="flex items-center gap-3 rounded-2xl border border-green-500/30 bg-green-500/10 p-4">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-green-400" />
-          <p className="text-xs font-bold text-green-300">{notice}</p>
-        </div>
-      )}
-
-      {!allFirstLoadDone && (
-        <div className="space-y-5">
-          <Skeleton className="h-28 rounded-[28px] bg-white/5" />
-          <Skeleton className="h-64 rounded-[32px] bg-white/5" />
-        </div>
-      )}
-
-      {!allFirstLoadDone && stats && (
-        <>
-          {/* بطاقات إحصاء الحجوزات */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {statTiles.map((t) => (
-              <div
-                key={t.label}
-                className="flex flex-col items-center gap-1.5 rounded-[24px] border border-white/10 bg-white/[0.03] p-4 text-center"
-              >
-                <t.icon className="h-4 w-4 text-sovereign-gold" />
-                <span className="text-base font-black text-white">{t.value}</span>
-                <span className="text-[10px] font-black text-white/40">{t.label}</span>
-                <span className="text-[8px] font-bold text-white/25">{t.hint}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {(
-              [
-                ["بائعون نشطون", String(stats.activeVendors)],
-                ["إيراد معلّق", formatDZD(stats.pendingRevenue)],
-                ["إيراد جارٍ", formatDZD(stats.activeRevenue)],
-              ] as const
-            ).map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-2xl border border-white/10 bg-white/[0.03] p-3"
-              >
-                <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/35">
-                  {label}
-                </p>
-                <p className="text-xs font-black text-white/85">{value}</p>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* لوحات الإدارة — العرض في views/admin/، التنسيق هنا */}
-      {!allFirstLoadDone && (
-        <UsersPanel
-          users={users}
-          usersTotal={usersTotal}
-          queryInput={queryInput}
-          onQueryChange={setQueryInput}
-          roleFilter={roleFilter}
-          onRoleFilterChange={setRoleFilter}
-          isAdmin={isAdmin}
-          busyUserId={busyUserId}
-          currentUserId={me?.id ?? null}
-          onPatchUser={patchUser}
-        />
-      )}
-
-      {!allFirstLoadDone && (
-        <PayoutsPanel
-          payouts={payouts}
-          payoutsPending={payoutsPending}
-          payoutNotes={payoutNotes}
-          onNoteChange={(id, value) =>
-            setPayoutNotes((prev) => ({ ...prev, [id]: value }))
-          }
-          isAdmin={isAdmin}
-          busyPayoutId={busyPayoutId}
-          onAction={payoutAction}
-        />
-      )}
-
+      <AdminStatsSection me={me} refreshKey={refreshKey} />
+      <AdminUsersSection me={me} refreshKey={refreshKey} />
+      <AdminPayoutsSection me={me} refreshKey={refreshKey} />
       {/* طابور توثيق الكيانات التجارية (KYB) — المراجعة البشرية هي القرار النهائي */}
-      {!allFirstLoadDone && <KybAdminQueue refreshKey={refreshKey} />}
-
-      {!allFirstLoadDone && <LogsPanel logs={logs} />}
-
-      {!allFirstLoadDone && <BookingsPanel bookings={bookings} />}
-
+      <KybAdminQueue refreshKey={refreshKey} />
+      <AdminAuditSection me={me} refreshKey={refreshKey} />
       {/* التحليلات والإيرادات — جسر 7-c (مدير/طاقم فقط) */}
       <AnalyticsPanel refreshKey={refreshKey} />
     </>
