@@ -12,6 +12,7 @@ import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { createKeyedLock } from "@/lib/keyed-lock";
 import { Prisma, Contract } from "@prisma/client";
+import type { FeePayer } from "@/lib/payments/escrow";
 import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
@@ -169,7 +170,7 @@ export type ChargeOutcome =
       deposit: number;
       renterFeeShare: number;
       serviceFee: number;
-      feePayer: string;
+      feePayer: FeePayer;
       walletBalance: number;
       contractId: string | null;
     }

@@ -11,7 +11,7 @@ import { createKeyedLock } from "@/lib/keyed-lock";
 import { logger, errorMessage } from "@/lib/logger";
 import { formatDZD } from "@/lib/dzd";
 import { canManageVendorArea } from "@/lib/roles";
-import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf } from "@/lib/payments/escrow";
+import { computeDepositHeld, computeServiceFee, countDays, normalizeFeePayer, RECURRENCE_CYCLE_DAYS, MAX_CYCLES, renterFeeShareOf, type FeePayer, type RecurrenceMode } from "@/lib/payments/escrow";
 import { shiftDate } from "@/lib/date";
 import { ensureContract } from "@/lib/bookings/booking-core";
 import { isKycVerified, KYC_REQUIRED_CODE, KYC_REQUIRED_ERROR } from "@/lib/kyc/gate";
@@ -32,9 +32,9 @@ export interface CreateBookingInput {
   insurancePlanId?: string | null;
   extraServices?: string[];
   /** خيار «من يدفع رسوم الخدمة» (درس RentSpree) — vendor/renter/split */
-  feePayer?: "vendor" | "renter" | "split";
+  feePayer?: FeePayer;
   /** الكراء المتكرر (درس PayRent) — none/weekly/monthly */
-  recurrence?: "none" | "weekly" | "monthly";
+  recurrence?: RecurrenceMode;
   /** عدد الدورات المتعاقدة (1-12) — الدورة الأولى تسدد فوراً والبقية تجديدات */
   cycles?: number;
   /** تحصيل الدورات التالية تلقائياً من المحفظة عند نهاية الدورة */
@@ -61,10 +61,10 @@ export type CreateBookingResult =
         charge: number;
         /** عمولة خدمة المنصة (10% افتراضياً) ومَن يتحمّلها — شفافية كاملة */
         serviceFee: number;
-        feePayer: "vendor" | "renter" | "split";
+        feePayer: FeePayer;
         renterFeeShare: number;
         /** الكراء المتكرر (درس PayRent) */
-        recurrence: "none" | "weekly" | "monthly";
+        recurrence: RecurrenceMode;
         cycles: number;
         cyclePrice: number;
         projectedRental: number;
@@ -154,7 +154,7 @@ async function createBookingCoreInner(
   // في الوضع المتكرر الخادم هو مصدر الحقيقة: تاريخ النهاية يُشتق إلزامياً
   // من طول الدورة (7 أو 30 يوماً) ولا يقبل قيمة العميل — منع التلاعب
   // بالسعر عبر تواريخ مخصصة في العقد المتكرر.
-  const recurrence: "none" | "weekly" | "monthly" =
+  const recurrence: RecurrenceMode =
     input.recurrence === "weekly" || input.recurrence === "monthly"
       ? input.recurrence
       : "none";

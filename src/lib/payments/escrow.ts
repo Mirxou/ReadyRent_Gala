@@ -105,6 +105,9 @@ export function computeRefundPolicy(
 /** من يتحمّل رسوم الخدمة. */
 export type FeePayer = "vendor" | "renter" | "split";
 
+/** نمط الكراء المتكرر (درس PayRent) — كان يُتهجّأ inline في 13 موقعاً. */
+export type RecurrenceMode = "none" | "weekly" | "monthly";
+
 /** توحيد قيمة feePayer القادمة من العميل — الافتراضي التاريخي: المؤجر. */
 export function normalizeFeePayer(value: unknown): FeePayer {
   return value === "renter" || value === "split" ? value : "vendor";

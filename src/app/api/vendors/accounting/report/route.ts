@@ -1,4 +1,5 @@
 import { requireVendor } from "@/lib/vendor-gate";
+import { vendorCommissionDue, normalizeFeePayer } from "@/lib/payments/escrow";
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
@@ -54,8 +55,8 @@ export async function GET(req: NextRequest) {
 
     const booked = (b: (typeof bookings)[number]) => {
       const full = Math.round((b.totalPrice * rate) / 100);
-      const vendorSide =
-        b.feePayer === "renter" ? 0 : b.feePayer === "split" ? full - Math.round(full / 2) : full;
+      // حصة المؤجر من المصدر الوحيد (vendorCommissionDue) — كانت صيغة منسوخة
+      const vendorSide = vendorCommissionDue(normalizeFeePayer(b.feePayer), full);
       return {
         gross: b.totalPrice,
         commission: full, // عمولة المنصة الكلية (طرفا المستأجر والمؤجر معاً)

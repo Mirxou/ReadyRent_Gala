@@ -8,6 +8,7 @@ import { PaidConfirmation, PayScreen } from "./product-dialog/booking-screens";
 import { BookingFormScreen } from "./product-dialog/booking-form-screen";
 import type { RecommendationItem } from "./product-dialog/recommendations-grid";
 import type { CatalogProduct, ReviewItem, SessionUser } from "./types";
+import type { FeePayer, RecurrenceMode } from "@/lib/payments/escrow";
 
 interface ProductDialogProps {
   product: CatalogProduct | null;
@@ -35,7 +36,7 @@ interface CreatedBooking {
     deposit: number;
     charge: number;
     serviceFee?: number;
-    feePayer?: "vendor" | "renter" | "split";
+    feePayer?: FeePayer;
     renterFeeShare?: number;
     /* ── الكراء المتكرر — تُعاد من الخادم عند recurrence ≠ none ── */
     recurrence?: string;
@@ -90,9 +91,9 @@ function ProductDialogBody({
   const [color, setColor] = useState("");
   const [notes, setNotes] = useState("");
   // خيار «من يدفع رسوم الخدمة» (درس RentSpree) — الافتراضي التاريخي: المؤجر
-  const [feePayer, setFeePayer] = useState<"vendor" | "renter" | "split">("vendor");
+  const [feePayer, setFeePayer] = useState<FeePayer>("vendor");
   // ── الكراء المتكرر (درس PayRent) — none/weekly/monthly ──
-  const [recurrence, setRecurrence] = useState<"none" | "weekly" | "monthly">("none");
+  const [recurrence, setRecurrence] = useState<RecurrenceMode>("none");
   const [cycles, setCycles] = useState(3);
   const [autoRenew, setAutoRenew] = useState(true);
   const [submitting, setSubmitting] = useState(false);
