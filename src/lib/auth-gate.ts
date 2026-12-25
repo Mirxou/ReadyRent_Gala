@@ -10,7 +10,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser, SessionLookupError } from "@/lib/session";
 import { logger, errorMessage } from "@/lib/logger";
 
-type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
+export type SessionUser = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
 
 export type GateResult =
   | { ok: true; user: SessionUser }

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
-import { requireRole } from "@/lib/auth-gate";
-import { VENDOR_AREA_ROLES } from "@/lib/roles";
+import { requireVendor } from "@/lib/vendor-gate";
 
 /**
  * PATCH /api/products/[id]/availability — إتاحة/تعطيل منتج البائع (مسار
@@ -15,20 +14,17 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
-    if (!gate.ok) return gate.response;
-    const user = gate.user;
-    const { id } = await params;
-
     const body = (await req.json().catch(() => null)) as { isAvailable?: boolean } | null;
     if (typeof body?.isAvailable !== "boolean") {
       return NextResponse.json({ error: "بيانات الطلب غير صالحة" }, { status: 400 });
     }
 
-    const vendor = await db.vendor.findFirst({ where: { userId: user.id } });
-    if (!vendor) {
-      return NextResponse.json({ error: "لا يملك هذا الحساب متجراً مرتبطاً" }, { status: 404 });
-    }
+    // بوابة المتجر المشتركة — جلسة+دور+ربط في استدعاء واحد
+    // بلا إشراف: تحديث التوافر مرفوض لمدير بلا متجر
+    const gate = await requireVendor(req);
+    if (!gate.ok) return gate.response;
+    const vendor = gate.vendor;
+    const { id } = await params;
 
     const product = await db.product.findFirst({
       where: { id, vendorId: vendor.id },

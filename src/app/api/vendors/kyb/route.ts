@@ -1,9 +1,6 @@
-import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/session";
-import { requireRole } from "@/lib/auth-gate";
-import { VENDOR_AREA_ROLES } from "@/lib/roles";
+import { requireVendor } from "@/lib/vendor-gate";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
 import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc/kyc-vlm";
 import {
@@ -47,36 +44,6 @@ function parseDocKind(v: unknown): DocKind | null {
   return typeof v === "string" && (DOC_KINDS as readonly string[]).includes(v)
     ? (v as DocKind)
     : null;
-}
-
-/** بوابة موحدة (بقايا kyb_post_monster): جلسة + منطقة بائع + متجر مرتبط — رفض مبكر واحد.
- *  الناتج اتحاد مفصول: { ok: true, user, vendor } أو { ok: false, response }. */
-async function requireVendor<T extends Prisma.VendorSelect>(
-  req: NextRequest,
-  vendorSelect: T
-): Promise<
-  | {
-      ok: true;
-      user: NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
-      vendor: Prisma.VendorGetPayload<{ select: T }>;
-    }
-  | { ok: false; response: NextResponse }
-> {
-  // W27: الجلسة والدور عبر البوابة الموحدة — الغلاف يضيف طبقة المتجر (404)
-  const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
-  if (!gate.ok) return gate;
-  const user = gate.user;
-  const vendor = await db.vendor.findFirst({ where: { userId: user.id }, select: vendorSelect });
-  if (!vendor) {
-    return {
-      ok: false,
-      response: NextResponse.json(
-        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
-        { status: 404 }
-      ),
-    };
-  }
-  return { ok: true, user, vendor };
 }
 
 /** GET — حالة KYB لمتجر البائع الحالي. */

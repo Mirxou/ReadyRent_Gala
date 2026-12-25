@@ -1,5 +1,4 @@
-import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
-import { requireRole } from "@/lib/auth-gate";
+import { requireVendor } from "@/lib/vendor-gate";
 import { formatDZD } from "@/lib/payments/dzd";
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
@@ -64,27 +63,11 @@ function validateAccountNumber(method: PayoutMethod, raw: string): string | null
 /** GET /api/vendors/payout-requests — رصيد السحب + طلباتي. */
 export async function GET(req: NextRequest) {
   try {
-    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    // بوابة المتجر المشتركة — الإشراف مطلوب صراحة (قراءة للمدير بلا متجر)
+    const gate = await requireVendor(req, { id: true, nameAr: true }, { supervision: "read" });
     if (!gate.ok) return gate.response;
     const user = gate.user;
-
-    // البائع الحقيقي يُربط عبر userId؛ المدير يرى أول متجر (وضع إشراف)
-    let vendor = await db.vendor.findFirst({
-      where: { userId: user.id },
-      select: { id: true, nameAr: true },
-    });
-    if (!vendor && isAdmin(user.role)) {
-      vendor = await db.vendor.findFirst({
-        orderBy: { trustScore: "desc" },
-        select: { id: true, nameAr: true },
-      });
-    }
-    if (!vendor) {
-      return NextResponse.json(
-        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
-        { status: 404 }
-      );
-    }
+    const vendor = gate.vendor;
 
     const [earnedAgg, committedAgg, paidAgg, pendingCount, requests, freshUser] =
       await Promise.all([
@@ -161,9 +144,10 @@ export async function GET(req: NextRequest) {
 /** POST /api/vendors/payout-requests — إنشاء طلب سحب جديد. */
 export async function POST(req: NextRequest) {
   try {
-    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    const gate = await requireVendor(req, { id: true, nameAr: true, kybStatus: true });
     if (!gate.ok) return gate.response;
     const user = gate.user;
+    const vendor = gate.vendor;
 
     // 10 طلبات/دقيقة — بديل طبقة الختم الثنائي (idempotency) الغائبة هنا
     const rateCheck = await checkPaymentRateLimit(user.id);
@@ -215,17 +199,6 @@ export async function POST(req: NextRequest) {
     const accountError = validateAccountNumber(method, rawDestination);
     if (accountError) {
       return NextResponse.json({ error: accountError }, { status: 400 });
-    }
-
-    const vendor = await db.vendor.findFirst({
-      where: { userId: user.id },
-      select: { id: true, nameAr: true, kybStatus: true },
-    });
-    if (!vendor) {
-      return NextResponse.json(
-        { error: "لم يتم ربط حسابك بمتجر — تواصل مع الإدارة" },
-        { status: 404 }
-      );
     }
 
     // ── بوابة KYC + KYB المزدوجة (15-KYC-KYB-ACTIVATION) ──

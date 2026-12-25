@@ -1,5 +1,4 @@
-import { isAdmin, VENDOR_AREA_ROLES } from "@/lib/roles";
-import { requireRole } from "@/lib/auth-gate";
+import { requireVendor } from "@/lib/vendor-gate";
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
@@ -23,20 +22,10 @@ import { db } from "@/lib/db";
 
 export async function GET(req: NextRequest) {
   try {
-    const gate = await requireRole(req, ...VENDOR_AREA_ROLES);
+    // بوابة المتجر المشتركة — الإشراف مطلوب صراحة (قراءة للمدير بلا متجر)
+    const gate = await requireVendor(req, undefined, { supervision: "read" });
     if (!gate.ok) return gate.response;
-    const user = gate.user;
-
-    let vendor = await db.vendor.findFirst({ where: { userId: user.id } });
-    if (!vendor && isAdmin(user.role)) {
-      vendor = await db.vendor.findFirst({ orderBy: { trustScore: "desc" } });
-    }
-    if (!vendor) {
-      return NextResponse.json(
-        { error: "لا يملك هذا الحساب متجراً مرتبطاً" },
-        { status: 404 }
-      );
-    }
+    const vendor = gate.vendor;
 
     const rate = vendor.commissionRate ?? 10;
 
