@@ -242,20 +242,23 @@ describe("SEC-RACE P0-2: سباق التزامن على مسارات الضما�
     expect([400, 409]).toContain(cancel.status);
 
     // والاسترداد الإداري أيضاً مرفوض — الضمان لم يعد held
+    // (تسجيل دخول الأدمن مؤكَّد صراحة — لا تخطٍّ صامت عند غياب البذر:
+    // test-e2e يضمن البذر، فغياب الأدمن = فشل حقيقي لا صمت)
     const adminLogin = await api<{ user?: { role: string } }>(
       "POST",
       "/api/auth/login",
       { body: { email: "admin@standard.dz", password: "admin123" } }
     );
+    expect(adminLogin.status).toBe(200);
+    expect(adminLogin.data?.user?.role).toBe("admin");
     const adminToken = adminLogin.sessionToken;
-    if (adminToken) {
-      const refund = await api(
-        "POST",
-        `/api/bookings/${bookingId}/refund-escrow`,
-        { cookie: adminToken, body: { reason: "test" } }
-      );
-      expect([400, 409]).toContain(refund.status);
-    }
+    expect(adminToken).toBeTruthy();
+    const refund = await api(
+      "POST",
+      `/api/bookings/${bookingId}/refund-escrow`,
+      { cookie: adminToken, body: { reason: "test" } }
+    );
+    expect([400, 409]).toContain(refund.status);
   }, 30_000);
 
   test("SEC-FLOW P0-5: حجز غير مسدَّد → لا تأكيد يدوي ولا إتمام يدوي (دفع مستحيل للتخطي)", async () => {
