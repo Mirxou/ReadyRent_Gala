@@ -4,7 +4,7 @@
   "private": true,
   "description": "STANDARD — هنا الأصول بضمان رقمي (كراء + بيع)",
   "scripts": {
-    "dev": "bash scripts/pg-up.sh && next dev -p 3000 --turbopack",
+    "dev": "bash scripts/self-heal.sh && next dev -p 3000 --turbopack",
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "eslint .",
