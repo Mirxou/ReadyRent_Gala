@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
+import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
+import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
 const MAX_TRANSFER = 10_000; // سقف التحويل — حرفي من القديم
 
@@ -17,6 +19,21 @@ export async function POST(req: NextRequest) {
     const gate = await requireSession(req);
     if (!gate.ok) return gate.response;
     const user = gate.user;
+
+    // حماية من استنزاف المحفظة — 20 عملية/دقيقة (نمط مشتريات المحفظة الموحد)
+    const rateCheck = await checkWalletRateLimit(user.id);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: "طلبات كثيرة جداً — انتظر قليلاً ثم أعد المحاولة" },
+        { status: 429 }
+      );
+    }
+
+    // ── بوابة KYC (15-KYC-KYB): التحويل حركة مالية — الترويسة الموحدة
+    // تلزم التوثيق لكل مسار مالي، والسحب من المستقبِل يحمل بوابته الخاصة.
+    if (!(await isKycVerified(user.id))) {
+      return kycRequiredResponse();
+    }
 
     const body = await req.json().catch(() => null);
     const recipientIdRaw =

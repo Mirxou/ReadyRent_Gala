@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { isChargilyConfigured, createChargilyCheckout } from "@/lib/payments/chargily";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
+import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
 const MIN_TOPUP = 500;
 const MAX_TOPUP = 100_000; // سقف الدفعة الواحدة
@@ -30,6 +31,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: `المبلغ يجب أن يكون بين ${formatDZD(MIN_TOPUP)} و ${formatDZD(MAX_TOPUP)}` },
         { status: 400 }
+      );
+    }
+
+    // حماية من استنزاف المحفظة — 20 عملية/دقيقة (نمط مشتريات المحفظة الموحد)
+    const rateCheck = await checkWalletRateLimit(user.id);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: "طلبات كثيرة جداً — انتظر قليلاً ثم أعد المحاولة" },
+        { status: 429 }
       );
     }
 

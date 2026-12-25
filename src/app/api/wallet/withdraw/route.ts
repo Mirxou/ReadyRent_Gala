@@ -5,6 +5,7 @@ import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/kyc-gate";
+import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
 const MAX_WITHDRAW = 50_000; // سقف السحب الواحد — حرفي من القديم
 const METHODS = ["baridimob", "ccp", "bank_card"];
@@ -32,6 +33,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "وسيلة السحب غير صالحة (baridimob / ccp / bank_card)" },
         { status: 400 }
+      );
+    }
+
+    // حماية من استنزاف المحفظة — 20 عملية/دقيقة (نمط مشتريات المحفظة الموحد)
+    const rateCheck = await checkWalletRateLimit(user.id);
+    if (!rateCheck.allowed) {
+      return NextResponse.json(
+        { error: "طلبات كثيرة جداً — انتظر قليلاً ثم أعد المحاولة" },
+        { status: 429 }
       );
     }
 
