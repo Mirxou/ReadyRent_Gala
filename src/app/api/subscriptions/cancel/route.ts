@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger, errorMessage } from "@/lib/logger";
+import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 
@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
           message: `تم إلغاء اشتراكك في خطة "${subscription.plan.nameAr || subscription.plan.planId}" بنجاح. يمكنك الاشتراك مجدداً في أي وقت.`,
         },
       })
-      .catch(() => null);
+      .catch(bestEffort("api/subscriptions", "best-effort cancellation notification failed"));
 
     return NextResponse.json({
       subscription: {

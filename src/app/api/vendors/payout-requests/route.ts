@@ -1,7 +1,7 @@
 import { requireVendor } from "@/lib/vendor-gate";
 import { formatDZD } from "@/lib/payments/dzd";
 import { NextRequest, NextResponse } from "next/server";
-import { logger, errorMessage } from "@/lib/logger";
+import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { checkPaymentRateLimit } from "@/lib/rate-limiter";
@@ -267,7 +267,7 @@ export async function POST(req: NextRequest) {
           message: `تم استلام طلب سحب بقيمة ${formatDZD(amount)} إلى ${PAYOUT_METHOD_LABELS[method]} (الحساب: ${accountNumber}). ستتم مراجعته وتحويله من قبل الإدارة في أقرب وقت.`,
         },
       })
-      .catch(() => null);
+      .catch(bestEffort("api/vendors/payout-requests", "best-effort payout notification failed"));
 
     return NextResponse.json(
       {

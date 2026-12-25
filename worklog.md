@@ -5451,3 +5451,10 @@ tsc --noEmit **0 errors** · lint **0 errors** (18 baseline warnings) · `bun te
 - X16 (convention): أسماء عارية في lib/kyc — gate/upload-guard/vlm بgit mv الثلاثي + 12 مستورداً + تنظيف بقايا نصية؛ حي: identity 200
 - X17 (convention): PhoneAuthForm → AuthPhoneForm (ترتيب كلمات مطابق للأخت)
 - Commits: W24..W29. الطابور المتبقي: **47 بنداً**
+
+### الموجة X تابع (X18–X21): — كلها tsc 0 + lint 0 + 39/39:
+- X18 (convention×2 + arch): تكرارا page.tsx raw-fetch (W18 أصلها) — حسم بدليل grep=0
+- X19 (design): **رحلة الحجز اتحاداً مميّزاً** — FlowPhase (idle/created/paying/paid/waitlisted) في product-dialog: التوليفات المستحيلة غير ممثلة، payNow يحرس الطور ويرجع created عند الفشل؛ حي بالمتصفح: نموذج→created بحارس رصيد حقيقي (41,000>22,250→زر معطّل)→resetFlow→نموذج نظيف
+- X20 (design): **تفكيك منسّق الإدارة** — 4 أقسام نطاقية مملوكة views/admin/*-section (stats/users/payouts/audit) والقشرة الرقيقة تُركّب؛ مونوليث 1157→769؛ حي بالمدير: الترويسة+البلاطات+طابور السحب+سجل النشاط جميعها تصير
+- X21 (error): تعليق settle متزامن (الإشعار خارج المعاملة) + قوقعة صادقة (إشعار عابر لفشل الإقلاع/المفضلة بدل الصمت)
+- Commits: W30..W33. الطابور المتبقي: **43 بنداً**

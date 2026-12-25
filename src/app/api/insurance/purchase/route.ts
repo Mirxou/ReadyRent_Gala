@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
-import { logger, errorMessage } from "@/lib/logger";
+import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
           note: `تأمين ${planName}${bookingId ? ` — حجز ${bookingId.slice(-6)}` : " — بوليصة مستقلة"}`,
         },
       })
-      .catch(() => null);
+      .catch(bestEffort("api/insurance", "best-effort insurance notification failed"));
 
     return NextResponse.json(
       {

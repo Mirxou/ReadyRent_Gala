@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger, errorMessage } from "@/lib/logger";
+import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { formatDZD } from "@/lib/payments/dzd";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
@@ -286,7 +286,7 @@ export async function PATCH(
         title: "تم تعديل حجزك",
         message: `عُدّل حجز «${updated.productName}» — السعر الآن ${formatDZD(totalPrice)}`,
       },
-    }).catch(() => null);
+    }).catch(bestEffort("api/bookings/[id]", "best-effort booking update notification failed"));
 
     return NextResponse.json({
       booking: {

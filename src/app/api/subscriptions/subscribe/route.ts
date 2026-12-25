@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger, errorMessage } from "@/lib/logger";
+import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
           note: `اشتراك ${planName} — مستخدم ${user.id.slice(-6)}`,
         },
       })
-      .catch(() => null);
+      .catch(bestEffort("api/subscriptions", "best-effort revenue ledger failed"));
 
     await db.notification
       .create({
@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
           message: `تم الاشتراك في خطة "${planName}" بنجاح. اشتراكك صالح لمدة 30 يوماً.`,
         },
       })
-      .catch(() => null);
+      .catch(bestEffort("api/subscriptions", "best-effort revenue ledger failed"));
 
     return NextResponse.json(
       {

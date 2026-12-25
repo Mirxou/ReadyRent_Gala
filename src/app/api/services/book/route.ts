@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { logger, errorMessage } from "@/lib/logger";
+import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { checkCreateRateLimit, getClientIp } from "@/lib/rate-limiter";
@@ -129,7 +129,7 @@ export async function POST(req: NextRequest) {
           }. سنتواصل معك قريباً.`,
         },
       })
-      .catch(() => null);
+      .catch(bestEffort("api/services", "best-effort service booking notification failed"));
 
     return NextResponse.json(
       {
