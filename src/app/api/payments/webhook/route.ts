@@ -37,14 +37,30 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "INVALID_JSON" }, { status: 400 });
     }
 
-    const eventType = (event.type as string) || "unknown";
-    const eventData = event.data as Record<string, unknown> | undefined;
-    const checkoutId = (eventData?.id as string) || "";
-    const checkoutStatus = (eventData?.status as string) || "";
-    const metadata = eventData?.metadata as Record<string, string> | undefined;
-    const paymentId = metadata?.payment_id || "";
-    const _bookingId = metadata?.booking_id || ""; // للمعلومات فقط — التوجيه بغرض الدفعة
-    const purpose = metadata?.purpose || "";
+    // استخلاص متحقَّق — بلا قصّ على مسار المال: typeof لكل حقل،
+    // والشاذ يؤول إلى قيمه الآمنة («unknown»/السلسلة الفارغة) حرفياً
+    const eventType =
+      typeof event.type === "string" ? event.type : "unknown";
+    const eventData =
+      event.data && typeof event.data === "object" && !Array.isArray(event.data)
+        ? (event.data as Record<string, unknown>)
+        : undefined;
+    const checkoutId =
+      typeof eventData?.id === "string" ? eventData.id : "";
+    const checkoutStatus =
+      typeof eventData?.status === "string" ? eventData.status : "";
+    const metadata =
+      eventData?.metadata &&
+      typeof eventData.metadata === "object" &&
+      !Array.isArray(eventData.metadata)
+        ? (eventData.metadata as Record<string, string>)
+        : undefined;
+    const paymentId =
+      typeof metadata?.payment_id === "string" ? metadata.payment_id : "";
+    const _bookingId =
+      typeof metadata?.booking_id === "string" ? metadata.booking_id : ""; // للمعلومات فقط — التوجيه بغرض الدفعة
+    const purpose =
+      typeof metadata?.purpose === "string" ? metadata.purpose : "";
 
     // 4) معالجة أحداث الدفع فقط
     if (!eventType.startsWith("checkout")) {
@@ -72,7 +88,7 @@ export async function POST(request: Request) {
       payment.status !== "completed"
     ) {
       const eventAmount =
-        (eventData?.amount as number | undefined) ?? undefined;
+        typeof eventData?.amount === "number" ? eventData.amount : undefined;
       if (eventAmount !== undefined && eventAmount !== payment.amount) {
         logger.error(
           "api/payments/webhook",
