@@ -616,7 +616,12 @@ export default function Page() {
         )}
         {renderableTab === "guides" && <GuidesView />}
         {renderableTab === "artisans" && <ArtisansView />}
-        {renderableTab === "services" && <ServicesView />}
+        {renderableTab === "services" && (
+          <ServicesView
+            session={session}
+            onRequireAuth={() => setDialogOpen(true)}
+          />
+        )}
         {renderableTab === "social" && <SocialView />}
         {renderableTab === "cms" && <CmsPageView key={cmsSlug} slug={cmsSlug} />}
         {renderableTab === "justice" && (

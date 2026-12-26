@@ -73,5 +73,16 @@
 - Quality gates: `tsc --noEmit` 0 errors; ESLint 0 errors (18 pre-existing warnings).
 
 ### 6. Follow-ups (غير عاجل)
-- Localize catalog images (picsum.photos external) for offline/prod.
-- Consider front-end login gate on services booking dialog (backend already guards).
+- ~~Localize catalog images (picsum.photos external) for offline/prod.~~
+  ✅ **منجز 2026-12-25 (F4)**: 36 صورة مولّدة بالذكاء الاصطناعي في
+  `public/images/seed/{categories,vendors,products,artisans}/` (4.7MB)؛
+  `prisma/seed.ts` صفر إشارة picsum (82 استبدالاً: 6 فئات، 12 بائعاً،
+  40 أساسياً + 11 ثانوياً للمنتجات، 8 حرفيين، 5 باقات)؛ إعادة بذر
+  بكامل الجداول الهرمية (scripts/seed-wipe.ts بثلاث مراحل)؛ تحقق حي
+  بالمتصفح: كتالوج 20/20، بائعون 6/6، حرفيون 8/8، باقات 5/5 — صفر صورة
+  مكسورة، صفر خطأ كونسول.
+- ~~Consider front-end login gate on services booking dialog (backend already guards).~~
+  ✅ **منجز 2026-12-25**: بوابة أمامية في ServicesView (`session` +
+  `onRequireAuth` من page.tsx) — الضيف يحصل على حوار المصادقة الموحد
+  بدل حوار الحجز؛ المصادَق يحصل على حوار الحجز. الحارس الخلفي 401 يبقى
+  خط الدفاع. تحقق حي بالاتجاهين.

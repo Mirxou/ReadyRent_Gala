@@ -339,7 +339,13 @@ function ServiceBookingDialog({
 /* ═══════════════════════════════════════════════════════════════
    خدمات المناسبات — العرض الرئيسي
    ═══════════════════════════════════════════════════════════════ */
-export function ServicesView() {
+export function ServicesView({
+  session,
+  onRequireAuth,
+}: {
+  session: { id: string } | null;
+  onRequireAuth: () => void;
+}) {
   const [data, setData] = useState<ServicesData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -385,10 +391,19 @@ export function ServicesView() {
     load();
   }, [load]);
 
-  const openBooking = useCallback((service: GuideService) => {
-    setBookingService(service);
-    setBookingOpen(true);
-  }, []);
+  /* بوابة الدخول الأمامية: الضيف لا يفتح حوار الحجز أصلاً —
+     الحوار يفتح حوار المصادقة الموحد بدلاً منه (الحارس الخلفي 401 يبقى خط الدفاع) */
+  const openBooking = useCallback(
+    (service: GuideService) => {
+      if (!session) {
+        onRequireAuth();
+        return;
+      }
+      setBookingService(service);
+      setBookingOpen(true);
+    },
+    [session, onRequireAuth]
+  );
 
   const handleBookingOpenChange = useCallback((open: boolean) => {
     setBookingOpen(open);

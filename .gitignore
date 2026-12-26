@@ -91,3 +91,4 @@ db/custom.db-wal.bak
 .desloppify/*
 !.desloppify/config.json
 scorecard.png
+public/images/seed/_state.json
