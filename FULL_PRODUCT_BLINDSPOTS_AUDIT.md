@@ -1,7 +1,7 @@
 # FULL_PRODUCT_BLINDSPOTS_AUDIT.md — ROUND 3: The 5 Remaining Blind Spots
 
-**Repo:** Mirxou/ReadyRent_Gala (STANDARD) — local `main @ a81ddd4`.
-**Baseline note:** `a81ddd4` = `b1e58ca` + 1 commit whose only change is adding `DEEP_INTERNALS_AUDIT.md` (Round 2 report). **Zero source-code drift** between the audited baseline and this tree.
+**Repo:** Mirxou/ReadyRent_Gala (STANDARD) — local `main @ 7ed2e33`.
+**Baseline note:** `a81ddd4` = `b1e58ca` + 1 commit adding only `DEEP_INTERNALS_AUDIT.md` (Round 2 report); `7ed2e33` = `a81ddd4` + 1 commit adding only this Round 3 report. `git diff --stat b1e58ca..HEAD -- ':!*.md'` is **empty — zero source-code drift** across all three heads; every `file:line` below is valid for the current tree (re-verified 2026-12-26).
 **Method:** strict read-only; every finding cites `file:line` with ≤6-line quotes; severity CRITICAL/HIGH/MEDIUM/LOW; unprovable items `UNVERIFIED`; no secrets or real user data. Nothing from Round 1 (`PROJECT_AUDIT_SNAPSHOT.md`) or Round 2 (`DEEP_INTERNALS_AUDIT.md`) is repeated.
 
 ---
@@ -70,7 +70,7 @@ and `:149-152` stamps `BadgeCheck … aria-label="عميل موثّق"` on every
 
 **F-P4 — MEDIUM · hardcoded platform stats animated as if measured.** `src/views/sections/catalog-hero.tsx:32-38` (comment admits: «قيم عرض ثابتة»): 1250+ products / 86+ artisans / 48 wilayas / 98% satisfaction vs seed truth of 20 products / 6 vendors (`prisma/seed.ts:163-182`). Counted up via `statistics-bar.tsx:57` → `AnimatedCounter`.
 
-**F-P5 — LOW · static fee table + "الأكثر اختياراً" hardcoded to index `i === 2`.** `src/views/plans-view.tsx:409-439` duplicates server constants (currently matching: `escrow.ts:11,26`, `booking-create.ts:62`) with nothing syncing them; `:283-287` badges by array position, not a DB flag.
+**F-P5 — LOW · static fee table + "الأكثر اختياراً" hardcoded to index `i === 2`.** `src/views/plans-view.tsx:409-439` duplicates server constants (currently matching: `payments/escrow.ts:11,26`, `booking-create.ts:62`) with nothing syncing them; `:283-287` badges by array position, not a DB flag.
 
 **F-P6 — LOW · "كل الفئات (N)" chip shows the currently filtered count** while a category filter is active — `src/views/catalog-view.tsx:144-146`.
 
@@ -266,7 +266,7 @@ Full read of `src/lib/bookings/contract-terms.ts` (95 lines, clauses 1-9 + hash 
 
 | # | Promise (source) | Code reality | Verdict |
 |---|---|---|---|
-| 1 | Late fee 30%/day of daily rent, capped at deposit, deducted from it — بند 6 (`contract-terms.ts:67`) | `LATE_FEE_DAILY_RATE = 0.3` (escrow.ts:11); `computeAccruedLateFee` capped (escrow.ts:62-70); deducted at release (booking-core.ts:961-964,1019-1058) | **FULFILLED** |
+| 1 | Late fee 30%/day of daily rent, capped at deposit, deducted from it — بند 6 (`contract-terms.ts:67`) | `LATE_FEE_DAILY_RATE = 0.3` (payments/escrow.ts:11); `computeAccruedLateFee` capped (payments/escrow.ts:62-70); deducted at release (booking-core.ts:961-964,1019-1058) | **FULFILLED** |
 | 2 | Funds released after renter confirms receipt — بند 7 (`contract-terms.ts:71`) | renter-keyed `releaseEscrowCore` via `resolveBookingAccess` (booking-core.ts:905-907,976-1097) | **FULFILLED** |
 | 3 | «في حالة نزاع، يُحتجز المبلغ حتى يتم الفصل في النزاع» — بند 7 (`contract-terms.ts:72`) | **CONFIRMED BY DIRECT READ: `releaseEscrowCore` checks only `escrowStatus==="held"` + confirmed/active (booking-core.ts:909-925); grep `dispute` in booking-core.ts → zero hits; resolve touches no money** — a renter can open a dispute and self-release escrow the same minute | **BROKEN — CRITICAL** |
 | 4 | Parties exchange evidence within 48h — بند 8 (`contract-terms.ts:76`) | no SLA field on `Dispute` (schema:366-388), no timer in scheduler | **UNENFORCEABLE** |
@@ -275,7 +275,7 @@ Full read of `src/lib/bookings/contract-terms.ts` (95 lines, clauses 1-9 + hash 
 | 7 | Care deposit returned «كاملة … مباشرة» to wallet (seed FAQ, seed.ts:366) | credited in-tx **minus late fee** when late (booking-core.ts:964,1032) — «كاملة» false when late | **PARTIAL** |
 | 8 | Vendor receives rent «بعد عمولة المنصة» (seed.ts:366) | ledger-only: `PayoutRecord(pending_payout)`; no route ever transitions it (Round 2 §1.3) | **PARTIAL** |
 | 9 | 7-day return right (implied consumer right) | **no 7-day window anywhere** — returns POST accepts any confirmed/active/completed booking with no date logic (returns/route.ts:71-76); no refund linkage; `returnRequest.update` → 0 call sites | **BROKEN / ABSENT — HIGH** |
-| 10 | Cancel ladder 100% ≥48h / 50% 24-48h / 0% <24h, deposit always back (bookings-view.tsx:637-638) | `computeRefundPolicy` (escrow.ts:80-99) + cancel core (booking-core.ts:761-845) | **FULFILLED** |
+| 10 | Cancel ladder 100% ≥48h / 50% 24-48h / 0% <24h, deposit always back (bookings-view.tsx:637-638) | `computeRefundPolicy` (payments/escrow.ts:80-99) + cancel core (booking-core.ts:761-845) | **FULFILLED** |
 | 11 | Wallet withdrawal «التحويل خلال 48 ساعة» (withdraw/route.ts:71,85; wallet-view.tsx:198,713) | money debited instantly; only a `WITHDRAWAL` transaction note; **no fulfillment pipeline, no admin queue references WITHDRAWAL** | **BROKEN — HIGH** |
 | 12 | Paid plan perks: «خصم 10%», «تأمين مجاني», «توصيل مجاني» (seed.ts:301-303) | only `bookingsLimit` enforced (§3.1) | **BROKEN — HIGH** |
 | 13 | Insurance «تغطية كاملة مع استبدال فوري» (seed.ts:312-314) | charged wallet + `hasInsurance` flag; **no claim mechanism** (§3.2) | **BROKEN — HIGH** |
@@ -302,7 +302,7 @@ Full read of `src/lib/bookings/contract-terms.ts` (95 lines, clauses 1-9 + hash 
 **The range contains exactly ONE commit, not six** — verified by `git rev-list --count f342201..b1e58ca` = **1**, and `git rev-parse b1e58ca^` = `f342201…` (direct parent):
 
 - **`b1e58ca`** (2026-12-26 21:52) — message is an opaque UUID `795b46b6-0769-40fa-82f3-f304ed2bf9a9`. Content: adds `PROJECT_AUDIT_SNAPSHOT.md` (Round 1, +240 lines) + 28 seed PNG binaries + **23 permission-mode-only flips** (`| 0` stat entries: `.zscripts/*`, `scripts/*`, `src/lib/keyed-lock.ts`, `src/lib/kyc/codes.ts`, `src/lib/vendor-gate.ts`, `src/views/admin/*`, `src/views/product-dialog/*`). Total: `52 files changed, 240 insertions(+)`, **zero source-logic changes**.
-- On top of the baseline sits **`a81ddd4`** — same UUID pattern, content = `DEEP_INTERNALS_AUDIT.md` only (Round 2 report).
+- On top of the baseline sits **`a81ddd4`** — same UUID pattern, content = `DEEP_INTERNALS_AUDIT.md` only (Round 2 report) — and above it **`7ed2e33`**, content = this Round 3 report only. The source tree is byte-identical to `b1e58ca` across the whole range.
 
 If "6 commits" meant the last six of `main`, they are: `a81ddd4` (R2 report), `b1e58ca` (R1 report), `f342201` (image localization F4 + services booking gate), `d434ae6` (browser walkthrough), `d1e1f5c` (test-data leak purge), `022aaf5` (X38-X53 wave log). **Hygiene finding (MEDIUM):** audit-report commits carrying opaque UUID messages make history unauditable; the 23 silent permission flips inside `b1e58ca` are unreviewable noise.
 
@@ -376,4 +376,4 @@ Fabricated landing testimonials with fake verified badges (`customer-reviews.tsx
 
 **One-page bottom line:** the core is real — the rental-and-escrow spine that the brand «ضمان رقمي» advertises functions correctly down to the dinar on single products, and the interface layer is honest to its APIs. But every adjacent monetization promise — bundles, insurance, subscriptions, returns, withdrawals, delivery, and the escrow-freeze clause printed inside the platform's own signed contracts — is either half-wired or fiction, and the landing page decorates it all with invented social proof. The product is a working escrow marketplace wearing four unbuilt products as marketing; closing gaps 1-6 above is the difference between launchable and lawsuit-bait.
 
-*End of Round 3. Read-only verified: only this file was written.*
+*End of Round 3. Read-only verified: only this file was written. Integrity re-check (2026-12-26, at `main @ 7ed2e33`): rev-list `f342201..b1e58ca` = 1; `b1e58ca^` = `f342201`; census 24 local / 25 remote refs; appeal route (filer-only `:38`, `APPEALABLE_STATUSES :17`, non-transactional writes, filer-only notification), `RESOLVABLE_STATUSES` incl. `"appealed"` (resolve/route.ts:21), bundle `productId: null` (book/route.ts:131), payout skip `if (vendorId)` (booking-core.ts:1063), zero `dispute` hits in `booking-core.ts`, `LATE_FEE_DAILY_RATE=0.3` + capped late fee + 100/50/0 ladder (`payments/escrow.ts:11,62-70,80-99`), clause-7 freeze text (`contract-terms.ts:72`) vs unguarded release window (`booking-core.ts:907-925`), fabricated demo reviews (`customer-reviews.tsx:30-31,150-153`) and hardcoded stats (`catalog-hero.tsx:32-38`) — all spot-checks matched the report exactly.*
