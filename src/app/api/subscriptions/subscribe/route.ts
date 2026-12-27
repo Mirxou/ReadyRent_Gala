@@ -100,19 +100,18 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return { subscription, walletBalance: fresh.walletBalance - plan.price };
-    });
-
-    // قيد إيراد المنصة (دفتر الأرباح) — فشله لا يُفشل الاشتراك (حرفي من القديم)
-    await db.platformRevenue
-      .create({
+      // A3: قيد إيراد المنصة (دفتر الأرباح) داخل المعاملة نفسها — فشل
+      // القيد يتراجع بالخصم كاملاً (لا إيراد ضائع ولا خصم بلا دفتر).
+      await tx.platformRevenue.create({
         data: {
           source: "subscription",
           amount: plan.price,
           note: `اشتراك ${planName} — مستخدم ${user.id.slice(-6)}`,
         },
-      })
-      .catch(bestEffort("api/subscriptions", "best-effort revenue ledger failed"));
+      });
+
+      return { subscription, walletBalance: fresh.walletBalance - plan.price };
+    });
 
     await db.notification
       .create({

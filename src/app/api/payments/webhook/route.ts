@@ -104,10 +104,20 @@ export async function POST(request: Request) {
       }
     } else if (
       (checkoutStatus === "failed" || checkoutStatus === "canceled") &&
-      payment.status !== "failed"
+      payment.status !== "failed" &&
+      payment.status !== "completed"
     ) {
+      // W-1 (إصلاح الانقلاب خارج الترتيب): تسليمات البوابة قد تصل خارج
+      // الترتيب — «checkout.failed» متأخرة بعد «checkout.paid» لا يجوز أن
+      // تقلب دفعة مكتملة (مال وصل فعلاً واحتُجِز) إلى failed، فيبقى المال
+      // محتجزاً والسجل «فاشلاً» (العتامة المالية التي رصدها التدقيق الحي).
+      // حارس القراءة + updateMany بشرط الحالة ذاته داخل الكتابة: أول
+      // كاتب يربح، والمنتهية (completed/failed) لا تُلمَس إطلاقاً.
       await db.payment
-        .update({ where: { id: payment.id }, data: { status: "failed" } })
+        .updateMany({
+          where: { id: payment.id, status: { notIn: ["completed", "failed"] } },
+          data: { status: "failed" },
+        })
         .catch(bestEffort("payments", "payment failed-marker update failed"));
     }
 

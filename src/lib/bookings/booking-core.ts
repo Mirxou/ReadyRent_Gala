@@ -17,6 +17,13 @@ import { resolveBookingAccess } from "@/lib/bookings/booking-access";
 import { BOOKING_STATUS_LABELS_AR } from "@/lib/status-labels";
 import { recomputeTrustScore } from "@/lib/trust-score";
 import {
+  canTransition,
+  canCancel,
+  canRelease,
+  RELEASE_ELIGIBLE_STATUSES,
+  ACTIVE_DISPUTE_STATUSES,
+} from "@/lib/bookings/state-machines";
+import {
   computeDepositHeld,
   computeRefundPolicy,
   computeServiceFee,
@@ -57,12 +64,6 @@ const TX_BUDGET = { maxWait: 10_000, timeout: 20_000 } as const;
 // 400 نظيف. خريطة وعد قياسية بلا اعتماد خارجي — نفس مبدأ rate-limiter.
 /** قفل الحجوزات — نسخة الوحدة من القفل المفتاحي المشترك (lib/keyed-lock). */
 const withBookingLock = createKeyedLock();
-
-const VALID_TRANSITIONS: Record<string, string[]> = {
-  pending: ["confirmed"],
-  confirmed: ["active"],
-  active: ["completed"],
-};
 
 /** بناء أطراف العقد + الشروط + البصمة (حرفي من القديم). */
 async function buildContractForBooking(
@@ -642,8 +643,7 @@ export async function transitionBookingStatusCore(
     return { ok: false, status: 400, error: "لإلغاء الحجز، استخدم مسار الإلغاء المخصّص (مع سياسة الاسترداد)" };
   }
 
-  const allowedTargets = VALID_TRANSITIONS[booking.status];
-  if (!allowedTargets || !allowedTargets.includes(newStatus)) {
+  if (!canTransition(booking.status, newStatus)) {
     return {
       ok: false,
       status: 400,
@@ -740,7 +740,7 @@ export async function cancelBookingCore(
   const authz = await resolveBookingAccess(userId, booking);
   if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بإلغاء هذا الحجز" };
 
-  if (!["pending", "confirmed", "active"].includes(booking.status)) {
+  if (!canCancel(booking.status)) {
     return {
       ok: false,
       status: 400,
@@ -906,21 +906,25 @@ export async function releaseEscrowCore(
   const authz = await resolveBookingAccess(userId, booking);
   if (!authz.allowed) return { ok: false, status: 403, error: "غير مصرّح بتحرير الضمان لهذا الحجز" };
 
-  if (booking.escrowStatus !== "held") {
+  if (!canRelease(booking.status, booking.escrowStatus)) {
     return {
       ok: false,
       status: 400,
-      error: `حالة الضمان "${booking.escrowStatus}" غير صالحة — يجب أن تكون محتجزة`,
-    };
-  }
-  if (booking.status !== "confirmed" && booking.status !== "active") {
-    return {
-      ok: false,
-      status: 400,
-      error: `حالة الحجز "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" غير صالحة — يجب أن تكون مؤكدة أو نشطة`,
+      error: `حالة الحجز "${BOOKING_STATUS_LABELS_AR[booking.status] ?? booking.status}" أو الضمان "${booking.escrowStatus}" غير صالحة للتحرير — يتطلب ضماناً محتجزاً وحجزاً مؤكداً أو نشطاً أو متأخراً`,
     };
   }
   if (!booking.userId) return { ok: false, status: 400, error: "الحجز لا يملك مستخدماً" };
+
+  // البند 7 من العقد (contract-terms): «في حالة نزاع يُحتجز المبلغ حتى
+  // يتم الفصل» — نزاع نشط على الحجز يمنع التحرير بكود مستقر 409
+  // DISPUTE_OPEN تلتقطه الواجهة (المصدر: state-machines).
+  const activeDispute = await db.dispute.findFirst({
+    where: { bookingId, status: { in: [...ACTIVE_DISPUTE_STATUSES] } },
+    select: { id: true },
+  });
+  if (activeDispute) {
+    return { ok: false, status: 409, error: "DISPUTE_OPEN" };
+  }
 
   const payment = await db.payment.findFirst({
     // SEC-RACE: الدفعة المحتجزة تحديداً — حساب الوديعة (المُدفَع − الكراء)
@@ -970,14 +974,15 @@ export async function releaseEscrowCore(
   try {
     result = await db.$transaction(async (tx) => {
       // SEC-RACE (P0-2): استحواذ ذرّي — نمط webhook/settle.ts نفسه.
-      // الطلب الأول يربح الشرط (held + confirmed/active) وينفّذ كل الآثار
-      // المالية (وديعة المستأجر + دفعة البائع + العمولة)، والطلبات الخمسة
+      // A2: overdue مؤهلة الآن للتحرير (state-machines) — أول طلب يربح
+      // الشرط (held + مؤهل) وينفّذ كل الآثار المالية (غرامة التأخير
+      // المتراكمة + وديعة المستأجر + دفعة البائع + العمولة)، والطلبات
       // المتزامنة تكتشف count=0 وتنسحب — لا وديعة مضاعفة ولا payout مكرر.
       const claimed = await tx.booking.updateMany({
         where: {
           id: bookingId,
           escrowStatus: "held",
-          status: { in: ["confirmed", "active"] },
+          status: { in: [...RELEASE_ELIGIBLE_STATUSES] },
         },
         data: { escrowStatus: "released", status: "completed" },
       });

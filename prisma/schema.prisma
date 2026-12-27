@@ -416,6 +416,10 @@ model Contract {
 
   booking Booking @relation(fields: [bookingId], references: [id])
 
+  // A4 (Phase A): قيد تفرد الحجز — يغلق سباق ensureContract (TOCTOU):
+  // findFirst + create متزامنان كانا يسمحان بمسودتين لنفس الحجز؛ الآن
+  // الخاسر في السباق يفشل بـ P2002 على مستوى القاعدة لا منطق التطبيق.
+  @@unique([bookingId])
   @@map("contracts")
 }
 
@@ -456,6 +460,9 @@ model Payment {
   @@index([userId])
   @@index([bookingId])
   @@index([status])
+  // A4 (Phase A): فهرس المسار الساخن للـ webhook — البحث عبر
+  // providerPaymentId (checkout ID) كان مسحاً كاملاً لكل تسليم.
+  @@index([providerPaymentId])
   @@map("payments")
 }
 
