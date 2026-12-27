@@ -9,7 +9,8 @@ import {
   type KycAnalysis,
 } from "@/lib/kyc/vlm";
 import {
-  verifyImageDocument, ALLOWED_MIME_PREFIXES, MAX_DATA_URL_LENGTH,
+  verifyImageDocument, sanitizeImageDataUrl,
+  ALLOWED_MIME_PREFIXES, MAX_DATA_URL_LENGTH,
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
 } from "@/lib/kyc/upload-guard";
@@ -151,6 +152,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // ── F1 (Phase F): إزالة EXIF/GPS قبل التخزين ──
+    // النسخة النظيفة المعاد ترميزها هي ما يُفحص بالرؤية ويُخزَّن —
+    // الأصل المُحمّل لا يلمس قاعدة البيانات أبداً (خصوصية 18-07:
+    // الإحداثيات الجغرافية والبصمة الرقمية للكاميرا بيانات شخصية).
+    const sanitized = await sanitizeImageDataUrl(photoDataUrl, ALLOWED_MIME_PREFIXES);
+    if (!sanitized.ok) {
+      return NextResponse.json(
+        { error: sanitized.reason },
+        { status: 400 }
+      );
+    }
+    const cleanPhoto = sanitized.dataUrl;
+
     // رفض وجود طلب جارٍ (منطق القديم) — وإتاحة إعادة التقديم بعد رفض
     const existing = await db.identityVerification.findUnique({
       where: { userId: user.id },
@@ -176,7 +190,7 @@ export async function POST(req: NextRequest) {
     }
 
     // الفحص الذكي بالرؤية (glm-4.6v) — آمن الفشل: أي خطأ يعيد "review"
-    const analysis: KycAnalysis = await analyzeIdPhoto(photoDataUrl);
+    const analysis: KycAnalysis = await analyzeIdPhoto(cleanPhoto);
     let status = statusFromVerdict(analysis.verdict);
 
     // ── إشارة التكرار عبر الحسابات (v8-F: pHash + Hamming) ──
@@ -226,7 +240,7 @@ export async function POST(req: NextRequest) {
     const verification = await db.identityVerification.create({
       data: {
         userId: user.id,
-        facePhoto: photoDataUrl, // data URL base64 (بديل Cloudinary المحلي)
+        facePhoto: cleanPhoto, // نسخة نظيفة معاد ترميزها — بلا EXIF/GPS (F1)
         phash: guard.phash, // بصمة إدراكية — كشف التكرار عبر الحسابات
         status,
         aiAnalysis: JSON.stringify(aiAnalysis),

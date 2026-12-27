@@ -186,6 +186,16 @@ export async function checkForgotPasswordRateLimit(email: string): Promise<RateL
   return rateLimit(`forgotpw:${email.toLowerCase()}`, 3, 60 * 60 * 1000);
 }
 
+/** تصدير البيانات الشخصية (F4 — القانون 18-07): 5 / ساعة / مستخدم */
+export async function checkProfileExportRateLimit(userId: string): Promise<RateLimitResult> {
+  return rateLimit(`profile-export:${userId}`, 5, 60 * 60 * 1000);
+}
+
+/** حذف/إخفاء الحساب الشخصي (F4 — القانون 18-07): 3 / ساعة / مستخدم */
+export async function checkProfileDeleteRateLimit(userId: string): Promise<RateLimitResult> {
+  return rateLimit(`profile-delete:${userId}`, 3, 60 * 60 * 1000);
+}
+
 /** استخراج عنوان IP العميل.
  * M-11 fix: كان يأخذ أول قيمة في X-Forwarded-For — قابل للتزوير إذا
  * انكشف التطبيق مباشرة (العميل يرسل رأساً مزوّراً فيُحدَّد المعدّل

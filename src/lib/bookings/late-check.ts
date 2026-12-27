@@ -13,6 +13,7 @@ import { computeDepositHeld, computeLateFeePerDay, daysLateFrom } from "@/lib/pa
 import { SWEEP_TRACKED_STATUSES, SWEEP_CLAIM_STATUSES } from "@/lib/bookings/state-machines";
 import { formatDZD } from "@/lib/dzd";
 import { queueEmail, renderEmailHtml } from "../email-outbox";
+import { escapeHtml } from "@/lib/escape-html";
 import { logger, errorMessage } from "@/lib/logger";
 
 export interface LateCheckSummary {
@@ -83,15 +84,20 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
         select: { id: true },
       });
       if (!alreadyWarned && booking.user?.email) {
+        // F2 (Phase F): اسم المنتج ديناميكي من قاعدة البيانات (يُدخله
+        // البائع) — يُهرَّب قبل دسّه في قالب البريد (حقن HTML مخزَّن مغلَق)
+        const safeProductName = escapeHtml(
+          booking.productName ?? booking.product?.nameAr ?? 'منتج'
+        );
         await queueEmail({
           to: booking.user.email,
           kind: 'LATE_WARNING',
           bookingId: booking.id,
           userId: booking.userId,
-          subject: `⚠️ تأخير في الإرجاع — ${booking.productName ?? booking.product?.nameAr ?? 'منتج'}`,
+          subject: `⚠️ تأخير في الإرجاع — ${safeProductName}`,
           html: renderEmailHtml(
             'تأخير في إرجاع المنتج',
-            `<p>لم يتم إرجاع <strong>${booking.productName ?? booking.product?.nameAr ?? 'منتج'}</strong> في الموعد المحدد.</p>
+            `<p>لم يتم إرجاع <strong>${safeProductName}</strong> في الموعد المحدد.</p>
              <p>بدأت غرامة التأخير تُحتسب بمعدل <strong>${formatDZD(lateFeePerDay)} / يوم</strong>،
              وسيتم الخصم مباشرة من وديعتك المحتجزة (${formatDZD(depositHeld)}).</p>
              <p>أقصى ما يمكن خصمه هو قيمة الوديعة كاملة. يرجى التواصل مع التاجر لإرجاع المنتج في أقرب وقت.</p>`

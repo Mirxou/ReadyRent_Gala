@@ -11,6 +11,7 @@
 import { db } from "@/lib/db";
 import { sendEmail } from "./email";
 import { logger, bestEffort } from "@/lib/logger";
+import { escapeHtml } from "./escape-html";
 
 export type EmailKind =
   | 'PAYMENT_RECEIPT'
@@ -22,7 +23,9 @@ export type EmailKind =
   | 'PAYOUT_REQUESTED'
   | 'PAYOUT_APPROVED'
   | 'PAYOUT_PAID'
-  | 'PAYOUT_REJECTED';
+  | 'PAYOUT_REJECTED'
+  // ──── F2 (Phase F): استرداد كلمة المرور ────
+  | 'PASSWORD_RESET';
 
 export interface QueueEmailInput {
   to: string;
@@ -94,13 +97,49 @@ export async function queueEmail(input: QueueEmailInput): Promise<QueueEmailResu
   }
 }
 
-/** Simple HTML wrapper — Arabic-first, RTL, consistent with the platform voice. */
+/** Simple HTML wrapper — Arabic-first, RTL, consistent with the platform voice.
+ *  F2 (Phase F): العنوان (title) نص ديناميكي عند الاستدعاء — يُهرَّب هنا
+ *  في المصدر الوحيد بدل الثقة بالمتصلين (حقن HTML المخزَّن مغلَق بالحجر الأول).
+ *  bodyHtml يبقى HTML مقصوداً — القيم الديناميكية داخله تُهرَّب عند الاستدعاء بـ escapeHtml. */
 export function renderEmailHtml(title: string, bodyHtml: string): string {
+  const safeTitle = escapeHtml(title);
   return `
   <div dir="rtl" style="font-family:'Cairo',Tahoma,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
-    <h2 style="color:#111827;margin:0 0 12px;">${title}</h2>
+    <h2 style="color:#111827;margin:0 0 12px;">${safeTitle}</h2>
     <div style="color:#374151;font-size:14px;line-height:1.8;">${bodyHtml}</div>
     <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;" />
     <p style="color:#9ca3af;font-size:12px;margin:0;">STANDARD — كراء بلا همّ · هذا بريد آلي من منصة الثقة</p>
   </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// F2 (Phase F) — قالب بريد رمز إعادة تعيين كلمة المرور
+// دالة خالصة قابلة للاختبار بلا DB ولا شبكة: كل القيم الديناميكية
+// (الرابط، الصلاحية، اسم المستخدم) تُهرَّب بـ escapeHtml قبل الدسّ.
+// ═══════════════════════════════════════════════════════════════
+
+export interface ResetPasswordEmailInput {
+  resetUrl: string;
+  /** مدة صلاحية الرمز بالدقائق — يُعرض في البريد ليُطلب الفعل في الوقت */
+  expiresInMinutes: number;
+}
+
+export function renderResetPasswordEmail(input: ResetPasswordEmailInput): {
+  subject: string;
+  html: string;
+} {
+  const safeUrl = escapeHtml(input.resetUrl);
+  const subject = "إعادة تعيين كلمة المرور — STANDARD";
+  const html = renderEmailHtml(
+    "طلب إعادة تعيين كلمة المرور",
+    `<p>توصلنا بطلب إعادة تعيين كلمة المرور لحسابك في STANDARD.</p>
+     <p>اضغط على الرابط أدناه لتعيين كلمة مرور جديدة (الرابط صالح لمدة <strong>${escapeHtml(String(input.expiresInMinutes))} دقيقة</strong>):</p>
+     <p style="text-align:center;margin:24px 0;">
+       <a href="${safeUrl}" style="display:inline-block;background:#111827;color:#ffffff;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:bold;">إعادة تعيين كلمة المرور</a>
+     </p>
+     <p>إن لم يكن هذا الرابط قابلاً للنقر، انسخه والصقه في شريط العنوان:</p>
+     <p style="word-break:break-all;color:#6b7280;font-size:12px;">${safeUrl}</p>
+     <p style="color:#9ca3af;font-size:12px;">إن لم تطلب إعادة التعيين، تجاهل هذه الرسالة — كلمة مرورك الحالية تبقى كما هي ولا تُشارك الرمز مع أي شخص.</p>`
+  );
+  return { subject, html };
 }

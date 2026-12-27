@@ -7,7 +7,9 @@ import {
   checkCreateRateLimit,
   getClientIp,
 } from "@/lib/rate-limiter";
-import { verifyImageDocument, MAX_DATA_URL_LENGTH } from "@/lib/kyc/upload-guard";
+import {
+  verifyImageDocument, sanitizeImageDataUrl, MAX_DATA_URL_LENGTH,
+} from "@/lib/kyc/upload-guard";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/evidence — إرفاق دليل بنزاع
@@ -82,7 +84,7 @@ export async function POST(
     const body = await req.json().catch(() => null);
     const fileName =
       typeof body?.fileName === "string" ? body.fileName.trim() : "";
-    const dataUrl = typeof body?.dataUrl === "string" ? body.dataUrl : "";
+    let dataUrl = typeof body?.dataUrl === "string" ? body.dataUrl : "";
     const note = typeof body?.note === "string" ? body.note.trim().slice(0, MAX_NOTE) : "";
 
     if (!fileName || fileName.length > MAX_FILE_NAME) {
@@ -131,6 +133,21 @@ export async function POST(
           { status: 415 }
         );
       }
+    }
+
+    // ── F1 (Phase F): إزالة EXIF/GPS من صور الأدلة قبل التخزين ──
+    // الفيديو MP4 يُتخطّى بلا معالجة (sharp لا يعالج الفيديو — لا ميتاداتا
+    // GPS فيه أساساً بالفحص أعلاه)، والصور تُعاد ترميزها نظيفة — الأصل
+    // المُحمّل لا يلمس قاعدة البيانات أبداً (خصوصية 18-07).
+    if (!dataUrl.startsWith("data:video/")) {
+      const sanitized = await sanitizeImageDataUrl(dataUrl, ALLOWED_DATA_URL_PREFIXES);
+      if (!sanitized.ok) {
+        return NextResponse.json(
+          { error: sanitized.reason },
+          { status: 400 }
+        );
+      }
+      dataUrl = sanitized.dataUrl;
     }
 
     // الدليل رسالة طرفية محتواها JSON — الواجهة تفكّ kind:"evidence"

@@ -8,6 +8,7 @@ import {
   checkForgotPasswordRateLimit,
   getClientIp,
 } from "@/lib/rate-limiter";
+import { queueEmail, renderResetPasswordEmail } from "@/lib/email-outbox";
 
 /**
  * ═══════════════════════════════════════════════════════════════
@@ -26,14 +27,29 @@ import {
  *   (إصلاح P2-32 في المانح: صيغة ms رقمية لا ISO لتجنب علّة الانقسام على ':')
  * - مضاد للإحصاء: يُرجَع دائماً نجاح عام بذات الرسالة سواء وُجد البريد أم لا
  *
- * ⚠ انحراف موثَّق (لا بنية بريد في التطبيق النشط):
- *   في غير الإنتاج (NODE_ENV !== "production") تُرفَق في الاستجابة
- *   dev_token (الرمز الخام) + dev_note_ar بدل إرسالها بالبريد —
- *   في الإنتاج يُحذف الحقلان ولا يُسرَّب الرمز أبداً.
+ * ── F2 (Phase F): تسليم البريد عبر الصندوق الصادر ──
+ * انحراف «لا بنية بريد» السابق أُلغي — الصندوق الصادر (email-outbox)
+ * موجود ويخدم مسارات مالية قائمة. الآن: عند وجود المستخدم يُولَّد الرمز
+ * ويُصفَّر بريد PASSWORD_RESET عبر queueEmail (كتابة EmailLog قبل
+ * التسليم — عطل Resend يُفشل التسليم لا دفتر التدقيق، ولا يُفشل الطلب).
+ * رابط الإعادة يُبنى من NEXT_PUBLIC_APP_URL ثم NEXT_PUBLIC_BASE_URL ثم
+ * origin الطلب — الوجهة /reset-password?token= (سطح الرابط الصفحي
+ * يصل مع Phase G — مسارات URL). dev_token يبقى حصرياً لغير الإنتاج
+ * كمرآة تطوير (نفس التعاقد مع auth-dialog) — في الإنتاج لا يُسرَّب أبداً.
+ * ═══════════════════════════════════════════════════════════════
  */
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // ساعة واحدة
 const GENERIC_SUCCESS_AR = "إذا كان البريد مسجلاً سيصلك رمز إعادة التعيين";
+
+/** القاعدة العامة للروابط: NEXT_PUBLIC_APP_URL ← NEXT_PUBLIC_BASE_URL ← origin الطلب */
+function resolveAppBaseUrl(req: NextRequest): string {
+  return (
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.NEXT_PUBLIC_BASE_URL ||
+    new URL(req.url).origin
+  ).replace(/\/+$/, "");
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -102,6 +118,28 @@ export async function POST(req: NextRequest) {
         },
       });
       devToken = rawToken;
+
+      // ── F2: بريد حقيقي عبر الصندوق الصادر (لا يرمي أبداً — عطل
+      // التسليم يُسجَّل في EmailLog ولا يُفشل الطلب) ──
+      const resetUrl = `${resolveAppBaseUrl(req)}/reset-password?token=${rawToken}`;
+      const { subject, html } = renderResetPasswordEmail({
+        resetUrl,
+        expiresInMinutes: RESET_TOKEN_TTL_MS / 60_000,
+      });
+      const emailResult = await queueEmail({
+        to: normalizedEmail,
+        subject,
+        html,
+        kind: "PASSWORD_RESET",
+        userId: user.id,
+      });
+      if (!emailResult.ok) {
+        logger.warn(
+          "api/auth/forgot-password",
+          "reset email delivery failed (logged in outbox)",
+          { logId: emailResult.logId, error: emailResult.error }
+        );
+      }
     }
 
     // ── نجاح عام دائماً لمنع إحصاء البريد المسجل (كما في المانح) ──
@@ -109,7 +147,8 @@ export async function POST(req: NextRequest) {
       message: GENERIC_SUCCESS_AR,
     };
     if (process.env.NODE_ENV !== "production" && devToken) {
-      // انحراف موثَّق: عرض الرمز في الاستجابة بوضع التطوير بدل البريد
+      // مرآة التطوير فقط: الرمز يُعرض هنا بجانب البريد الحقيقي —
+      // في الإنتاج يُحذف الحقلان ولا يُسرَّب الرمز أبداً.
       payload.dev_token = devToken;
       payload.dev_note_ar =
         "وضع التطوير: الرمز يُعرض هنا بدل البريد — في الإنتاج يُرسل بالبريد";

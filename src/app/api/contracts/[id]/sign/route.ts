@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { parseJsonArray } from "@/lib/utils";
 import { computeContractHash } from "@/lib/bookings/contract-terms";
+import { sanitizeImageDataUrl } from "@/lib/kyc/upload-guard";
 import { getClientIp } from "@/lib/rate-limiter";
 
 /**
@@ -60,6 +61,20 @@ export async function POST(
           { status: 400 }
         );
       }
+      // ── F1 (Phase F): إزالة EXIF/GPS من صورة التوقيع قبل حفظها في العقد ──
+      // التوقيع إثبات قانوني — يُخزَّن النسخة المعاد ترميزها نظيفة (خصوصية 18-07).
+      const sanitized = await sanitizeImageDataUrl(signatureImage, [
+        "data:image/png",
+        "data:image/jpeg",
+        "data:image/webp",
+      ]);
+      if (!sanitized.ok) {
+        return NextResponse.json(
+          { error: sanitized.reason },
+          { status: 400 }
+        );
+      }
+      signatureImage = sanitized.dataUrl;
     }
 
     const contract = await db.contract.findUnique({

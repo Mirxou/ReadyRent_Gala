@@ -11,8 +11,12 @@ import { STAFF_ROLES } from "@/lib/roles";
 // الدخول محصور بـ admin/staff. الطلبات الأحدث أولاً بسقف 100 مع
 // بيانات RC/NIF + درجات VLM للوثائق + بيانات المتجر والبائع،
 // ومجاميع الحالة (طابور انتظار المراجعة).
-// الصور نفسها تُعاد مُصغَّرة إلى «معاينة» فقط للمراجع (أول 2KB
-// من كل dataUrl كإشارة توفر — العرض الكامل عبر معاينة الوثيقة).
+// F4 (Phase F) — حد الصور الصادق: التعليق القديم «أول 2KB» لم يطابق
+// الكود قط (كان يُعاد الـ dataUrl كاملاً للطاقم والإدارة معاً).
+// الحد الصادق الآن: الوثيقة الكاملة (dataUrl) للإدارة admin حصراً —
+// نفس حدود مسار القرار (/api/admin/kyb/[id]/decision بـ
+// requireRole("admin")) — الطاقم staff يرى البيانات الوصفية
+// (النوع/الدرجة/الحكم/الملاحظات) بلا الصور نفسها.
 // ═══════════════════════════════════════════════════════════════
 
 interface StoredDoc {
@@ -32,7 +36,9 @@ export async function GET(req: NextRequest) {
   try {
     const gate = await requireRole(req, ...STAFF_ROLES);
     if (!gate.ok) return gate.response;
-    void gate.user; // البوابة وحدها كافية — لا استخدام للدور هنا
+    // F4: الدور صاحب القرار هنا — وثائق KYC حساسة، الصورة الكاملة
+    // للإدارة admin حصراً (الطاقم staff يرى البيانات الوصفية فقط).
+    const viewerIsAdmin = gate.user.role === "admin";
 
     const { searchParams } = new URL(req.url);
     const status = (searchParams.get("status") ?? "").trim();
@@ -100,8 +106,9 @@ export async function GET(req: NextRequest) {
           score: d.vlm?.score ?? 0,
           verdict: d.vlm?.verdict ?? "review",
           findings: d.vlm?.findings ?? [],
-          // المعاينة الكاملة للمراجع — القرار البشري يحتاج رؤية الوثيقة
-          dataUrl: d.dataUrl ?? null,
+          // F4: الصورة الكاملة للإدارة admin حصراً — الطاقم يرى null
+          // (نفس حدود مسار القرار)؛ الواجهة تعالج null بلا كسر
+          dataUrl: viewerIsAdmin ? (d.dataUrl ?? null) : null,
         })),
       };
     });

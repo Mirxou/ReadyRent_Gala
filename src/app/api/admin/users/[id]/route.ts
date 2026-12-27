@@ -80,6 +80,28 @@ export async function PATCH(
       );
     }
 
+    // ── F4 حارس آخر مدير نشط: لا تخفيض دور/تعطيل آخر admin عامل ──
+    // الحارس الذاتي أعلاه يمنع المدير تخفيض نفسه؛ هذا يغطي تخفيض
+    // مديرٍ آخر — إزالة آخر admin نشط يقفل الجميع خارج لوحة الإدارة
+    // بلا أي طريق رجوع (نفس منطق سلامة القفل في state-machines).
+    const removingLastAdmin =
+      target.role === "admin" &&
+      ((role !== undefined && role !== "admin") || isActive === false);
+    if (removingLastAdmin) {
+      const otherActiveAdmins = await db.user.count({
+        where: { role: "admin", isActive: true, id: { not: id } },
+      });
+      if (otherActiveAdmins === 0) {
+        return NextResponse.json(
+          {
+            error:
+              "لا يمكن إزالة آخر مدير نشط — أنشئ مديراً آخر نشطاً أولاً حتى لا يُقفل الجميع خارج لوحة الإدارة",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const updated = await db.user.update({
       where: { id },
       data: {

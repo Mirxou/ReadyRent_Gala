@@ -192,6 +192,61 @@ export async function verifyImageDocument(
   return { ok: true, format, width, height, phash };
 }
 
+// ═══════════════════════════════════════════════════════════════
+// F1 (Phase F) — إزالة بيانات EXIF/GPS: إعادة الترميز النظيفة
+// sharp لا ينسخ الميتاداتا عند الإخراج بلا withMetadata() صراحة،
+// و rotate() بلا معاملات يُطبّق دوران EXIF تلقائياً (اتجاه العرض
+// الصحيح بعد إسقاط الوسم نفسه) — النتيجة: صورة معاد ترميزها بلا
+// EXIF/GPS/كاميرا/إحداثيات، وهو السطح القياسي للخصوصية (القانون
+// 18-07: الإحداثيات الجغرافية بيانات شخصية).
+// ═══════════════════════════════════════════════════════════════
+
+export type ImageSanitizeResult =
+  | { ok: true; /** data URL نظيف معاد ترميزه — هو ما يُخزَّن ولا يُخزَّن الأصلي */ dataUrl: string }
+  | { ok: false; reason: string };
+
+/**
+ * إعادة ترميز صورة data URL بلا أي ميتاداتا (EXIF/GPS/camera):
+ *   1. فك base64
+ *   2. sharp(buffer).rotate() — دوران تلقائي وفق EXIF + إسقاط كل الميتاداتا
+ *   3. toBuffer() بنفس الصيغة (jpeg→jpeg، png→png …) — بلا تحويل صيغة
+ *   4. البناء من البادئة المُعلنة (وليس المزوَّعة من الملف)
+ *
+ * ملاحظة أمان: المتصل يجب أن يكون قد اجتاز verifyImageDocument قبله —
+ * هذه الدالة تنظيفٌ خصوصيّة لا بديل عن الحارس (وهي لا تعيد صيغة مطابقة
+ * فعلياً إن فشل الفك — تعيد رفضاً صادقاً).
+ */
+export async function sanitizeImageDataUrl(
+  dataUrl: string,
+  allowedMimePrefixes: readonly string[] = ALLOWED_MIME_PREFIXES
+): Promise<ImageSanitizeResult> {
+  const declared = allowedMimePrefixes.find((p) => dataUrl.startsWith(p));
+  if (!declared) {
+    return {
+      ok: false,
+      reason: "صيغة الصورة غير مدعومة — استخدم JPG أو PNG أو WebP أو GIF",
+    };
+  }
+  const buffer = decodeDataUrl(dataUrl);
+  if (!buffer) {
+    return { ok: false, reason: "محتوى الصورة غير قابل للقراءة" };
+  }
+  try {
+    // rotate() بلا معاملات = التوجيه الآلي وفق EXIF. sharp لا ينسخ
+    // الميتاداتا إلى المخرج إلا عبر withMetadata() — فالمخرج نظيف.
+    const clean = await sharp(buffer).rotate().toBuffer();
+    if (clean.length === 0) {
+      return { ok: false, reason: "تعذّر إعادة ترميز الصورة — الملف تالف" };
+    }
+    return { ok: true, dataUrl: `${declared};base64,${clean.toString("base64")}` };
+  } catch {
+    return {
+      ok: false,
+      reason: "تعذّر إعادة ترميز الصورة — الملف تالف أو ليس صورة حقيقية",
+    };
+  }
+}
+
 /** مسافة Hamming بين بصمتين hex (0-64) — 64 عند أطوال مختلفة (افتراض مختلف تماماً) */
 export function hammingDistanceHex(a: string, b: string): number {
   if (a.length !== b.length) return 64;

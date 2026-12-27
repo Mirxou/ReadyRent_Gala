@@ -4,7 +4,8 @@ import { requireVendor } from "@/lib/vendor-gate";
 import { checkVerificationSubmitRateLimit } from "@/lib/rate-limiter";
 import { analyzeBusinessDoc, type KycAnalysis } from "@/lib/kyc/vlm";
 import {
-  verifyImageDocument, ALLOWED_MIME_PREFIXES, MAX_DATA_URL_LENGTH,
+  verifyImageDocument, sanitizeImageDataUrl,
+  ALLOWED_MIME_PREFIXES, MAX_DATA_URL_LENGTH,
   hammingDistanceHex,
   PHASH_NEAR_THRESHOLD,
 } from "@/lib/kyc/upload-guard";
@@ -235,8 +236,19 @@ async function guardKybDocs(incoming: IncomingDoc[]): Promise<GuardResult> {
         status: 400,
       };
     }
+    // ── F1 (Phase F): إزالة EXIF/GPS قبل التخزين ──
+    // النسخة النظيفة المعاد ترميزها هي ما يُفحص بالرؤية ويُخزَّن —
+    // الأصل المُحمّل لا يلمس قاعدة البيانات أبداً (خصوصية 18-07).
+    const sanitized = await sanitizeImageDataUrl(dataUrl, ALLOWED_MIME_PREFIXES);
+    if (!sanitized.ok) {
+      return {
+        ok: false,
+        error: `«${DOC_KIND_LABELS[kind]}»: ${sanitized.reason}`,
+        status: 400,
+      };
+    }
     if (!docs.some((x) => x.kind === kind)) {
-      docs.push({ kind, dataUrl, phash: guard.phash });
+      docs.push({ kind, dataUrl: sanitized.dataUrl, phash: guard.phash });
     }
   }
   return { ok: true, docs };
