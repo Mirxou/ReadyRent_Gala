@@ -1,33 +1,48 @@
 import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
+import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { STAFF_ROLES } from "@/lib/roles";
 import { checkEscrowRateLimit } from "@/lib/rate-limiter";
 import { findVendorUserId } from "@/lib/disputes";
+import { releaseEscrowCore, refundEscrowAdminCore } from "@/lib/bookings/booking-core";
+import {
+  decideDisputeMoney,
+  type DisputeResolution,
+} from "@/lib/disputes-money";
 
 // ═══════════════════════════════════════════════════════════════
 // POST /api/disputes/[id]/resolve — الفصل في نزاع (إدارة فقط)
-// منقول من donor حرفياً مع تكييفات موثّقة:
-//   • enum القرار من donor: approved | rejected (لا عمود resolution في
-//     المخطط) — القرار يُسجَّل في رسالة نظام + الحالة → resolved،
-//     وresolvedAt يساوي updatedAt بعد التحديث (لا عمود مستقل).
-//   • الجسم { resolution, note? } — القديم استخدم decision_note.
-//   • إصلاح إشعار البائع: يُرسل إلى userId مالك سجل البائع وليس vendorId.
+// منقول من donor مع تكييفات موثّقة، ثم Phase E/E3:
+//   • enum القرار: approved | rejected — القرار يُسجَّل في رسالة نظام
+//     + الحالة → resolved (لا عمود resolution في المخطط).
+//   • الجسم { resolution, note? }.
+//   • إشعار البائع إلى userId مالك سجل البائع وليس vendorId.
 //   • حد عمليات الضمان checkEscrowRateLimit (10/دقيقة/مستخدم).
+//
+// E3 (Phase E) — ربط الفصل بالمال (البند 7 أصبح منفّذاً لا وعداً):
+//   • approved (المستأجر كسب) → استرداد إداري كامل للضمان إلى محفظته
+//     (refundEscrowAdminCore — استحواذ ذرّي + RefundRecord + قيد ESCROW_REFUNDED).
+//   • rejected (المؤجر كسب) → تحرير الضمان الطبيعي: عمولة المنصة + دفعة
+//     البائع + وديعة المستأجر (releaseEscrowCore — مادة 17).
+//   • لا ضمان محتجز أو حالة غير مؤهلة → قرار مسجّل بلا حركة مال (skip).
+//   • الترتيب الذرّي: الاستحواذ على النزاع أولاً (updateMany محروس)،
+//     ثم الحركة المالية؛ فشلها الصلب يعيد فتح النزاع بحالته السابقة —
+//     لا نزاع resolved بلا مالٍ تابع له (سباق قرارين متضادين مستحيل:
+//     الخاسر في الاستحواذ يُخبَر 409 قبل أن يحرك أي دج).
 // ═══════════════════════════════════════════════════════════════
 
 const VALID_RESOLUTIONS = ["approved", "rejected"] as const;
 const RESOLVABLE_STATUSES = ["filed", "under_review", "mediation", "appealed"];
 const MAX_NOTE = 500;
 
-/** مستخدم البائع المالك لمنتج الحجز (لإشعاره بالفصل). */
-
 /** POST — إدارة فقط (admin/staff) + حد الضمان. */
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let previousStatus = "";
   try {
     const gate = await requireRole(req, ...STAFF_ROLES);
     if (!gate.ok) return gate.response;
@@ -46,7 +61,11 @@ export async function POST(
 
     const dispute = await db.dispute.findUnique({
       where: { id },
-      include: { booking: true },
+      include: {
+        booking: {
+          select: { id: true, status: true, escrowStatus: true, productId: true },
+        },
+      },
     });
     if (!dispute) {
       return NextResponse.json({ error: "النزاع غير موجود" }, { status: 404 });
@@ -73,13 +92,91 @@ export async function POST(
     const note =
       typeof body?.note === "string" ? body.note.trim().slice(0, MAX_NOTE) : "";
 
-    const previousStatus = dispute.status;
+    previousStatus = dispute.status;
 
-    // الفصل: تحديث الحالة + رسالتا نظام (الحكم ثم تغيّر الحالة) — حرفي القديم
-    const updated = await db.dispute.update({
-      where: { id },
+    // ── E3: الاستحواذ على النزاع أولاً — قرار واحد فقط يفوز ──
+    // من يحسم الاستحواذ يملك حق تحريك المال؛ الخاسر 409 نظيف بلا دج متحرك.
+    const claim = await db.dispute.updateMany({
+      where: { id, status: { in: RESOLVABLE_STATUSES } },
       data: { status: "resolved" },
     });
+    if (claim.count === 0) {
+      return NextResponse.json(
+        { error: "تم الفصل في النزاع للتو بواسطة عملية أخرى" },
+        { status: 409 }
+      );
+    }
+
+    // ── القرار المالي الوحيد (lib/disputes-money) ──
+    const moneyDecision = decideDisputeMoney(
+      resolution as DisputeResolution,
+      dispute.booking,
+      dispute.title
+    );
+
+    // تنفيذ الحركة — فشل صلب يعيد فتح النزاع (لا resolved يتيمة بلا مال)
+    let moneyOutcome: string = moneyDecision.reasonLabel;
+    const moneyDetail: {
+      action: string;
+      refundAmount?: number;
+      platformFee?: number;
+      vendorNetAmount?: number;
+    } = { action: moneyDecision.action };
+    try {
+      if (moneyDecision.action === "refund_full" && dispute.bookingId) {
+        const outcome = await refundEscrowAdminCore(
+          user.id,
+          dispute.bookingId,
+          moneyDecision.reasonLabel + (note ? ` — ${note}` : "")
+        );
+        if (outcome.ok) {
+          moneyDetail.refundAmount = outcome.refundAmount;
+          moneyOutcome = `${moneyDecision.reasonLabel} — أُعيد ${formatDZD(outcome.refundAmount)} إلى محفظة المستأجر`;
+        } else if (outcome.status === 409) {
+          // سباق مع تحرير/إلغاء/استرداد متزامن — الضمان سُوّي بالفعل، لا حركة جديدة
+          moneyOutcome = `${moneyDecision.reasonLabel} — الضمان سُوّي للتو في عملية متزامنة، لا حركة مال جديدة`;
+        } else {
+          throw new Error(`refund core returned ${outcome.status}: ${outcome.error}`);
+        }
+      } else if (moneyDecision.action === "release" && dispute.bookingId) {
+        const outcome = await releaseEscrowCore(user.id, dispute.bookingId);
+        if (outcome.ok) {
+          moneyDetail.platformFee = outcome.platformFee;
+          moneyDetail.vendorNetAmount = outcome.vendorNetAmount;
+          moneyOutcome = `${moneyDecision.reasonLabel} — عمولة المنصة ${formatDZD(outcome.platformFee)}، صافي المؤجر ${formatDZD(outcome.vendorNetAmount)}، وديعة المستأجر ${formatDZD(outcome.depositReturned)}`;
+        } else if (outcome.status === 409) {
+          moneyOutcome = `${moneyDecision.reasonLabel} — الضمان سُوّي للتو في عملية متزامنة، لا حركة مال جديدة`;
+        } else {
+          throw new Error(`release core returned ${outcome.status}: ${outcome.error}`);
+        }
+      }
+      // skip: قرار مسجّل بلا حركة — moneyOutcome = reasonLabel كما هو
+    } catch (moneyError) {
+      // إعادة فتح النزاع — لا حالة resolved بلا مالٍ تابع لها
+      await db.dispute
+        .updateMany({
+          where: { id, status: "resolved" },
+          data: { status: previousStatus },
+        })
+        .catch((e) =>
+          logger.error(
+            "api/disputes/[id]/resolve",
+            "reopen-after-money-failure failed for " + id,
+            { error: errorMessage(e) }
+          )
+        );
+      logger.warn(
+        "api/disputes/[id]/resolve",
+        "money action failed — dispute reopened to " + previousStatus,
+        { error: errorMessage(moneyError) }
+      );
+      return NextResponse.json(
+        { error: "تعذّرت الحركة المالية للفصل — أُعيد فتح النزاع، حاول لاحقاً" },
+        { status: 500 }
+      );
+    }
+
+    // رسالتا نظام (الحكم ثم تغيّر الحالة) + رسالة الحركة المالية
     await db.disputeMessage.create({
       data: {
         disputeId: id,
@@ -95,13 +192,18 @@ export async function POST(
         message: `تم تغيير حالة النزاع من "${previousStatus}" إلى "resolved"`,
       },
     });
+    await db.disputeMessage.create({
+      data: {
+        disputeId: id,
+        type: "system",
+        message: `الحركة المالية: ${moneyOutcome}`,
+      },
+    });
 
     // إشعار الطرفين: صاحب النزاع + البائع المالك لمنتج الحجز (بلا تكرار)
     const recipients = new Set<string>();
     if (dispute.userId) recipients.add(dispute.userId);
-    const vendorUserId = await findVendorUserId(
-      dispute.booking?.productId ?? null
-    );
+    const vendorUserId = await findVendorUserId(dispute.booking?.productId ?? null);
     if (vendorUserId) recipients.add(vendorUserId);
 
     for (const recipientId of recipients) {
@@ -119,7 +221,7 @@ export async function POST(
                 : isRenter
                   ? "تم رفض نزاعك"
                   : "تم رفض نزاع ضد حجزك",
-            message: `تم الفصل في النزاع${dispute.title ? ` «${dispute.title}»` : ""} — ${resolution === "approved" ? "مقبول" : "مرفوض"}.${note ? ` السبب: ${note}` : ""}`,
+            message: `تم الفصل في النزاع${dispute.title ? ` «${dispute.title}»` : ""} — ${resolution === "approved" ? "مقبول" : "مرفوض"}.${note ? ` السبب: ${note}` : ""} ${moneyOutcome}`,
           },
         })
         .catch(bestEffort("side-effect", "best-effort state update failed"));
@@ -129,11 +231,11 @@ export async function POST(
       dispute: {
         id,
         previousStatus,
-        status: updated.status,
+        status: "resolved",
         resolution,
-        // لا عمود resolvedAt في المخطط — updatedAt بعد الفصل هو الطابع الزمني
-        resolvedAt: updated.updatedAt.toISOString(),
+        resolvedAt: new Date().toISOString(),
       },
+      money: moneyDetail,
     });
   } catch (e) {
     logger.error("api/disputes/[id]/resolve", "dispute resolve error:", { error: errorMessage(e) });

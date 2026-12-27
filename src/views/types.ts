@@ -78,12 +78,26 @@ export interface WalletTransaction {
   createdAt: string;
 }
 
+// E2 (Phase E): طلبات سحب المحفظة — حالة التنفيذ قابلة للتتبّع من المحفظة
+export interface WalletWithdrawRequest {
+  id: string;
+  amount: number;
+  method: string;
+  status: string;
+  statusLabelAr: string;
+  adminNote: string | null;
+  transferRef: string | null;
+  withdrawDeadline: string;
+  createdAt: string;
+}
+
 export interface WalletData {
   walletBalance: number;
   trustScore: number;
   escrowHeld: number;
   activeEscrowCount: number;
   transactions: WalletTransaction[];
+  withdrawRequests: WalletWithdrawRequest[];
 }
 
 export interface NotificationItem {

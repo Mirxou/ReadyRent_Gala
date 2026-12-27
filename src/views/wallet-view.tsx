@@ -58,6 +58,8 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
   const [recipient, setRecipient] = useState("");
   const [note, setNote] = useState("");
   const [method, setMethod] = useState("baridimob");
+  // E2 (Phase E): وجهة الحوالة اليدوية — رقم الحساب إلزامي للسحب
+  const [destination, setDestination] = useState("");
   const [busy, setBusy] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -185,7 +187,10 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
       setBusy(true);
       setActionError(null);
       const body: Record<string, unknown> = { amount: Number(amount) };
-      if (kind === "withdraw") body.method = method;
+      if (kind === "withdraw") {
+        body.method = method;
+        body.destination = destination.trim();
+      }
       if (kind === "transfer") {
         if (resolvedRecipient?.id) body.recipientId = resolvedRecipient.id;
         else body.recipientEmail = recipient.trim();
@@ -204,17 +209,18 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
         closeDialog();
         setFlash(
           kind === "withdraw"
-            ? `طلب سحب ${formatDZD(Number(amount))} مسجّل — التحويل خلال 48 ساعة`
+            ? `طلب سحب ${formatDZD(Number(amount))} مسجّل في طابور التنفيذ — التحويل خلال 48 ساعة وستُبلّغ بمجرد تنفيذ الحوالة`
             : `تم التحويل بنجاح إلى ${recipient.trim()}`
         );
         setRecipient("");
         setNote("");
+        setDestination("");
         setResolvedRecipient(null);
         load();
       }
       setBusy(false);
     },
-    [amount, method, recipient, note, resolvedRecipient, load, closeDialog]
+    [amount, method, destination, recipient, note, resolvedRecipient, load, closeDialog]
   );
 
   return (
@@ -446,6 +452,55 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
               </ul>
             )}
           </div>
+
+          {/* ═══ E2 (Phase E): طلبات سحبي — حالة التنفيذ قابلة للتتبّع ═══ */}
+          {data.withdrawRequests.length > 0 && (
+            <div className="rounded-[28px] border border-white/10 bg-sovereign-obsidian/60 p-5">
+              <h3 className="mb-4 flex items-center gap-2 text-sm font-black text-white/80">
+                <ArrowUpRight className="h-4 w-4 text-sovereign-gold" />
+                طلبات السحب — طابور التنفيذ
+              </h3>
+              <ul className="max-h-64 space-y-2 overflow-y-auto ps-1">
+                {data.withdrawRequests.map((r) => {
+                  const isFinal = r.status === "paid" || r.status === "rejected";
+                  return (
+                    <li
+                      key={r.id}
+                      className="flex items-center gap-4 rounded-2xl border border-white/5 bg-white/[0.02] p-4"
+                    >
+                      <span
+                        className={cn(
+                          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border",
+                          r.status === "paid"
+                            ? "border-emerald-400/30 bg-emerald-400/10 text-emerald-300"
+                            : r.status === "rejected"
+                              ? "border-red-400/30 bg-red-400/10 text-red-300"
+                              : "border-sovereign-gold/30 bg-sovereign-gold/10 text-sovereign-gold"
+                        )}
+                      >
+                        <ArrowUpRight className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-black text-white/85">
+                          سحب — {r.statusLabelAr}
+                        </p>
+                        <p className="truncate text-[11px] text-white/40">
+                          {r.transferRef
+                            ? `مرجع الحوالة: ${r.transferRef}`
+                            : isFinal && r.adminNote
+                              ? r.adminNote
+                              : `مستحق التنفيذ خلال 48 ساعة من ${new Date(r.createdAt).toLocaleDateString("ar-DZ")}`}
+                        </p>
+                      </div>
+                      <span className="shrink-0 text-sm font-black text-white/70" dir="ltr">
+                        −{formatDZD(r.amount)}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </>
       )}
 
@@ -649,6 +704,35 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
                       {m.label}
                     </button>
                   ))}
+                </div>
+                {/* E2: وجهة الحوالة — رقم الحساب إلزامي لأن التحويل يدوي */}
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="withdraw-destination"
+                    className="text-[10px] font-black uppercase tracking-[0.15em] text-white/55"
+                  >
+                    {method === "baridimob"
+                      ? "رقم RIP (20 رقماً)"
+                      : method === "ccp"
+                        ? "رقم الحساب البريدي (CCP)"
+                        : "رقم الحساب البنكي (RIB — 20 رقماً)"}
+                  </label>
+                  <input
+                    id="withdraw-destination"
+                    type="text"
+                    dir="ltr"
+                    inputMode="numeric"
+                    value={destination}
+                    onChange={(e) => setDestination(e.target.value)}
+                    placeholder={
+                      method === "baridimob"
+                        ? "00799999001234567891"
+                        : method === "ccp"
+                          ? "0012345678"
+                          : "00799999001234567891"
+                    }
+                    className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 px-4 text-sm text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+                  />
                 </div>
               </div>
             )}

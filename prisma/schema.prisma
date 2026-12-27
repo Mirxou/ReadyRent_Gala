@@ -86,6 +86,7 @@ model User {
   vendors              Vendor[]
   kybVerifications     KybVerification[]
   payoutRequests       PayoutRequest[]
+  withdrawRequests     WithdrawRequest[]
 
   @@index([role])
   @@index([isActive])
@@ -223,6 +224,7 @@ model Bundle {
   createdAt          DateTime @default(now()) @map("created_at")
 
   items BundleItem[]
+  bookings Booking[]
 
   @@map("bundles")
 }
@@ -294,11 +296,17 @@ model Booking {
   parentBookingId String?  @unique @map("parent_booking_id") // حجز الدورة السابقة في السلسلة — التفرد ذرّي ضد سباق التجديد (NULLs متعددة مسموحة)
   cyclePrice      Int      @default(0) @map("cycle_price") // كراء الدورة الواحدة (بلا وديعة/تأمين)
   autoRenew       Boolean  @default(false) @map("auto_renew") // تحصيل الدورة التالية تلقائياً من المحفظة
+  // E1 (Phase E): وجهة مال الباقة — حجز الباقة الواحد يحتاج إسنادها
+  // لتوزيع صافي المال على بائعي منتجاتها عند تحرير الضمان (PayoutRecord
+  // لكل (حجز، بائع) بمجاميع مجموعها مطابق للصافي تماماً). nullable:
+  // الحجوزات الفردية لا تحملها، والحجوزات الباقية القديمة تبقى بلا إسناد.
+  bundleId        String?  @map("bundle_id")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   user           User?           @relation(fields: [userId], references: [id])
   product        Product?        @relation(fields: [productId], references: [id])
+  bundle         Bundle?         @relation(fields: [bundleId], references: [id], onDelete: Restrict)
   reviews        Review[]
   contracts      Contract[]
   returnRequests ReturnRequest[]
@@ -586,10 +594,13 @@ model PayoutRecord {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  // SEC-RACE (P0-2): دفعة بائع واحدة لكل حجز — الحاجز النهائي ضد
+  // SEC-RACE (P0-2): دفعة واحدة لكل (حجز، بائع) — الحاجز النهائي ضد
   // سباق release-escrow المتزامن الذي يضاعف الأموال (المستأجر نفسه
   // يملك صلاحية التحرير عبر canManageBooking).
-  @@unique([bookingId])
+  // E1 (Phase E): الحجز الواحد لباقة يوزّع صافيه على عدة بائعين —
+  // صف لكل (bookingId, vendorId)؛ الحجوزات الفردية صف واحد كما كان.
+  // vendorId nullable: صفوف الباقات القديمة بلا إسناد تبقى NULL-مكررة مسموحة.
+  @@unique([bookingId, vendorId])
   @@map("payout_records")
 }
 
@@ -619,6 +630,37 @@ model PayoutRequest {
   user    User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@map("payout_requests")
+}
+
+// ──── Withdraw Request (طابور تنفيذ سحب المحفظة — Phase E/E2) ────
+// سحب المستخدم العادي: المحفظة تُخصم ذرّياً عند الطلب (منع إنفاق نفس
+// الدينار مرتين)، وهذا السجل هو الالتزام بالمقابل البشري (Chargily لا
+// يوفّر Payout API): طابور إداري — paid بمرجع حوالة، rejected يُرجِع
+// المبلغ إلى المحفظة عبر postMoneyEvent داخل نفس معاملة الرفض.
+model WithdrawRequest {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  amount        Int       // دج صحيح موجب — كما خُصم من المحفظة
+  method        String    // baridimob | ccp | bank_card
+  accountName   String?   @map("account_name")
+  accountNumber String?   @map("account_number")
+  status        String    @default("pending") // pending, approved, paid, rejected
+  adminNote     String?   @map("admin_note")
+  transferRef   String?   @map("transfer_ref")
+  processedBy   String?   @map("processed_by")
+  processedAt   DateTime? @map("processed_at")
+  // الالتزام الزمني المعلن للمستخدم: +48 ساعة من لحظة الطلب
+  withdrawDeadline DateTime @map("withdraw_deadline")
+  // قيد WITHDRAWAL المولِّد (Transaction.id) — السند الدفتري للخصم
+  referenceTransactionId String? @map("reference_transaction_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([userId, createdAt])
+  @@map("withdraw_requests")
 }
 
 // ──── KYB Verification (توثيق الكيان التجاري) ────

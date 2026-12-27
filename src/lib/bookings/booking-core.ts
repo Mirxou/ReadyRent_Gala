@@ -42,6 +42,7 @@ import {
 } from "@/lib/payments/escrow";
 import { shiftDate, algiersTodayISO } from "@/lib/date";
 import { postMoneyEvent } from "@/lib/money/post-money-event";
+import { splitBundleNet, type BundleSplitResult } from "@/lib/bundles/payout-split";
 import {
   generateContractTerms,
   computeContractHash,
@@ -884,6 +885,8 @@ export type ReleaseOutcome =
       depositReturned: number;
       lateFee: number;
       payoutRecordId: string | null;
+      /** E1: معرّفات دفعات الباقة (بائع لكل صف) — فارغة للحجوزات الفردية. */
+      payoutRecordIds: string[];
       contractFinalized: boolean;
     }
   | { ok: false; status: number; error: string };
@@ -962,9 +965,38 @@ export async function releaseEscrowCore(
   const lateFee = computeAccruedLateFee(daysLate, lateFeePerDay, depositHeld);
   const depositRefund = computeDepositReturn(depositHeld, lateFee);
 
+  // ── E1 (Phase E): وجهة مال الباقة ──
+  // حجز الباقة (bundleId موجود، productId=null) يوزّع صافي المال على
+  // بائعي منتجاتها بنسبة السعر اليومي: PayoutRecord لكل (حجز، بائع)،
+  // وحصة المنتجات بلا بائع تُسجّل إيراداً للمنصة (bundle_vendorless).
+  // الحساب خارج المعاملة (قراءات صافية — نمط vendorProfile)، والكتابة
+  // داخلها؛ فشل التوزيع يفشل التحرير كله (لا مال بلا دفتر).
+  let bundleSplit: BundleSplitResult | null = null;
+  if (booking.bundleId) {
+    const bundleItems = await db.bundleItem.findMany({
+      where: { bundleId: booking.bundleId },
+      orderBy: { order: "asc" },
+      select: {
+        product: { select: { vendorId: true, pricePerDay: true } },
+      },
+    });
+    try {
+      bundleSplit = splitBundleNet(
+        vendorNetAmount,
+        bundleItems.map((it) => ({
+          vendorId: it.product?.vendorId ?? null,
+          pricePerDay: it.product?.pricePerDay ?? 0,
+        }))
+      );
+    } catch (e) {
+      logger.error("booking-core/releaseEscrowCore", "bundle split failed for " + booking.id, { error: errorMessage(e) });
+      return { ok: false, status: 500, error: "تعذّر حساب توزيع مال الباقة — التحرير مُلغى" };
+    }
+  }
+
   let result: {
     updatedBooking: Awaited<ReturnType<typeof db.booking.findUniqueOrThrow>>;
-    payoutRecord: { id: string } | null;
+    payoutRecordIds: string[];
   };
   try {
     result = await db.$transaction(async (tx) => {
@@ -1055,8 +1087,35 @@ export async function releaseEscrowCore(
 
 
       // دفعة البائع الصافية (نموذج ياسير: تسديد يدوي لاحقاً)
-      let payoutRecord: { id: string } | null = null;
-      if (vendorId) {
+      // E1: حجز الباقة → صف لكل بائع حصة (المجموع = الصافي حرفياً)،
+      // وحصة المنقولات بلا بائع → إيراد منصة bundle_vendorless.
+      const payoutRecordIds: string[] = [];
+      if (bundleSplit) {
+        for (const share of bundleSplit.vendorShares) {
+          const created = await tx.payoutRecord.create({
+            data: {
+              bookingId: booking.id,
+              vendorId: share.vendorId,
+              userId: booking.userId!,
+              amount: share.amount,
+              status: "pending_payout",
+              notes: `تحرير ضمان حجز باقة #${booking.id} — حصة بائع من الصافي (${booking.totalPrice} دج إجمالاً − عمولة ${platformFeeRounded} دج) = ${share.amount} دج`,
+            },
+            select: { id: true },
+          });
+          payoutRecordIds.push(created.id);
+        }
+        if (bundleSplit.vendorlessAmount > 0) {
+          await tx.platformRevenue.create({
+            data: {
+              source: "bundle_vendorless",
+              amount: bundleSplit.vendorlessAmount,
+              bookingId: booking.id,
+              note: `حصة منتجات بلا بائع في باقة حجز #${booking.id}`,
+            },
+          });
+        }
+      } else if (vendorId) {
         const created = await tx.payoutRecord.create({
           data: {
             bookingId: booking.id,
@@ -1068,7 +1127,7 @@ export async function releaseEscrowCore(
           },
           select: { id: true },
         });
-        payoutRecord = created;
+        payoutRecordIds.push(created.id);
       }
 
       if (platformFeeRounded > 0) {
@@ -1089,7 +1148,7 @@ export async function releaseEscrowCore(
         });
       }
 
-      return { updatedBooking, payoutRecord };
+      return { updatedBooking, payoutRecordIds };
     }, TX_BUDGET);
 
     // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.
@@ -1132,7 +1191,8 @@ export async function releaseEscrowCore(
     commissionRate,
     depositReturned: depositRefund,
     lateFee,
-    payoutRecordId: result.payoutRecord?.id ?? null,
+    payoutRecordId: result.payoutRecordIds[0] ?? null,
+    payoutRecordIds: result.payoutRecordIds,
     contractFinalized: !!contract,
   };
 }

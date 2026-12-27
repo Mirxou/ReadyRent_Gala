@@ -122,10 +122,13 @@ export async function POST(
       }
 
       // حجز واحد باسم الباقة — مؤكد مباشرة لأن السداد تم داخل المعاملة
+      // E1 (Phase E): bundleId إلزامي هنا — هو مفتاح توزيع صافي المال
+      // على بائعي منتجات الباقة عند تحرير الضمان (releaseEscrowCore).
       const booking = await tx.booking.create({
         data: {
           userId: user.id,
           productId: null, // الباقة ليست منتجاً واحداً — لا بائع مباشر
+          bundleId: bundle.id,
           productName: bundleName,
           productImage: bundle.image,
           startDate,
