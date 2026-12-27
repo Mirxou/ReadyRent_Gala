@@ -40,7 +40,7 @@ import {
 import {
   RECURRENCE_CYCLE_DAYS,
 } from "@/lib/payments/escrow";
-import { shiftDate } from "@/lib/date";
+import { shiftDate, algiersTodayISO } from "@/lib/date";
 import { postMoneyEvent } from "@/lib/money/post-money-event";
 import {
   generateContractTerms,
@@ -505,8 +505,10 @@ async function renewBookingCycleInner(
 
   const cycleDays = RECURRENCE_CYCLE_DAYS[booking.recurrence];
   // بداية الدورة التالية: نهاية الحالية (أو اليوم إن تأخرت — الحتمية
-  // من بيانات الحجز لا من ساعة العميل)
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // من بيانات الحجز لا من ساعة العميل). PHASE-D2: "اليوم" تقويم
+  // الجزائر (algiersTodayISO) لا UTC — من يتأخر عن نهاية دوره
+  // قبل منتصف ليل غرينتش لا يفلت من بدء دورته التالية اليوم.
+  const todayStr = algiersTodayISO();
   const nextStart = booking.endDate && booking.endDate > todayStr ? booking.endDate : todayStr;
   const nextEnd = shiftDate(nextStart, cycleDays);
 

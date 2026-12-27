@@ -32,7 +32,22 @@ async function hardenSqlite(): Promise<void> {
 // استدعاء متعدد يعيد الوعد ذاته (مرة واحدة لكل عملية).
 let hardeningPromise: Promise<void> | null = null;
 
+// ─── PHASE-D3: بوابة DataSource ───
+// PRAGMA هي لغة SQLite حصراً — على PostgreSQL تصطدم P2010 عند
+// الإقلاع وتقتل الحاوية قبل أول طلب. البوابة صارمة على بادئة
+// `file:` (الموحّد الوحيد لمسارات SQLite في Prisma): أي مستقبل
+// آخر (postgres:/mysql:) يتخطى التصليد بأمان بدل الانهيار.
+const IS_SQLITE_DATASOURCE = process.env.DATABASE_URL?.startsWith('file:') ?? false;
+
 export function ensureSqliteHardening(): Promise<void> {
+  if (!IS_SQLITE_DATASOURCE) {
+    // مصدر بيانات غير SQLite — لا PRAGMA أبداً. debug فقط (السياق
+    // غير تشغيلي، فلا ضجيج في سجلات الإنتاج).
+    hardeningPromise ??= Promise.resolve().then(() => {
+      logger.debug('db', 'non-SQLite datasource (DATABASE_URL not file:) — SQLite hardening skipped');
+    });
+    return hardeningPromise;
+  }
   hardeningPromise ??= hardenSqlite().catch((e) => {
     logger.error('db', 'sqlite hardening (WAL/busy_timeout) failed:', { error: errorMessage(e) })
   });

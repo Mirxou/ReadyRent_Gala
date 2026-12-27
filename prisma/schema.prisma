@@ -1,16 +1,33 @@
 // =============================================================================
 // STANDARD — Full Database Schema
-// Prisma ORM — SQLite runtime (PostgreSQL-ready)
+// Prisma ORM — SQLite runtime (PostgreSQL MIGRATION PENDING — not "ready")
 // =============================================================================
 //
 // Datasource provider: sqlite — البيئة الحالية فقدت خادم PostgreSQL المدمج
 // (pg-zonky / pgdata لم يعودا موجودين بعد إعادة تهيئة البيئة)، لذا عاد التشغيل
-// إلى قاعدة SQLite التاريخية db/custom.db بنفس المخطط تماماً (لا حقول JSON
-// ولا أنواع خاصة بـ PostgreSQL — التحويل آمن في الاتجاهين).
-// للعودة إلى PostgreSQL عند عودة الخادم المدمج:
-//   1) غيّر provider أدناه إلى "postgresql"
-//   2) DATABASE_URL="postgresql://user:password@localhost:5432/standard_rent?schema=public"
-//   3) bunx prisma generate
+// إلى قاعدة SQLite التاريخية db/custom.db.
+//
+// ⚠️ PHASE-D3 — إخلاء مسؤولية المخطط: هذا المخطط يُشغَّل على SQLite فقط
+// اليوم. لغة المخطط محايدة (لا حقول JSON ولا أنواع PG خاصة)، لكن التحويل
+// إلى PostgreSQL ليس "آمناً في الاتجاهين" كما كان يُزعم سابقاً — على القارئ
+// القادم ألا يقلب provider قبل تنفيذ خطوات القطع الأربع التالية بالترتيب:
+//
+//   1) المبالغ المجمّعة Int → BigInt: مجموعات الأموال (aggregations على
+//      totalPrice/amount/walletBalance) تفيض Int32 على PG مع النمو الحقيقي
+//      — راجع sum aggregates في المسارات المالية وارفع الأنواع إلى BigInt
+//      (أو راجع Int64 في طبقة المنبع) قبل أول أسبوع إنتاج حقيقي.
+//   2) بحث case-insensitive: SQLite لا يميّز الحالة في LIKE افتراضياً بينما
+//      PG يميّزها في `contains` — أضف `mode: "insensitive"` صراحةً في
+//      عمليات البحث في catalog + admin/users + artisans وإلا فقد المستخدم
+//      نتائج البحث عند القطع.
+//   3) خط أساس prisma migrate: التشغيل الحالي عبر db push بلا تاريخ هجرات
+//      — أنشئ خط الأساس (`prisma migrate diff`/`migrate baseline`) ثم
+//      غيّر provider إلى "postgresql" وDATABASE_URL و`prisma migrate
+//      deploy`، لا push، على القاعدة الجديدة.
+//   4) مخزن مشترك للحالة العابرة: rate-limiter وOTP ومفاتيح keyed-lock
+//      كلها خرائط ذاكرة داخل-العملية — صحيحة لنسخة SQLite الواحدة، لكن
+//      أي نشر PG متعدد النسخ يتطلب مخزناً مشتركاً (جدول PG أو Redis)
+//      وإلا تصبح الحدود لكل-نسخة وتفقد معناها.
 //
 // Run `bunx prisma generate` to regenerate the Prisma Client after changing the provider.
 // =============================================================================

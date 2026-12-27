@@ -26,3 +26,22 @@ export function todayISO(offset = 0): string {
 export function algiersDayKey(d: Date): string {
   return d.toLocaleDateString("en-CA", { timeZone: "Africa/Algiers" });
 }
+
+// ─── PHASE-D2: المصدر الوحيد لحدود اليوم في نواة الحجوزات والمسوحات ───
+// مُنسِّق Intl مخزَّن على مستوى الوحدة (Intl.format مكلف، والمسوحات
+// تُشغَّل كل 30 ثانية) — نفس الخيارات المعلنة، ولا إعادة إنشاء.
+const ALGIERS_TODAY_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Algiers",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** تاريخ اليوم بتقويم الجزائر (Africa/Algiers) بصيغة YYYY-MM-DD.
+ *  حدّ اليوم 00:00 الجزائر لا 00:00 UTC: في 23:30 UTC هو بالفعل
+ *  الغد جزائرياً (UTC+1) — فمسوحات التجديد/التجديد اليدوي تحكم
+ *  بتقويم العمل الحقيقي لا بتقويم غرينتش. الجزائر UTC+1 بلا توقيت
+ *  صيفي — النتيجة ثابتة على مدار العام. */
+export function algiersTodayISO(now: Date = new Date()): string {
+  return ALGIERS_TODAY_FORMATTER.format(now);
+}

@@ -9,9 +9,13 @@
 import { db } from "@/lib/db";
 import { renewBookingCycle } from "@/lib/bookings/booking-core";
 import { logger, errorMessage } from "@/lib/logger";
+import { algiersTodayISO, shiftDate } from "@/lib/date";
 
 /** أفق النظر: تجديد الدورة قبل نهايتها بهذا عدد الأيام. */
 const RENEW_AHEAD_DAYS = 3;
+
+/** سعة دفعة المسح — بلوغها يعني مرشحات مؤجلة لكل تِك لاحق. */
+const SWEEP_BATCH_SIZE = 50;
 
 export interface RenewalSweepSummary {
   scanned: number;
@@ -21,10 +25,10 @@ export interface RenewalSweepSummary {
   errors: number;
 }
 
-function todayPlusDays(days: number): string {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+/** أفق النظر بتقويم الجزائر (PHASE-D2): اليوم الجزائري + N أيام —
+ *  لا حدود ليلية UTC (algiersTodayISO هو المصدر الموحّد لحد اليوم). */
+function renewalHorizon(): string {
+  return shiftDate(algiersTodayISO(), RENEW_AHEAD_DAYS);
 }
 
 export async function runRenewalSweep(): Promise<RenewalSweepSummary> {
@@ -37,7 +41,7 @@ export async function runRenewalSweep(): Promise<RenewalSweepSummary> {
   };
 
   try {
-    const horizon = todayPlusDays(RENEW_AHEAD_DAYS);
+    const horizon = renewalHorizon();
 
     // الكراء المتكرر الجارِ بتجديد تلقائي قرب نهاية دورته
     const candidates = await db.booking.findMany({
@@ -50,9 +54,19 @@ export async function runRenewalSweep(): Promise<RenewalSweepSummary> {
         parentBookingId: null, // نجدّد الدورة الحالية فقط لا سلاسل معلقة
       },
       select: { id: true, userId: true },
-      take: 50,
+      take: SWEEP_BATCH_SIZE,
     });
     summary.scanned = candidates.length;
+
+    // PHASE-D2: تنبيه البتر — بلوغ سعة الدفعة يعني أن مسحاً لاحقاً
+    // سيُجّد المرشحات الباقية؛ لو تكرر فالمسح لا يلحق بالمعدل.
+    if (candidates.length === SWEEP_BATCH_SIZE) {
+      logger.warn(
+        "scheduler/renewal-sweep",
+        `renewal batch hit capacity (${SWEEP_BATCH_SIZE}) — renewals deferred to next tick`,
+        { capacity: SWEEP_BATCH_SIZE, horizon }
+      );
+    }
 
     for (const c of candidates) {
       try {
@@ -65,12 +79,12 @@ export async function runRenewalSweep(): Promise<RenewalSweepSummary> {
           else summary.insufficient++;
         }
       } catch (e) {
-        logger.error('renewal-sweep', `فشل مرشح ${c.id}`, { error: errorMessage(e) });
+        logger.error('scheduler/renewal-sweep', `فشل مرشح ${c.id}`, { error: errorMessage(e) });
         summary.errors++;
       }
     }
   } catch (err) {
-    logger.error('renewal-sweep', 'فشل المسح', { error: err instanceof Error ? err.message : String(err) });
+    logger.error('scheduler/renewal-sweep', 'فشل المسح', { error: err instanceof Error ? err.message : String(err) });
     summary.errors++;
   }
 
