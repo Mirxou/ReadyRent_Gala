@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { formatDZD } from "@/lib/dzd";
 import { db } from "@/lib/db";
-import { bestEffort, errorMessage, logger } from "@/lib/logger";
+import { errorMessage, logger } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, INSURANCE_ALREADY, isWalletInsufficient } from "@/lib/bookings/sentinels";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
@@ -137,6 +137,17 @@ export async function POST(req: NextRequest) {
         },
       });
 
+      // A3: قيد إيراد المنصة (دفتر الأرباح) داخل المعاملة نفسها — فشل
+      // القيد يتراجع بالخصم كاملاً (لا إيراد ضائع ولا خصم بلا دفتر).
+      await tx.platformRevenue.create({
+        data: {
+          source: "insurance",
+          amount: plan.price,
+          bookingId: bookingId || null,
+          note: `تأمين ${planName}${bookingId ? ` — حجز ${bookingId.slice(-6)}` : " — بوليصة مستقلة"}`,
+        },
+      });
+
       const userName = fresh.firstName || "مستخدم";
       return { payment, walletBalance: fresh.walletBalance - plan.price, userName };
     });
@@ -154,18 +165,6 @@ export async function POST(req: NextRequest) {
       .catch((e) =>
         logger.error("api/insurance notification failed for " + user.id, errorMessage(e))
       );
-
-    // قيد إيراد المنصة (دفتر الأرباح) — فشله لا يُفشل الشراء (حرفي من القديم)
-    await db.platformRevenue
-      .create({
-        data: {
-          source: "insurance",
-          amount: plan.price,
-          bookingId: bookingId || null,
-          note: `تأمين ${planName}${bookingId ? ` — حجز ${bookingId.slice(-6)}` : " — بوليصة مستقلة"}`,
-        },
-      })
-      .catch(bestEffort("api/insurance", "best-effort insurance notification failed"));
 
     return NextResponse.json(
       {

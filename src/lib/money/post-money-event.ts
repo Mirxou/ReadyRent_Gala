@@ -1,0 +1,100 @@
+// ═══════════════════════════════════════════════════════════════
+// STANDARD — سدّ قيد المال الموحّد (Foundation Seam — Phase A/A5)
+// postMoneyEvent(tx, event): قيد مالي ذرّي واحد داخل معاملة المستدعي:
+//   رصيد المحفظة (credit/debit) + سجل Transaction + PlatformRevenue اختياري.
+//
+// قواعد المال (غير قابلة للتفاوض):
+//   • المبلغ دج صحيح موجب — أي شيء آخر يُرفض قبل لمس القاعدة.
+//   • الخصم لا يجوز أن يجعل الرصيد سالباً — MONEY_EVENT_NEGATIVE_BALANCE
+//     يتراجع بالمعاملة كاملة (لا رصيد سالب صامت).
+//   • PlatformRevenue داخل نفس المعاملة — فشل دفتر الأرباح يتراجع
+//     بالحركة كلها (درس A3: لا إيراد ضائع ولا خصم بلا دفتر).
+//
+// هذا السدّ تأسيس فقط في هذا الـ PR — مواقع الرصيد الـ14 القائمة تُهاجر
+// إليه موقعاً موقعاً في Phase A-part-2 بعد التحقق من السدّ نفسه.
+// ═══════════════════════════════════════════════════════════════
+import type { Prisma } from "@prisma/client";
+
+/** اتجاه الحركة على رصيد المحفظة. */
+export type MoneyDirection = "credit" | "debit";
+
+/** قيد إيراد المنصة الاختياري — يُكتب داخل نفس معاملة المستدعي. */
+export interface MoneyPlatformRevenueInput {
+  source: string;
+  /** الافتراضي: مبلغ الحركة نفسه. */
+  amount?: number;
+  bookingId?: string | null;
+  rate?: number | null;
+  note?: string | null;
+}
+
+export interface PostMoneyEventInput {
+  userId: string;
+  direction: MoneyDirection;
+  /** دج صحيح موجب حصراً. */
+  amount: number;
+  /** نوع قيد الدفتر: INCOME | EXPENDITURE | DEPOSIT | ESCROW_RELEASED | ... */
+  transactionType: string;
+  referenceId?: string | null;
+  note?: string | null;
+  hash?: string | null;
+  platformRevenue?: MoneyPlatformRevenueInput | null;
+}
+
+export interface PostMoneyEventResult {
+  walletBalance: number;
+}
+
+/**
+ * قيد مالي ذرّي داخل معاملة المستدعي (tx من db.$transaction).
+ * يعيد الرصيد الجديد بعد الحركة — فشل أي خطوة يتراجع بالمعاملة كاملة.
+ */
+export async function postMoneyEvent(
+  tx: Prisma.TransactionClient,
+  event: PostMoneyEventInput
+): Promise<PostMoneyEventResult> {
+  if (!Number.isInteger(event.amount) || event.amount <= 0) {
+    throw new Error("MONEY_EVENT_INVALID_AMOUNT");
+  }
+
+  const updated = await tx.user.update({
+    where: { id: event.userId },
+    data: {
+      walletBalance:
+        event.direction === "credit"
+          ? { increment: event.amount }
+          : { decrement: event.amount },
+    },
+    select: { walletBalance: true },
+  });
+
+  if (updated.walletBalance < 0) {
+    // الرصيد السالب = مال غير موجود — التراجع بالمعاملة كاملة
+    throw new Error("MONEY_EVENT_NEGATIVE_BALANCE");
+  }
+
+  await tx.transaction.create({
+    data: {
+      userId: event.userId,
+      type: event.transactionType,
+      amount: event.amount,
+      referenceId: event.referenceId ?? null,
+      note: event.note ?? null,
+      ...(event.hash ? { hash: event.hash } : {}),
+    },
+  });
+
+  if (event.platformRevenue) {
+    await tx.platformRevenue.create({
+      data: {
+        source: event.platformRevenue.source,
+        amount: event.platformRevenue.amount ?? event.amount,
+        bookingId: event.platformRevenue.bookingId ?? null,
+        rate: event.platformRevenue.rate ?? null,
+        note: event.platformRevenue.note ?? null,
+      },
+    });
+  }
+
+  return { walletBalance: updated.walletBalance };
+}

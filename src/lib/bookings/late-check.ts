@@ -10,6 +10,7 @@
 
 import { db } from "@/lib/db";
 import { computeDepositHeld, computeLateFeePerDay, daysLateFrom } from "@/lib/payments/escrow";
+import { SWEEP_TRACKED_STATUSES, SWEEP_CLAIM_STATUSES } from "@/lib/bookings/state-machines";
 import { formatDZD } from "@/lib/dzd";
 import { queueEmail, renderEmailHtml } from "../email-outbox";
 import { logger, errorMessage } from "@/lib/logger";
@@ -30,9 +31,10 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
   };
 
   // Anything rented, escrow-funded, and past its end date.
+  // A2: قائمة الحالات المستهدفة مصدرها state-machines (المصدر الوحيد)
   const candidates = await db.booking.findMany({
     where: {
-      status: { in: ['confirmed', 'active', 'overdue'] },
+      status: { in: [...SWEEP_TRACKED_STATUSES] },
       escrowStatus: 'held',
     },
     include: {
@@ -57,11 +59,11 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
 
       const wasOverdue = booking.status === 'overdue';
 
-      // استحواذ CAS: الوسم شرطي بstatus confirmed/active — إن أُلغي الحجز
+      // استحواذ CAS: الوسم شرطي بstatus المؤهل — إن أُلغي الحجز
       // بين القراءة القديمة والكتابة فالكتابة تعود 0 ونتخطى (لا إحياء
-      // لحجز ملغى إلى overdue بحالة غير قابلة للفك).
+      // لحجز ملغى إلى overdue بحالة غير قابلة للفك). المصدر: state-machines.
       const claimed = await db.booking.updateMany({
-        where: { id: booking.id, status: { in: ['confirmed', 'active'] } },
+        where: { id: booking.id, status: { in: [...SWEEP_CLAIM_STATUSES] } },
         data: { status: 'overdue' },
       });
       if (claimed.count === 0) {
