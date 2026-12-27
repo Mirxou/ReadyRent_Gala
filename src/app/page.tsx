@@ -38,6 +38,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+// G2: مزامنة الرابط — مساعدات History نقية (قراءة/كتابة بعد التركيب فقط)
+import { applySearchParams, currentSearchParam } from "@/lib/url-sync";
 
 import type { CatalogProduct, SessionUser } from "@/views/types";
 import { formatDZD } from "@/lib/dzd";
@@ -238,6 +240,22 @@ const homeTabFor = (role: string): Tab => {
   return visible.includes("system") ? "system" : visible[0];
 };
 
+/* ═══ G2: التبويب الوافد من الرابط — الصلاحية قبل القبول ═══════════
+ * ?tab=<> يُقبل فقط إن كان معرفاً (TABS + التبويب المخفي cms)
+ * ومرئياً للدور/الضيف — وإلا يسقط نظيفاً إلى homeTabFor(session)
+ * (الضيف: catalog). هذا هو الجانب الآمن من renderableTab نفسه. */
+const isKnownTabId = (v: string): v is Tab =>
+  TABS.some((t) => t.id === v) || v === "cms";
+
+const canShowTab = (t: Tab, session: SessionUser | null): boolean => {
+  if (t === "cms") return true; // مخفي من التنقل لكن قابل للعرض للجميع
+  const def = TABS.find((x) => x.id === t);
+  if (!def) return false;
+  if (def.needsAuth && !session) return false;
+  if (def.roles && session && !def.roles.includes(session.role)) return false;
+  return true;
+};
+
 export default function Page() {
   const [session, setSession] = useState<SessionUser | null>(null);
   const [booting, setBooting] = useState(true);
@@ -350,20 +368,41 @@ export default function Page() {
   // Restore session on mount — مع مهلة أمان 15 ثانية: إن تعلّق الطلب
   // (شبكة بطيئة أو انقطاع) نُنهي الإقلاع وندخل بوضع الزائر بدلاً من
   // شاشة تحميل أبدية — الكتالوج يعمل دون جلسة أصلاً.
+  // G2: بعد حلّ الجلسة يُطبّق ?tab= الوافد من الرابط (بصلاحياته):
+  // محجوب/مجهول → homeTabFor(session) (الضيف: catalog). قراءته مرة
+  // واحدة هنا على العميل — الصفحة الخادمية الأولية تحمل دائماً الحالة
+  // الأولية catalog فلا hydration mismatch.
   useEffect(() => {
     let alive = true;
+    const initialTabParam = currentSearchParam("tab");
+    const initialTab = initialTabParam && isKnownTabId(initialTabParam) ? initialTabParam : null;
     const controller = new AbortController();
     const giveUp = setTimeout(() => controller.abort(), 15000);
     apiGet<{ user?: SessionUser }>("/api/auth/session", { signal: controller.signal })
       .then((r) => {
         if (!alive) return;
+        // G2: صفحة CMS عميقة ?tab=cms&slug=<slug> — تُطبّق مع الإقلاع
+        // (داخل الاستدعاء غير المتزامن، كتطبيق التبويب نفسه) للضيف والدخل معاً
+        if (initialTab === "cms") {
+          const slug = currentSearchParam("slug");
+          if (slug) setCmsSlug(slug);
+        }
         if (r.ok && r.data?.user) {
-          setSession(r.data.user);
-          setTab(homeTabFor(r.data.user.role));
-        } else if (!r.ok) {
-          // فشل شبكة/خادم ≠ «ضيف» — الصدق: إشعار عابر، والوضع الزائر
-          // يبقى الخيار التوافري الموثق (الاستثناء في /api/auth/session)
-          setShellNotice("تعذّر التحقق من الجلسة — تعمل بوضع الزائر مؤقتاً");
+          const user = r.data.user;
+          setSession(user);
+          setTab(
+            initialTab && canShowTab(initialTab, user)
+              ? initialTab
+              : homeTabFor(user.role)
+          );
+        } else {
+          // ضيف (أو فشل شبكة→وضع الزائر الموثق): ?tab= العام فقط
+          if (initialTab && canShowTab(initialTab, null)) setTab(initialTab);
+          if (!r.ok) {
+            // فشل شبكة/خادم ≠ «ضيف» — الصدق: إشعار عابر، والوضع الزائر
+            // يبقى الخيار التوافري الموثق (الاستثناء في /api/auth/session)
+            setShellNotice("تعذّر التحقق من الجلسة — تعمل بوضع الزائر مؤقتاً");
+          }
         }
       })
       .catch(() => {
@@ -380,6 +419,105 @@ export default function Page() {
     };
   }, []);
 
+  /* ═══ G2: الروابط العميقة — ?tab= و ?product= و ?slug= للـCMS ══════
+   * مبدأ واحد: كل قراءة رابط داخل useEffect (بعد التركيب) — فلا
+   * hydration mismatch. كل كتابة عبر History API بلا تحديث صفحة:
+   *   • تبويب → push (زر الرجوع يعود للتبويب السابق طبيعياً)
+   *   • حوار المنتج → replace (رابط قابل للمشاركة بلا ضجيج تاريخي)
+   *   • إقلاع/خروج/دخول → replace (مزامنة الواقع دون تكديس تاريخ)
+   * popstate يوحّد الاتجاهين: الرجوع/التقدم يعيد التبويب/الحوار/الصفحة
+   * CMS من الرابط كما كانت لحظة إنشاء ذلك الإدخال التاريخي. */
+
+  /** الانتقال بين التبويبات مع مزامنة ?tab= (push للمستخدم، replace للبرمجي). */
+  const navigateTab = useCallback(
+    (
+      next: Tab,
+      opts?: { mode?: "push" | "replace"; cmsSlug?: string; closeProduct?: boolean }
+    ) => {
+      setTab(next);
+      const patch: Record<string, string | null> = { tab: next };
+      if (next === "cms" && opts?.cmsSlug) patch.slug = opts.cmsSlug;
+      if (next !== "cms") patch.slug = null; // مغادرة CMS → نظف المتعلق به
+      if (opts?.closeProduct) patch.product = null;
+      applySearchParams(patch, opts?.mode ?? "push");
+      if (opts?.closeProduct) setDialogProduct(null);
+    },
+    []
+  );
+
+  /** فتح حوار منتج — مزامنة ?product= (replace: قابل للمشاركة فوراً). */
+  const openProductDialog = useCallback((p: CatalogProduct) => {
+    setDialogProduct(p);
+    applySearchParams({ product: p.id }, "replace");
+  }, []);
+
+  /** إغلاق حوار المنتج — إزالة ?product= من الرابط (نظيف). */
+  const closeProductDialog = useCallback(() => {
+    setDialogProduct(null);
+    applySearchParams({ product: null }, "replace");
+  }, []);
+
+  /** جلب منتج واحد للرابط العميق — GET /api/products/[id] (شبك الكتالوج نفسه).
+   *  فشل/404 → لا حوار؛ الرابط يقود إلى الكتالوج الطبيعي بلا انهيار. */
+  const fetchProductDeepLink = useCallback(async (pid: string) => {
+    const r = await apiGet<{ product?: CatalogProduct }>(
+      `/api/products/${encodeURIComponent(pid)}`
+    );
+    if (r.ok && r.data?.product) setDialogProduct(r.data.product);
+  }, []);
+
+  /** رابط ثابت الشكل (logo button) بلا تبعية كاملة للجلسة داخل useCallback. */
+  const homeTarget: Tab = session ? homeTabFor(session.role) : "catalog";
+
+  // G2: رابط عميق /?product=<id> — يُجلب عند الإقلاع ويعاد جسّه عند
+  // تغيّر هوية الجلسة (دخول/خروج) ليصح inWishlist. هوية الجلسة (id)
+  // فقط في التبعيات — تحديث الرصيد لا يعيد الجلب فيحفظ الحوار حالته.
+  // الجلب بـ .then (مثل استعادة الجلسة) — الحالة تُضبط بعد اكتمال
+  // الاستجابة لا أثناء تنفيذ التأثير. فشل/404 → لا حوار (كتالوج نظيف).
+  const sessionId = session?.id;
+  useEffect(() => {
+    const pid = currentSearchParam("product");
+    if (!pid) return;
+    let alive = true;
+    apiGet<{ product?: CatalogProduct }>(
+      `/api/products/${encodeURIComponent(pid)}`
+    ).then((r) => {
+      if (alive && r.ok && r.data?.product) setDialogProduct(r.data.product);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sessionId]);
+
+  // G2: الرجوع/التقدم في المتصفح يعيد الحالة من الرابط — التبويب
+  // والحوار وصفحة CMS تتبع الإدخال التاريخي الحالي لا شيء آخر.
+  useEffect(() => {
+    const onPop = () => {
+      const t = currentSearchParam("tab");
+      if (t === null) {
+        // الجذر بلا بارامتر — الافتراضي للدور/الضيف
+        setTab(session ? homeTabFor(session.role) : "catalog");
+      } else if (isKnownTabId(t)) {
+        if (canShowTab(t, session)) setTab(t);
+        else setTab(session ? homeTabFor(session.role) : "catalog");
+      } else {
+        setTab(session ? homeTabFor(session.role) : "catalog");
+      }
+      // الحوار يتبع الرابط في الاتجاهين: ?product حاضر → مفتوح (أو
+      // استبدال منتج مختلف)؛ غائب → مغلق
+      const pid = currentSearchParam("product");
+      if (pid === null) setDialogProduct(null);
+      else if (pid !== dialogProduct?.id) void fetchProductDeepLink(pid);
+      // صفحة CMS من الرابط
+      if (t === "cms") {
+        const slug = currentSearchParam("slug");
+        if (slug) setCmsSlug(slug);
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [session, dialogProduct, fetchProductDeepLink]);
+
   const openLogin = useCallback(() => setDialogOpen(true), []);
 
   const handleLogout = async () => {
@@ -393,16 +531,20 @@ export default function Page() {
       setUnread(0);
       setCartCount(0);
       setLoggingOut(false);
+      // G2: الخروج إعادة تعيين — تبويب + رابط نظيف بلا ?tab (replace)
       setTab("catalog");
+      applySearchParams({ tab: null, slug: null }, "replace");
       setDataRefreshKey((k) => k + 1);
     }
   };
 
-  /** نجاح أي مسار مصادقة (بريد/هاتف/Google) — الجلسة + التبويب + التحديث مرة واحدة */
+  /** نجاح أي مسار مصادقة (بريد/هاتف/Google) — الجلسة + التبويب + التحديث مرة واحدة
+   *  G2: التبويب الافتتاحي للدور يُطبّق على الرابط أيضاً (replace — مزامنة واقع). */
   const handleAuthenticated = useCallback((user: SessionUser) => {
     setSession(user);
     setDialogOpen(false);
     setTab(homeTabFor(user.role));
+    applySearchParams({ tab: homeTabFor(user.role), slug: null }, "replace");
     setDataRefreshKey((k) => k + 1);
   }, []);
 
@@ -443,12 +585,12 @@ export default function Page() {
     setDataRefreshKey((k) => k + 1);
   }, []);
 
-  // الانتقال إلى «حجوزاتي» بعد السداد من حوار المنتج
+  // الانتقال إلى «حجوزاتي» بعد السداد من حوار المنتج — إغلاق الحوار
+  // وتنظيف ?product= في الرابط + push للتبويب (رجوع المتصفح يعود للكتالوج)
   const handleGoBookings = useCallback(() => {
-    setDialogProduct(null);
-    setTab("bookings");
+    navigateTab("bookings", { closeProduct: true });
     setDataRefreshKey((k) => k + 1);
-  }, []);
+  }, [navigateTab]);
 
   if (booting) {
     return (
@@ -472,13 +614,14 @@ export default function Page() {
     );
   }
 
-  // بوابة العرض الواحدة: تبويب صار محجوباً عن الدور (تغيّر دور/حالة قديمة)
-  // يعود لأول مرئي — لا يمكن عرض تبويب يخفيه التنقل.
+  // بوابة العرض الواحدة: تبويب صار محجوباً عن الدور (تغيّر دور/رابط عميق
+  // غير مصرّح) يعود نظيفاً إلى homeTabFor(session) — لا يمكن عرض تبويب
+  // يخفيه التنقل. G2: التبويب المخفي cms مسموح للجميع دائماً (صفحات
+  // المحتوى من الفوتر/الرابط العميق تعمل للدخليين أيضاً — كانت تعمل
+  // للضيوف فقط قبل هذه الجولة).
   const renderableTab: Tab =
-    session && !visibleTabsFor(session.role).includes(tab)
-      ? (visibleTabsFor(session.role).includes("system")
-          ? "system"
-          : visibleTabsFor(session.role)[0])
+    session && tab !== "cms" && !visibleTabsFor(session.role).includes(tab)
+      ? homeTabFor(session.role)
       : tab;
 
   return (
@@ -496,7 +639,7 @@ export default function Page() {
       <header className="sticky top-0 z-[80] border-b border-white/5 bg-sovereign-black/90 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
           <button
-            onClick={() => setTab(session ? "dashboard" : "catalog")}
+            onClick={() => navigateTab(homeTarget)}
             className="flex items-center gap-3"
             aria-label="الصفحة الرئيسية STANDARD"
           >
@@ -571,7 +714,7 @@ export default function Page() {
               return (
                 <button
                   key={t.id}
-                  onClick={() => enabled && setTab(t.id)}
+                  onClick={() => enabled && navigateTab(t.id)}
                   disabled={!enabled}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
@@ -611,7 +754,7 @@ export default function Page() {
         {renderableTab === "catalog" &&
           (session ? (
             <CatalogView
-              onOpenProduct={setDialogProduct}
+              onOpenProduct={openProductDialog}
               onToggleWishlist={toggleWishlist}
               wishlistBusyId={wishlistBusyId}
               wishlistPatch={wishlistPatch}
@@ -627,7 +770,7 @@ export default function Page() {
               />
               <div id="sr-catalog" className="mt-14 w-full max-w-5xl">
                 <CatalogView
-                  onOpenProduct={setDialogProduct}
+                  onOpenProduct={openProductDialog}
                   onToggleWishlist={toggleWishlist}
                   wishlistBusyId={wishlistBusyId}
                   wishlistPatch={wishlistPatch}
@@ -647,8 +790,8 @@ export default function Page() {
         {renderableTab === "dashboard" && session && (
           <DashboardView
             user={session}
-            onGoCatalog={() => setTab("catalog")}
-            onGoWallet={() => setTab("wallet")}
+            onGoCatalog={() => navigateTab("catalog")}
+            onGoWallet={() => navigateTab("wallet")}
           />
         )}
         {renderableTab === "bundles" && (
@@ -663,7 +806,7 @@ export default function Page() {
           <BookingsView
             refreshKey={dataRefreshKey}
             user={session}
-            onGoContracts={() => setTab("contracts")}
+            onGoContracts={() => navigateTab("contracts")}
             onBalanceChange={handleBalanceChange}
             onRequireRefresh={handleRequireRefresh}
           />
@@ -672,7 +815,7 @@ export default function Page() {
           <CartView
             refreshKey={dataRefreshKey}
             onGoBookings={() => {
-              setTab("bookings");
+              navigateTab("bookings");
               setDataRefreshKey((k) => k + 1);
             }}
             onCartCountChange={setCartCount}
@@ -682,7 +825,7 @@ export default function Page() {
         {renderableTab === "contracts" && session && (
           <ContractsView
             refreshKey={dataRefreshKey}
-            onGoBookings={() => setTab("bookings")}
+            onGoBookings={() => navigateTab("bookings")}
           />
         )}
         {renderableTab === "guides" && <GuidesView />}
@@ -751,7 +894,7 @@ export default function Page() {
               key={l.slug}
               onClick={() => {
                 setCmsSlug(l.slug);
-                setTab("cms");
+                navigateTab("cms", { cmsSlug: l.slug });
               }}
               className="min-h-[44px] px-1 text-[11px] font-bold text-white/45 transition hover:text-sovereign-gold"
             >
@@ -799,20 +942,14 @@ export default function Page() {
       <ProductDialog
         product={dialogProduct}
         user={session}
-        onClose={() => setDialogProduct(null)}
+        onClose={closeProductDialog}
         onRequireLogin={openLogin}
         onWishlistToggle={toggleWishlist}
         wishlistBusy={wishlistBusyId !== null && dialogProduct?.id === wishlistBusyId}
         onBookingCreated={handleBookingCreated}
         onGoBookings={handleGoBookings}
-        onGoCart={() => {
-          setDialogProduct(null);
-          setTab("cart");
-        }}
-        onGoIdentity={() => {
-          setDialogProduct(null);
-          setTab("identity");
-        }}
+        onGoCart={() => navigateTab("cart", { closeProduct: true })}
+        onGoIdentity={() => navigateTab("identity", { closeProduct: true })}
         onCartChange={refreshCartCount}
       />
 

@@ -1,14 +1,10 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
+# STANDARD — هنا الأصول بضمان رقمي
+# الصفحات العامة (الكتالوج، المنتجات، CMS، المدونة) مفتوحة للزحف.
+# API ومسارات المصادقة وصفحة إعادة التعيين (روابط برموز خاصة) مستثناة.
 
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /reset-password
+
+Sitemap: /sitemap.xml

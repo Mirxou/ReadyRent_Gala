@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { optionalSession } from "@/lib/auth-gate";
-import { parseJsonArray } from "@/lib/utils";
+// G2: المصاد المشترك — نفس الشبك هنا وفي /api/products/[id] (رابط عميق واحد)
+import { toCatalogProduct } from "@/lib/products/catalog-shape";
 
 export async function GET(req: NextRequest) {
   try {
@@ -57,43 +58,7 @@ export async function GET(req: NextRequest) {
         slug: c.slug,
         productCount: c.productCount,
       })),
-      products: products.map((p) => {
-        const images = parseJsonArray<{ url?: string; is_main?: boolean }>(p.images);
-        const mainImg =
-          p.primaryImage ||
-          images.find((i) => i?.is_main)?.url ||
-          images[0]?.url ||
-          null;
-        return {
-          id: p.id,
-          nameAr: p.nameAr,
-          description: p.description,
-          pricePerDay: p.pricePerDay,
-          depositAmount: p.depositAmount,
-          primaryImage: mainImg,
-          locationName: p.locationName,
-          isAvailable: p.isAvailable,
-          rating: p.rating,
-          trustScore: p.trustScore,
-          isPremium: p.isPremium,
-          isVerified: p.isVerified,
-          listingType: p.listingType,
-          sizeOptions: parseJsonArray(p.sizeOptions),
-          colorOptions: parseJsonArray(p.colorOptions),
-          category: p.category
-            ? { id: p.category.id, nameAr: p.category.nameAr, slug: p.category.slug }
-            : null,
-          vendor: p.vendor
-            ? {
-                id: p.vendor.id,
-                nameAr: p.vendor.nameAr,
-                isVerified: p.vendor.isVerified,
-                rating: p.vendor.rating,
-              }
-            : null,
-          inWishlist: wishlistIds.includes(p.id),
-        };
-      }),
+      products: products.map((p) => toCatalogProduct(p, wishlistIds)),
     });
   } catch (e) {
     logger.error("api/catalog", "catalog error:", { error: errorMessage(e) });
