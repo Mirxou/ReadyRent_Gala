@@ -18,6 +18,10 @@ jobs:
       # M-8 (audit): type-check كان غائباً عن CI رغم أن next.config.ts
       # ادّعى إعادة تفعيله — الآن صريح ويمنع مرور أخطاء الأنواع.
       - run: bun run type-check
+      # B4 (Phase B): اختبارات الوحدة السريعة — in-process بلا DB ولا خادم
+      # (state-machines / escrow / postMoneyEvent بالـ stub tx / ثابت مصدر المال).
+      # تُشغَّل هنا لأنها تُخفى عند أول خرق للعقد قبل بناء غالٍ.
+      - run: bun test tests/unit/
       - run: bun run db:generate
       - run: bun run build
       # M-8: ignoreBuildErrors=false في next.config.ts — البناء نفسه
@@ -76,7 +80,52 @@ jobs:
             sleep 2
           done
           echo "server did not become healthy"; exit 1
-      - run: bun test tests/
+      - run: bun test tests/golden-path.test.ts tests/concurrency-escrow.test.ts tests/recurring-rental.test.ts tests/security-csrf.test.ts
+      # B4 (Phase B): اختبار الـ webhook انتقل إلى job webhook-tests المخصص
+      # (يحتاج مفتاح توقيع وهمياً على الخادم — لا يُخلط ببيئة sandbox topup هنا).
+
+  # B4 (Phase B): اختبارات webhook Chargily (سيناريوهات W-1: التوقيع،
+  # المبلغ، التكرار، التسليم خارج الترتيب) — مفتاح وهمي موحّد للخادم
+  # والاختبار على قاعدة SQLite معزولة خاصّة بهذا الـ job. الفصل عن
+  # api-tests مقصود: رفع CHARGILY_API_KEY في بيئة api-tests يقلب
+  # isChargilyConfigured() ويحرف اختبارات sandbox topup الموجّهة بلا مفتاح.
+  webhook-tests:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: file:${{ github.workspace }}/db/webhook-ci.db
+      TEST_DATABASE_URL: file:${{ github.workspace }}/db/webhook-ci.db
+      NEXTAUTH_SECRET: ci-only-secret-not-used-by-auth
+      PAYMENT_HMAC_SECRET: ci-only-payment-secret
+      CHARGILY_API_KEY: ci-webhook-dummy-key
+      PAYMENT_GATEWAY_SANDBOX: '1'
+      CI_RL_BYPASS: '1'
+      RATE_LIMIT_BYPASS_SECRET: ci-test-bypass-secret
+      NODE_ENV: production
+      SEED_DEMO: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.3.14'
+      - run: bun install --frozen-lockfile
+      - run: bun run db:generate
+      - run: mkdir -p db
+      - run: bunx prisma db push --skip-generate
+      - run: bun prisma/seed.ts
+      - name: Start server (webhook signing key)
+        run: |
+          bun run build
+          node .next/standalone/server.js &
+          # wait for /api/health to go green (real schema check)
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:3000/api/health > /dev/null; then
+              echo "server healthy"; exit 0
+            fi
+            sleep 2
+          done
+          echo "server did not become healthy"; exit 1
+      # التوقيع يُحسب في الاختبار بنفس المفتاح من نفس البيئة (CHARGILY_API_KEY)
+      - run: bun test tests/webhook-chargily.test.ts
 
   # desloppify — فحص جودة الكود (dead code, smells, coupling, security).
   # مهمة معلوماتية (non-blocking) إلى أن تُصفَّر قائمة الـ550 finding الحالية؛

@@ -11,6 +11,7 @@
 import { db } from "@/lib/db";
 import { logger, errorMessage } from "@/lib/logger";
 import { formatDZD } from "@/lib/dzd";
+import { postMoneyEvent } from "@/lib/money/post-money-event";
 
 export type SettleSource = "chargily_webhook" | "sandbox_card";
 
@@ -72,29 +73,24 @@ export async function settlePaymentToWallet(
       return { outcome: "not_settleable", paymentId, status: "failed" };
     }
 
-    // 3) قيد الرصيد + سجل DEPOSIT — في المعاملة ذاتها (الإشعار best-effort خارجها — انظر كتلة الإشعار أدناه)
-    const updated = await tx.user.update({
-      where: { id: payment.userId },
-      data: { walletBalance: { increment: payment.amount } },
-      select: { walletBalance: true },
-    });
-
-    await tx.transaction.create({
-      data: {
-        userId: payment.userId,
-        type: "DEPOSIT",
-        amount: payment.amount,
-        referenceId: paymentId,
-        note: buildNote(context.source, payment.providerPaymentId),
-        hash: `${context.source}_${paymentId}`,
-      },
+    // 3) قيد الرصيد + سجل DEPOSIT — عبر سدّ المال الموحّد postMoneyEvent
+    // (B1/Phase A-part-2): رصيد + دفتر في قيد ذرّي واحد بنفس النوتة والهاش حرفياً.
+    // (الإشعار best-effort خارج المعاملة — انظر كتلة الإشعار أدناه)
+    const { walletBalance } = await postMoneyEvent(tx, {
+      userId: payment.userId,
+      direction: "credit",
+      amount: payment.amount,
+      transactionType: "DEPOSIT",
+      referenceId: paymentId,
+      note: buildNote(context.source, payment.providerPaymentId),
+      hash: `${context.source}_${paymentId}`,
     });
 
     return {
       outcome: "settled",
       paymentId,
       amount: payment.amount,
-      walletBalance: updated.walletBalance,
+      walletBalance,
     };
   });
 

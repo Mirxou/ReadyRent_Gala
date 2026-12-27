@@ -3,6 +3,7 @@ import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
+import { postMoneyEvent } from "@/lib/money/post-money-event";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 import { ensureContract } from "@/lib/bookings/booking-core";
@@ -120,11 +121,6 @@ export async function POST(
         throw new Error(WALLET_INSUFFICIENT);
       }
 
-      await tx.user.update({
-        where: { id: user.id },
-        data: { walletBalance: { decrement: total } },
-      });
-
       // حجز واحد باسم الباقة — مؤكد مباشرة لأن السداد تم داخل المعاملة
       const booking = await tx.booking.create({
         data: {
@@ -142,6 +138,17 @@ export async function POST(
         },
       });
 
+      // B1: الخصم + سجل EXPENDITURE عبر سدّ المال الموحّد
+      // (النوتة والمرجع حرفيّان من القديم) — الرصيد السالب مستحيل الآن.
+      const { walletBalance: newBalance } = await postMoneyEvent(tx, {
+        userId: user.id,
+        direction: "debit",
+        amount: total,
+        transactionType: "EXPENDITURE",
+        referenceId: booking.id,
+        note: `حجز باقة «${bundleName}» — ${days} ${days === 1 ? "يوم" : "أيام"}${discount > 0 ? ` (بعد خصم ${formatDZD(discount)})` : ""}`,
+      });
+
       const payment = await tx.payment.create({
         data: {
           userId: user.id,
@@ -154,26 +161,18 @@ export async function POST(
         },
       });
 
-      await tx.transaction.createMany({
-        data: [
-          {
-            userId: user.id,
-            type: "EXPENDITURE",
-            amount: total,
-            referenceId: booking.id,
-            note: `حجز باقة «${bundleName}» — ${days} ${days === 1 ? "يوم" : "أيام"}${discount > 0 ? ` (بعد خصم ${formatDZD(discount)})` : ""}`,
-          },
-          {
-            userId: user.id,
-            type: "ESCROW_HELD",
-            amount: total,
-            referenceId: booking.id,
-            note: `احتجاز ${formatDZD(total)} في الضمان لحجز باقة «${bundleName}»`,
-          },
-        ],
+      // سجل ESCROW_HELD — توثيح احتجاز الضمان (بلا حركة رصيد جديدة)
+      await tx.transaction.create({
+        data: {
+          userId: user.id,
+          type: "ESCROW_HELD",
+          amount: total,
+          referenceId: booking.id,
+          note: `احتجاز ${formatDZD(total)} في الضمان لحجز باقة «${bundleName}»`,
+        },
       });
 
-      return { booking, payment, walletBalance: fresh.walletBalance - total, userId: user.id, itemsCount: bundle.items.length, days, bundleName };
+      return { booking, payment, walletBalance: newBalance, userId: user.id, itemsCount: bundle.items.length, days, bundleName };
     });
 
     // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.

@@ -41,6 +41,7 @@ import {
   RECURRENCE_CYCLE_DAYS,
 } from "@/lib/payments/escrow";
 import { shiftDate } from "@/lib/date";
+import { postMoneyEvent } from "@/lib/money/post-money-event";
 import {
   generateContractTerms,
   computeContractHash,
@@ -269,9 +270,16 @@ async function chargeBookingFromWalletInner(
         throw new Error(WALLET_INSUFFICIENT);
       }
 
-      await tx.user.update({
-        where: { id: userId },
-        data: { walletBalance: { decrement: totalDue } },
+      // B1: السداد حركتان حقيقيتان (كراء+وديعة، ثم حصة الرسوم إن وُجدت) —
+      // كل حركة عبر سدّ المال الموحّد بنفس النوتة والمرجع حرفياً؛ الرصيد
+      // السالب مستحيل الآن (MONEY_EVENT_NEGATIVE_BALANCE يتراجع بالمعاملة).
+      await postMoneyEvent(tx, {
+        userId,
+        direction: "debit",
+        amount: charge,
+        transactionType: "EXPENDITURE",
+        referenceId: booking.id,
+        note: `سداد حجز «${booking.productName ?? "منتج"}»${cycleLabel} — كراء ${rent} دج + وديعة ${deposit} دج`,
       });
 
       const payment = await tx.payment.create({
@@ -286,40 +294,29 @@ async function chargeBookingFromWalletInner(
         },
       });
 
-      await tx.transaction.createMany({
-        data: [
-          {
-            userId,
-            type: "EXPENDITURE",
-            amount: charge,
-            referenceId: booking.id,
-            note: `سداد حجز «${booking.productName ?? "منتج"}»${cycleLabel} — كراء ${rent} دج + وديعة ${deposit} دج`,
-          },
-          {
-            userId,
-            type: "ESCROW_HELD",
-            amount: charge,
-            referenceId: booking.id,
-            note: `احتجاز ${charge} دج في الضمان لحجز «${booking.productName ?? "منتج"}»${cycleLabel}`,
-          },
-        ],
+      // سجل ESCROW_HELD — توثيح احتجاز الضمان (بلا حركة رصيد جديدة)
+      await tx.transaction.create({
+        data: {
+          userId,
+          type: "ESCROW_HELD",
+          amount: charge,
+          referenceId: booking.id,
+          note: `احتجاز ${charge} دج في الضمان لحجز «${booking.productName ?? "منتج"}»${cycleLabel}`,
+        },
       });
 
       // حصة المستأجر من رسوم الخدمة — إيراد منصة فوري (خارج الضمان)
       if (renterFeeShare > 0) {
-        await tx.transaction.create({
-          data: {
-            userId,
-            type: "EXPENDITURE",
-            amount: renterFeeShare,
-            referenceId: booking.id,
-            note: `رسوم خدمة الحماية (حصة المستأجر — خيار «من يدفع الرسوم»: ${
-              feePayer === "renter" ? "يتحمّلها المستأجر" : "مناصفة"
-            })`,
-          },
-        });
-        await tx.platformRevenue.create({
-          data: {
+        await postMoneyEvent(tx, {
+          userId,
+          direction: "debit",
+          amount: renterFeeShare,
+          transactionType: "EXPENDITURE",
+          referenceId: booking.id,
+          note: `رسوم خدمة الحماية (حصة المستأجر — خيار «من يدفع الرسوم»: ${
+            feePayer === "renter" ? "يتحمّلها المستأجر" : "مناصفة"
+          })`,
+          platformRevenue: {
             source: "commission_renter_share",
             amount: renterFeeShare,
             bookingId: booking.id,
@@ -827,18 +824,14 @@ export async function cancelBookingCore(
       }
 
       if (refundAmount > 0 && booking.userId) {
-        await tx.user.update({
-          where: { id: booking.userId },
-          data: { walletBalance: { increment: refundAmount } },
-        });
-        await tx.transaction.create({
-          data: {
-            userId: booking.userId,
-            type: "INCOME",
-            amount: refundAmount,
-            referenceId: booking.id,
-            note: `استرداد إلغاء حجز "${productName}" — كراء ${policy.refundPercent}% + الوديعة`,
-          },
+        // B1: الائتمان + قيد INCOME عبر سدّ المال الموحّد (النوتة حرفية)
+        await postMoneyEvent(tx, {
+          userId: booking.userId,
+          direction: "credit",
+          amount: refundAmount,
+          transactionType: "INCOME",
+          referenceId: booking.id,
+          note: `استرداد إلغاء حجز "${productName}" — كراء ${policy.refundPercent}% + الوديعة`,
         });
       }
 
@@ -1021,22 +1014,18 @@ export async function releaseEscrowCore(
       }
 
       // استرداد صافي الوديعة (مخصوماً منها غرامة التأخير إن وجدت)
+      // B1: الائتمان + قيد INCOME عبر سدّ المال الموحّد
       if (depositRefund > 0) {
-        await tx.user.update({
-          where: { id: booking.userId! },
-          data: { walletBalance: { increment: depositRefund } },
-        });
-        await tx.transaction.create({
-          data: {
-            userId: booking.userId!,
-            type: "INCOME",
-            amount: depositRefund,
-            referenceId: booking.id,
-            note:
-              lateFee > 0
-                ? `استرداد وديعة العناية (${formatDZD(depositRefund)}) — اقتُطعت غرامة تأخير ${formatDZD(lateFee)} (${daysLate} يوماً)`
-                : "استرداد وديعة العناية إلى المحفظة — سلامة الإرجاع مُثبتة",
-          },
+        await postMoneyEvent(tx, {
+          userId: booking.userId!,
+          direction: "credit",
+          amount: depositRefund,
+          transactionType: "INCOME",
+          referenceId: booking.id,
+          note:
+            lateFee > 0
+              ? `استرداد وديعة العناية (${formatDZD(depositRefund)}) — اقتُطعت غرامة تأخير ${formatDZD(lateFee)} (${daysLate} يوماً)`
+              : "استرداد وديعة العناية إلى المحفظة — سلامة الإرجاع مُثبتة",
         });
       }
 
@@ -1204,18 +1193,14 @@ export async function refundEscrowAdminCore(
         where: { bookingId, status: { in: ["draft", "signed"] } },
         data: { status: "expired" },
       });
-      await tx.user.update({
-        where: { id: booking.userId! },
-        data: { walletBalance: { increment: refundAmount } },
-      });
-      await tx.transaction.create({
-        data: {
-          userId: booking.userId!,
-          type: "ESCROW_REFUNDED",
-          amount: refundAmount,
-          referenceId: booking.id,
-          note: `استرداد إداري كامل (${reason}) — ${formatDZD(refundAmount)} إلى المحفظة`,
-        },
+      // B1: الائتمان + قيد ESCROW_REFUNDED عبر سدّ المال الموحّد
+      await postMoneyEvent(tx, {
+        userId: booking.userId!,
+        direction: "credit",
+        amount: refundAmount,
+        transactionType: "ESCROW_REFUNDED",
+        referenceId: booking.id,
+        note: `استرداد إداري كامل (${reason}) — ${formatDZD(refundAmount)} إلى المحفظة`,
       });
       await tx.refundRecord.create({
         data: {

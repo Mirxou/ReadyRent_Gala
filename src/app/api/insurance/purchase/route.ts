@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { errorMessage, logger } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, INSURANCE_ALREADY, isWalletInsufficient } from "@/lib/bookings/sentinels";
+import { postMoneyEvent } from "@/lib/money/post-money-event";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
@@ -109,11 +110,6 @@ export async function POST(req: NextRequest) {
         if (claimed.count === 0) throw new Error(INSURANCE_ALREADY);
       }
 
-      await tx.user.update({
-        where: { id: user.id },
-        data: { walletBalance: { decrement: plan.price } },
-      });
-
       // سجل الدفعة — مكتملة فوراً عبر المحفظة (لا ضمان على بوليصة التأمين)
       const payment = await tx.payment.create({
         data: {
@@ -127,20 +123,17 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      await tx.transaction.create({
-        data: {
-          userId: user.id,
-          type: "EXPENDITURE",
-          amount: plan.price,
-          referenceId: bookingId || payment.id,
-          note: `شراء تأمين: ${planName}${bookingId ? ` — حجز ${bookingId}` : ""} (بوليصة مستقلة)`,
-        },
-      });
-
-      // A3: قيد إيراد المنصة (دفتر الأرباح) داخل المعاملة نفسها — فشل
-      // القيد يتراجع بالخصم كاملاً (لا إيراد ضائع ولا خصم بلا دفتر).
-      await tx.platformRevenue.create({
-        data: {
+      // B1: الخصم + سجل EXPENDITURE + قيد إيراد المنصة (درس A3) — قيد واحد
+      // عبر سدّ المال الموحّد؛ فشل أي خطوة يتراجع بالخصم كاملاً
+      // (لا إيراد ضائع ولا خصم بلا دفتر). النوتات والمراجع حرفية من القديم.
+      const { walletBalance: newBalance } = await postMoneyEvent(tx, {
+        userId: user.id,
+        direction: "debit",
+        amount: plan.price,
+        transactionType: "EXPENDITURE",
+        referenceId: bookingId || payment.id,
+        note: `شراء تأمين: ${planName}${bookingId ? ` — حجز ${bookingId}` : ""} (بوليصة مستقلة)`,
+        platformRevenue: {
           source: "insurance",
           amount: plan.price,
           bookingId: bookingId || null,
@@ -149,7 +142,7 @@ export async function POST(req: NextRequest) {
       });
 
       const userName = fresh.firstName || "مستخدم";
-      return { payment, walletBalance: fresh.walletBalance - plan.price, userName };
+      return { payment, walletBalance: newBalance, userName };
     });
 
     // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.

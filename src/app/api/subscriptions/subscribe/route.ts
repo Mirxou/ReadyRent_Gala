@@ -3,6 +3,7 @@ import { bestEffort, errorMessage, logger } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
+import { postMoneyEvent } from "@/lib/money/post-money-event";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
 /**
@@ -74,11 +75,6 @@ export async function POST(req: NextRequest) {
         throw new Error(WALLET_INSUFFICIENT);
       }
 
-      await tx.user.update({
-        where: { id: user.id },
-        data: { walletBalance: { decrement: plan.price } },
-      });
-
       const subscription = await tx.userSubscription.create({
         data: {
           userId: user.id,
@@ -90,27 +86,23 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      await tx.transaction.create({
-        data: {
-          userId: user.id,
-          type: "EXPENDITURE",
-          amount: plan.price,
-          referenceId: subscription.id,
-          note: `اشتراك في خطة ${planName}`,
-        },
-      });
-
-      // A3: قيد إيراد المنصة (دفتر الأرباح) داخل المعاملة نفسها — فشل
-      // القيد يتراجع بالخصم كاملاً (لا إيراد ضائع ولا خصم بلا دفتر).
-      await tx.platformRevenue.create({
-        data: {
+      // B1: الخصم + سجل EXPENDITURE + قيد إيراد المنصة (درس A3) — قيد واحد
+      // عبر سدّ المال الموحّد؛ فشل أي خطوة يتراجع بالخصم كاملاً.
+      const { walletBalance: newBalance } = await postMoneyEvent(tx, {
+        userId: user.id,
+        direction: "debit",
+        amount: plan.price,
+        transactionType: "EXPENDITURE",
+        referenceId: subscription.id,
+        note: `اشتراك في خطة ${planName}`,
+        platformRevenue: {
           source: "subscription",
           amount: plan.price,
           note: `اشتراك ${planName} — مستخدم ${user.id.slice(-6)}`,
         },
       });
 
-      return { subscription, walletBalance: fresh.walletBalance - plan.price };
+      return { subscription, walletBalance: newBalance };
     });
 
     await db.notification

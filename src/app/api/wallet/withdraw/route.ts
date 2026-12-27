@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
+import { postMoneyEvent } from "@/lib/money/post-money-event";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
@@ -59,20 +60,18 @@ export async function POST(req: NextRequest) {
       if (!fresh || fresh.walletBalance < amount) {
         throw new Error(WALLET_INSUFFICIENT);
       }
-      const updated = await tx.user.update({
-        where: { id: user.id, walletBalance: { gte: amount } },
-        data: { walletBalance: { decrement: amount } },
+      // B1: الخصم + سجل WITHDRAWAL عبر سدّ المال الموحّد — شرط الرصيد
+      // الكافي أصبح حارس rollback على مستوى القيد (MONEY_EVENT_NEGATIVE_BALANCE)
+      // بدل شرط where الشرطي الهش؛ النوتة والهاش حرفيّان من القديم.
+      const { walletBalance: newBalance, transactionId } = await postMoneyEvent(tx, {
+        userId: user.id,
+        direction: "debit",
+        amount,
+        transactionType: "WITHDRAWAL",
+        note: `سحب عبر ${method} — معالجة تحويل يدوي خلال 48 ساعة`,
+        hash: `wd_${Date.now().toString(36)}`,
       });
-      const record = await tx.transaction.create({
-        data: {
-          userId: user.id,
-          type: "WITHDRAWAL",
-          amount,
-          note: `سحب عبر ${method} — معالجة تحويل يدوي خلال 48 ساعة`,
-          hash: `wd_${Date.now().toString(36)}`,
-        },
-      });
-      return { walletBalance: updated.walletBalance, withdrawalId: record.id };
+      return { walletBalance: newBalance, withdrawalId: transactionId };
     });
 
     // سياسة الإشعارات المالية (AGENTS.md): best-effort خارج المعاملة.

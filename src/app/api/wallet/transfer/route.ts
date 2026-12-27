@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { logger, errorMessage } from "@/lib/logger";
 import { requireSession } from "@/lib/auth-gate";
 import { WALLET_INSUFFICIENT, isWalletInsufficient } from "@/lib/bookings/sentinels";
+import { postMoneyEvent } from "@/lib/money/post-money-event";
 import { isKycVerified, kycRequiredResponse } from "@/lib/kyc/gate";
 import { checkWalletRateLimit } from "@/lib/rate-limiter";
 
@@ -91,31 +92,24 @@ export async function POST(req: NextRequest) {
       if (!fresh || fresh.walletBalance < amount) {
         throw new Error(WALLET_INSUFFICIENT);
       }
-      const sender = await tx.user.update({
-        where: { id: user.id, walletBalance: { gte: amount } },
-        data: { walletBalance: { decrement: amount } },
+      // B1: حركتان على طرفين — كل حركة عبر سدّ المال الموحّد بصفّها
+      // وقيد دفترها الأصلي (TRANSFER / INCOME) حرفياً؛ الحركة الخصمية
+      // بلا رصيد كافٍ تتراجع بالمعاملة كاملة (لا سالب صامت).
+      const sender = await postMoneyEvent(tx, {
+        userId: user.id,
+        direction: "debit",
+        amount,
+        transactionType: "TRANSFER",
+        referenceId: recipient.id,
+        note: `تحويل إلى ${recipientLabel}${note ? ` — ${note}` : ""}`,
       });
-      const receiver = await tx.user.update({
-        where: { id: recipient.id },
-        data: { walletBalance: { increment: amount } },
-      });
-      await tx.transaction.createMany({
-        data: [
-          {
-            userId: user.id,
-            type: "TRANSFER",
-            amount,
-            referenceId: recipient.id,
-            note: `تحويل إلى ${recipientLabel}${note ? ` — ${note}` : ""}`,
-          },
-          {
-            userId: recipient.id,
-            type: "INCOME",
-            amount,
-            referenceId: user.id,
-            note: `استلام تحويل من ${[user.firstName, user.username].filter(Boolean).join(" ") || user.email}${note ? ` — ${note}` : ""}`,
-          },
-        ],
+      const receiver = await postMoneyEvent(tx, {
+        userId: recipient.id,
+        direction: "credit",
+        amount,
+        transactionType: "INCOME",
+        referenceId: user.id,
+        note: `استلام تحويل من ${[user.firstName, user.username].filter(Boolean).join(" ") || user.email}${note ? ` — ${note}` : ""}`,
       });
       return { walletBalance: sender.walletBalance, recipientBalance: receiver.walletBalance, recipientId: recipient.id, transferAmount: amount };
     });

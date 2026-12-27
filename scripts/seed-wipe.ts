@@ -1,5 +1,7 @@
 // تنظيف شامل للكتالوج والبيانات التجريبية المعلقة قبل إعادة البذر
 // (المرحلة 1: أبناء الحجز/المنتج؛ المرحلة 2: الكتالوج؛ المرحلة 3: المحتوى الثابت)
+// B2 (Phase B): kybVerification أضيف للمرحلة 1 — علاقته بـ Vendor صارت
+// Restrict (سجل امتثال لا يُمحى تلقائياً) فيجب حذفه قبل حذف البائع.
 import { PrismaClient } from '@prisma/client';
 const db = new PrismaClient();
 async function main() {
@@ -11,6 +13,7 @@ async function main() {
   await db.platformRevenue.deleteMany();
   await db.transaction.deleteMany();
   await db.payment.deleteMany();
+  await db.kybVerification.deleteMany();
   await db.contract.deleteMany();
   await db.returnRequest.deleteMany();
   await db.disputeMessage.deleteMany();

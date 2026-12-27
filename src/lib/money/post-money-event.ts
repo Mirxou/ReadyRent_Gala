@@ -10,8 +10,11 @@
 //   • PlatformRevenue داخل نفس المعاملة — فشل دفتر الأرباح يتراجع
 //     بالحركة كلها (درس A3: لا إيراد ضائع ولا خصم بلا دفتر).
 //
-// هذا السدّ تأسيس فقط في هذا الـ PR — مواقع الرصيد الـ14 القائمة تُهاجر
-// إليه موقعاً موقعاً في Phase A-part-2 بعد التحقق من السدّ نفسه.
+// هذا السدّ هو المسار الوحيد لكتابة رصيد المحفظة منذ Phase A-part-2 (B1):
+// كل مواقع walletBalance (booking-core، settle، transfer/withdraw،
+// insurance/subscription، bundles) تمر عبره — والفاحص الآلي
+// scripts/check-money-invariants.mjs + tests/unit/money-invariant.test.ts
+// يثبتان صفر كتابات خام خارجه.
 // ═══════════════════════════════════════════════════════════════
 import type { Prisma } from "@prisma/client";
 
@@ -43,6 +46,8 @@ export interface PostMoneyEventInput {
 
 export interface PostMoneyEventResult {
   walletBalance: number;
+  /** معرّف قيد الدفتر المكتوب — للاستهلاك في استجابات قائمة (مثل withdrawalId). */
+  transactionId: string;
 }
 
 /**
@@ -73,7 +78,7 @@ export async function postMoneyEvent(
     throw new Error("MONEY_EVENT_NEGATIVE_BALANCE");
   }
 
-  await tx.transaction.create({
+  const ledger = await tx.transaction.create({
     data: {
       userId: event.userId,
       type: event.transactionType,
@@ -96,5 +101,5 @@ export async function postMoneyEvent(
     });
   }
 
-  return { walletBalance: updated.walletBalance };
+  return { walletBalance: updated.walletBalance, transactionId: ledger.id };
 }

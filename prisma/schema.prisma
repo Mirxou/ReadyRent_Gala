@@ -165,6 +165,8 @@ model Vendor {
   kybVerifications KybVerification[]
   payoutRequests PayoutRequest[]
 
+  // B2 (Phase B): فهرس المسار الساخن — وسم البائع بمالكه (vendor-gate/kyb)
+  @@index([userId])
   @@map("vendors")
 }
 
@@ -239,6 +241,8 @@ model Review {
 
   @@index([productId])
   @@index([status])
+  // B2 (Phase B): فهرس مركّب للإشراف — طابور الموافقة لكل منتج (vendor reviews-moderation)
+  @@index([productId, status])
   @@map("reviews")
 }
 
@@ -286,6 +290,13 @@ model Booking {
   @@index([userId])
   @@index([productId])
   @@index([status])
+  // B2 (Phase B): فهارس المسارات الساخنة —
+  // [userId, createdAt]: سجل حجوزات المستخدم مرتباً زمنياً (bookings-view)
+  // [status, escrowStatus]: مسح التأخير (sweep) والتحرير (release) ولوحات الإدارة
+  // [endDate]: استحقاق الحجوزات — late-check/renewal-sweep يومياً
+  @@index([userId, createdAt])
+  @@index([status, escrowStatus])
+  @@index([endDate])
   @@map("bookings")
 }
 
@@ -359,6 +370,8 @@ model Notification {
 
   @@index([userId])
   @@index([isRead])
+  // B2 (Phase B): فهرس مركّب — شارة غير المقروءة لكل مستخدم (navbar)
+  @@index([userId, isRead])
   @@map("notifications")
 }
 
@@ -477,12 +490,14 @@ model Transaction {
   hash        String?
   createdAt   DateTime @default(now()) @map("created_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   ledgerEntries LedgerEntry[]
 
   @@index([userId])
   @@index([type])
+  // B2 (Phase B): فهرس مركّب — سجل حركات المحفظة مرتباً زمنياً (wallet-view)
+  @@index([userId, createdAt])
   @@map("transactions")
 }
 
@@ -582,7 +597,9 @@ model PayoutRequest {
   updatedAt    DateTime  @updatedAt @map("updated_at")
 
   vendor  Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
-  user    User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // B2 (Phase B): طلبات السحب سجل مالي — حذف المستخدم لا يمحوها
+  // (FK إلزامي فيستحيل SetNull → Restrict: منع الحذف هو السياسة الصحيحة)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@map("payout_requests")
 }
@@ -612,8 +629,10 @@ model KybVerification {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // B2 (Phase B): سجلات KYB تاريخ امتثال — لا Cascade على أي طرف
+  // (حذف البائع/المستخدم لا يمحو تاريخ التوثيق التجاري)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([status])
   @@map("kyb_verifications")
@@ -637,6 +656,10 @@ model EmailLog {
   @@index([status])
   @@index([kind])
   @@index([createdAt])
+  // B2 (Phase B): تفرد سجل البريد لكل (حجز، نوع) — يمنع رسائل مكررة
+  // لنفس الحدث (تحقق قاعدة dev أولاً: صفر تكرارات). bookingId اختياري
+  // فالـ NULLs متعددة مسموحة في SQLite/Prisma unique المركّب.
+  @@unique([bookingId, kind])
 }
 
 // ──── Platform Revenue Ledger (أرباح المنصة — دفتر الإيرادات) ────
@@ -810,8 +833,11 @@ model ActivityLog {
   ip        String?
   createdAt DateTime @default(now()) @map("created_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // B2 (Phase B): سجل النشاط تدقيق امتثال — حذف المستخدم لا يمحوه
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
+  // B2 (Phase B): فهرس مركّب — سجل نشاط المستخدم مرتباً زمنياً (logs-panel)
+  @@index([userId, createdAt])
   @@map("activity_logs")
 }
 
@@ -878,7 +904,8 @@ model IdentityVerification {
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
 
-  user  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // B2 (Phase B): سجل التحقق من الهوية تاريخ امتثال (KYC) — لا يمحى بحذف المستخدم
+  user  User               @relation(fields: [userId], references: [id], onDelete: Restrict)
   votes VerificationVote[]
 
   @@map("identity_verifications")

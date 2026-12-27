@@ -157,11 +157,15 @@ export async function cleanupTestUserData(): Promise<void> {
     await setupDb.product.delete({ where: { id: p.id } }).catch(() => {});
   }
   // 2) متاجر بقايا التكرار — قبل مالكيها
+  // B2 (Phase B): KYB صار Restrict على البائع — يُمحى قبل حذف المتجر
   const vendors = await setupDb.vendor.findMany({
     where: { name: { contains: "التكرار" } },
     select: { id: true },
   });
   for (const v of vendors) {
+    await setupDb.kybVerification
+      .deleteMany({ where: { vendorId: v.id } })
+      .catch(() => {});
     await setupDb.vendor.delete({ where: { id: v.id } }).catch(() => {});
   }
   // 3) مستخدمو الاختبار (golden- للتأكيد وvendor- لبائعي البقايا)
@@ -198,6 +202,16 @@ export async function cleanupTestUserData(): Promise<void> {
     await setupDb.notification.deleteMany({ where: { userId: u.id } }).catch(() => {});
     await setupDb.payment.deleteMany({ where: { userId: u.id } }).catch(() => {});
     await setupDb.session.deleteMany({ where: { userId: u.id } }).catch(() => {});
+    // B2 (Phase B): علاقات Restrict الجديدة (تدقيق/امتثال/مالي) — تُمحى
+    // صراحةً قبل حذف المستخدم وإلا سُدّ الحذف على مستوى القاعدة:
+    await setupDb.activityLog.deleteMany({ where: { userId: u.id } }).catch(() => {});
+    await setupDb.payoutRequest.deleteMany({ where: { userId: u.id } }).catch(() => {});
+    await setupDb.identityVerification
+      .deleteMany({ where: { userId: u.id } })
+      .catch(() => {});
+    await setupDb.kybVerification
+      .deleteMany({ where: { userId: u.id } })
+      .catch(() => {});
     await setupDb.user.delete({ where: { id: u.id } }).catch(() => {});
   }
 }
