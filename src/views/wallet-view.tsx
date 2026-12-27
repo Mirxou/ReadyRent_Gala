@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { formatDZD } from "@/lib/dzd";
 import {
   ArrowDownLeft,
@@ -74,9 +74,17 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
     isVerified: boolean;
   } | null>(null);
   const [resolving, setResolving] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
 
+  // نفس نمط الكتالوج المُثبت: إلغاء الطلب السابق قبل الجديد — آخر استجابة
+  // فقط تكتب الحالة، فلا سباقات عند تسارع مفتاح التحديث. (والأثر المضاعف:
+  // onLoaded صار هوية مستقرة من الصدفة — لا حلقة جلب بلا نهاية.)
   const load = useCallback(() => {
-    apiGet<WalletData>("/api/wallet").then((r) => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<WalletData>("/api/wallet", { signal: ac.signal }).then((r) => {
+      if (ac.signal.aborted) return;
       if (r.ok && r.data) {
         setData(r.data);
         setError(null);
@@ -85,12 +93,13 @@ export function WalletView({ refreshKey, onLoaded, onGoIdentity }: WalletViewPro
         setError(r.ok ? "الاستجابة فارغة" : r.error);
       }
     }).finally(() => {
-      setLoading(false);
+      if (!ac.signal.aborted) setLoading(false);
     });
   }, [onLoaded]);
 
   useEffect(() => {
     load();
+    return () => abortRef.current?.abort();
   }, [load, refreshKey]);
 
   const closeDialog = useCallback(() => {

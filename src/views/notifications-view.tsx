@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Bell,
   CheckCheck,
@@ -36,10 +36,21 @@ export function NotificationsView({ refreshKey, onUnreadChange }: NotificationsV
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [markError, setMarkError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
-    apiGet<{ notifications?: NotificationItem[]; unread?: number }>("/api/notifications")
+    // نفس نمط الكتالوج المُثبت: إلغاء الطلب السابق قبل الجديد —
+    // آخر استجابة فقط تكتب الحالة، وAbortError يُبتلع داخل apiGet
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<{ notifications?: NotificationItem[]; unread?: number }>(
+      "/api/notifications",
+      { signal: ac.signal }
+    )
       .then((r) => {
+        if (ac.signal.aborted) return;
         if (r.ok) {
           setItems(r.data?.notifications ?? []);
           setError(null);
@@ -49,22 +60,28 @@ export function NotificationsView({ refreshKey, onUnreadChange }: NotificationsV
         }
       })
       .finally(() => {
-        setLoading(false);
+        if (!ac.signal.aborted) setLoading(false);
       });
   }, [onUnreadChange]);
 
   useEffect(() => {
     load();
+    return () => abortRef.current?.abort();
   }, [load, refreshKey]);
 
+  // ── تعليم الكل كمقروء — الصدق أولاً: الشارة لا تُصفَّر إلا بعد تأكيد الخادم ──
   const markAllRead = async () => {
     setMarking(true);
+    setMarkError(null);
     try {
-      await apiSend("/api/notifications", "POST");
+      const r = await apiSend("/api/notifications", "POST");
+      if (!r.ok) {
+        // فشل الخادم/الشبكة: لا تفاؤل صامت — رسالة مرئية والشارة تبقى صدقة
+        setMarkError(r.error || "تعذّر تحديث الإشعارات — حاول مجدداً");
+        return;
+      }
       setItems((prev) => prev.map((n) => ({ ...n, isRead: true })));
       onUnreadChange?.(0);
-    } catch {
-      // silent
     } finally {
       setMarking(false);
     }
@@ -117,6 +134,19 @@ export function NotificationsView({ refreshKey, onUnreadChange }: NotificationsV
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-20 w-full rounded-[20px] bg-white/10" />
           ))}
+        </div>
+      )}
+
+      {markError && (
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-3">
+          <p className="text-xs font-bold text-red-300">{markError}</p>
+          <button
+            onClick={() => setMarkError(null)}
+            aria-label="إغلاق رسالة الخطأ"
+            className="shrink-0 text-red-300/60 hover:text-red-200"
+          >
+            <AlertCircle className="h-4 w-4" />
+          </button>
         </div>
       )}
 

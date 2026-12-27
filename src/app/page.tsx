@@ -265,6 +265,36 @@ export default function Page() {
   const [unread, setUnread] = useState(0);
   const [cartCount, setCartCount] = useState(0);
 
+  /* ═══ مصدر حقيقة الرصيد الواحد (S1–S4) ════════════════════════════
+   * الجلسة هي المالك الوحيد لـ walletBalance؛ كل عرض يخصم من المحفظة
+   * (اشتراك/باقة/تأمين/إخراج سلة/سداد حجز) يُخبر الصدفة بالرصيد الجديد
+   * من استجابة الخادم مباشرة أو عبر إعادة المزامنة الموثوقة — فتظل
+   * شارة الترويسة وكل العروض الأخرى دقيقة فوراً بلا تنقّل بين التبويبات.
+   * ═════════════════════════════════════════════════════════════ */
+  /** تمرير الرصيد الجديد من استجابة إجراء مالي — هوية مستقرة دائماً */
+  const handleBalanceChange = useCallback((balance: number) => {
+    setSession((prev) => (prev ? { ...prev, walletBalance: balance } : prev));
+  }, []);
+
+  /** إعادة مزامنة موثوقة من الخادم — للأفعال التي لا تعيد الرصيد في جسمها */
+  const refreshSessionWallet = useCallback(async () => {
+    const r = await apiGet<{ walletBalance?: number }>("/api/wallet");
+    if (r.ok && typeof r.data?.walletBalance === "number") {
+      setSession((prev) => (prev ? { ...prev, walletBalance: r.data!.walletBalance! } : prev));
+    }
+  }, []);
+
+  /** رفع مفتاح التحديث العام — كل العروض النشطة تعيد جلب بياناتها */
+  const handleRequireRefresh = useCallback(() => {
+    setDataRefreshKey((k) => k + 1);
+  }, []);
+
+  /** إكمال إخراج السلة (S4): مزامنة موثوقة للرصيد + رفع مفتاح التحديث */
+  const handleCheckoutComplete = useCallback(() => {
+    void refreshSessionWallet();
+    setDataRefreshKey((k) => k + 1);
+  }, [refreshSessionWallet]);
+
   // تحديث شارة السلة (خفيف — فقط الملخص) عند دخول/تحديث جلسة
   const refreshCartCount = useCallback(() => {
     if (!session) return;
@@ -276,6 +306,40 @@ export default function Page() {
   useEffect(() => {
     if (session) refreshCartCount();
   }, [session, refreshCartCount, dataRefreshKey]);
+
+  /* ═══ نبض الإشعارات (S5/S6) ══════════════════════════════════════
+   * الإشعارات من الخادم (مسح متأخر/تجديد/تحرير ضمان) تصل والمستخدم
+   * جالس في أي تبويب — الشارة كانت تتجمد لأنها تُقرأ فقط داخل عرض
+   * الإشعارات. نبض خفيف (عدّاد فقط، وضع visible) كل 45 ثانية + فوراً
+   * عند أي تحديث بيانات — ويُلغى عند الخروج/الإخفاء/التفكيك.
+   * ═════════════════════════════════════════════════════════════ */
+  const refreshUnread = useCallback(() => {
+    if (!session) return;
+    apiGet<{ unread?: number }>("/api/notifications?count=1").then((r) => {
+      if (r.ok) setUnread(r.data?.unread ?? 0);
+    });
+  }, [session]);
+
+  useEffect(() => {
+    // ملاحظة: بلا جلسة لا يُجدَّد العدّاد — التصفير يحدث في معالج
+    // الخروج نفسه (حدث مستخدم، لا حالة متزامنة داخل مؤثر)
+    if (!session) return;
+    refreshUnread();
+    const tick = () => {
+      // الإيقاف المؤقت النظيف: تبويب مخفي = لا طلبات شبكة
+      if (document.visibilityState !== "visible") return;
+      refreshUnread();
+    };
+    const interval = setInterval(tick, 45000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshUnread();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [session, refreshUnread, dataRefreshKey]);
 
   useEffect(() => {
     if (!shellNotice) return;
@@ -326,6 +390,8 @@ export default function Page() {
       // ignore network errors on logout
     } finally {
       setSession(null);
+      setUnread(0);
+      setCartCount(0);
       setLoggingOut(false);
       setTab("catalog");
       setDataRefreshKey((k) => k + 1);
@@ -585,17 +651,21 @@ export default function Page() {
             onGoWallet={() => setTab("wallet")}
           />
         )}
-        {renderableTab === "bundles" && <BundlesView onRequireLogin={openLogin} />}
+        {renderableTab === "bundles" && (
+          <BundlesView
+            refreshKey={dataRefreshKey}
+            onRequireLogin={openLogin}
+            onWalletChange={handleBalanceChange}
+          />
+        )}
         {renderableTab === "vendors" && <VendorsView />}
         {renderableTab === "bookings" && session && (
           <BookingsView
             refreshKey={dataRefreshKey}
             user={session}
             onGoContracts={() => setTab("contracts")}
-            onBalanceChange={(bal) =>
-              setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
-            }
-            onRequireRefresh={() => setDataRefreshKey((k) => k + 1)}
+            onBalanceChange={handleBalanceChange}
+            onRequireRefresh={handleRequireRefresh}
           />
         )}
         {renderableTab === "cart" && session && (
@@ -606,6 +676,7 @@ export default function Page() {
               setDataRefreshKey((k) => k + 1);
             }}
             onCartCountChange={setCartCount}
+            onRequireRefresh={handleCheckoutComplete}
           />
         )}
         {renderableTab === "contracts" && session && (
@@ -620,6 +691,7 @@ export default function Page() {
           <ServicesView
             session={session}
             onRequireAuth={() => setDialogOpen(true)}
+            onRequireRefresh={handleRequireRefresh}
           />
         )}
         {renderableTab === "social" && <SocialView />}
@@ -642,13 +714,16 @@ export default function Page() {
         {renderableTab === "wallet" && session && (
           <WalletView
             refreshKey={dataRefreshKey}
-            onLoaded={(bal) =>
-              setSession((prev) => (prev ? { ...prev, walletBalance: bal } : prev))
-            }
+            onLoaded={handleBalanceChange}
           />
         )}
         {renderableTab === "plans" && (
-          <PlansView session={session} onRequireLogin={openLogin} />
+          <PlansView
+            session={session}
+            refreshKey={dataRefreshKey}
+            onRequireLogin={openLogin}
+            onWalletChange={handleBalanceChange}
+          />
         )}
         {renderableTab === "notifications" && session && (
           <NotificationsView
@@ -657,7 +732,12 @@ export default function Page() {
           />
         )}
         {renderableTab === "blog" && <BlogView />}
-        {renderableTab === "system" && <SystemView refreshKey={dataRefreshKey} />}
+        {renderableTab === "system" && (
+          <SystemView
+            refreshKey={dataRefreshKey}
+            session={session ? { id: session.id, role: session.role } : null}
+          />
+        )}
       </main>
 
       {/* ── Footer (sticky bottom) ────────────────────────────── */}

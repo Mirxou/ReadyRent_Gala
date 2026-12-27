@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   CalendarDays,
   PackageOpen,
@@ -89,6 +89,7 @@ export function BookingsView({
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   // ── تبويب فرعي: الحجوزات ⇄ المرتجعات (جسر القديم /returns) ──
   const [mode, setMode] = useState<"bookings" | "returns">("bookings");
@@ -102,8 +103,14 @@ export function BookingsView({
   const [comment, setComment] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // نفس نمط الكتالوج المُثبت: إلغاء الطلب السابق — آخر استجابة فقط تكتب
+  // الحالة، فلا سباقات عند تسارع مفتاح التحديث أو تبديل التبويب الفرعي
   const load = useCallback(() => {
-    apiGet<{ bookings?: BookingItem[] }>("/api/bookings").then((r) => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<{ bookings?: BookingItem[] }>("/api/bookings", { signal: ac.signal }).then((r) => {
+      if (ac.signal.aborted) return;
       if (r.ok) {
         setItems(r.data?.bookings ?? []);
         setError(null);
@@ -111,12 +118,13 @@ export function BookingsView({
         setError(r.error);
       }
     }).finally(() => {
-      setLoading(false);
+      if (!ac.signal.aborted) setLoading(false);
     });
   }, []);
 
   useEffect(() => {
     load();
+    return () => abortRef.current?.abort();
   }, [load, refreshKey]);
 
   /** مزامنة رصيد المحفظة في الترويسة بعد أي إجراء مالي. */
@@ -801,20 +809,28 @@ function ReturnsSection({
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
-    apiGet<{ returns?: ReturnRow[] }>("/api/returns").then((r) => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<{ returns?: ReturnRow[] }>("/api/returns", { signal: ac.signal }).then((r) => {
+      if (ac.signal.aborted) return;
       if (r.ok) {
         setReturns(Array.isArray(r.data?.returns) ? r.data.returns : []);
         setError(null);
       } else {
         setError(r.error);
       }
-    }).finally(() => setLoading(false));
+    }).finally(() => {
+      if (!ac.signal.aborted) setLoading(false);
+    });
   }, []);
 
   useEffect(() => {
     load();
+    return () => abortRef.current?.abort();
   }, [load]);
 
   // الحجوزات المؤهلة للإرجاع (نفس شرط الخادم حرفياً)

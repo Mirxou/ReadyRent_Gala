@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Package,
   BadgePercent,
@@ -39,16 +39,31 @@ interface BundleFormState {
 const tomorrowISO = () =>
   new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
-/** عرض الباقات المجمّعة (عروض القيمة السيادية) + حجز فوري من المحفظة. */
-export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) {
+/** عرض الباقات المجمّعة (عروض القيمة السيادية) + حجز فوري من المحفظة.
+ * حجز الباقة يخصم المحفظة — إغلاق S2: الرصيد الجديد من استجابة الخادم
+ * يُمرَّر للصدفة فتتحدّث شارة الترويسة فوراً بلا زيارة تبويب المحفظة. */
+export function BundlesView({
+  refreshKey,
+  onRequireLogin,
+  onWalletChange,
+}: {
+  refreshKey: number;
+  onRequireLogin: () => void;
+  onWalletChange?: (balance: number) => void;
+}) {
   const [bundles, setBundles] = useState<Bundle[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [forms, setForms] = useState<Record<string, BundleFormState>>({});
+  const abortRef = useRef<AbortController | null>(null);
 
-  const load = () => {
-    apiGet<{ bundles?: Bundle[] }>("/api/bundles")
+  const load = useCallback(() => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<{ bundles?: Bundle[] }>("/api/bundles", { signal: ac.signal })
       .then((r) => {
+        if (ac.signal.aborted) return;
         if (r.ok) {
           setBundles(r.data?.bundles ?? []);
           setError(null);
@@ -56,10 +71,15 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
           setError("تعذّر تحميل الباقات — حاول مجدداً");
         }
       })
-      .finally(() => setLoading(false));
-  };
+      .finally(() => {
+        if (!ac.signal.aborted) setLoading(false);
+      });
+  }, []);
 
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+    return () => abortRef.current?.abort();
+  }, [load, refreshKey]);
 
   const formOf = (b: Bundle): BundleFormState =>
     forms[b.id] ?? {
@@ -144,11 +164,13 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
     }
     patchForm(b, { mode: "book", error: null, flash: null });
     try {
-      const r = await apiSend<{ days: number; subtotal: number; discount: number; total: number }>(
-        `/api/bundles/${b.id}/book`,
-        "POST",
-        { startDate: form.startDate, days }
-      );
+      const r = await apiSend<{
+        days: number;
+        subtotal: number;
+        discount: number;
+        total: number;
+        walletBalance?: number;
+      }>(`/api/bundles/${b.id}/book`, "POST", { startDate: form.startDate, days });
       if (!r.ok && r.status === 401) {
         onRequireLogin();
         patchForm(b, { error: "سجّل الدخول لحجز الباقة من المحفظة" });
@@ -181,6 +203,10 @@ export function BundlesView({ onRequireLogin }: { onRequireLogin: () => void }) 
         flash: `تم حجز باقة "${b.nameAr}" بنجاح — ${formatDZD(r.data?.total ?? 0)} محتجزة في الضمان لمدة ${r.data?.days ?? 0} ${r.data?.days === 1 ? "يوم" : "أيام"}. الحجز مرئي في تبويب حجوزاتي.`,
         error: null,
       });
+      // S2: الرصيد بعد الاحتجاز يصل للصدفة فوراً — شارة الترويسة حية
+      if (typeof r.data?.walletBalance === "number") {
+        onWalletChange?.(r.data.walletBalance);
+      }
     } catch {
       patchForm(b, { error: "تعذّر الاتصال بالخادم — تحقّق من الشبكة" });
     } finally {

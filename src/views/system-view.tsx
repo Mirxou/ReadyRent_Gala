@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Activity,
   TrendingUp,
@@ -46,23 +46,40 @@ const SOURCE_LABELS: Record<string, string> = {
   insurance: "تأمين سيادي",
 };
 
-/** نبض النظام: صحة المنصة + الإيرادات + سجل التدقيق. */
-export function SystemView({ refreshKey }: { refreshKey: number }) {
+/** نبض النظام: صحة المنصة + الإيرادات + سجل التدقيق.
+ * إغلاق S7: هوية الجلسة تصل من الصدفة (مصدر الحقيقة الوحيد) عبر الـprops —
+ * بلا جلب خاص لـ /api/auth/session يعيد اشتقاق الدور بشكل منفصل. */
+export function SystemView({
+  refreshKey,
+  session,
+}: {
+  refreshKey: number;
+  session: { id: string; role: string } | null;
+}) {
   const [data, setData] = useState<SystemData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    apiGet<SystemData>("/api/system?audit=1")
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<SystemData>("/api/system?audit=1", { signal: ac.signal })
       .then((r) => {
+        if (ac.signal.aborted) return;
         if (!r.ok) throw new Error(r.error);
         setData(r.data);
         setError(null);
       })
-      .catch((e) =>
-        setError(e instanceof Error && e.message ? e.message : "تعذّر جسّ النبض — حاول مجدداً")
-      )
-      .finally(() => setLoading(false));
+      .catch((e) => {
+        if (ac.signal.aborted) return;
+        setError(e instanceof Error && e.message ? e.message : "تعذّر جسّ النبض — حاول مجدداً");
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setLoading(false);
+      });
+    return () => abortRef.current?.abort();
   }, [refreshKey]);
 
   const stats = data?.stats;
@@ -260,8 +277,8 @@ export function SystemView({ refreshKey }: { refreshKey: number }) {
         </>
       )}
 
-      {/* أقسام الإدارة — تُجلب فقط حين يسمح دور الجلسة الحالي */}
-      <AdminSections refreshKey={refreshKey} />
+      {/* أقسام الإدارة — تُجلب فقط حين يسمح دور الجلسة الحالي (من الصدفة) */}
+      <AdminSections session={session} refreshKey={refreshKey} />
     </section>
   );
 }
@@ -334,30 +351,19 @@ interface AnalyticsSalesReport {
 
 /** المنسّق الرقيق: بوابة الجلسة (الدور) + تركيب الأقسام النطاقية.
  *  كل نطاق يملك جلبه وحالته وإجراءاته في views/admin/*-section —
- *  إضافة نطاق إداري جديد تلمس ملفاً واحداً بدل منسّق بأربعمئة سطر. */
-function AdminSections({ refreshKey }: { refreshKey: number }) {
-  const [me, setMe] = useState<{ id: string; role: string } | null | undefined>(
-    undefined
-  );
+ *  إضافة نطاق إداري جديد تلمس ملفاً واحداً بدل منسّق بأربعمئة سطر.
+ *  إغلاق S7: الدور يُقرأ من جلسة الصدفة المُمرَّرة بالـprops — مصدر
+ *  حقيقة واحد بين الترويسة والأقسام الإدارية، بلا جلب خاص منفصل. */
+function AdminSections({
+  session,
+  refreshKey,
+}: {
+  session: { id: string; role: string } | null;
+  refreshKey: number;
+}) {
+  const me = session;
 
-  // ── قراءة دور الجلسة (البوابة) ──
-  useEffect(() => {
-    let alive = true;
-    apiGet<{ user?: { id: string; role: string } | null }>("/api/auth/session")
-      .then((r) => {
-        if (!alive) return;
-        const u = r.ok ? r.data?.user : null;
-        setMe(u ? { id: u.id, role: u.role } : null);
-      })
-      .catch(() => {
-        if (alive) setMe(null);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [refreshKey]);
-
-  if (me === undefined || me === null || !isStaff(me.role)) return null;
+  if (!me || !isStaff(me.role)) return null;
 
   return (
     <>
@@ -407,54 +413,49 @@ function AnalyticsPanel({ refreshKey }: { refreshKey: number }) {
   const [intel, setIntel] = useState<IntelligenceReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  // ── جلب التحليلات الأربعة بالتوازي ──
+  /* ── مُحمِّل واحد قابل للإلغاء (انحلال المؤثرات الخمسة السابقة) ──
+   * التقرير الأساسي الأربعة + تقرير الذكاء السوقي في Promise.all واحد:
+   * مؤشر إلغاء واحد يقطع الخمسة معاً عند تغيّر مفتاح التحديث أو التفكيك،
+   * وآخر استجابة صالحة فقط تكتب الحالة (لا سباقات ولا أخطاء مبتلَعة). */
   useEffect(() => {
-    let alive = true;
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
     Promise.all([
-      apiGet<AnalyticsDashboard>("/api/analytics/admin/dashboard"),
-      apiGet<AnalyticsRevenuePoint[]>("/api/analytics/admin/revenue?days=30"),
-      apiGet<AnalyticsTopProduct[]>("/api/analytics/products/top-products"),
-      apiGet<AnalyticsSalesReport>("/api/analytics/admin/sales-report?days=30"),
+      apiGet<AnalyticsDashboard>("/api/analytics/admin/dashboard", { signal: ac.signal }),
+      apiGet<AnalyticsRevenuePoint[]>("/api/analytics/admin/revenue?days=30", { signal: ac.signal }),
+      apiGet<AnalyticsTopProduct[]>("/api/analytics/products/top-products", { signal: ac.signal }),
+      apiGet<AnalyticsSalesReport>("/api/analytics/admin/sales-report?days=30", { signal: ac.signal }),
+      // الذكاء السوقي ترف تحليلي: فشله لا يُسقط سائر اللوحة
+      apiGet<IntelligenceReport>("/api/analytics/intelligence/report", { signal: ac.signal })
+        .then((r) => (r.ok && r.data?.overview ? r.data : null))
+        .catch(() => null),
     ])
-      .then(([d, r, p, s]) => {
-        if (!alive) return;
+      .then(([d, r, p, s, i]) => {
+        if (ac.signal.aborted) return;
         if (!d.ok || !r.ok || !p.ok || !s.ok) {
-          // أقسى استجابة فاشلة تحمل رسالة الخادم — تبتلعها رسالة اللوحة الموحدة كما كان
-          const worst = [d, r, p, s].find((r2) => !r2.ok)!;
-          throw new Error(worst.ok ? "تعذّر تحميل تقارير النظام" : worst.error);
+          // أقسى استجابة فاشلة تحمل رسالة الخادم — رسالة اللوحة الموحدة كما كان
+          const worst = [d, r, p, s].find((res) => !res.ok)!;
+          setError(worst.ok ? "تعذّر تحميل تقارير النظام" : worst.error);
+          return;
         }
         setDash(d.data);
         setRevenue(Array.isArray(r.data) ? r.data : []);
         setTopProducts(Array.isArray(p.data) ? p.data : []);
         setSales(s.data);
+        setIntel(i);
         setError(null);
       })
       .catch(() => {
-        if (alive) setError("تعذّر تحميل التحليلات — حاول مجدداً");
+        if (ac.signal.aborted) return;
+        setError("تعذّر تحميل التحليلات — حاول مجدداً");
       })
       .finally(() => {
-        if (alive) setLoading(false);
+        if (!ac.signal.aborted) setLoading(false);
       });
-    return () => {
-      alive = false;
-    };
-  }, [refreshKey]);
-
-  // ── تقرير الذكاء السوقي — جلب مستقل لا يُسقط بقية اللوحة ──
-  useEffect(() => {
-    let alive = true;
-    apiGet<IntelligenceReport>("/api/analytics/intelligence/report")
-      .then((r) => (r.ok ? r.data : null))
-      .then((j: IntelligenceReport | null) => {
-        if (alive && j && j.overview) setIntel(j);
-      })
-      .catch(() => {
-        /* الذكاء السوقي ترف تحليلي: فشله لا يعطّل سائر اللوحة */
-      });
-    return () => {
-      alive = false;
-    };
+    return () => abortRef.current?.abort();
   }, [refreshKey]);
 
   if (loading) {

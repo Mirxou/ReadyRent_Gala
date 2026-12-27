@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ShoppingCart,
   Trash2,
@@ -51,15 +51,19 @@ interface CheckoutResult {
   remaining: number;
 }
 
-/** عرض السلة — نقل رحلة السلة من التطبيق القديم إلى التطبيق النهائي. */
+/** عرض السلة — نقل رحلة السلة من التطبيق القديم إلى التطبيق النهائي.
+ * إغلاق S4: بعد إخراج السلة يُبلَّغ الصدفة (onRequireRefresh) ليعيد مزامنة
+ * الرصيد الموثوق ومفتاح التحديث العام — بلا رصيد قديم في أي عرض. */
 export function CartView({
   refreshKey,
   onGoBookings,
   onCartCountChange,
+  onRequireRefresh,
 }: {
   refreshKey: number;
   onGoBookings: () => void;
   onCartCountChange: (count: number) => void;
+  onRequireRefresh?: () => void;
 }) {
   const [items, setItems] = useState<CartItemView[] | null>(null);
   const [summary, setSummary] = useState<CartSummary | null>(null);
@@ -67,18 +71,30 @@ export function CartView({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CheckoutResult | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   const load = useCallback(() => {
-    apiGet<{ cart?: CartItemView[]; summary?: CartSummary | null }>("/api/bookings/cart")
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<{ cart?: CartItemView[]; summary?: CartSummary | null }>(
+      "/api/bookings/cart",
+      { signal: ac.signal }
+    )
       .then((r) => {
+        if (ac.signal.aborted) return;
         if (!r.ok) throw new Error(r.error);
         setItems(r.data?.cart ?? []);
         setSummary(r.data?.summary ?? null);
         onCartCountChange(r.data?.summary?.count ?? 0);
         setError(null);
       })
-      .catch(() => setError("تعذّر تحميل السلة — حاول مجدداً"))
-      .finally(() => setLoading(false));
+      .catch(() => {
+        if (!ac.signal.aborted) setError("تعذّر تحميل السلة — حاول مجدداً");
+      })
+      .finally(() => {
+        if (!ac.signal.aborted) setLoading(false);
+      });
   }, [onCartCountChange]);
 
   useEffect(() => {
@@ -146,6 +162,8 @@ export function CartView({
         return;
       }
       setResult(r.data);
+      // S4: مزامنة الصدفة الموثوقة فوراً بعد الإخراج
+      onRequireRefresh?.();
       load();
     } finally {
       setBusy(false);

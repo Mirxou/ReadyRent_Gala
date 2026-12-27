@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Scale,
   Gavel,
@@ -212,23 +212,30 @@ function DisputeDetailDialog({
   const [error, setError] = useState<string | null>(null);
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-
+  const detailAbortRef = useRef<AbortController | null>(null);
 
   const loadDetail = useCallback(() => {
     // ملاحظة: لا setState متزامن هنا (قاعدة set-state-in-effect) —
     // المؤشر يبدأ true من useState؛ الخطأ يُمسح عند النجاح في .then
-    apiGet<{ dispute?: DisputeDetail | null }>(`/api/disputes/${disputeId}`).then((r) => {
+    detailAbortRef.current?.abort();
+    const ac = new AbortController();
+    detailAbortRef.current = ac;
+    apiGet<{ dispute?: DisputeDetail | null }>(`/api/disputes/${disputeId}`, { signal: ac.signal }).then((r) => {
+      if (ac.signal.aborted) return;
       if (r.ok) {
         setDetail(r.data?.dispute ?? null);
         setError(null);
       } else {
         setError(r.error);
       }
-    }).finally(() => setLoading(false));
+    }).finally(() => {
+      if (!ac.signal.aborted) setLoading(false);
+    });
   }, [disputeId]);
 
   useEffect(() => {
     loadDetail();
+    return () => detailAbortRef.current?.abort();
   }, [loadDetail]);
 
   const refreshAll = () => {
@@ -515,29 +522,43 @@ export function DisputesView({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [okMsg, setOkMsg] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const bookingsAbortRef = useRef<AbortController | null>(null);
 
+  // نفس نمط الكتالوج المُثبت — آخر استجابة فقط تكتب الحالة
   const load = useCallback(() => {
-    apiGet<DisputesData>("/api/disputes").then((r) => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<DisputesData>("/api/disputes", { signal: ac.signal }).then((r) => {
+      if (ac.signal.aborted) return;
       if (r.ok) {
         setData(r.data);
         setError(null);
       } else {
         setError(r.error);
       }
-    }).finally(() => setLoading(false));
+    }).finally(() => {
+      if (!ac.signal.aborted) setLoading(false);
+    });
   }, []);
 
   useEffect(() => {
     load();
+    return () => abortRef.current?.abort();
   }, [load, session, refreshKey]);
 
   // حجوزات المستخدم (لاختيار الحجز المتنازع عليه) — تُجلب فقط عند وجود جلسة
   useEffect(() => {
     if (!session) return;
-    apiGet<{ bookings?: BookingItem[] }>("/api/bookings").then((r) => {
+    const ac = new AbortController();
+    bookingsAbortRef.current = ac;
+    apiGet<{ bookings?: BookingItem[] }>("/api/bookings", { signal: ac.signal }).then((r) => {
+      if (ac.signal.aborted) return;
       const list = r.ok ? r.data?.bookings : undefined;
       if (Array.isArray(list)) setBookings(list);
     });
+    return () => ac.abort();
   }, [session, refreshKey]);
 
   const eligibleBookings = (

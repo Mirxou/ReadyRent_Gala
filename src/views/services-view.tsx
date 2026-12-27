@@ -128,10 +128,12 @@ function ServiceBookingDialog({
   service,
   open,
   onOpenChange,
+  onBooked,
 }: {
   service: GuideService;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onBooked?: () => void;
 }) {
   const [preferredDate, setPreferredDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -189,6 +191,8 @@ function ServiceBookingDialog({
         return;
       }
       setReceipt(r.data.booking);
+      // S3: الحجز أُنشئ — الصدفة ترفع مفتاح التحديث (حجوزات/إشعارات تبقى حية)
+      onBooked?.();
     } finally {
       setSubmitting(false);
     }
@@ -342,9 +346,12 @@ function ServiceBookingDialog({
 export function ServicesView({
   session,
   onRequireAuth,
+  onRequireRefresh,
 }: {
   session: { id: string } | null;
   onRequireAuth: () => void;
+  /** بعد حجز خدمة: يُبلَّغ الصدفة لترفع مفتاح التحديث العام (إغلاق S3) */
+  onRequireRefresh?: () => void;
 }) {
   const [data, setData] = useState<ServicesData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -647,6 +654,7 @@ export function ServicesView({
           service={bookingService}
           open={bookingOpen}
           onOpenChange={handleBookingOpenChange}
+          onBooked={onRequireRefresh}
         />
       )}
     </section>

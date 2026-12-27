@@ -9,6 +9,15 @@ export async function GET(req: NextRequest) {
     if (!gate.ok) return gate.response;
     const user = gate.user;
 
+    // الوضع الخفيف (نبض الشارة S5): ?count=1 يعيد العدّاد فقط بلا قائمة —
+    // إضافي لا يغير عقد الاستجابة الافتراضية إطلاقاً.
+    if (req.nextUrl.searchParams.get("count") === "1") {
+      const unread = await db.notification.count({
+        where: { userId: user.id, isRead: false },
+      });
+      return NextResponse.json({ unread });
+    }
+
     const notifications = await db.notification.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },

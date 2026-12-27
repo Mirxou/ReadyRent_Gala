@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Crown,
   ShieldCheck,
@@ -25,24 +25,35 @@ interface PlansData {
   myPlans: MyPlanItem[];
 }
 
-/** الاشتراكات والتأمين السيادي. */
+/** الاشتراكات والتأمين السيادي.
+ * الرصيد يُشتق من جلسة الصدفة (مصدر الحقيقة الوحيد — إغلاق S1): كل شراء
+ * يُخبر الصدفة بالرصيد الجديد من استجابة الخادم فتتحدّث شارة الترويسة
+ * وكل العروض فوراً بلا أي جلب مكرر لمحفظة خاصة بهذا العرض. */
 export function PlansView({
   session,
+  refreshKey,
   onRequireLogin,
+  onWalletChange,
 }: {
-  session: { email: string } | null;
+  session: { email: string; walletBalance: number } | null;
+  refreshKey: number;
   onRequireLogin: () => void;
+  onWalletChange?: (balance: number) => void;
 }) {
   const [data, setData] = useState<PlansData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  useEffect(() => {
-    apiGet<PlansData>("/api/plans").then((r) => {
+  const load = useCallback(() => {
+    abortRef.current?.abort();
+    const ac = new AbortController();
+    abortRef.current = ac;
+    apiGet<PlansData>("/api/plans", { signal: ac.signal }).then((r) => {
+      if (ac.signal.aborted) return;
       if (r.ok) {
         setData(r.data);
         setError(null);
@@ -51,34 +62,12 @@ export function PlansView({
       }
       setLoading(false);
     });
-  }, [session]);
+  }, []);
 
-  // رصيد المحفظة لحاجز الكفاية قبل أي شراء (عند وجود جلسة فقط)
   useEffect(() => {
-    // ملاحظة: لا setState متزامن هنا (قاعدة set-state-in-effect) —
-    // بلا جلسة لا يُعرض الرصيد أصلاً
-    if (!session) return;
-    apiGet<{ walletBalance: number }>("/api/wallet").then((r) => {
-      if (r.ok && typeof r.data?.walletBalance === "number") {
-        setWalletBalance(r.data.walletBalance);
-      }
-    });
-  }, [session]);
-
-  const load = () => {
-    apiGet<PlansData>("/api/plans").then((r) => {
-      if (r.ok) setData(r.data);
-      else setError("تعذّر تحميل الخطط — حاول مجدداً");
-    });
-  };
-
-  const loadWallet = () => {
-    apiGet<{ walletBalance: number }>("/api/wallet").then((r) => {
-      if (r.ok && typeof r.data?.walletBalance === "number") {
-        setWalletBalance(r.data.walletBalance);
-      }
-    });
-  };
+    load();
+    return () => abortRef.current?.abort();
+  }, [load, session, refreshKey]);
 
   // ── الاشتراك في خطة ──
   const subscribe = async (p: SubscriptionPlanItem) => {
@@ -88,7 +77,11 @@ export function PlansView({
     }
     setBusyPlan(`sub-${p.id}`);
     setActionError(null);
-    const r = await apiSend("/api/subscriptions/subscribe", "POST", { planId: p.id });
+    const r = await apiSend<{ walletBalance?: number }>(
+      "/api/subscriptions/subscribe",
+      "POST",
+      { planId: p.id }
+    );
     if (!r.ok) {
       setActionError(r.error === "تعذّر الاتصال بالخادم" ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة" : r.error);
       setBusyPlan(null);
@@ -97,8 +90,11 @@ export function PlansView({
     setFlash(
       `تم الاشتراك في خطة "${p.nameAr}" بنجاح — خصم ${formatDZD(p.price)} من المحفظة، والاشتراك صالح 30 يوماً.`
     );
+    // S1: الرصيد الجديد يصل للصدفة فوراً — شارة الترويسة وكل العروض دقيقة
+    if (typeof r.data?.walletBalance === "number") {
+      onWalletChange?.(r.data.walletBalance);
+    }
     load();
-    loadWallet();
     setBusyPlan(null);
   };
 
@@ -129,7 +125,11 @@ export function PlansView({
     }
     setBusyPlan(`ins-${p.id}`);
     setActionError(null);
-    const r = await apiSend("/api/insurance/purchase", "POST", { planId: p.id });
+    const r = await apiSend<{ walletBalance?: number }>(
+      "/api/insurance/purchase",
+      "POST",
+      { planId: p.id }
+    );
     if (!r.ok) {
       setActionError(r.error === "تعذّر الاتصال بالخادم" ? "تعذّر الاتصال بالخادم — تحقّق من الشبكة" : r.error);
       setBusyPlan(null);
@@ -138,11 +138,16 @@ export function PlansView({
     setFlash(
       `تم شراء خطة التأمين "${p.nameAr}" بنجاح — خصم ${formatDZD(p.price)} من المحفظة.`
     );
-    loadWallet();
+    // S3 (تأمين): الرصيد الجديد يصل للصدفة فوراً
+    if (typeof r.data?.walletBalance === "number") {
+      onWalletChange?.(r.data.walletBalance);
+    }
     setBusyPlan(null);
   };
 
-  /** حاجز كفاية الرصيد: زر معطّل + تلميح عربي عند نقص الرصيد. */
+  /** حاجز كفاية الرصيد: زر معطّل + تلميح عربي عند نقص الرصيد.
+   * الرصيد مشتق من الجلسة مباشرة — بلا حالة محلية تنفترق عن الترويسة أبداً. */
+  const walletBalance = session ? session.walletBalance : null;
   const balanceGate = (price: number) => {
     const insufficient = session && walletBalance !== null && walletBalance < price;
     return { insufficient };

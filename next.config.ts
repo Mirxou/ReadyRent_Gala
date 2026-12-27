@@ -9,6 +9,10 @@ const nextConfig: NextConfig = {
     // used by docker-compose.prod.yml / Caddyfile.prod).
     output: 'standalone',
     allowedDevOrigins: ['*.space-z.ai', 'localhost', '127.0.0.1'],
+    // Isolated verification builds (smoke tests on a second port) can move
+    // the build dir via env — must live inside the app dir; default `.next`
+    // (and the dev lock it carries) is untouched in normal operation.
+    ...(process.env.STANDARD_DIST_DIR ? { distDir: process.env.STANDARD_DIST_DIR } : {}),
     // NOTE: typescript.ignoreBuildErrors was previously `true` to mask unknown→string JSX casts
     // in cart/bundles/artisans pages. P0-8 fix (audit M-8): the comment claimed it was
     // re-enabled but the flag was still `true`. Types are clean today (0 errors via
