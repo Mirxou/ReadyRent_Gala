@@ -87,6 +87,8 @@ model User {
   kybVerifications     KybVerification[]
   payoutRequests       PayoutRequest[]
   withdrawRequests     WithdrawRequest[]
+  // H1 (Phase H): مطالبات التأمين — سجل مالي/امتثال Restrict لا يمحوه حذف المستخدم
+  insuranceClaims      InsuranceClaim[]
 
   @@index([role])
   @@index([isActive])
@@ -301,16 +303,24 @@ model Booking {
   // لكل (حجز، بائع) بمجاميع مجموعها مطابق للصافي تماماً). nullable:
   // الحجوزات الفردية لا تحملها، والحجوزات الباقية القديمة تبقى بلا إسناد.
   bundleId        String?  @map("bundle_id")
+  // H1 (Phase H): ربط خطة التأمين الفعلية بالحجز — إثبات سقف التغطية
+  // عند تقديم المطالبة (null: حجوزات قديمة مؤمَّنة قبل هذا الحقل)
+  insurancePlanId String?  @map("insurance_plan_id")
+  // H1 (Phase H): مطالبة نشطة واحدة لكل حجز — بوابة CAS للمنع الذرّي
+  // من مطالبتين متزامنتين على ذات الحجز (نمط شراء التأمين CAS نفسه)
+  hasOpenClaim    Boolean  @default(false) @map("has_open_claim")
   createdAt     DateTime @default(now()) @map("created_at")
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   user           User?           @relation(fields: [userId], references: [id])
   product        Product?        @relation(fields: [productId], references: [id])
   bundle         Bundle?         @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  insurancePlan  InsurancePlan?  @relation(fields: [insurancePlanId], references: [id], onDelete: Restrict)
   reviews        Review[]
   contracts      Contract[]
   returnRequests ReturnRequest[]
   disputes       Dispute[]
+  insuranceClaims InsuranceClaim[]
 
   @@index([userId])
   @@index([productId])
@@ -785,7 +795,47 @@ model InsurancePlan {
   isActive   Boolean  @default(true) @map("is_active")
   createdAt  DateTime @default(now()) @map("created_at")
 
+  // H1 (Phase H): الخطط تصبح مرجعاً ماليّاً مُقيّداً — Restrict يمنع حذف
+  // خطة تُحيل إليها حجوزات أو مطالبات (سقف التغطية يجب أن يبقى قابلاً للإثبات)
+  bookings   Booking[]
+  claims     InsuranceClaim[]
+
   @@map("insurance_plans")
+}
+
+// ──── Insurance Claim (مطالبة تأمين — Phase H) ────
+// دورة حياة كاملة: submitted → under_review → approved → paid،
+// أو rejected من submitted/under_review. المال يتحرك مرة واحدة فقط
+// عند paid: قيد credit للمحفظة عبر postMoneyEvent + قيد إيراد سالب
+// على PlatformRevenue (truth & loss للمنصة) داخل نفس المعاملة.
+// كل المفاتيح الأجنبية Restrict — سجل مالي/امتثال لا يمحوه حذف أي طرف.
+model InsuranceClaim {
+  id                     String    @id @default(cuid())
+  userId                 String    @map("user_id") // صاحب المطالبة (المستأجر المؤمَّن)
+  bookingId              String    @map("booking_id")
+  planId                 String?   @map("plan_id") // خطة التغطية وقت المطالبة — null للبواتق القديمة
+  reason                 String    @default("damage") // damage, loss, theft, other
+  description            String?
+  claimedAmount          Int       @map("claimed_amount") // المبلغ المطلوب (دج)
+  approvedAmount         Int?      @map("approved_amount") // المبلغ المعتمد — ≤ سقف التغطية
+  evidenceUrls           String    @default("[]") @map("evidence_urls") // JSON: data URLs مجرّدة من EXIF/GPS
+  status                 String    @default("submitted") // submitted, under_review, approved, rejected, paid
+  adminNote              String?   @map("admin_note")
+  decidedById            String?   @map("decided_by_id") // مدير القرار أو الصرف
+  decidedAt              DateTime? @map("decided_at")
+  // H1: سند القيد الدفتري — معرّف Transaction المولَّد من postMoneyEvent عند الصرف
+  referenceTransactionId String?   @map("reference_transaction_id")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  plan    InsurancePlan? @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([userId, createdAt])
+  @@index([bookingId])
+  @@map("insurance_claims")
 }
 
 // ──── Address ────

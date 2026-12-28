@@ -102,10 +102,12 @@ export async function POST(req: NextRequest) {
       // استحواذ CAS قبل أي خصم: وسم الحجز شرطياً بhasInsurance:false —
       // الطلب المتزامن الثاني يفشل هنا (count=0) قبل لمس المحفظة، فلا
       // خصم مزدوج لذات الحجز (المسبق أعلاه للرسالة الودية 409 فقط).
+      // H3 (Phase H): الخطة نفسها تُربط بالحجز داخل نفس الاستحواذ —
+      // سقف التغطية يصبح قابلاً للإثبات عند تقديم المطالبة لاحقاً.
       if (bookingId) {
         const claimed = await tx.booking.updateMany({
           where: { id: bookingId, hasInsurance: false },
-          data: { hasInsurance: true },
+          data: { hasInsurance: true, insurancePlanId: plan.id },
         });
         if (claimed.count === 0) throw new Error(INSURANCE_ALREADY);
       }

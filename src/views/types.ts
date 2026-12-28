@@ -66,6 +66,9 @@ export interface BookingItem {
   autoRenew?: boolean;
   parentBookingId?: string | null;
   hasRenewalChild?: boolean;
+  // H4 (Phase H): التأمين — الخادم يعيده أصلاً (GET /api/bookings)؛
+  // التصريح هنا يُشغّل شارة «مؤمَّن» وزر «تقديم مطالبة تأمين»
+  hasInsurance: boolean;
 }
 
 export interface WalletTransaction {

@@ -2,6 +2,9 @@
 // (المرحلة 1: أبناء الحجز/المنتج؛ المرحلة 2: الكتالوج؛ المرحلة 3: المحتوى الثابت)
 // B2 (Phase B): kybVerification أضيف للمرحلة 1 — علاقته بـ Vendor صارت
 // Restrict (سجل امتثال لا يُمحى تلقائياً) فيجب حذفه قبل حذف البائع.
+// H5 (Phase H): insuranceClaim أضيف للمرحلة 1 — علاقاته Restrict على
+// Booking/User/InsurancePlan فيجب حذفه قبل الحجوزات وقبل خطط التأمين
+// (المرحلة 3 تمسحها بـ SQL خام).
 import { PrismaClient } from '@prisma/client';
 const db = new PrismaClient();
 async function main() {
@@ -18,6 +21,7 @@ async function main() {
   await db.returnRequest.deleteMany();
   await db.disputeMessage.deleteMany();
   await db.dispute.deleteMany();
+  await db.insuranceClaim.deleteMany();
   await db.notification.deleteMany();
   await db.cartItem.deleteMany();
   await db.wishlist.deleteMany();

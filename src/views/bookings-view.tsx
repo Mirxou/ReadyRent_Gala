@@ -18,6 +18,7 @@ import {
   Undo2,
   Plus,
   Repeat,
+  ShieldAlert,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
@@ -35,6 +36,37 @@ interface BookingsViewProps {
   onBalanceChange: (balance: number) => void;
   onRequireRefresh: () => void;
 }
+
+/* ── H4 (Phase H): مطالبات التأمين — صف قائمة مطالباتي ── */
+interface ClaimRow {
+  id: string;
+  bookingId: string;
+  status: string;
+  statusAr: string;
+  reasonAr: string;
+  claimedAmount: number;
+  approvedAmount: number | null;
+  adminNote: string | null;
+  createdAt: string;
+  evidenceCount: number;
+  productName?: string | null;
+  productImage?: string | null;
+}
+
+const claimStatusStyle: Record<string, string> = {
+  submitted: "border-amber-400/30 bg-amber-400/10 text-amber-300",
+  under_review: "border-amber-400/40 bg-amber-400/15 text-amber-200",
+  approved: "border-emerald-400/30 bg-emerald-400/10 text-emerald-300",
+  rejected: "border-red-400/30 bg-red-400/10 text-red-300",
+  paid: "border-emerald-400/40 bg-emerald-400/15 text-emerald-200",
+};
+
+const CLAIM_REASONS_AR = [
+  { value: "damage", label: "تلف المنتج" },
+  { value: "loss", label: "فقدان المنتج" },
+  { value: "theft", label: "سرقة" },
+  { value: "other", label: "أخرى" },
+];
 
 /** حمولة إجراءات الحجز (pay/cancel/release/renew) — الحقول المستهلكة في الرسائل فقط */
 interface BookingActionPayload {
@@ -94,6 +126,10 @@ export function BookingsView({
   // ── تبويب فرعي: الحجوزات ⇄ المرتجعات (جسر القديم /returns) ──
   const [mode, setMode] = useState<"bookings" | "returns">("bookings");
 
+  // ── H4 (Phase H): مطالبات التأمين — الشارة + زر التقديم ──
+  const [claims, setClaims] = useState<ClaimRow[]>([]);
+  const [claimFor, setClaimFor] = useState<BookingItem | null>(null);
+
   // حوارات الإجراءات
   const [payFor, setPayFor] = useState<BookingItem | null>(null);
   const [cancelFor, setCancelFor] = useState<BookingItem | null>(null);
@@ -126,6 +162,40 @@ export function BookingsView({
     load();
     return () => abortRef.current?.abort();
   }, [load, refreshKey]);
+
+  // H4 (Phase H): مطالباتي — تُحمَّل مع نفس مفتاح التحديث العام؛ فشلها
+  // لا يسدّ الحجوزات (تحميلها تعزيز للشارات/الزر فقط)
+  const claimsAbortRef = useRef<AbortController | null>(null);
+  const loadClaims = useCallback(() => {
+    claimsAbortRef.current?.abort();
+    const ac = new AbortController();
+    claimsAbortRef.current = ac;
+    apiGet<{ claims?: ClaimRow[] }>("/api/insurance/claims", { signal: ac.signal })
+      .then((r) => {
+        if (!ac.signal.aborted && r.ok) {
+          setClaims(Array.isArray(r.data?.claims) ? r.data.claims : []);
+        }
+      })
+      .catch(() => null);
+  }, []);
+
+  useEffect(() => {
+    loadClaims();
+    return () => claimsAbortRef.current?.abort();
+  }, [loadClaims, refreshKey]);
+
+  // H4: خريطة المطالبات — شارة الحالة + شرط الزر (مطالبة نشطة تسدّ الزر)
+  const claimForBooking = useCallback(
+    (bid: string) => claims.find((c) => c.bookingId === bid),
+    [claims]
+  );
+  const hasActiveClaim = useCallback(
+    (bid: string) => {
+      const c = claimForBooking(bid);
+      return !!c && ["submitted", "under_review", "approved"].includes(c.status);
+    },
+    [claimForBooking]
+  );
 
   /** مزامنة رصيد المحفظة في الترويسة بعد أي إجراء مالي. */
   const syncBalance = useCallback(async () => {
@@ -413,6 +483,28 @@ export function BookingsView({
                         {CONTRACT_STATUS_LABELS[b.contract.status] ?? b.contract.status}
                       </span>
                     )}
+                    {/* H4: التأمين + حالة المطالبة — سجل التغطية مرئي دائماً */}
+                    {b.hasInsurance && (
+                      <span className="flex items-center gap-1 rounded-full border border-sovereign-gold/40 bg-sovereign-gold/10 px-3 py-0.5 text-[10px] font-black text-sovereign-gold">
+                        <ShieldCheck className="h-3 w-3" />
+                        مؤمَّن
+                      </span>
+                    )}
+                    {claimForBooking(b.id) && (
+                      <span
+                        className={cn(
+                          "flex items-center gap-1 rounded-full border px-3 py-0.5 text-[10px] font-black",
+                          claimStatusStyle[claimForBooking(b.id)!.status] ??
+                            "border-white/20 bg-white/5 text-white/60"
+                        )}
+                      >
+                        <ShieldAlert className="h-3 w-3" />
+                        مطالبة: {claimForBooking(b.id)!.statusAr}
+                        {claimForBooking(b.id)!.approvedAmount
+                          ? ` · ${formatDZD(claimForBooking(b.id)!.approvedAmount!)}`
+                          : ""}
+                      </span>
+                    )}
                     {/* الكراء المتكرر — شارة ذهبية (درس PayRent) */}
                     {b.recurrence && b.recurrence !== "none" && (
                       <span className="flex items-center gap-1 rounded-full border border-sovereign-gold/40 bg-sovereign-gold/10 px-3 py-0.5 text-[10px] font-black text-sovereign-gold">
@@ -546,6 +638,19 @@ export function BookingsView({
                       جدّد الدورة التالية
                     </SovereignButton>
                   )}
+                {/* ── H4: مطالبة التأمين — للحوائز المؤمّنة بلا مطالبة نشطة ── */}
+                {b.hasInsurance && !hasActiveClaim(b.id) && (
+                  <button
+                    onClick={() => {
+                      setActionError(null);
+                      setClaimFor(b);
+                    }}
+                    className="flex min-h-11 items-center gap-2 rounded-full border border-sovereign-gold/40 px-5 text-xs font-black text-sovereign-gold transition hover:bg-sovereign-gold/10"
+                  >
+                    <ShieldAlert className="h-4 w-4" />
+                    تقديم مطالبة تأمين
+                  </button>
+                )}
                 {b.contract && (
                   <button
                     onClick={onGoContracts}
@@ -754,6 +859,20 @@ export function BookingsView({
             أرسل التقييم
           </SovereignButton>
         </ConfirmShell>
+      )}
+
+      {/* ═══ حوار مطالبة التأمين (H4) ═══ */}
+      {claimFor && (
+        <ClaimDialog
+          booking={claimFor}
+          onClose={() => setClaimFor(null)}
+          onSubmitted={(msg) => {
+            setClaimFor(null);
+            setFlash(msg);
+            loadClaims();
+            onRequireRefresh();
+          }}
+        />
       )}
     </section>
   );
@@ -1102,5 +1221,223 @@ function ConfirmShell({
       </div>
       </div>
     </div>
+  );
+}
+
+/* ══ H4: حوار تقديم مطالبة التأمين ═══════════════════════════════
+ * الأدلة تُقرأ كـ data URLs على العميل للمعاينة فقط — التنظيف الحقيقي
+ * (إسقاط EXIF/GPS) يتم على الخادم عبر sanitizeImageDataUrl (Phase F)،
+ * وسقف المبلغ يُفرَض خادمياً (computeClaimCap) — لا ثقة بالعميل. */
+interface EvidenceImage {
+  name: string;
+  dataUrl: string;
+}
+
+function ClaimDialog({
+  booking,
+  onClose,
+  onSubmitted,
+}: {
+  booking: BookingItem;
+  onClose: () => void;
+  onSubmitted: (msg: string) => void;
+}) {
+  const [reason, setReason] = useState(CLAIM_REASONS_AR[0].value);
+  const [amount, setAmount] = useState(String(Math.max(1, booking.totalPrice || 1)));
+  const [description, setDescription] = useState("");
+  const [evidence, setEvidence] = useState<EvidenceImage[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const onFiles = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setError(null);
+    const files = Array.from(fileList).slice(0, 4);
+    for (const f of files) {
+      if (f.size > 4.5 * 1024 * 1024) {
+        setError(`الصورة «${f.name}» أكبر من الحد المسموح (٤٫٥ ميغابايت)`);
+        return;
+      }
+    }
+    for (const f of files) {
+      if (evidence.length >= 6) break;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = typeof reader.result === "string" ? reader.result : null;
+        if (dataUrl) {
+          setEvidence((prev) =>
+            prev.length >= 6 ? prev : [...prev, { name: f.name, dataUrl }]
+          );
+        }
+      };
+      reader.readAsDataURL(f);
+    }
+  };
+
+  const submit = async () => {
+    setError(null);
+    const claimedAmount = Number.parseInt(amount, 10);
+    if (!Number.isInteger(claimedAmount) || claimedAmount <= 0) {
+      setError("المبلغ المطلوب يجب أن يكون دجراً صحيحاً موجباً");
+      return;
+    }
+    setSubmitting(true);
+    const r = await apiSend<{ claim?: { claimCap?: number } }>(
+      "/api/insurance/claims",
+      "POST",
+      {
+        bookingId: booking.id,
+        reason,
+        claimedAmount,
+        description: description.trim() || null,
+        evidence: evidence.map((e) => e.dataUrl),
+      }
+    );
+    setSubmitting(false);
+    if (!r.ok) {
+      setError(r.error);
+      return;
+    }
+    onSubmitted(
+      `تم استلام مطالبتك بمبلغ ${formatDZD(claimedAmount)} — قيد المراجعة وسيصلك إشعار بالقرار.`
+    );
+  };
+
+  const fieldLabel =
+    "text-[10px] font-black uppercase tracking-[0.15em] text-white/50";
+  const fieldInput =
+    "h-11 w-full rounded-2xl border border-white/10 bg-white/5 text-sm text-white focus-visible:ring-sovereign-gold";
+
+  return (
+    <ConfirmShell
+      title={`مطالبة تأمين — ${booking.productName ?? "منتج"}`}
+      onClose={onClose}
+    >
+      <p className="text-[11px] font-bold leading-relaxed text-white/50">
+        هذا الحجز مؤمَّن — يُعتمد مبلغ التعويض ضمن سقف التغطية (ثمن خطة
+        التأمين وكراء الحجز، أيّهما أدنى) ويُصرف إلى محفظتك بعد قرار الإدارة.
+      </p>
+
+      <div className="mt-4 space-y-4">
+        <div className="space-y-1.5">
+          <label htmlFor="claim-reason" className={fieldLabel}>
+            سبب المطالبة
+          </label>
+          <select
+            id="claim-reason"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className={cn(fieldInput, "appearance-none")}
+            dir="rtl"
+          >
+            {CLAIM_REASONS_AR.map((r) => (
+              <option key={r.value} value={r.value} className="bg-sovereign-black">
+                {r.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="claim-amount" className={fieldLabel}>
+            المبلغ المطلوب (دج)
+          </label>
+          <input
+            id="claim-amount"
+            type="number"
+            min={1}
+            step={1}
+            inputMode="numeric"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className={cn(fieldInput, "appearance-none")}
+            dir="ltr"
+            aria-describedby="claim-amount-hint"
+          />
+          <p id="claim-amount-hint" className="text-[10px] text-white/35">
+            كراء الحجز: {formatDZD(booking.totalPrice)} — لا يُعتمد فوق سقف التغطية.
+          </p>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="claim-desc" className={fieldLabel}>
+            وصف الحادثة <span className="text-white/30">(اختياري)</span>
+          </label>
+          <textarea
+            id="claim-desc"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            rows={3}
+            placeholder="اشرح ما حدث بالتفصيل لتسريع المراجعة…"
+            className="w-full rounded-2xl border border-white/10 bg-white/5 p-3 text-xs text-white placeholder:text-white/25 focus-visible:ring-sovereign-gold"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="claim-evidence" className={fieldLabel}>
+            أدلة مصوّرة <span className="text-white/30">(اختياري — حتى ٦ صور)</span>
+          </label>
+          <input
+            id="claim-evidence"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            onChange={(e) => onFiles(e.target.files)}
+            className="h-11 w-full rounded-2xl border border-white/10 bg-white/5 p-2 text-[11px] text-white/60 file:mr-2 file:rounded-xl file:border-0 file:bg-sovereign-gold/15 file:px-3 file:py-1 file:text-[11px] file:font-black file:text-sovereign-gold"
+          />
+          {evidence.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {evidence.map((ev, i) => (
+                <div key={i} className="relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={ev.dataUrl}
+                    alt={`دليل ${i + 1}`}
+                    className="h-16 w-16 rounded-xl border border-white/10 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setEvidence((prev) => prev.filter((_, j) => j !== i))
+                    }
+                    aria-label={`إزالة الدليل ${i + 1}`}
+                    className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-full border border-red-400/40 bg-sovereign-black text-red-300"
+                  >
+                    <XCircle className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="text-[10px] text-white/35">
+            تُجرَّد الصور من بيانات EXIF/GPS تلقائياً قبل التخزين (خصوصيتك).
+          </p>
+        </div>
+      </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="mt-3 rounded-2xl border border-red-500/30 bg-red-500/10 p-3 text-[11px] font-bold text-red-300"
+        >
+          {error}
+        </p>
+      )}
+
+      <SovereignButton
+        variant="primary"
+        size="md"
+        className="mt-4 w-full"
+        disabled={submitting}
+        onClick={() => void submit()}
+      >
+        {submitting ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <ShieldAlert className="h-4 w-4" />
+        )}
+        إرسال المطالبة
+      </SovereignButton>
+    </ConfirmShell>
   );
 }

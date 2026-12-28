@@ -33,6 +33,7 @@ import { AdminStatsSection } from "./admin/admin-stats-section";
 import { AdminUsersSection } from "./admin/admin-users-section";
 import { AdminPayoutsSection } from "./admin/admin-payouts-section";
 import { WithdrawRequestsSection } from "./admin/withdraw-requests-section";
+import { InsuranceClaimsSection } from "./admin/insurance-claims-section";
 import { AdminAuditSection } from "./admin/admin-audit-section";
 
 interface SystemData {
@@ -373,6 +374,8 @@ function AdminSections({
       <AdminPayoutsSection me={me} refreshKey={refreshKey} />
       {/* E2 (Phase E): طابور تنفيذ سحب المحفظة — الالتزام المفتوح مرئي والرفض يُرجِع المال */}
       <WithdrawRequestsSection me={me} refreshKey={refreshKey} />
+      {/* H4 (Phase H): طابور مطالبات التأمين — الاعتماد ضمن سقف التغطية والصرف قيد دفتري */}
+      <InsuranceClaimsSection me={me} refreshKey={refreshKey} />
       {/* طابور توثيق الكيانات التجارية (KYB) — المراجعة البشرية هي القرار النهائي */}
       <KybAdminQueue refreshKey={refreshKey} />
       <AdminAuditSection me={me} refreshKey={refreshKey} />

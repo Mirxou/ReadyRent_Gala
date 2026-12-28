@@ -196,6 +196,10 @@ export async function cleanupTestUserData(): Promise<void> {
       await setupDb.payment
         .deleteMany({ where: { bookingId: b.id } })
         .catch(() => {});
+      // H5 (Phase H): مطالبات التأمين Restrict على الحجز — تُمحى قبله
+      await setupDb.insuranceClaim
+        .deleteMany({ where: { bookingId: b.id } })
+        .catch(() => {});
       await setupDb.booking.delete({ where: { id: b.id } }).catch(() => {});
     }
     await setupDb.transaction.deleteMany({ where: { userId: u.id } }).catch(() => {});
@@ -210,6 +214,10 @@ export async function cleanupTestUserData(): Promise<void> {
       .deleteMany({ where: { userId: u.id } })
       .catch(() => {});
     await setupDb.kybVerification
+      .deleteMany({ where: { userId: u.id } })
+      .catch(() => {});
+    // H5 (Phase H): مطالبات التأمين Restrict على المستخدم — تُمحى قبله
+    await setupDb.insuranceClaim
       .deleteMany({ where: { userId: u.id } })
       .catch(() => {});
     await setupDb.user.delete({ where: { id: u.id } }).catch(() => {});

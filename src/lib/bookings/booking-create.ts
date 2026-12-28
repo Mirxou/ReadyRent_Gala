@@ -269,6 +269,8 @@ async function createBookingCoreInner(
   // ── التأمين (من القديم: خطة صريحة أو الأرخص تلقائياً) ──
   let insuranceFee = 0;
   let insuranceApplied = false;
+  // H3 (Phase H): هوية الخطة الفعلية تُخزَّن على الحجز — إثبات سقف التغطية
+  let insurancePlanIdStored: string | null = null;
   if (input.hasInsurance) {
     let insurancePlan = null;
     if (input.insurancePlanId) {
@@ -295,6 +297,7 @@ async function createBookingCoreInner(
       insuranceFee = insurancePlan.price;
       totalPrice += insuranceFee;
       insuranceApplied = true;
+      insurancePlanIdStored = insurancePlan.id;
     }
   }
 
@@ -330,6 +333,7 @@ async function createBookingCoreInner(
       status: "pending",
       escrowStatus: "none",
       hasInsurance: insuranceApplied,
+      insurancePlanId: insurancePlanIdStored,
       extraServices: extraServicesJson,
       quantity,
       size: input.size || null,
