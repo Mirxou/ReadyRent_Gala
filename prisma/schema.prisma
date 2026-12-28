@@ -29,6 +29,15 @@
 //      أي نشر PG متعدد النسخ يتطلب مخزناً مشتركاً (جدول PG أو Redis)
 //      وإلا تصبح الحدود لكل-نسخة وتفقد معناها.
 //
+// PHASE-I — التحضير منفّذ (provider لم يُقلب — SQLite يعمل كما هو):
+//   • البند 2 → src/lib/db-search.ts (ciContains) مطبَّق على catalog +
+//     admin/users + artisans، مع اختبارات tests/unit/db-search.test.ts.
+//   • البند 1 → prisma/schema.postgresql.prisma (الشقيق PostgreSQL،
+//     24 عمود مال Int→BigInt على 20 نموذجاً) وقائمة أثره على كود
+//     التطبيق موثّقة في رأس ذلك الملف.
+//   • البندان 3 و4 → docs/POSTGRES_CUTOVER_RUNBOOK.md (خط أساس
+//     prisma migrate، القطع، التحقق، التراجع، ومتطلب المخزن العابر).
+//
 // Run `bunx prisma generate` to regenerate the Prisma Client after changing the provider.
 // =============================================================================
 

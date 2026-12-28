@@ -22,22 +22,19 @@ readyrent.gala {
         -Server
     }
 
-    # ──── WebSocket proxy for notifications (port 3004) ────
-    @ws_notifications {
-        query XTransformPort=3004
-        header Connection *Upgrade*
-        header Upgrade websocket
-    }
-    handle @ws_notifications {
-        reverse_proxy notifications:3004 {
-            header_up Host {host}
-            header_up X-Forwarded-For {remote_host}
-            header_up X-Forwarded-Proto {scheme}
-            header_up X-Real-IP {remote_host}
-        }
+    # ──── PHASE-I3: cap request body size ────
+    # Base64 evidence/data-URL uploads inflate ~33%, so a 16MB body is
+    # roughly a 12MB image ceiling; the app-side upload guards remain the
+    # authoritative per-file limits underneath this proxy cap.
+    request_body {
+        max_size 16MB
     }
 
     # ──── Block unauthorized XTransformPort values (SSRF protection) ────
+    # PHASE-I3: the dead notifications:3004 WebSocket route that used to
+    # live here was removed — the socket.io service has zero frontend
+    # consumers (UI polls /api/notifications) and compose already dropped it.
+    # The 403 guard itself stays as defense-in-depth against port-juggling.
     @unauthorized_port {
         query XTransformPort=*
     }
@@ -54,6 +51,14 @@ readyrent.gala {
             header_up X-Forwarded-For {remote_host}
             header_up X-Forwarded-Proto {scheme}
             header_up X-Real-IP {remote_host}
+            # PHASE-I3: sane upstream timeouts — fail fast instead of
+            # parking clients on a wedged upstream.
+            transport http {
+                dial_timeout 5s
+                response_header_timeout 30s
+                read_timeout 60s
+                write_timeout 60s
+            }
         }
     }
 }

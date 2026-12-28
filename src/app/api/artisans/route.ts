@@ -3,6 +3,8 @@ import { logger, errorMessage } from "@/lib/logger";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { parseJsonArray } from "@/lib/utils";
+// PHASE-I1: بحث غير حسّاس لحالة الأحرف على كل موفّر (SQLite/PG)
+import { ciContains } from "@/lib/db-search";
 
 /** منقول من القديم: 20 افتراضياً و50 كحدّ أقصى (إصلاح P1 لسقف الصفحة). */
 const DEFAULT_LIMIT = 20;
@@ -37,20 +39,20 @@ export async function GET(req: NextRequest) {
     if (q) {
       conditions.push({
         OR: [
-          { name: { contains: q } },
-          { nameAr: { contains: q } },
-          { specialty: { contains: q } },
-          { specialtyAr: { contains: q } },
-          { specialties: { contains: q } },
+          { name: ciContains(q) },
+          { nameAr: ciContains(q) },
+          { specialty: ciContains(q) },
+          { specialtyAr: ciContains(q) },
+          { specialties: ciContains(q) },
         ],
       });
     }
     if (category) {
       conditions.push({
         OR: [
-          { specialty: { contains: category } },
-          { specialtyAr: { contains: category } },
-          { specialties: { contains: category } },
+          { specialty: ciContains(category) },
+          { specialtyAr: ciContains(category) },
+          { specialties: ciContains(category) },
         ],
       });
     }

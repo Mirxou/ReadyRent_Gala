@@ -1,0 +1,1060 @@
+// =============================================================================
+// STANDARD — PostgreSQL Schema Sibling (PHASE-I2)
+// GENERATED from prisma/schema.prisma — do not edit the two files independently;
+// change the SQLite datamodel first, then regenerate this sibling.
+// This file is used ONLY for the PostgreSQL cutover (docs/POSTGRES_CUTOVER_RUNBOOK.md).
+// Daily dev/CI keep running prisma/schema.prisma (SQLite) — nothing here runs today.
+//
+// Differences vs the SQLite datamodel:
+//   * provider = "postgresql".
+//   * Money columns are BigInt. PG Int32 overflows at 2,147,483,647 DZD per row;
+//     SQLite Integers are 64-bit so the SQLite datamodel needs no change today.
+//     -> APPLICATION IMPACT AT CUTOVER: Prisma returns `bigint` (not `number`)
+//        for these fields on PostgreSQL, and JSON.stringify(bigint) THROWS.
+//        Reads that reach JSON responses must go through Number(...) first.
+//        Central choke point: src/lib/money/post-money-event.ts and the routes
+//        that serialize balances/amounts (wallet, admin users/treasury,
+//        transactions, payouts, insurance claims). The runbook lists them.
+//   * No Json columns exist in the datamodel (JSON lives in TEXT, e.g.
+//     Artisan.specialties, InsuranceClaim.evidenceUrls). A native jsonb upgrade
+//     (GIN indices / containment queries) is intentionally DEFERRED until the
+//     cutover is stable — do not flip these columns to Json during migration.
+//   * No enums exist — status fields are plain strings guarded by application
+//     state machines (src/lib/bookings/state-machines.ts,
+//     src/lib/insurance/claims.ts). Keep them strings on PG so the pure
+//     state-machine tests remain the single source of truth.
+//
+// Money columns converted (24 fields / 20 models):
+//   User.walletBalance; Product.pricePerDay, Product.depositAmount;
+//   Bundle.totalPrice; Booking.totalPrice, Booking.cyclePrice;
+//   CartItem.pricePerDay; WaitlistItem.pricePerDay; Dispute.claimedAmount;
+//   Payment.amount; Transaction.amount; LedgerEntry.amount,
+//   LedgerEntry.balanceAfter; RefundRecord.amount; PayoutRecord.amount;
+//   PayoutRequest.amount; WithdrawRequest.amount; PlatformRevenue.amount;
+//   SubscriptionPlan.price; UserSubscription.amount; InsurancePlan.price;
+//   InsuranceClaim.claimedAmount, InsuranceClaim.approvedAmount (optional);
+//   DeliveryZone.deliveryFee.
+// Explicitly NOT money (kept Int/Float): trustScore (all models), ratings
+//   (Float), counts (productCount, productsCount, totalSales = order count,
+//   reviewCount, serviceCount, completedOrders, bookingsLimit, quantity,
+//   renewalsLeft, order, failedLoginAttempts, approval/rejection counts),
+//   aiScore, readTime, discountPercentage, validDays.
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ──── User & Auth ────
+model User {
+  id                  String    @id @default(cuid())
+  email               String    @unique
+  username            String?
+  passwordHash        String    @map("password_hash")
+  firstName           String?   @map("first_name")
+  lastName            String?   @map("last_name")
+  // PHONE-UNIQUE (v): الرقم معرّف دخول (OTP) — يجب أن يكون فريداً
+  // ومُطبَّعاً (0XXXXXXXXX) كي تعمل findUnique وتظل مطابقة الدخول
+  // بالهاتف حتمية (تم التطهير: بيانات قديمة بمسافات وتكرار vendor2/3).
+  // nullable عمداً — SQLite يسمح بعدد غير محدود من NULL تحت مؤشر فريد.
+  phone               String?   @unique
+  role                String    @default("customer") // customer, vendor, admin, staff
+  trustScore          Int       @default(0) @map("trust_score")
+  walletBalance       BigInt       @default(0) @map("wallet_balance")
+  isVerified          Boolean   @default(false) @map("is_verified")
+  isActive            Boolean   @default(true) @map("is_active")
+  is2FaEnabled        Boolean   @default(false) @map("is_2fa_enabled")
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  addresses            Address[]
+  bookings             Booking[]
+  reviews              Review[]
+  wishlistItems        Wishlist[]
+  cartItems            CartItem[]
+  waitlistItems        WaitlistItem[]
+  notifications        Notification[]
+  disputes             Dispute[]
+  transactions         Transaction[]
+  subscriptions        UserSubscription[]
+  returnRequests       ReturnRequest[]
+  activityLogs         ActivityLog[]
+  sentVouches          SocialVouch[]         @relation("VouchSender")
+  receivedVouches      SocialVouch[]         @relation("VouchReceiver")
+  identityVerification IdentityVerification?
+  verificationVotes    VerificationVote[]    @relation("VerificationVoter")
+  sessions             Session[]
+  vendors              Vendor[]
+  kybVerifications     KybVerification[]
+  payoutRequests       PayoutRequest[]
+  withdrawRequests     WithdrawRequest[]
+  // H1 (Phase H): مطالبات التأمين — سجل مالي/امتثال Restrict لا يمحوه حذف المستخدم
+  insuranceClaims      InsuranceClaim[]
+
+  @@index([role])
+  @@index([isActive])
+  @@index([isVerified])
+  @@map("users")
+}
+
+// ──── Category ────
+model Category {
+  id           String   @id @default(cuid())
+  nameAr       String   @map("name_ar")
+  nameEn       String?  @map("name_en")
+  slug         String   @unique
+  icon         String?
+  productCount Int      @default(0) @map("product_count")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  products Product[]
+
+  @@map("categories")
+}
+
+// ──── Product ────
+model Product {
+  id            String   @id @default(cuid())
+  name          String
+  nameAr        String   @map("name_ar")
+  slug          String   @unique
+  description   String?
+  pricePerDay   BigInt      @map("price_per_day")
+  images        String   @default("[]") // JSON array of {id, url, is_main}
+  primaryImage  String?  @map("primary_image")
+  locationName  String?  @map("location_name")
+  isAvailable   Boolean  @default(true) @map("is_available")
+  rating        Float    @default(0)
+  trustScore    Int      @default(0) @map("trust_score")
+  isPremium     Boolean  @default(false) @map("is_premium")
+  isVerified    Boolean  @default(false) @map("is_verified")
+  listingType   String   @default("rental") @map("listing_type") // rental, sale
+  sizeOptions   String   @default("[]") @map("size_options") // JSON array
+  colorOptions  String   @default("[]") @map("color_options") // JSON array
+  depositAmount BigInt      @default(5000) @map("deposit_amount")
+  vendorId      String?  @map("vendor_id")
+  categoryId    String   @map("category_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  category      Category       @relation(fields: [categoryId], references: [id])
+  vendor        Vendor?        @relation(fields: [vendorId], references: [id])
+  reviews       Review[]
+  bookings      Booking[]
+  wishlistItems Wishlist[]
+  cartItems     CartItem[]
+  waitlistItems WaitlistItem[]
+  bundleItems   BundleItem[]
+
+  @@index([categoryId])
+  @@index([vendorId])
+  @@index([isAvailable])
+  @@index([listingType])
+  @@map("products")
+}
+
+// ──── Vendor ────
+model Vendor {
+  id             String   @id @default(cuid())
+  name           String
+  nameAr         String   @map("name_ar")
+  description    String?
+  descriptionAr  String?  @map("description_ar")
+  location       String?
+  city           String?
+  rating         Float    @default(0)
+  trustScore     Int      @default(0) @map("trust_score")
+  productsCount  Int      @default(0) @map("products_count")
+  totalSales     Int      @default(0) @map("total_sales")
+  avatar         String?
+  logo           String?
+  isVerified     Boolean  @default(false) @map("is_verified")
+  isActive       Boolean  @default(true) @map("is_active")
+  website        String?
+  commissionRate Float?   @map("commission_rate")
+  joinedDate     String?  @map("joined_date")
+  userId         String?  @map("user_id")
+  organizationType String? @map("organization_type") // individual, organization
+  // ── KYB (15-KYC-KYB-ACTIVATION) — حالة توثيق الكيان التجاري:
+  // none | pending | admin_review | verified | rejected | ai_rejected
+  kybStatus      String   @default("none") @map("kyb_status")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  products Product[]
+  user     User?     @relation(fields: [userId], references: [id])
+  kybVerifications KybVerification[]
+  payoutRequests PayoutRequest[]
+
+  // B2 (Phase B): فهرس المسار الساخن — وسم البائع بمالكه (vendor-gate/kyb)
+  @@index([userId])
+  @@map("vendors")
+}
+
+// ──── Artisan ────
+model Artisan {
+  id              String   @id @default(cuid())
+  name            String
+  nameAr          String   @map("name_ar")
+  specialty       String?
+  specialtyAr     String?  @map("specialty_ar")
+  rating          Float    @default(0)
+  location        String?
+  avatar          String?
+  bioAr           String?  @map("bio_ar")
+  isVerified      Boolean  @default(false) @map("is_verified")
+  trustScore      Int      @default(0) @map("trust_score")
+  completedOrders Int      @default(0) @map("completed_orders")
+  specialties     String   @default("[]") // JSON array
+  responseTime    String?  @map("response_time")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  @@map("artisans")
+}
+
+// ──── Bundle ────
+model Bundle {
+  id                 String   @id @default(cuid())
+  name               String
+  nameAr             String   @map("name_ar")
+  descriptionAr      String?  @map("description_ar")
+  discountPercentage Int      @default(0) @map("discount_percentage")
+  totalPrice         BigInt      @default(0) @map("total_price")
+  image              String?
+  includes           String   @default("[]") // JSON array
+  validDays          Int      @default(1) @map("valid_days")
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  items BundleItem[]
+  bookings Booking[]
+
+  @@map("bundles")
+}
+
+model BundleItem {
+  id        String @id @default(cuid())
+  bundleId  String @map("bundle_id")
+  productId String @map("product_id")
+  order     Int    @default(0)
+
+  bundle  Bundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("bundle_items")
+}
+
+// ──── Review ────
+model Review {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  bookingId    String?  @map("booking_id")
+  productId    String   @map("product_id")
+  reviewerName String   @map("reviewer_name")
+  rating       Int
+  comment      String?
+  isVerified   Boolean  @default(false) @map("is_verified")
+  status       String   @default("pending") // pending, approved, rejected
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user    User     @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+  product Product  @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+  @@index([status])
+  // B2 (Phase B): فهرس مركّب للإشراف — طابور الموافقة لكل منتج (vendor reviews-moderation)
+  @@index([productId, status])
+  @@map("reviews")
+}
+
+// ──── Booking ────
+model Booking {
+  id            String   @id @default(cuid())
+  userId        String?  @map("user_id")
+  productId     String?  @map("product_id")
+  productName   String?  @map("product_name")
+  productImage  String?  @map("product_image")
+  startDate     String?  @map("start_date")
+  endDate       String?  @map("end_date")
+  totalPrice    BigInt      @default(0) @map("total_price")
+  status        String   @default("pending") // pending, confirmed, active, completed, cancelled
+  escrowStatus  String   @default("none") @map("escrow_status") // none, held, released, refunded
+  hasInsurance  Boolean  @default(false) @map("has_insurance")
+  extraServices String   @default("[]") @map("extra_services") // JSON
+  quantity      Int      @default(1)
+  size          String?
+  color         String?
+  notes         String?
+  // خيار «من يدفع رسوم الخدمة» (درس RentSpree/Avail): توزيع عمولة
+  // المنصة بين الطرفين — vendor (الوضع التاريخي: المؤجر يتحمّلها)،
+  // renter (المستأجر يتحمّلها كاملة)، split (مناصفة).
+  feePayer      String   @default("vendor") @map("fee_payer")
+  // ── الكراء المتكرر (درس PayRent — أوضاع أسبوعية/شهرية في محرك الحجز) ──
+  // recurrence: none (مرة واحدة — الوضع التاريخي), weekly (دورة 7 أيام),
+  // monthly (دورة 30 يوماً). الدورة الأولى تُسدد عبر المسار الطبيعي (pay)؛
+  // التجديد يُنشئ حجز دورة تالياً مرتبطاً بسلسلة parentBookingId.
+  recurrence      String   @default("none") @map("recurrence")
+  renewalsLeft    Int      @default(0) @map("renewals_left") // دورات متبقية بعد الحالية
+  parentBookingId String?  @unique @map("parent_booking_id") // حجز الدورة السابقة في السلسلة — التفرد ذرّي ضد سباق التجديد (NULLs متعددة مسموحة)
+  cyclePrice      BigInt      @default(0) @map("cycle_price") // كراء الدورة الواحدة (بلا وديعة/تأمين)
+  autoRenew       Boolean  @default(false) @map("auto_renew") // تحصيل الدورة التالية تلقائياً من المحفظة
+  // E1 (Phase E): وجهة مال الباقة — حجز الباقة الواحد يحتاج إسنادها
+  // لتوزيع صافي المال على بائعي منتجاتها عند تحرير الضمان (PayoutRecord
+  // لكل (حجز، بائع) بمجاميع مجموعها مطابق للصافي تماماً). nullable:
+  // الحجوزات الفردية لا تحملها، والحجوزات الباقية القديمة تبقى بلا إسناد.
+  bundleId        String?  @map("bundle_id")
+  // H1 (Phase H): ربط خطة التأمين الفعلية بالحجز — إثبات سقف التغطية
+  // عند تقديم المطالبة (null: حجوزات قديمة مؤمَّنة قبل هذا الحقل)
+  insurancePlanId String?  @map("insurance_plan_id")
+  // H1 (Phase H): مطالبة نشطة واحدة لكل حجز — بوابة CAS للمنع الذرّي
+  // من مطالبتين متزامنتين على ذات الحجز (نمط شراء التأمين CAS نفسه)
+  hasOpenClaim    Boolean  @default(false) @map("has_open_claim")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user           User?           @relation(fields: [userId], references: [id])
+  product        Product?        @relation(fields: [productId], references: [id])
+  bundle         Bundle?         @relation(fields: [bundleId], references: [id], onDelete: Restrict)
+  insurancePlan  InsurancePlan?  @relation(fields: [insurancePlanId], references: [id], onDelete: Restrict)
+  reviews        Review[]
+  contracts      Contract[]
+  returnRequests ReturnRequest[]
+  disputes       Dispute[]
+  insuranceClaims InsuranceClaim[]
+
+  @@index([userId])
+  @@index([productId])
+  @@index([status])
+  // B2 (Phase B): فهارس المسارات الساخنة —
+  // [userId, createdAt]: سجل حجوزات المستخدم مرتباً زمنياً (bookings-view)
+  // [status, escrowStatus]: مسح التأخير (sweep) والتحرير (release) ولوحات الإدارة
+  // [endDate]: استحقاق الحجوزات — late-check/renewal-sweep يومياً
+  @@index([userId, createdAt])
+  @@index([status, escrowStatus])
+  @@index([endDate])
+  @@map("bookings")
+}
+
+// ──── Cart Item ────
+model CartItem {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  productId    String   @map("product_id")
+  productName  String?  @map("product_name")
+  productImage String?  @map("product_image")
+  pricePerDay  BigInt      @default(0) @map("price_per_day")
+  startDate    String?  @map("start_date")
+  endDate      String?  @map("end_date")
+  quantity     Int      @default(1)
+  size         String?
+  color        String?
+  addedAt      DateTime @default(now()) @map("added_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([userId])
+  @@map("cart_items")
+}
+
+// ──── Wishlist ────
+model Wishlist {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  productId String   @map("product_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+  @@index([productId])
+  @@map("wishlist")
+}
+
+// ──── Waitlist ────
+model WaitlistItem {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  productId      String   @map("product_id")
+  productName    String?  @map("product_name")
+  productImage   String?  @map("product_image")
+  pricePerDay    BigInt      @default(0) @map("price_per_day")
+  preferredStart String?  @map("preferred_start")
+  status         String   @default("waiting") // waiting, notified, fulfilled, expired
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("waitlist_items")
+}
+
+// ──── Notification ────
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  type      String // trust, financial, asset, system, booking
+  title     String
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([isRead])
+  // B2 (Phase B): فهرس مركّب — شارة غير المقروءة لكل مستخدم (navbar)
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ──── Dispute ────
+model Dispute {
+  id            String   @id @default(cuid())
+  userId        String?  @map("user_id")
+  bookingId     String?  @map("booking_id")
+  title         String?
+  description   String?
+  claimType     String?  @map("claim_type") // damage, non_delivery, quality, general
+  status        String   @default("filed") // filed, under_review, mediation, appealed, resolved, closed
+  priority      String   @default("medium")
+  claimedAmount BigInt      @default(0) @map("claimed_amount")
+  evidenceUrls  String   @default("[]") @map("evidence_urls") // JSON
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  user     User?            @relation(fields: [userId], references: [id])
+  booking  Booking?         @relation(fields: [bookingId], references: [id])
+  messages DisputeMessage[]
+
+  @@index([bookingId])
+  @@index([status])
+  @@map("disputes")
+}
+
+model DisputeMessage {
+  id        String   @id @default(cuid())
+  disputeId String   @map("dispute_id")
+  senderId  String?  @map("sender_id")
+  type      String   @default("message") // message, appeal, system
+  message   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  dispute Dispute @relation(fields: [disputeId], references: [id], onDelete: Cascade)
+
+  @@map("dispute_messages")
+}
+
+// ──── Contract ────
+model Contract {
+  id              String    @id @default(cuid())
+  bookingId       String    @map("booking_id")
+  status          String    @default("draft") // draft, signed, finalized, expired
+  isFinalized     Boolean   @default(false) @map("is_finalized")
+  contractHash    String?   @map("contract_hash")
+  terms           String?
+  parties         String    @default("[]") // JSON array
+  renterSignature String?   @map("renter_signature")
+  signedAt        DateTime? @map("signed_at")
+  snapshot        String? // JSON
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  booking Booking @relation(fields: [bookingId], references: [id])
+
+  // A4 (Phase A): قيد تفرد الحجز — يغلق سباق ensureContract (TOCTOU):
+  // findFirst + create متزامنان كانا يسمحان بمسودتين لنفس الحجز؛ الآن
+  // الخاسر في السباق يفشل بـ P2002 على مستوى القاعدة لا منطق التطبيق.
+  @@unique([bookingId])
+  @@map("contracts")
+}
+
+// ──── Return Request ────
+model ReturnRequest {
+  id          String   @id @default(cuid())
+  userId      String?  @map("user_id")
+  bookingId   String?  @map("booking_id")
+  bookingRef  String?  @map("booking_ref")
+  reason      String?
+  description String?
+  status      String   @default("pending") // pending, approved, rejected, completed
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  user    User?    @relation(fields: [userId], references: [id])
+  booking Booking? @relation(fields: [bookingId], references: [id])
+
+  @@map("return_requests")
+}
+
+// ──── Payment ────
+model Payment {
+  id                String   @id @default(cuid())
+  userId            String?  @map("user_id")
+  bookingId         String?  @map("booking_id")
+  amount            BigInt      @default(0)
+  method            String? // card (Chargily Pay — البوابة الوحيدة)
+  status            String   @default("pending") // pending, completed, failed, refunded
+  escrowStatus      String?  @map("escrow_status")
+  requires3DSecure  Boolean  @default(false) @map("requires_3d_secure")
+  redirectUrl       String?  @map("redirect_url")
+  providerPaymentId String?  @map("provider_payment_id") // معرّف جلسة Chargily (checkout ID)
+  verifiedAt        DateTime? @map("verified_at") // لحظة تأكيد البوابة (webhook موقّعة)
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@index([userId])
+  @@index([bookingId])
+  @@index([status])
+  // A4 (Phase A): فهرس المسار الساخن للـ webhook — البحث عبر
+  // providerPaymentId (checkout ID) كان مسحاً كاملاً لكل تسليم.
+  @@index([providerPaymentId])
+  @@map("payments")
+}
+
+// ──── Wallet Transaction ────
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  type        String // INCOME, EXPENDITURE, ESCROW_HELD, ESCROW_RELEASED, ESCROW_REFUNDED, DEPOSIT, WITHDRAWAL, TRANSFER
+  amount      BigInt      @default(0)
+  referenceId String?  @map("reference_id") // bookingId or refundRecordId
+  note        String?
+  hash        String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  ledgerEntries LedgerEntry[]
+
+  @@index([userId])
+  @@index([type])
+  // B2 (Phase B): فهرس مركّب — سجل حركات المحفظة مرتباً زمنياً (wallet-view)
+  @@index([userId, createdAt])
+  @@map("transactions")
+}
+
+// ──── Ledger Entry (Double-Entry Bookkeeping) ────
+// Every financial operation creates at least 2 ledger entries:
+//   debit entry + credit entry = balanced transaction
+model LedgerEntry {
+  id            String   @id @default(cuid())
+  transactionId String?  @map("transaction_id")
+  accountId     String   @map("account_id") // wallet, platform, vendor, escrow, etc.
+  entryType     String   @map("entry_type") // debit, credit
+  amount        BigInt
+  balanceAfter  BigInt      @map("balance_after")
+  referenceId   String?  @map("reference_id") // booking, payment, payout, etc.
+  referenceType String?  @map("reference_type") // booking, payment, payout, etc.
+  description   String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  transaction Transaction? @relation(fields: [transactionId], references: [id])
+
+  @@index([accountId])
+  @@index([transactionId])
+  @@index([referenceId])
+  @@map("ledger_entries")
+}
+
+// ──── Financial Operations (Yassir-style manual payout model) ────
+// Chargily has NO refund/payout API. All money-out operations are manual.
+// These models track the REAL money movement outside our system.
+
+model RefundRecord {
+  id             String    @id @default(cuid())
+  bookingId      String    @map("booking_id")
+  paymentId      String    @map("payment_id")
+  userId         String    @map("user_id")
+  amount         BigInt // المبلغ بالسنتات (DZD)
+  reason         String // late_delivery, defective, cancelled, other
+  status         String    @default("pending_manual_transfer") // pending_manual_transfer, processing, completed, failed
+  requestedAt    DateTime  @default(now()) @map("requested_at")
+  refundDeadline DateTime // requestedAt + 15 يوم (القانون 18-05 مادة 22)
+  completedAt    DateTime? @map("completed_at")
+  transferMethod String?   @map("transfer_method") // ccp_transfer, bank_transfer, wallet_credit, baridimob
+  transferRef    String?   @map("transfer_ref") // رقم التحويل البنكي
+  processedBy    String?   @map("processed_by") // Admin who completed it
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // SEC-RACE (P0-2): استرداد واحد لكل (حجز، دفعة) — حاجز قاعدة البيانات
+  // النهائي ضد سباقات الاسترداد المتزامنة (الاستحواذ الذري وحده لا يكفي
+  // إن أدخل مسار جديد مستقبلاً).
+  @@unique([bookingId, paymentId])
+  @@map("refund_records")
+}
+
+model PayoutRecord {
+  id             String    @id @default(cuid())
+  bookingId      String    @map("booking_id")
+  vendorId       String?   @map("vendor_id")
+  userId         String    @map("user_id") // the renter who paid
+  amount         BigInt // المبلغ بالسنتات (DZD)
+  status         String    @default("pending_payout") // pending_payout, processing, paid, failed
+  requestedAt    DateTime  @default(now()) @map("requested_at")
+  paidAt         DateTime? @map("paid_at")
+  transferMethod String?   @map("transfer_method") // ccp_transfer, bank_transfer, chargily_payout
+  transferRef    String?   @map("transfer_ref")
+  processedBy    String?   @map("processed_by")
+  notes          String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  // SEC-RACE (P0-2): دفعة واحدة لكل (حجز، بائع) — الحاجز النهائي ضد
+  // سباق release-escrow المتزامن الذي يضاعف الأموال (المستأجر نفسه
+  // يملك صلاحية التحرير عبر canManageBooking).
+  // E1 (Phase E): الحجز الواحد لباقة يوزّع صافيه على عدة بائعين —
+  // صف لكل (bookingId, vendorId)؛ الحجوزات الفردية صف واحد كما كان.
+  // vendorId nullable: صفوف الباقات القديمة بلا إسناد تبقى NULL-مكررة مسموحة.
+  @@unique([bookingId, vendorId])
+  @@map("payout_records")
+}
+
+// ──── Payout Request (طلبات السحب) ────
+// Merchant/vendor withdrawal demands. Used by admin payout queue and vendor payout API.
+model PayoutRequest {
+  id           String    @id @default(cuid())
+  bookingId    String?   @map("booking_id")
+  vendorId     String?   @map("vendor_id")
+  userId       String    @map("user_id") // the renter/vendor who requested payout
+  amount       BigInt       // المبلغ بالسنتات (DZD)
+  status       String    @default("pending") // pending, approved, paid, rejected
+  method       String?   // ccp_transfer, bank_transfer, chargily_payout
+  accountName  String?   @map("account_name")
+  accountNumber String? @map("account_number")
+  adminNote    String?   @map("admin_note")
+  transferRef  String?   @map("transfer_ref")
+  processedBy  String?   @map("processed_by")
+  processedAt  DateTime? @map("processed_at")
+  requestedAt  DateTime  @default(now()) @map("requested_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  vendor  Vendor?  @relation(fields: [vendorId], references: [id], onDelete: SetNull)
+  // B2 (Phase B): طلبات السحب سجل مالي — حذف المستخدم لا يمحوها
+  // (FK إلزامي فيستحيل SetNull → Restrict: منع الحذف هو السياسة الصحيحة)
+  user    User?    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@map("payout_requests")
+}
+
+// ──── Withdraw Request (طابور تنفيذ سحب المحفظة — Phase E/E2) ────
+// سحب المستخدم العادي: المحفظة تُخصم ذرّياً عند الطلب (منع إنفاق نفس
+// الدينار مرتين)، وهذا السجل هو الالتزام بالمقابل البشري (Chargily لا
+// يوفّر Payout API): طابور إداري — paid بمرجع حوالة، rejected يُرجِع
+// المبلغ إلى المحفظة عبر postMoneyEvent داخل نفس معاملة الرفض.
+model WithdrawRequest {
+  id            String    @id @default(cuid())
+  userId        String    @map("user_id")
+  amount        BigInt       // دج صحيح موجب — كما خُصم من المحفظة
+  method        String    // baridimob | ccp | bank_card
+  accountName   String?   @map("account_name")
+  accountNumber String?   @map("account_number")
+  status        String    @default("pending") // pending, approved, paid, rejected
+  adminNote     String?   @map("admin_note")
+  transferRef   String?   @map("transfer_ref")
+  processedBy   String?   @map("processed_by")
+  processedAt   DateTime? @map("processed_at")
+  // الالتزام الزمني المعلن للمستخدم: +48 ساعة من لحظة الطلب
+  withdrawDeadline DateTime @map("withdraw_deadline")
+  // قيد WITHDRAWAL المولِّد (Transaction.id) — السند الدفتري للخصم
+  referenceTransactionId String? @map("reference_transaction_id")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([userId, createdAt])
+  @@map("withdraw_requests")
+}
+
+// ──── KYB Verification (توثيق الكيان التجاري) ────
+// 15-KYC-KYB-ACTIVATION: نمط Ballerine — تقديم وثائق الأعمال (RC/NIF/عنوان/
+// هوية الممثل) → فحص VLM لكل وثيقة (جودة فقط — لا استخراج أرقام) →
+// طابور مراجعة أدمن → القرار يرفع Vendor.isVerified + kybStatus.
+// الأرقام (RC/NIF) يتحقق منها البشر عبر CNRC/Sidjilcom + DGI — لا API عام.
+model KybVerification {
+  id               String    @id @default(cuid())
+  vendorId         String    @map("vendor_id")
+  userId           String    @map("user_id") // مُقدّم الطلب (بائع)
+  organizationType String    @default("individual") @map("organization_type") // individual, organization
+  legalName        String    @map("legal_name") // الاسم التجاري المسجّل
+  rcNumber         String    @map("rc_number") // رقم السجل التجاري (CNRC)
+  nifNumber        String    @map("nif_number") // رقم التعريف الجبائي (15 رقمًا — DGI)
+  city             String?
+  // JSON: [{kind: rc_doc|nif_doc|address_proof|rep_id, dataUrl, vlm:{score,verdict,findings}}]
+  documents        String    @map("documents")
+  status           String    @default("pending") @map("status") // pending, admin_review, verified, rejected, ai_rejected
+  aiScore          Int       @default(0) @map("ai_score") // متوسط درجات VLM للوثائق
+  decisionNote     String?   @map("decision_note") // سبب القبول/الرفض (مرئي للبائع)
+  decidedBy        String?   @map("decided_by") // أدمن القرار
+  decidedAt        DateTime? @map("decided_at")
+  submittedAt      DateTime  @default(now()) @map("submitted_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  // B2 (Phase B): سجلات KYB تاريخ امتثال — لا Cascade على أي طرف
+  // (حذف البائع/المستخدم لا يمحو تاريخ التوثيق التجاري)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@map("kyb_verifications")
+}
+
+// ──── Email Log (سجل البريد الصادر) ────
+// Durable audit trail for outbound emails. Used by src/lib/email-outbox.ts queueEmail().
+model EmailLog {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  kind      String
+  status    String   @default("queued") // queued, sent, failed
+  error     String?
+  bookingId String?  @map("booking_id")
+  userId    String?  @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("email_logs")
+  @@index([status])
+  @@index([kind])
+  @@index([createdAt])
+  // B2 (Phase B): تفرد سجل البريد لكل (حجز، نوع) — يمنع رسائل مكررة
+  // لنفس الحدث (تحقق قاعدة dev أولاً: صفر تكرارات). bookingId اختياري
+  // فالـ NULLs متعددة مسموحة في SQLite/Prisma unique المركّب.
+  @@unique([bookingId, kind])
+}
+
+// ──── Platform Revenue Ledger (أرباح المنصة — دفتر الإيرادات) ────
+// Single source of truth for everything the platform earns.
+// Written by: release-escrow (commission), subscribe (subscription), insurance purchase.
+model PlatformRevenue {
+  id        String   @id @default(cuid())
+  source    String // commission, commission_renter_share, subscription, insurance
+  amount    BigInt // DZD
+  bookingId String?  @map("booking_id") // null for subscription/insurance
+  rate      Float?   // percentage used at time of charge (commission only)
+  note      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // SEC-RACE (P0-2): مصدر واحد لكل حجز — السماح بمصدرين مشروعين لكل
+  // حجز (عمولة التحرير + حصة المستأجر) لكن بلا تكرار لنفس المصدر.
+  @@unique([bookingId, source])
+  @@index([source])
+  @@index([createdAt])
+  @@map("platform_revenue")
+}
+
+// ──── Subscription Plan ────
+model SubscriptionPlan {
+  id            String   @id @default(cuid())
+  planId        String   @unique @map("plan_id") // free, basic, premium, vip
+  nameAr        String   @map("name_ar")
+  nameEn        String?  @map("name_en")
+  price         BigInt      @default(0)
+  bookingsLimit Int      @default(3) @map("bookings_limit") // -1 = unlimited
+  features      String   @default("[]") // JSON array
+  isActive      Boolean  @default(true) @map("is_active")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  userSubscriptions UserSubscription[]
+
+  @@map("subscription_plans")
+}
+
+model UserSubscription {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  planId    String    @map("plan_id")
+  amount    BigInt       @default(0)
+  status    String    @default("active") // active, cancelled, expired
+  startDate DateTime  @default(now()) @map("start_date")
+  endDate   DateTime? @map("end_date")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@map("user_subscriptions")
+}
+
+// ──── Insurance Plan ────
+model InsurancePlan {
+  id         String   @id @default(cuid())
+  nameAr     String   @map("name_ar")
+  nameEn     String?  @map("name_en")
+  price      BigInt      @default(0)
+  coverageAr String?  @map("coverage_ar")
+  coverageEn String?  @map("coverage_en")
+  isActive   Boolean  @default(true) @map("is_active")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // H1 (Phase H): الخطط تصبح مرجعاً ماليّاً مُقيّداً — Restrict يمنع حذف
+  // خطة تُحيل إليها حجوزات أو مطالبات (سقف التغطية يجب أن يبقى قابلاً للإثبات)
+  bookings   Booking[]
+  claims     InsuranceClaim[]
+
+  @@map("insurance_plans")
+}
+
+// ──── Insurance Claim (مطالبة تأمين — Phase H) ────
+// دورة حياة كاملة: submitted → under_review → approved → paid،
+// أو rejected من submitted/under_review. المال يتحرك مرة واحدة فقط
+// عند paid: قيد credit للمحفظة عبر postMoneyEvent + قيد إيراد سالب
+// على PlatformRevenue (truth & loss للمنصة) داخل نفس المعاملة.
+// كل المفاتيح الأجنبية Restrict — سجل مالي/امتثال لا يمحوه حذف أي طرف.
+model InsuranceClaim {
+  id                     String    @id @default(cuid())
+  userId                 String    @map("user_id") // صاحب المطالبة (المستأجر المؤمَّن)
+  bookingId              String    @map("booking_id")
+  planId                 String?   @map("plan_id") // خطة التغطية وقت المطالبة — null للبواتق القديمة
+  reason                 String    @default("damage") // damage, loss, theft, other
+  description            String?
+  claimedAmount          BigInt       @map("claimed_amount") // المبلغ المطلوب (دج)
+  approvedAmount         BigInt?      @map("approved_amount") // المبلغ المعتمد — ≤ سقف التغطية
+  evidenceUrls           String    @default("[]") @map("evidence_urls") // JSON: data URLs مجرّدة من EXIF/GPS
+  status                 String    @default("submitted") // submitted, under_review, approved, rejected, paid
+  adminNote              String?   @map("admin_note")
+  decidedById            String?   @map("decided_by_id") // مدير القرار أو الصرف
+  decidedAt              DateTime? @map("decided_at")
+  // H1: سند القيد الدفتري — معرّف Transaction المولَّد من postMoneyEvent عند الصرف
+  referenceTransactionId String?   @map("reference_transaction_id")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  plan    InsurancePlan? @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([status])
+  @@index([userId, createdAt])
+  @@index([bookingId])
+  @@map("insurance_claims")
+}
+
+// ──── Address ────
+model Address {
+  id             String   @id @default(cuid())
+  userId         String   @map("user_id")
+  address        String
+  city           String?
+  isDefault      Boolean  @default(false) @map("is_default")
+  deliveryZoneId String?  @map("delivery_zone_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("addresses")
+}
+
+// ──── Delivery Zone ────
+model DeliveryZone {
+  id               String   @id @default(cuid())
+  name             String
+  sameDayAvailable Boolean  @default(false) @map("same_day_available")
+  deliveryFee      BigInt      @default(0) @map("delivery_fee")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@map("delivery_zones")
+}
+
+// ──── Local Guide Category ────
+model LocalGuideCategory {
+  id           String   @id @default(cuid())
+  nameAr       String   @map("name_ar")
+  nameEn       String?  @map("name_en")
+  slug         String   @unique
+  icon         String?
+  serviceCount Int      @default(0) @map("service_count")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  services LocalGuideService[]
+
+  @@map("local_guide_categories")
+}
+
+model LocalGuideService {
+  id            String   @id @default(cuid())
+  name          String
+  nameAr        String   @map("name_ar")
+  categoryId    String   @map("category_id")
+  city          String?
+  rating        Float    @default(0)
+  reviewCount   Int      @default(0) @map("review_count")
+  priceRange    String?  @map("price_range")
+  imageUrl      String?  @map("image_url")
+  descriptionAr String?  @map("description_ar")
+  descriptionEn String?  @map("description_en")
+  phone         String?
+  whatsapp      String?
+  isVerified    Boolean  @default(false) @map("is_verified")
+  featured      Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  category LocalGuideCategory @relation(fields: [categoryId], references: [id])
+
+  @@map("local_guide_services")
+}
+
+// ──── CMS / Blog ────
+model CMSPage {
+  id        String   @id @default(cuid())
+  title     String
+  slug      String   @unique
+  content   String?
+  status    String   @default("draft") // draft, published
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("cms_pages")
+}
+
+model BlogPost {
+  id         String   @id @default(cuid())
+  title      String
+  slug       String   @unique
+  content    String?
+  excerpt    String?
+  imageUrl   String?  @map("image_url")
+  status     String   @default("draft") // draft, published
+  authorId   String?  @map("author_id")
+  category   String?  @default("عام")
+  readTime   Int?     @map("read_time")
+  authorName String?  @map("author_name")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@map("blog_posts")
+}
+
+// ──── Activity Log ────
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  action    String
+  target    String?
+  ip        String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // B2 (Phase B): سجل النشاط تدقيق امتثال — حذف المستخدم لا يمحوه
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  // B2 (Phase B): فهرس مركّب — سجل نشاط المستخدم مرتباً زمنياً (logs-panel)
+  @@index([userId, createdAt])
+  @@map("activity_logs")
+}
+
+// ──── Branch ────
+model Branch {
+  id        String   @id @default(cuid())
+  name      String
+  nameAr    String?  @map("name_ar")
+  code      String?  @unique
+  city      String?
+  address   String?
+  phone     String?
+  email     String?
+  latitude  Float?
+  longitude Float?
+  isActive  Boolean  @default(true) @map("is_active")
+  vendorId  String?  @map("vendor_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("branches")
+}
+
+// ──── Social Vouch ────
+model SocialVouch {
+  id         String   @id @default(cuid())
+  senderId   String   @map("sender_id")
+  receiverId String   @map("receiver_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  sender   User @relation("VouchSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("VouchReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@map("social_vouches")
+}
+
+// ──── Chatbot Session ────
+model ChatSession {
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
+  language  String   @default("ar")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("chat_sessions")
+}
+
+// ──── Identity Verification ────
+// AI face verification + 5-vouch community review system
+model IdentityVerification {
+  id                String    @id @default(cuid())
+  userId            String    @unique @map("user_id")
+  facePhoto         String    @map("face_photo") // Cloudinary URL (was base64)
+  // بصمة إدراكية aHash 64-bit — كشف تكرار الصورة عبر الحسابات (v8-F، OWASP OAT)
+  phash             String?
+  status            String    @default("pending") @map("status") // pending, ai_approved, ai_rejected, community_review, verified, rejected
+  aiAnalysis        String?   @map("ai_analysis") // JSON: AI analysis result from VLM
+  aiScore           Int       @default(0) @map("ai_score") // 0-100 AI confidence score
+  approvalCount     Int       @default(0) @map("approval_count")
+  rejectionCount    Int       @default(0) @map("rejection_count")
+  requiredApprovals Int       @default(5) @map("required_approvals") // needs 5 verified users to approve
+  rejectionReason   String?   @map("rejection_reason")
+  reviewedAt        DateTime? @map("reviewed_at")
+  verifiedAt        DateTime? @map("verified_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  // B2 (Phase B): سجل التحقق من الهوية تاريخ امتثال (KYC) — لا يمحى بحذف المستخدم
+  user  User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  votes VerificationVote[]
+
+  @@map("identity_verifications")
+}
+
+// ──── Verification Vote (by already-verified users) ────
+model VerificationVote {
+  id             String   @id @default(cuid())
+  verificationId String   @map("verification_id")
+  voterId        String   @map("voter_id") // the verified user who voted
+  vote           String   @map("vote") // approve, reject
+  comment        String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  verification IdentityVerification @relation(fields: [verificationId], references: [id], onDelete: Cascade)
+  voter        User                 @relation("VerificationVoter", fields: [voterId], references: [id], onDelete: Cascade)
+
+  @@unique([verificationId, voterId]) // one vote per verified user per verification
+  @@map("verification_votes")
+}
+
+// ──── Session (database-backed, replaces in-memory Map) ────
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
+  @@map("sessions")
+}

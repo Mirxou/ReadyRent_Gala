@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { optionalSession } from "@/lib/auth-gate";
+// PHASE-I1: بحث غير حسّاس لحالة الأحرف على كل موفّر (SQLite/PG)
+import { ciContains } from "@/lib/db-search";
 // G2: المصاد المشترك — نفس الشبك هنا وفي /api/products/[id] (رابط عميق واحد)
 import { toCatalogProduct } from "@/lib/products/catalog-shape";
 
@@ -24,9 +26,9 @@ export async function GET(req: NextRequest) {
     }
     if (q) {
       where.OR = [
-        { nameAr: { contains: q } },
-        { name: { contains: q } },
-        { description: { contains: q } },
+        { nameAr: ciContains(q) },
+        { name: ciContains(q) },
+        { description: ciContains(q) },
       ];
     }
 

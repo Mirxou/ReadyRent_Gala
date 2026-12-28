@@ -4,6 +4,8 @@ import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireRole } from "@/lib/auth-gate";
 import { STAFF_ROLES } from "@/lib/roles";
+// PHASE-I1: بحث غير حسّاس لحالة الأحرف على كل موفّر (SQLite/PG)
+import { ciContains } from "@/lib/db-search";
 /**
  * GET /api/admin/users — قائمة المستخدمين (منقول من النسخة القديمة).
  * الدخول محصور بـ admin/staff. بحث اختياري ?q= (بريد/اسم مستخدم/اسم/لقب)
@@ -23,10 +25,10 @@ export async function GET(req: NextRequest) {
     const where: Prisma.UserWhereInput = {};
     if (q) {
       where.OR = [
-        { email: { contains: q } },
-        { username: { contains: q } },
-        { firstName: { contains: q } },
-        { lastName: { contains: q } },
+        { email: ciContains(q) },
+        { username: ciContains(q) },
+        { firstName: ciContains(q) },
+        { lastName: ciContains(q) },
       ];
     }
     if (role) {

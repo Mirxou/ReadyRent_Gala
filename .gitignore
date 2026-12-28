@@ -31,7 +31,9 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (can opt-in for committing if needed)
+# PHASE-I3: the env CONTRACT (.env.example) is committed; real .env stays out
 .env*
+!.env.example
 
 # vercel
 .vercel
