@@ -2,17 +2,104 @@ import { NextRequest, NextResponse } from "next/server";
 import { logger, errorMessage, bestEffort } from "@/lib/logger";
 import { db } from "@/lib/db";
 import { requireSession } from "@/lib/auth-gate";
+import { isStaff } from "@/lib/roles";
+import {
+  RETURN_STATUSES,
+  RETURN_STATUS_LABELS_AR,
+  type ReturnStatus,
+} from "@/lib/returns/state-machine";
 
 /**
- * المرتجعات (حرفي من القديم):
- * GET — مرتجعاتي | POST — طلب إرجاع على حجز مملوك (منع التكرار النشط).
+ * المرتجعات (J2 — Phase J):
+ * GET — المستأجر يرى مرتجعاته فقط | الطاقم (admin/staff) يرى الطابور
+ * الكامل مع فلتر ?status= وعدّادات وبيانات صاحب الطلب (نمط طابور
+ * مطالبات التأمين H3) | POST — طلب إرجاع على حجز مملوك (منع التكرار النشط).
  */
+
+/** صف آمن للعرض (بلا أعمدة ثِقل) — المصدر الوحيد للتسميات آلة الحالات. */
+function returnRowShape(r: {
+  id: string;
+  bookingId: string | null;
+  bookingRef: string | null;
+  reason: string | null;
+  description: string | null;
+  status: string;
+  note: string | null;
+  createdAt: Date;
+  productName?: string | null;
+  userName?: string | null;
+  userEmail?: string | null;
+}) {
+  return {
+    id: r.id,
+    bookingId: r.bookingId,
+    bookingRef: r.bookingRef,
+    productName: r.productName ?? null,
+    reason: r.reason,
+    description: r.description,
+    status: r.status,
+    statusAr: RETURN_STATUS_LABELS_AR[r.status as ReturnStatus] ?? r.status,
+    note: r.note,
+    createdAt: r.createdAt,
+    ...(r.userName !== undefined ? { userName: r.userName } : {}),
+    ...(r.userEmail !== undefined ? { userEmail: r.userEmail } : {}),
+  };
+}
+
 export async function GET(req: NextRequest) {
   try {
     const gate = await requireSession(req);
     if (!gate.ok) return gate.response;
     const user = gate.user;
 
+    // ── الطاقم: الطابور الكامل مع فلتر ?status= (نمط طابور H3) ──
+    if (isStaff(user.role)) {
+      const statusParam = new URL(req.url).searchParams.get("status");
+      const status = (RETURN_STATUSES as readonly string[]).includes(statusParam ?? "")
+        ? (statusParam as ReturnStatus)
+        : undefined;
+
+      const [rows, counts] = await Promise.all([
+        db.returnRequest.findMany({
+          where: status ? { status } : undefined,
+          orderBy: { createdAt: "desc" },
+          take: 50,
+          include: {
+            booking: { select: { id: true, productName: true } },
+            user: {
+              select: { id: true, email: true, firstName: true, lastName: true },
+            },
+          },
+        }),
+        db.returnRequest.groupBy({ by: ["status"], _count: { _all: true } }),
+      ]);
+
+      return NextResponse.json({
+        returns: rows.map((r) =>
+          returnRowShape({
+            id: r.id,
+            bookingId: r.bookingId,
+            bookingRef: r.bookingRef,
+            reason: r.reason,
+            description: r.description,
+            status: r.status,
+            note: r.note,
+            createdAt: r.createdAt,
+            productName: r.booking?.productName ?? null,
+            userName: r.user
+              ? [r.user.firstName, r.user.lastName].filter(Boolean).join(" ") ||
+                r.user.email
+              : "مستخدم محذوف",
+            userEmail: r.user?.email ?? null,
+          })
+        ),
+        counts: Object.fromEntries(
+          counts.map((c) => [c.status, c._count._all])
+        ),
+      });
+    }
+
+    // ── المستأجر: مرتجعاته فقط (نفس العقد القديم + note) ──
     const returns = await db.returnRequest.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -20,24 +107,19 @@ export async function GET(req: NextRequest) {
       include: { booking: { select: { id: true, productName: true } } },
     });
     return NextResponse.json({
-      returns: returns.map((r) => ({
-        id: r.id,
-        bookingId: r.bookingId,
-        bookingRef: r.bookingRef,
-        productName: r.booking?.productName ?? null,
-        reason: r.reason,
-        description: r.description,
-        status: r.status,
-        statusAr:
-          r.status === "pending"
-            ? "قيد المراجعة"
-            : r.status === "approved"
-              ? "مقبول"
-              : r.status === "rejected"
-                ? "مرفوض"
-                : "مكتمل",
-        createdAt: r.createdAt,
-      })),
+      returns: returns.map((r) =>
+        returnRowShape({
+          id: r.id,
+          bookingId: r.bookingId,
+          bookingRef: r.bookingRef,
+          reason: r.reason,
+          description: r.description,
+          status: r.status,
+          note: r.note,
+          createdAt: r.createdAt,
+          productName: r.booking?.productName ?? null,
+        })
+      ),
     });
   } catch (e) {
     logger.error("api/returns", "returns GET error:", { error: errorMessage(e) });

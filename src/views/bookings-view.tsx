@@ -907,6 +907,7 @@ interface ReturnRow {
   description: string | null;
   status: string;
   statusAr: string;
+  note: string | null;
   createdAt: string;
 }
 
@@ -1158,6 +1159,12 @@ function ReturnsSection({
               {r.description && (
                 <p className="text-[11px] leading-relaxed text-white/40">
                   {r.description}
+                </p>
+              )}
+              {/* J2: ملاحظة قرار الفريق/سبب الرفض — مصدرها الخادم فقط */}
+              {r.note && (
+                <p className="rounded-xl border border-sovereign-gold/20 bg-sovereign-gold/5 px-3 py-2 text-[11px] font-bold leading-relaxed text-sovereign-gold/90">
+                  ملاحظة الفريق: {r.note}
                 </p>
               )}
               <p

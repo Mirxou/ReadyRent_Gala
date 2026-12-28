@@ -3,14 +3,14 @@ import { db } from "@/lib/db";
 import { siteUrl } from "@/lib/site-url";
 
 // ═══════════════════════════════════════════════════════════════
-// G3 — خريطة الموقع الدينامية /sitemap.xml
+// G3 + J3 — خريطة الموقع الدينامية /sitemap.xml
 // تغطية صادقة — كل URL مدرج يُجيب 200 فعلاً بمحتوى حقيقي:
 //   • الجذر (الـSPA بكل تبويباته العامة)
 //   • /products/<id> لكل منتج متاح (isAvailable=true)
-//   • /?tab=cms&slug=<slug> لكل صفحة CMS منشورة (تعمل للضيف والداخل
-//     معاً — إصلاح G2 لبوابة العرض)
-//   • /?tab=blog للمجلة (مقالات المدونة تُعرض قائمة داخل التبويب —
-//     لا صفحة مستقلة لكل مقال بعد، فلا ندرج روابط غير موجودة)
+//   • /cms/<slug> لكل صفحة CMS منشورة (J3 — مسار خادمي حقيقي محل
+//     /?tab=cms&slug= القديم)
+//   • /blog/<slug> لكل مقال منشور (J3 — مسار خادمي حقيقي محل
+//     /?tab=blog القديم)
 // لا يُدرج: /reset-password (رموز خاصة — noindex) ولا تبويبات
 // المصادقة (روابط حالة عميلة لا محتوى خادمياً).
 // headers() في siteUrl يجعلها ديناميكية بالطلب + revalidate ساعي.
@@ -22,7 +22,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = await siteUrl();
   const root = `${base.origin}`;
 
-  const [activeProducts, cmsPages, publishedBlogCount] = await Promise.all([
+  const [activeProducts, cmsPages, publishedBlog] = await Promise.all([
     db.product.findMany({
       where: { isAvailable: true },
       select: { id: true, updatedAt: true },
@@ -33,10 +33,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       where: { status: "published" },
       select: { slug: true, updatedAt: true },
     }),
-    db.blogPost.count({ where: { status: "published" } }),
+    db.blogPost.findMany({
+      where: { status: "published" },
+      select: { slug: true, updatedAt: true },
+      orderBy: { updatedAt: "desc" },
+      take: 2000,
+    }),
   ]);
 
-  const entries: MetadataRoute.Sitemap = [
+  return [
     {
       url: `${root}/`,
       changeFrequency: "daily",
@@ -48,22 +53,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
+    // J3: مسارات CMS الخادمية الحقيقية
     ...cmsPages.map((c) => ({
-      url: `${root}/?tab=cms&slug=${encodeURIComponent(c.slug)}`,
+      url: `${root}/cms/${encodeURIComponent(c.slug)}`,
       lastModified: c.updatedAt,
       changeFrequency: "monthly" as const,
       priority: 0.3,
     })),
-  ];
-
-  // المجلة — مدخل واحد (قائمة المقالات المنشورة داخل التبويب)
-  if (publishedBlogCount > 0) {
-    entries.push({
-      url: `${root}/?tab=blog`,
-      changeFrequency: "weekly",
+    // J3: مقالات المجلة الخادمية الحقيقية
+    ...publishedBlog.map((b) => ({
+      url: `${root}/blog/${encodeURIComponent(b.slug)}`,
+      lastModified: b.updatedAt,
+      changeFrequency: "weekly" as const,
       priority: 0.4,
-    });
-  }
-
-  return entries;
+    })),
+  ];
 }
