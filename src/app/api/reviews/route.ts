@@ -7,6 +7,8 @@ import { isStaff } from "@/lib/roles";
 // جلسة اختيارية (مسار عام) — خارج البوابة الإلزامية؛ بوابة الجلسة الإلزامية داخل فرع الإشراف فقط
 /**
  * GET /api/reviews?productId= — التقييمات المعتمدة لمنتج (عام).
+ * GET /api/reviews (بلا بارامترات) — تغذية الشريط الحيّ: آخر 8 تقييمات
+ *   معتمدة بتعليق عبر المنصة كلها (عام — بديل بيانات DEMO الثابتة).
  * GET /api/reviews?status=pending — طابور إشراف التقييمات:
  *   • admin/staff: كل التقييمات بانتظار الاعتماد
  *   • بائع: تقييمات منتجاته فقط (جسر /admin/reviews + /reviews/moderation من القديم)
@@ -48,8 +50,27 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ reviews: pending.map(shapePending) });
     }
 
+    // ── تغذية الشريط الحيّ (Phase K): بلا productId ولا طابور إشراف
+    //    → آخر 8 تقييمات معتمدة بتعليق عبر المنصة (عام، بلا جلسة).
+    //    اسم المنتج مضمّن لبطاقة «ماذا يقول مستأجرونا» الحيّة.
     if (!productId) {
-      return NextResponse.json({ error: "product_id مطلوب" }, { status: 400 });
+      const feed = await db.review.findMany({
+        where: { status: "approved", comment: { not: null } },
+        orderBy: { createdAt: "desc" },
+        take: 8,
+        include: { product: { select: { nameAr: true } } },
+      });
+      return NextResponse.json({
+        reviews: feed.map((r) => ({
+          id: r.id,
+          reviewerName: r.reviewerName,
+          rating: r.rating,
+          comment: r.comment,
+          isVerified: r.isVerified,
+          createdAt: r.createdAt,
+          productName: r.product?.nameAr ?? "منتج",
+        })),
+      });
     }
     const reviews = await db.review.findMany({
       where: { productId, status: "approved" },

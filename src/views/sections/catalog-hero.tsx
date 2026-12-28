@@ -1,8 +1,15 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { ArrowLeft, Repeat, ShieldCheck, Truck } from "lucide-react";
 import { SovereignButton } from "@/shared/components/sovereign/sovereign-button";
 import { StatisticsBar } from "@/shared/components/sovereign/statistics-bar";
+import { apiGet } from "@/lib/api-client";
+import {
+  shapePlatformStats,
+  type PlatformStat,
+  type PlatformStatsRaw,
+} from "@/lib/platform-stats";
 
 /**
  * CatalogHero — بطل الكتالوج (تكييف hero-ecosystem القديم للمنظومة الجديدة).
@@ -15,29 +22,37 @@ import { StatisticsBar } from "@/shared/components/sovereign/statistics-bar";
  * - دخول متدرّج خالص CSS (animate-fade-up بتأخيرات متسلسلة).
  * - أعمدة المنظومة: رقائق زجاجية عائمة بمدد/تأخيرات مختلفة
  *   فوق خط مدار ذهبي — تبسيط CSS لموتيف بطاقات البينتو القديم.
- * - شريط الإحصاءات بعناوين عربية وقيم عرض ثابتة.
+ *
+ * Phase K (صدق بصري): شريط الإحصاءات أرقامه حيّة من GET /api/stats
+ * (مصحّة بصياغة shapePlatformStats) — لا أرقام تسويقية ثابتة.
+ * أثناء التحميل وفشله يختفي الشريط كاملاً — لا رقم مُختلق ولا مكان فارغ مربك.
  */
 
 /* نسيج الضجيج — نفس بيانات القديم حرفياً */
 const NOISE_BG =
   "data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E";
 
-/* أعمدة المنظومة — رقائق عائمة */
+/* أعمدة المنظومة — رقائق عائمة (وصف خدمي للمنظومة لا رقم إحصائي) */
 const ECOSYSTEM_CHIPS = [
   { icon: Repeat, label: "كراء يومي مضمون" },
   { icon: ShieldCheck, label: "الدفع محتجز بالضمان" },
   { icon: Truck, label: "توصيل إلى 48 ولاية" },
 ] as const;
 
-/* إحصاءات المنصة — قيم عرض ثابتة (يربطها الفريق لاحقاً بمصدر حقيقي) */
-const PLATFORM_STATS = [
-  { value: 1250, suffix: "+", label: "منتج للكراء" },
-  { value: 86, suffix: "+", label: "حرفي معتمد" },
-  { value: 48, suffix: "", label: "ولاية مغطاة" },
-  { value: 98, suffix: "%", label: "رضا المستأجرين" },
-];
-
 export function CatalogHero({ onBrowse }: { onBrowse?: () => void }) {
+  // null = قيد التحميل أو فشل الجلب — الشريط يبقى مخفياً في الحالتين
+  const [stats, setStats] = useState<PlatformStat[] | null>(null);
+
+  useEffect(() => {
+    const ac = new AbortController();
+    apiGet<PlatformStatsRaw>("/api/stats", { signal: ac.signal }).then((res) => {
+      if (ac.signal.aborted) return;
+      if (res.ok && res.data) setStats(shapePlatformStats(res.data));
+      // فشل الجلب يترك null — الشريط يبقى مخفياً، لا أرقام ملفقة
+    });
+    return () => ac.abort();
+  }, []);
+
   return (
     <section className="relative overflow-hidden px-4 pb-16 pt-16 sm:px-6 sm:pt-24 md:pb-20 md:pt-32">
       {/* ── طبقات الخلفية (لمسات القديم) ── */}
@@ -161,10 +176,12 @@ export function CatalogHero({ onBrowse }: { onBrowse?: () => void }) {
           </div>
         </div>
 
-        {/* شريط إحصاءات المنصة */}
-        <div className="mx-auto mt-12 max-w-4xl sm:mt-16">
-          <StatisticsBar stats={PLATFORM_STATS} />
-        </div>
+        {/* شريط إحصاءات المنصة — حيّ من القاعدة، يُعرض فقط عند وصول البيانات */}
+        {stats && stats.length > 0 && (
+          <div className="mx-auto mt-12 max-w-4xl sm:mt-16">
+            <StatisticsBar stats={stats} />
+          </div>
+        )}
       </div>
     </section>
   );
