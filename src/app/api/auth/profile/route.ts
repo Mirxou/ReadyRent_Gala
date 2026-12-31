@@ -32,7 +32,7 @@ function profilePayload(user: {
   phone: string | null;
   role: string;
   trustScore: number;
-  walletBalance: number;
+  walletBalance: number | bigint; // درع Phase L — bigint على مخطط PG
   isVerified: boolean;
   is2FaEnabled: boolean;
   createdAt: Date;
@@ -46,7 +46,7 @@ function profilePayload(user: {
     phone: user.phone,
     role: user.role,
     trustScore: user.trustScore,
-    walletBalance: user.walletBalance,
+    walletBalance: Number(user.walletBalance), // Number(): درع Phase L
     isVerified: user.isVerified,
     is2FaEnabled: user.is2FaEnabled,
     createdAt: user.createdAt.toISOString(),

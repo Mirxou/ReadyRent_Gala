@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
       id: p.id,
       nameAr: p.nameAr,
       bookings: p._count.bookings,
-      revenue: p.bookings.reduce((sum, b) => sum + b.totalPrice, 0),
+      revenue: p.bookings.reduce((sum, b) => sum + Number(b.totalPrice), 0), // Number(): درع Phase L
       rating: p.rating,
     }));
 

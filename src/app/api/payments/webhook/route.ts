@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     ) {
       const eventAmount =
         typeof eventData?.amount === "number" ? eventData.amount : undefined;
-      if (eventAmount !== undefined && eventAmount !== payment.amount) {
+      if (eventAmount !== undefined && eventAmount !== Number(payment.amount)) { // Number(): درع Phase L
         logger.error(
           "api/payments/webhook",
           `webhook amount mismatch: event=${eventAmount} payment=${payment.amount} id=${payment.id}`
@@ -177,16 +177,16 @@ async function handlePaymentSuccess(paymentId: string, bookingId: string | null)
           {
             userId: payment.userId,
             type: "EXPENDITURE",
-            amount: payment.amount,
+            amount: Number(payment.amount), // Number(): درع Phase L — bigint على PG
             referenceId: bookingId,
             note: `دفع حجز #${bookingId} — عبر Chargily Pay`,
           },
           {
             userId: payment.userId,
             type: "ESCROW_HELD",
-            amount: payment.amount,
+            amount: Number(payment.amount),
             referenceId: bookingId,
-            note: `احتجاز ${formatDZD(payment.amount)} في الضمان لحجز #${bookingId}`,
+            note: `احتجاز ${formatDZD(Number(payment.amount))} في الضمان لحجز #${bookingId}`,
           },
         ],
       });

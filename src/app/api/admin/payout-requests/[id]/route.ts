@@ -134,7 +134,7 @@ export async function PATCH(
       .catch(bestEffort("audit", "best-effort audit-log write failed"));
 
     // ── إشعار صاحب الطلب (بدل بريد المانح — انحراف موثّق أعلاه) ──
-    const amountLabel = formatDZD(payoutRequest.amount);
+    const amountLabel = formatDZD(Number(payoutRequest.amount));
     let title = "";
     let message = "";
     if (action === "approve") {

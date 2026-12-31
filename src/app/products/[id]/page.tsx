@@ -43,12 +43,12 @@ function buildDescription(p: {
   nameAr: string;
   description: string | null;
   listingType: string;
-  pricePerDay: number;
+  pricePerDay: number | bigint; // درع Phase L — bigint على مخطط PG
 }): string {
   const kind = p.listingType === "sale" ? "للبيع" : "للكراء";
   const base = p.description?.trim() || "أصل موثق بضمان رقمي على منصة STANDARD";
   const brief = base.length > 160 ? `${base.slice(0, 157)}…` : base;
-  return `${p.nameAr} ${kind} على STANDARD — ${formatDZD(p.pricePerDay)}${
+  return `${p.nameAr} ${kind} على STANDARD — ${formatDZD(Number(p.pricePerDay))}${
     p.listingType === "sale" ? "" : " في اليوم"
   }. ${brief}`;
 }

@@ -91,13 +91,13 @@ export async function POST(req: NextRequest) {
       const { walletBalance: newBalance } = await postMoneyEvent(tx, {
         userId: user.id,
         direction: "debit",
-        amount: plan.price,
+        amount: Number(plan.price), // Number(): درع Phase L
         transactionType: "EXPENDITURE",
         referenceId: subscription.id,
         note: `اشتراك في خطة ${planName}`,
         platformRevenue: {
           source: "subscription",
-          amount: plan.price,
+          amount: Number(plan.price), // Number(): درع Phase L
           note: `اشتراك ${planName} — مستخدم ${user.id.slice(-6)}`,
         },
       });

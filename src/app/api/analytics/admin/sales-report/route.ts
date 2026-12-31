@@ -76,14 +76,14 @@ export async function GET(req: NextRequest) {
       const existing = categoryMap.get(cat.id);
 
       if (existing) {
-        existing.revenue += b.totalPrice;
+        existing.revenue += Number(b.totalPrice); // Number(): درع Phase L
         existing.bookings += 1;
       } else {
         categoryMap.set(cat.id, {
           categoryId: cat.id,
           name: cat.nameAr,
           slug: cat.slug,
-          revenue: b.totalPrice,
+          revenue: Number(b.totalPrice), // Number(): درع Phase L
           bookings: 1,
         });
       }

@@ -47,8 +47,8 @@ export async function GET(req: NextRequest) {
         const end = new Date(`${item.endDate}T00:00:00`);
         if (!isNaN(start.getTime()) && !isNaN(end.getTime()) && end >= start) {
           days = countDays(start, end);
-          rent = pricePerDay * days * item.quantity;
-          deposit = computeDepositHeld(depositBase, rent);
+          rent = Number(pricePerDay) * days * item.quantity;
+          deposit = computeDepositHeld(Number(depositBase), rent);
         }
       }
       return {

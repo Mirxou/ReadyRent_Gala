@@ -1,8 +1,9 @@
 import { PrismaClient } from "@prisma/client"
 import { logger, errorMessage } from "@/lib/logger";
+import { bigintReadGuard } from "@/lib/money/pg-bigint-guard";
 
 const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
+  prisma: PrismaDb | undefined
 }
 
 // ═══ VICTORY-V2 — تصليد SQLite (موجّهات R-1 #47/#50) ═══
@@ -12,11 +13,20 @@ const globalForPrisma = globalThis as unknown as {
 //   في ملف القاعدة نفسه فيعمّ كل الاتصالات اللاحقة (درع ضد
 //   SQLITE_BUSY تحت الكتابة المتزامنة)، وbusy_timeout درع اتصال
 //   التهيئة (5 ثوان).
-export const db =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+//
+// ═══ PHASE L — درع BigInt على PostgreSQL (RUNBOOK §6) ═══
+// $extends bigintReadGuard يعمّق-يحوّل نتائج كل استعلام عبر `db`
+// إلى number على أي مخطط (no-op على SQLite، bigint→number على PG)
+// — فلا استجابة JSON ولا حمولة RSC ترى bigint إطلاقاً، وداخل
+// $transaction وaggregate كذلك. المصدر: src/lib/money/pg-bigint-guard.ts
+type PrismaDb = ReturnType<typeof createPrismaDb>
+function createPrismaDb() {
+  return new PrismaClient({
     log: process.env.PRISMA_QUERY_LOG === '1' ? ['query'] : ['warn', 'error'],
-  })
+  }).$extends(bigintReadGuard)
+}
+
+export const db: PrismaDb = globalForPrisma.prisma ?? createPrismaDb()
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
 

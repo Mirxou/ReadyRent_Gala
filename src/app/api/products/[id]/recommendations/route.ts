@@ -243,7 +243,7 @@ export async function GET(
       recommendations: picked.map((c) => ({
         id: c.id,
         nameAr: c.nameAr,
-        pricePerDay: c.pricePerDay,
+        pricePerDay: Number(c.pricePerDay), // Number(): درع Phase L
         primaryImage: resolvePrimaryImage(c),
         rating: c.rating,
       })),

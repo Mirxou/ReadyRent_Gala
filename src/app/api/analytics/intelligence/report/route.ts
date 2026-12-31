@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
         totalVendors,
         totalUsers,
         completedBookings,
-        totalRevenue: totalRevenue._sum.totalPrice ?? 0,
+        totalRevenue: Number(totalRevenue._sum.totalPrice ?? 0), // Number(): درع Phase L (bigint على PG)
         averageRating: Math.round((avgRating._avg.rating ?? 0) * 10) / 10,
         premiumProducts: premiumCount,
         verifiedProducts: verifiedCount,

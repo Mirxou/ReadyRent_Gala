@@ -97,8 +97,8 @@ export async function GET(req: NextRequest) {
         }),
       ]);
 
-    const earned = earnedAgg._sum.amount ?? 0;
-    const committed = committedAgg._sum.amount ?? 0;
+    const earned = Number(earnedAgg._sum.amount ?? 0); // Number(): درع Phase L (bigint على PG)
+    const committed = Number(committedAgg._sum.amount ?? 0);
 
     return NextResponse.json({
       vendor: { id: vendor.id, nameAr: vendor.nameAr },
@@ -106,7 +106,7 @@ export async function GET(req: NextRequest) {
         earned,
         committed,
         available: Math.max(0, earned - committed),
-        withdrawn: paidAgg._sum.amount ?? 0,
+        withdrawn: Number(paidAgg._sum.amount ?? 0),
         pendingRequests: pendingCount,
       },
       walletBalance: freshUser?.walletBalance ?? user.walletBalance,
@@ -234,8 +234,8 @@ export async function POST(req: NextRequest) {
         }),
       ]);
 
-      const earned = earnedAgg._sum.amount ?? 0;
-      const committed = committedAgg._sum.amount ?? 0;
+      const earned = Number(earnedAgg._sum.amount ?? 0); // Number(): درع Phase L (bigint على PG)
+      const committed = Number(committedAgg._sum.amount ?? 0);
       const available = Math.max(0, earned - committed);
 
       if (amount > available) {

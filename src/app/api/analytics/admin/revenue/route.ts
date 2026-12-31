@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
       const key = algiersDayKey(b.createdAt);
       const existing = revenueMap.get(key);
       if (existing) {
-        existing.revenue += b.totalPrice;
+        existing.revenue += Number(b.totalPrice); // Number(): درع Phase L
         existing.bookings += 1;
       }
     }

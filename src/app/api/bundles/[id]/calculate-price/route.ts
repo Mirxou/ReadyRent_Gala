@@ -57,7 +57,7 @@ export async function POST(
     let subtotal = 0;
     const items = bundle.items.map((it) => {
       const dailyRate = it.product.pricePerDay;
-      const itemTotal = dailyRate * days;
+      const itemTotal = Number(dailyRate) * days;
       subtotal += itemTotal;
       return {
         productId: it.product.id,

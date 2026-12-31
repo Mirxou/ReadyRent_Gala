@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
     // ── المبلغ الخادمي (كراء + وديعة — الوديعة تُحتجز مع الكراء) ──
     const rentalBasis =
       booking.product?.pricePerDay && booking.startDate && booking.endDate
-        ? booking.product.pricePerDay *
+        ? Number(booking.product.pricePerDay) *
           countDays(
             new Date(booking.startDate),
             new Date(booking.endDate)
@@ -84,10 +84,10 @@ export async function POST(req: NextRequest) {
           (booking.quantity || 1)
         : 0;
     const depositHeld = computeDepositHeld(
-      booking.product?.depositAmount,
+      Number(booking.product?.depositAmount ?? 0),
       rentalBasis
     );
-    const safeAmount = booking.totalPrice + depositHeld;
+    const safeAmount = Number(booking.totalPrice) + depositHeld;
 
     const me = await db.user.findUnique({
       where: { id: user.id },

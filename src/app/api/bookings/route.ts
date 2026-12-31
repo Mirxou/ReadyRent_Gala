@@ -42,7 +42,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       bookings: bookings.map((b) => {
         const payment = paymentByBooking.get(b.id) ?? null;
-        const policy = computeRefundPolicy(b.startDate, b.totalPrice);
+        const policy = computeRefundPolicy(b.startDate, Number(b.totalPrice));
         const contract = b.contracts[0] ?? null;
         return {
           id: b.id,
@@ -72,8 +72,8 @@ export async function GET(req: NextRequest) {
           // فمعاينة وديعة المنتج بنفس معادلة السداد حتى لا يفاجئ المستخدم بالمبلغ)
           paidAmount: payment?.amount ?? 0,
           depositAmount: payment
-            ? Math.max(0, payment.amount - b.totalPrice)
-            : computeDepositHeld(b.product?.depositAmount, b.totalPrice),
+            ? Math.max(0, Number(payment.amount) - Number(b.totalPrice))
+            : computeDepositHeld(Number(b.product?.depositAmount ?? 0), Number(b.totalPrice)),
           paymentStatus: payment?.status ?? null,
           paymentMethod: payment?.method ?? null,
           // العقد

@@ -100,7 +100,7 @@ export async function POST(
 
     // سعر الباقة (نفس حساب calculate-price — حرفي من القديم)
     const subtotal = bundle.items.reduce(
-      (sum, item) => sum + item.product.pricePerDay * days,
+      (sum, item) => sum + Number(item.product.pricePerDay) * days,
       0
     );
     const discount = Math.floor((subtotal * bundle.discountPercentage) / 100);
@@ -185,7 +185,7 @@ export async function POST(
           userId: result.userId,
           type: "booking",
           title: "تم إنشاء حجز الباقة",
-          message: `تم حجز باقة "${result.bundleName}" بنجاح (${result.itemsCount} منتجات) لمدة ${result.days} ${result.days === 1 ? "يوم" : "أيام"} — المبلغ: ${formatDZD(result.payment.amount)} محتجز في الضمان.`,
+          message: `تم حجز باقة "${result.bundleName}" بنجاح (${result.itemsCount} منتجات) لمدة ${result.days} ${result.days === 1 ? "يوم" : "أيام"} — المبلغ: ${formatDZD(Number(result.payment.amount))} محتجز في الضمان.`,
         },
       })
       .catch((e) =>

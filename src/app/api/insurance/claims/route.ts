@@ -47,8 +47,8 @@ function claimRowShape(c: {
   bookingId: string;
   status: string;
   reason: string;
-  claimedAmount: number;
-  approvedAmount: number | null;
+  claimedAmount: number | bigint; // درع Phase L — bigint على مخطط PG
+  approvedAmount: number | bigint | null;
   adminNote: string | null;
   decidedAt: Date | null;
   createdAt: Date;
@@ -64,8 +64,8 @@ function claimRowShape(c: {
     reason: c.reason,
     reasonAr:
       CLAIM_REASON_LABELS_AR[c.reason as ClaimReason] ?? c.reason,
-    claimedAmount: c.claimedAmount,
-    approvedAmount: c.approvedAmount,
+    claimedAmount: Number(c.claimedAmount), // Number(): درع Phase L
+    approvedAmount: c.approvedAmount == null ? null : Number(c.approvedAmount),
     adminNote: c.adminNote,
     decidedAt: c.decidedAt?.toISOString() ?? null,
     createdAt: c.createdAt.toISOString(),
@@ -187,7 +187,7 @@ export async function GET(req: NextRequest) {
         counts: Object.fromEntries(
           counts.map((c) => [c.status, c._count._all])
         ),
-        openCommitted: openAgg._sum.claimedAmount ?? 0,
+        openCommitted: Number(openAgg._sum.claimedAmount ?? 0), // Number(): على PG يعيد _sum من BigInt bigint — درع Phase L
       });
     }
 
@@ -339,8 +339,8 @@ export async function POST(req: NextRequest) {
       : null;
     const claimCap = computeClaimCap(
       claimedAmount,
-      plan?.price ?? null,
-      booking.totalPrice
+      Number(plan?.price) ?? null,
+      Number(booking.totalPrice) // Number(): درع Phase L
     );
     if (claimCap <= 0) {
       return NextResponse.json(

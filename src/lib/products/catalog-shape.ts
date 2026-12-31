@@ -8,13 +8,15 @@ import { parseJsonArray } from "@/lib/utils";
 // خادمية (بلا I/O) — الاختبار يستنسخها دون قاعدة.
 // ═══════════════════════════════════════════════════════════════
 
-/** صف المنتج بضمّ category و vendor كما تُجلب من Prisma. */
+/** صف المنتج بضمّ category و vendor كما تُجلب من Prisma.
+ *  pricePerDay/depositAmount يقبلان number|bigint (درع Phase L): على مخطط PG
+ *  يصلان bigint من Prisma والدرع الزمني يجعلهما number — toCatalogProduct يحسم. */
 export interface CatalogProductRow {
   id: string;
   nameAr: string;
   description: string | null;
-  pricePerDay: number;
-  depositAmount: number;
+  pricePerDay: number | bigint;
+  depositAmount: number | bigint;
   images: string;
   primaryImage: string | null;
   locationName: string | null;
@@ -53,8 +55,8 @@ export function toCatalogProduct(
     id: p.id,
     nameAr: p.nameAr,
     description: p.description,
-    pricePerDay: p.pricePerDay,
-    depositAmount: p.depositAmount,
+    pricePerDay: Number(p.pricePerDay), // Number(): درع Phase L
+    depositAmount: Number(p.depositAmount),
     primaryImage: resolveMainImage(p.primaryImage, p.images),
     locationName: p.locationName,
     isAvailable: p.isAvailable,
