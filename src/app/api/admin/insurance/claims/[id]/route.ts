@@ -112,8 +112,8 @@ export async function PATCH(
       }
       const cap = computeClaimCap(
         claim.claimedAmount,
-        claim.plan?.price ?? null,
-        claim.booking?.totalPrice ?? 0
+        claim.plan ? Number(claim.plan.price) : null, // Number(): درع Phase L (bigint على PG)
+        Number(claim.booking?.totalPrice ?? 0)
       );
       if (requested > cap) {
         return NextResponse.json(
@@ -207,7 +207,7 @@ export async function PATCH(
       review: "مطالبتك انتقلت إلى مرحلة المراجعة",
       approve: `تم اعتماد مطالبتك بمبلغ ${formatDZD(approvedAmount ?? 0)} — بانتظار الصرف`,
       reject: `تم رفض مطالبتك${note ? ` — السبب: ${note}` : ""}`,
-      pay: `تم صرف تعويض مطالبتك ${formatDZD(claim.approvedAmount ?? 0)} إلى محفظتك`,
+      pay: `تم صرف تعويض مطالبتك ${formatDZD(Number(claim.approvedAmount) ?? 0)} إلى محفظتك`,
     };
     await db.notification
       .create({

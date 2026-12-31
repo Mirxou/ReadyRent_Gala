@@ -16,8 +16,6 @@
 // scripts/check-money-invariants.mjs + tests/unit/money-invariant.test.ts
 // يثبتان صفر كتابات خام خارجه.
 // ═══════════════════════════════════════════════════════════════
-import type { Prisma } from "@prisma/client";
-
 /** اتجاه الحركة على رصيد المحفظة. */
 export type MoneyDirection = "credit" | "debit";
 
@@ -51,11 +49,50 @@ export interface PostMoneyEventResult {
 }
 
 /**
+ * الواجهة الهيكلية الدنيا لمعاملة المستدعي (callback تُمرّر إلى db.$transaction):
+ * تقبل عميل Prisma الخام والعميل الموسَّع بدرع bigintReadGuard معاً، على
+ * SQLite وPostgreSQL — لأن return type أعمدة المال يختلف بين المخططين
+ * (number على SQLite، bigint على PG) والواجهة الهيكلية تقبل الاثنين.
+ */
+export interface MoneyTx {
+  user: {
+    update(args: {
+      where: { id: string };
+      data: { walletBalance: { increment: number } | { decrement: number } };
+      select: { walletBalance: true };
+    }): Promise<{ walletBalance: number | bigint }>;
+  };
+  transaction: {
+    create(args: {
+      data: {
+        userId: string;
+        type: string;
+        amount: number;
+        referenceId?: string | null;
+        note?: string | null;
+        hash?: string;
+      };
+    }): Promise<{ id: string }>;
+  };
+  platformRevenue: {
+    create(args: {
+      data: {
+        source: string;
+        amount: number;
+        bookingId?: string | null;
+        rate?: number | null;
+        note?: string | null;
+      };
+    }): Promise<unknown>;
+  };
+}
+
+/**
  * قيد مالي ذرّي داخل معاملة المستدعي (tx من db.$transaction).
  * يعيد الرصيد الجديد بعد الحركة — فشل أي خطوة يتراجع بالمعاملة كاملة.
  */
 export async function postMoneyEvent(
-  tx: Prisma.TransactionClient,
+  tx: MoneyTx,
   event: PostMoneyEventInput
 ): Promise<PostMoneyEventResult> {
   if (!Number.isInteger(event.amount) || event.amount <= 0) {
@@ -73,7 +110,13 @@ export async function postMoneyEvent(
     select: { walletBalance: true },
   });
 
-  if (updated.walletBalance < 0) {
+  // حد القراءة الوحيد في السدّ: على PostgreSQL يعيد Prisma الرصيد
+  // كـ bigint (Number(bigint) دقيق لأن المال دز صحيح < 2^53)، وعلى
+  // SQLite رقم أصلاً فالتحويل لا-عملية. المقارنة والقيمة المرجعة
+  // تبقيان number في الحالتين — لا تسريب bigint إلى المستدعين.
+  const newBalance = Number(updated.walletBalance);
+
+  if (newBalance < 0) {
     // الرصيد السالب = مال غير موجود — التراجع بالمعاملة كاملة
     throw new Error("MONEY_EVENT_NEGATIVE_BALANCE");
   }
@@ -101,5 +144,5 @@ export async function postMoneyEvent(
     });
   }
 
-  return { walletBalance: updated.walletBalance, transactionId: ledger.id };
+  return { walletBalance: newBalance, transactionId: ledger.id };
 }

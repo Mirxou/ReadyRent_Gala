@@ -79,7 +79,7 @@ export async function settlePaymentToWallet(
     const { walletBalance } = await postMoneyEvent(tx, {
       userId: payment.userId,
       direction: "credit",
-      amount: payment.amount,
+      amount: Number(payment.amount), // Number(): درع Phase L — bigint على مخطط PG
       transactionType: "DEPOSIT",
       referenceId: paymentId,
       note: buildNote(context.source, payment.providerPaymentId),
@@ -89,7 +89,7 @@ export async function settlePaymentToWallet(
     return {
       outcome: "settled",
       paymentId,
-      amount: payment.amount,
+      amount: Number(payment.amount), // Number(): درع Phase L
       walletBalance,
     };
   });
@@ -106,7 +106,7 @@ export async function settlePaymentToWallet(
     select: { userId: true, amount: true, method: true, providerPaymentId: true },
   });
   const settledUserId: string | null = settled ? settled.userId : null;
-  const settledAmount: number = settled ? settled.amount : 0;
+  const settledAmount: number = settled ? Number(settled.amount) : 0; // Number(): درع Phase L
   if (settledUserId) {
     await db.notification
       .create({

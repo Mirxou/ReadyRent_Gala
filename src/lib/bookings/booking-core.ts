@@ -104,7 +104,7 @@ async function buildContractForBooking(
     where: { bookingId },
     orderBy: { createdAt: "desc" },
   });
-  const depositAmount = payment ? Math.max(0, payment.amount - booking.totalPrice) : 0;
+  const depositAmount = payment ? Math.max(0, Number(payment.amount) - Number(booking.totalPrice)) : 0;
 
   const terms = generateContractTerms({
     renterName,
@@ -116,7 +116,7 @@ async function buildContractForBooking(
     productDescription: product?.description || null,
     startDate: booking.startDate ?? "",
     endDate: booking.endDate ?? "",
-    totalPrice: booking.totalPrice,
+    totalPrice: Number(booking.totalPrice), // Number(): درع Phase L
     depositAmount,
   });
 
@@ -224,8 +224,8 @@ async function chargeBookingFromWalletInner(
     select: { walletBalance: true },
   });
 
-  const rent = booking.totalPrice;
-  const deposit = computeDepositHeld(booking.product?.depositAmount, rent);
+  const rent = Number(booking.totalPrice); // Number(): درع Phase L (bigint على PG)
+  const deposit = computeDepositHeld(Number(booking.product?.depositAmount ?? 0), rent);
   // حصة المستأجر من رسوم الخدمة (خيار RentSpree «من يدفع») — رسم
   // خدمة غير محتجز: يُحصّل خارج الضمان ويُقيَّد إيراد منصة فوراً.
   // يُعاد حسابها خادميّاً من نفس نسبة التحرير (اتساق لا ثقة للعميل).
@@ -236,11 +236,11 @@ async function chargeBookingFromWalletInner(
         select: { commissionRate: true },
       })
     : null;
-  const serviceFee = computeServiceFee(rent, vendorProfileForFee?.commissionRate);
+  const serviceFee = computeServiceFee(Number(rent), vendorProfileForFee?.commissionRate);
   const commissionRate = effectiveCommissionRate(vendorProfileForFee?.commissionRate);
   const renterFeeShare = renterFeeShareOf(feePayer, serviceFee);
 
-  const charge = rent + deposit;
+  const charge = Number(rent) + deposit;
   const totalDue = charge + renterFeeShare;
 
   try {
@@ -356,12 +356,12 @@ async function chargeBookingFromWalletInner(
         escrowStatus: "held",
       },
       charge,
-      rent,
+      rent: Number(rent), // Number(): درع Phase L
       deposit,
       renterFeeShare,
       serviceFee,
       feePayer,
-      walletBalance: (payer?.walletBalance ?? 0) - totalDue,
+      walletBalance: Number(payer?.walletBalance ?? 0) - Number(totalDue),
       contractId: contract?.id ?? null,
     };
   } catch (e) {
@@ -532,7 +532,7 @@ async function renewBookingCycleInner(
   }
 
   const cyclePrice =
-    booking.product.pricePerDay * cycleDays * (booking.quantity || 1);
+    Number(booking.product?.pricePerDay ?? 0) * cycleDays * (booking.quantity || 1);
 
   let renewal;
   try {
@@ -758,12 +758,12 @@ export async function cancelBookingCore(
     : null;
 
   const escrowWasHeld = booking.escrowStatus === "held";
-  const policy = computeRefundPolicy(booking.startDate, booking.totalPrice);
+  const policy = computeRefundPolicy(booking.startDate, Number(booking.totalPrice));
 
   // في سكة المحفظة: الكراء يُسترد بنسبة السياسة + الوديعة كاملة تُعاد
   // (الوديعة ضمان وليست أجراً — إصلاح القصّ القديم في مسك الدفاتر).
   const rentRefund = escrowWasHeld ? policy.refundAmount : 0;
-  const depositHeld = escrowWasHeld && payment ? Math.max(0, payment.amount - booking.totalPrice) : 0;
+  const depositHeld = escrowWasHeld && payment ? Math.max(0, Number(payment.amount) - Number(booking.totalPrice)) : 0;
   const refundAmount = rentRefund + depositHeld;
 
   const productName = booking.productName ?? "حجز";
@@ -948,20 +948,20 @@ export async function releaseEscrowCore(
   //   renter: المستأجر حصّلها كاملة وقت السداد (إيراد مسجّل) → المؤجر يستلم صافي الكراء كاملاً
   //   split: مناصفة — نصف مسجّل وقت السداد، والنصف الآخر يُقتطع هنا
   const commissionRate = effectiveCommissionRate(vendorProfile?.commissionRate);
-  const fullCommission = computeServiceFee(booking.totalPrice, commissionRate);
+  const fullCommission = computeServiceFee(Number(booking.totalPrice), commissionRate);
   const bookingFeePayer = normalizeFeePayer(booking.feePayer);
   // حصة المؤجر فقط هي ما يُقتطع الآن (الباقي حُصّل مسبقاً وقت السداد)
   const platformFeeRounded = vendorCommissionDue(bookingFeePayer, fullCommission);
-  const vendorNetAmount = booking.totalPrice - platformFeeRounded;
+  const vendorNetAmount = Number(booking.totalPrice) - platformFeeRounded;
 
   // الوديعة المحتجزة = المدفوع − الكراء
-  const depositHeld = Math.max(0, payment.amount - booking.totalPrice);
+  const depositHeld = Math.max(0, Number(payment.amount) - Number(booking.totalPrice));
 
   // غرامة تأخير الإرجاع — العقد المعلن في escrow.ts موصول هنا أخيراً
   // (سابقاً: بريد late-check يَعِد بالخصم ولا مسار يخصم). تُحتسب فقط
   // للحوارات المتأخرة عن endDate، ومسقوفة بالوديعة المحتجزة.
   const daysLate = daysLateFrom(booking.endDate, new Date());
-  const lateFeePerDay = computeLateFeePerDay(booking.product?.pricePerDay ?? 0);
+  const lateFeePerDay = computeLateFeePerDay(Number(booking.product?.pricePerDay ?? 0));
   const lateFee = computeAccruedLateFee(daysLate, lateFeePerDay, depositHeld);
   const depositRefund = computeDepositReturn(depositHeld, lateFee);
 
@@ -985,7 +985,7 @@ export async function releaseEscrowCore(
         vendorNetAmount,
         bundleItems.map((it) => ({
           vendorId: it.product?.vendorId ?? null,
-          pricePerDay: it.product?.pricePerDay ?? 0,
+          pricePerDay: Number(it.product?.pricePerDay ?? 0), // Number(): درع Phase L
         }))
       );
     } catch (e) {
@@ -1259,10 +1259,10 @@ export async function refundEscrowAdminCore(
       await postMoneyEvent(tx, {
         userId: booking.userId!,
         direction: "credit",
-        amount: refundAmount,
+        amount: Number(refundAmount), // Number(): درع Phase L
         transactionType: "ESCROW_REFUNDED",
         referenceId: booking.id,
-        note: `استرداد إداري كامل (${reason}) — ${formatDZD(refundAmount)} إلى المحفظة`,
+        note: `استرداد إداري كامل (${reason}) — ${formatDZD(Number(refundAmount))} إلى المحفظة`,
       });
       await tx.refundRecord.create({
         data: {
@@ -1288,7 +1288,7 @@ export async function refundEscrowAdminCore(
           userId: booking.userId!,
           type: "financial",
           title: "استرداد إداري",
-          message: `تم استرداد ${formatDZD(refundAmount)} كاملة إلى محفظتك بقرار إداري (${reason}).`,
+          message: `تم استرداد ${formatDZD(Number(refundAmount))} كاملة إلى محفظتك بقرار إداري (${reason}).`,
         },
       })
       .catch((e) => logger.error("notification failed for booking " + booking.id, errorMessage(e)));
@@ -1302,6 +1302,6 @@ export async function refundEscrowAdminCore(
   return {
     ok: true,
     booking: { id: booking.id, status: "cancelled", escrowStatus: "refunded" },
-    refundAmount,
+    refundAmount: Number(refundAmount), // Number(): درع Phase L
   };
 }

@@ -49,12 +49,12 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
     if (late === 0) continue;
 
     try {
-      const productPricePerDay = booking.product?.pricePerDay ?? 0;
+      const productPricePerDay = Number(booking.product?.pricePerDay ?? 0); // Number(): درع Phase L (bigint على PG)
 
       // نفس قاعدة الإنشاء/السداد — المصدر الموحد بدل القاعدة المنحرفة
       const depositHeld = computeDepositHeld(
-        booking.product?.depositAmount,
-        booking.totalPrice
+        Number(booking.product?.depositAmount ?? 0),
+        Number(booking.totalPrice)
       );
       const lateFeePerDay = computeLateFeePerDay(productPricePerDay);
 
@@ -79,11 +79,16 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
       // Guard = emailLog lookup (kind+bookingId) — idempotent across
       // restarts; the scheduler runs every 30s so a local flag would
       // be lost (and a hardcoded false re-spams on every pass).
+      // PHASE-L حصيلة التدقيق: الحارس check-then-insert تنافسي — دورتان
+      // متقاطعتان ترسلان تحذيراً مزدوجاً (شوهد 786 صفاً مكرراً في db الحية
+      // قبل فرض UNIQUE(booking_id, kind)). القيد الفريد هو الحارس النهائي:
+      // تسليم P2002 هنا = "أرسلها نداء آخر قبلنا" — تجاهل آمن وليس خطأ.
       const alreadyWarned = await db.emailLog.findFirst({
         where: { bookingId: booking.id, kind: 'LATE_WARNING' },
         select: { id: true },
       });
       if (!alreadyWarned && booking.user?.email) {
+        try {
         // F2 (Phase F): اسم المنتج ديناميكي من قاعدة البيانات (يُدخله
         // البائع) — يُهرَّب قبل دسّه في قالب البريد (حقن HTML مخزَّن مغلَق)
         const safeProductName = escapeHtml(
@@ -112,6 +117,12 @@ export async function runLateCheck(now = new Date()): Promise<LateCheckSummary> 
           },
         });
         summary.warningsSent += 1;
+        } catch (e) {
+          // P2002 = UNIQUE(booking_id, kind) رفضه: نداء cron آخر أرسل التحذير
+          // أولاً — التكرار ممنوع بالتصميم، فتجاهل آمن. أي خطأ آخر يُعاد
+          // إلى الحارس الخارجي (سجل + عدّاد أخطاء).
+          if ((e as { code?: string })?.code !== 'P2002') throw e;
+        }
       }
     } catch (e) {
       logger.error('late-sweep', `فشل حجز ${booking.id}`, { error: errorMessage(e) });

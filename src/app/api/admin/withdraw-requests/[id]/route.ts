@@ -110,10 +110,10 @@ export async function PATCH(
         const { walletBalance } = await postMoneyEvent(tx, {
           userId: request.userId,
           direction: "credit",
-          amount: request.amount,
+          amount: Number(request.amount), // Number(): درع Phase L
           transactionType: "INCOME",
           referenceId: request.id,
-          note: `إرجاع مبلغ سحب مرفوض (${formatDZD(request.amount)}) إلى المحفظة — السبب: ${note}`,
+          note: `إرجاع مبلغ سحب مرفوض (${formatDZD(Number(request.amount))}) إلى المحفظة — السبب: ${note}`,
         });
         refundedBalance = walletBalance;
       });
@@ -150,7 +150,7 @@ export async function PATCH(
       .catch(bestEffort("audit", "best-effort audit-log write failed"));
 
     // إشعار صاحب الطلب
-    const amountLabel = formatDZD(request.amount);
+    const amountLabel = formatDZD(Number(request.amount));
     let title = "";
     let message = "";
     if (action === "approve") {

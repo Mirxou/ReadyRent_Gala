@@ -262,7 +262,7 @@ async function createBookingCoreInner(
   }
 
   const days = countDays(start, end);
-  let totalPrice = product.pricePerDay * days * quantity;
+  let totalPrice = Number(product.pricePerDay) * days * quantity;
   // كراء الدورة الواحدة (بلا وديعة/تأمين) — أساس تسعير التجديدات
   const cyclePrice = recurrence === "none" ? 0 : totalPrice;
 
@@ -294,14 +294,14 @@ async function createBookingCoreInner(
       });
     }
     if (insurancePlan) {
-      insuranceFee = insurancePlan.price;
+      insuranceFee = Number(insurancePlan.price); // Number(): درع Phase L (bigint على PG)
       totalPrice += insuranceFee;
       insuranceApplied = true;
       insurancePlanIdStored = insurancePlan.id;
     }
   }
 
-  const deposit = computeDepositHeld(product.depositAmount, totalPrice);
+  const deposit = computeDepositHeld(Number(product.depositAmount), totalPrice);
 
   // ── خيار «من يدفع رسوم الخدمة» (درس RentSpree) ──
   // العمولة المرجعية: نسبة البائع أو 10% (نفس منطق التحرير) — تُعرض
@@ -312,7 +312,7 @@ async function createBookingCoreInner(
     where: { products: { some: { id: product.id } } },
     select: { commissionRate: true },
   });
-  const rentPortion = product.pricePerDay * days * quantity;
+  const rentPortion = Number(product.pricePerDay) * days * quantity;
   const serviceFee = computeServiceFee(rentPortion, vendorProfileForFee?.commissionRate);
   // حصة المستأجر تُحصّل وقت السداد (خارج الضمان — رسم خدمة غير قابلة للاسترداد)
   const renterFeeShare = renterFeeShareOf(feePayer, serviceFee);
@@ -376,7 +376,7 @@ async function createBookingCoreInner(
     booking: {
       id: booking.id,
       productName: booking.productName,
-      totalPrice: booking.totalPrice,
+      totalPrice: Number(booking.totalPrice), // Number(): درع Phase L
       status: booking.status,
       escrowStatus: booking.escrowStatus,
       hasInsurance: booking.hasInsurance,

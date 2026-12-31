@@ -131,13 +131,13 @@ export async function POST(req: NextRequest) {
       const { walletBalance: newBalance } = await postMoneyEvent(tx, {
         userId: user.id,
         direction: "debit",
-        amount: plan.price,
+        amount: Number(plan.price), // Number(): درع Phase L
         transactionType: "EXPENDITURE",
         referenceId: bookingId || payment.id,
         note: `شراء تأمين: ${planName}${bookingId ? ` — حجز ${bookingId}` : ""} (بوليصة مستقلة)`,
         platformRevenue: {
           source: "insurance",
-          amount: plan.price,
+          amount: Number(plan.price), // Number(): درع Phase L
           bookingId: bookingId || null,
           note: `تأمين ${planName}${bookingId ? ` — حجز ${bookingId.slice(-6)}` : " — بوليصة مستقلة"}`,
         },
@@ -154,7 +154,7 @@ export async function POST(req: NextRequest) {
           userId: user.id,
           type: "financial",
           title: "تم شراء خطة التأمين بنجاح",
-          message: `مرحباً ${result.userName}، تم خصم ${formatDZD(plan.price)} من محفظتك مقابل خطة التأمين "${planName}"${bookingId ? ` للحجز #${bookingId.slice(-6)}` : " كبوليصة مستقلة"}.`,
+          message: `مرحباً ${result.userName}، تم خصم ${formatDZD(Number(plan.price))} من محفظتك مقابل خطة التأمين "${planName}"${bookingId ? ` للحجز #${bookingId.slice(-6)}` : " كبوليصة مستقلة"}.`,
         },
       })
       .catch((e) =>

@@ -72,9 +72,9 @@ export async function GET(req: NextRequest) {
       totalVendors,
       totalProducts,
       totalBookings,
-      completedRevenue: completedRevenue._sum.totalPrice ?? 0,
-      pendingRevenue: pendingRevenue._sum.totalPrice ?? 0,
-      activeRevenue: activeRevenue._sum.totalPrice ?? 0,
+      completedRevenue: Number(completedRevenue._sum.totalPrice ?? 0), // Number(): درع Phase L (bigint على PG)
+      pendingRevenue: Number(pendingRevenue._sum.totalPrice ?? 0),
+      activeRevenue: Number(activeRevenue._sum.totalPrice ?? 0),
       activeBookings: statusMap["active"] ?? 0,
       pendingBookings: statusMap["pending"] ?? 0,
       completedBookings: statusMap["completed"] ?? 0,

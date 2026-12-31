@@ -68,10 +68,10 @@ export async function GET(req: NextRequest) {
         totalBookings: bookings.length,
         activeBookings: active.length,
         completedBookings: completed.length,
-        revenue: completed.reduce((sum, b) => sum + b.totalPrice, 0),
+        revenue: completed.reduce((sum, b) => sum + Number(b.totalPrice), 0),
         escrowHeld: bookings
           .filter((b) => b.escrowStatus === "held")
-          .reduce((sum, b) => sum + b.totalPrice, 0),
+          .reduce((sum, b) => sum + Number(b.totalPrice), 0),
         avgProductRating: ratingAgg._avg.rating ?? vendor.rating,
       },
       orders: bookings.map((b) => ({

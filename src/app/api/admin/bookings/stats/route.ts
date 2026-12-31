@@ -69,10 +69,10 @@ export async function GET(req: NextRequest) {
       stats: {
         totalBookings: total,
         byStatus,
-        completedRevenue: completedRevenue._sum.totalPrice ?? 0,
-        pendingRevenue: pendingRevenue._sum.totalPrice ?? 0,
-        activeRevenue: activeRevenue._sum.totalPrice ?? 0,
-        escrowHeld: escrowHeld._sum.totalPrice ?? 0,
+        completedRevenue: Number(completedRevenue._sum.totalPrice ?? 0), // Number(): درع Phase L (bigint على PG)
+        pendingRevenue: Number(pendingRevenue._sum.totalPrice ?? 0),
+        activeRevenue: Number(activeRevenue._sum.totalPrice ?? 0),
+        escrowHeld: Number(escrowHeld._sum.totalPrice ?? 0),
         activeVendors,
         thisMonthBookings: thisMonthCount,
         lastMonthBookings: lastMonthCount,

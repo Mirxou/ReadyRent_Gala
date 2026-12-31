@@ -33,14 +33,14 @@ export async function GET(
       return NextResponse.json({ error: "غير مصرّح" }, { status: 403 });
     }
 
-    const policy = computeRefundPolicy(booking.startDate, booking.totalPrice);
+    const policy = computeRefundPolicy(booking.startDate, Number(booking.totalPrice));
     const payment = await db.payment.findFirst({
       where: { bookingId: booking.id },
       orderBy: { createdAt: "desc" },
     });
     const depositHeld = payment
-      ? Math.max(0, payment.amount - booking.totalPrice)
-      : computeDepositHeld(booking.product?.depositAmount, booking.totalPrice);
+      ? Math.max(0, Number(payment.amount) - Number(booking.totalPrice))
+      : computeDepositHeld(Number(booking.product?.depositAmount ?? 0), Number(booking.totalPrice));
 
     return NextResponse.json({
       policy: {

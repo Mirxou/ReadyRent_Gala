@@ -105,7 +105,7 @@ beforeAll(async () => {
     where: { id: userId },
     select: { walletBalance: true },
   });
-  balanceStart = u?.walletBalance ?? 0;
+  balanceStart = Number(u?.walletBalance ?? 0); // Number(): درع Phase L (bigint على PG)
 
   const stamp = Date.now().toString(36);
   const mk = async (checkoutSuffix: string) => {
@@ -132,7 +132,7 @@ async function walletOf(): Promise<number> {
     where: { id: userId },
     select: { walletBalance: true },
   });
-  return u?.walletBalance ?? -1;
+  return Number(u?.walletBalance ?? -1); // Number(): درع Phase L
 }
 
 async function statusOf(paymentId: string): Promise<string> {

@@ -48,13 +48,16 @@ export async function GET(req: NextRequest) {
           : Promise.resolve(emptyRevenue),
         isAdminViewer
           ? db.platformRevenue.groupBy({ by: ["source"], _sum: { amount: true } })
-          : Promise.resolve([] as { source: string; _sum: { amount: number | null } }[]),
+          : Promise.resolve([] as { source: string; _sum: { amount: number | bigint | null } }[]),
         db.branch.count(),
       ]);
 
     const sourceSum = (src: string): number =>
-      revenueTotals.find((t) => t.source === src)?._sum.amount ?? 0;
-    const totalRevenue = revenueTotals.reduce((sum, t) => sum + (t._sum.amount ?? 0), 0);
+      Number(revenueTotals.find((t) => t.source === src)?._sum.amount ?? 0); // Number(): درع Phase L (bigint على PG)
+    const totalRevenue = revenueTotals.reduce(
+      (sum, t) => sum + Number(t._sum.amount ?? 0),
+      0
+    );
     const revenueBySource = {
       commission: sourceSum("commission"),
       subscription: sourceSum("subscription"),

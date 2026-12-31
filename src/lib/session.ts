@@ -125,8 +125,12 @@ export interface SessionUser {
   isVerified: boolean;
 }
 
-/** حقول الاستجابة العامة للمستخدم بعد المصادقة — كتلة واحدة بدل تكرار 9 حقول ×3 مسارات. */
-export function sessionUserPayload(user: SessionUser) {
+/** حقول الاستجابة العامة للمستخدم بعد المصادقة — كتلة واحدة بدل تكرار 9 حقول ×3 مسارات.
+ *  walletBalance يقبل number|bigint (درع Phase L): على مخطط PG يصل bigint من Prisma
+ *  والدرع الزمني (bigintReadGuard) يجعله number فعلياً — Number() هنا حسم النوع فقط. */
+export function sessionUserPayload(
+  user: Omit<SessionUser, "walletBalance"> & { walletBalance: number | bigint }
+) {
   return {
     id: user.id,
     email: user.email,
@@ -135,7 +139,7 @@ export function sessionUserPayload(user: SessionUser) {
     lastName: user.lastName,
     role: user.role,
     trustScore: user.trustScore,
-    walletBalance: user.walletBalance,
+    walletBalance: Number(user.walletBalance),
     isVerified: user.isVerified,
   };
 }

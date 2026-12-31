@@ -60,8 +60,8 @@ export async function GET(
         })
       : null;
 
-    const policy = computeRefundPolicy(booking.startDate, booking.totalPrice);
-    const deposit = payment ? Math.max(0, payment.amount - booking.totalPrice) : 0;
+    const policy = computeRefundPolicy(booking.startDate, Number(booking.totalPrice));
+    const deposit = payment ? Math.max(0, Number(payment.amount) - Number(booking.totalPrice)) : 0;
     const contract = booking.contracts[0] ?? null;
 
     return NextResponse.json({
@@ -239,7 +239,7 @@ export async function PATCH(
     }
 
     // ── السعر خادميًا (السعر اليومي × عدد الأيام × الكمية) ──
-    let totalPrice = booking.totalPrice;
+    let totalPrice = Number(booking.totalPrice); // Number(): درع Phase L (bigint على PG)
     if (wantsSchedule && booking.productId && booking.product) {
       const pricePerDay = booking.product.pricePerDay;
       if (pricePerDay == null || pricePerDay < 0) {
@@ -249,7 +249,7 @@ export async function PATCH(
         1,
         Math.ceil((end.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
       );
-      totalPrice = pricePerDay * days * newQty;
+      totalPrice = Number(pricePerDay) * days * newQty;
     }
 
     const updateData: Record<string, unknown> = {
@@ -293,7 +293,7 @@ export async function PATCH(
         userId: user.id,
         type: "booking_update",
         title: "تم تعديل حجزك",
-        message: `عُدّل حجز «${booking.productName}» — السعر الآن ${formatDZD(totalPrice)}`,
+        message: `عُدّل حجز «${booking.productName}» — السعر الآن ${formatDZD(Number(totalPrice))}`,
       },
     }).catch(bestEffort("api/bookings/[id]", "best-effort booking update notification failed"));
 

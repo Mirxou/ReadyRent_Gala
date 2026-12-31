@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
     ]);
 
     return NextResponse.json({
-      openCommitted: openAgg._sum.amount ?? 0, // المبلغ المخصوم وغير المنفّذ بعد
+      openCommitted: Number(openAgg._sum.amount ?? 0), // المبلغ المخصوم وغير المنفّذ بعد — Number(): درع Phase L (bigint على PG)
       counts: Object.fromEntries(
         counts.map((c) => [c.status, c._count._all])
       ),

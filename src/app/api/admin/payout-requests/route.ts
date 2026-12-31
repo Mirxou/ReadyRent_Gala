@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
           "—",
       })),
       pendingCount: pendingAgg._count._all,
-      pendingAmount: pendingAgg._sum.amount ?? 0,
+      pendingAmount: Number(pendingAgg._sum.amount ?? 0), // Number(): درع Phase L (bigint على PG)
     });
   } catch (e) {
     logger.error("api/admin/payout-requests", "admin payout-requests GET error:", { error: errorMessage(e) });
